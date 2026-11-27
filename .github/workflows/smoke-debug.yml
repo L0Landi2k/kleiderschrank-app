@@ -1,0 +1,48 @@
+name: Rauchtest (Diagnose)
+
+# Testet die zuletzt veröffentlichte APK im Emulator und schreibt Logcat sowie
+# verkleinerte Screenshots direkt ins Protokoll. Läuft nur auf dem Zweig ci/smoke.
+on:
+  push:
+    branches: [ci/smoke]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: APK laden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download prototyp --pattern '*.apk' --repo "$GITHUB_REPOSITORY"
+      - name: KVM aktivieren
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Maestro installieren
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Rauchtest im Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096
+          script: |
+            adb install kleiderschrank-prototyp.apk
+            adb logcat -c
+            maestro test .maestro/smoke.yaml || true
+            adb exec-out screencap -p > final.png
+            echo "=====LOGCAT====="; adb logcat -d -t 3000 | grep -E "ReactNativeJS|AndroidRuntime|FATAL|expo|Expo|updates|Updates|kleiderschrank" | grep -v "Choreographer" | tail -150
+      - name: Screenshots ins Protokoll
+        if: always()
+        run: |
+          mkdir -p shots
+          find . "$HOME/.maestro" -maxdepth 5 -name "*.png" -not -path "./assets/*" -not -path "./node_modules/*" -not -path "./shots/*" -exec cp {} shots/ \; || true
+          for f in shots/*.png; do echo "=====IMG $(basename "$f")====="; convert "$f" -resize 270x -quality 45 jpg:- | base64 -w0; echo; done
