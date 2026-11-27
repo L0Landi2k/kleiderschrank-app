@@ -47,7 +47,7 @@ jobs:
 
       - name: APK bauen
         working-directory: android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
 
       - name: APK umbenennen
         run: cp android/app/build/outputs/apk/release/app-release.apk kleiderschrank-prototyp.apk
@@ -66,3 +66,46 @@ jobs:
             --title "Prototyp (aktuell)" \
             --notes "Automatisch gebaut aus Commit ${GITHUB_SHA::7}. APK auf dem Android-Handy herunterladen und installieren." \
             --target "$GITHUB_SHA" --prerelease
+
+  # Startet die frisch gebaute APK auf einem Emulator und klickt die Hauptwege durch.
+  # Screenshots liegen danach als Artefakt „rauchtest-screenshots“ am Lauf.
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: kleiderschrank-prototyp-apk
+
+      - name: KVM aktivieren
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Maestro installieren
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Rauchtest im Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096
+          script: |
+            adb install kleiderschrank-prototyp.apk
+            mkdir -p shots && cd shots && maestro test ../.maestro/smoke.yaml || (adb logcat -d -t 400 > logcat.txt; exit 1)
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rauchtest-screenshots
+          path: shots

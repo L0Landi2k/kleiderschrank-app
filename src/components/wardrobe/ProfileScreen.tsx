@@ -12,6 +12,7 @@ import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
 import { confirmAction } from './confirm';
+import { DiagnosticsSection } from './DiagnosticsSection';
 import { TextField } from './fields';
 import { KeyboardScroll } from './KeyboardScroll';
 import { useDemoLoader } from './useDemoLoader';
@@ -29,6 +30,9 @@ export function ProfileScreen() {
         <AiSection />
         <StyleSection />
         <DataSection />
+        <Section title="Diagnose">
+          <DiagnosticsSection />
+        </Section>
         <AboutSection />
       </KeyboardScroll>
     </Screen>

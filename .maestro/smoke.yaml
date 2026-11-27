@@ -1,0 +1,43 @@
+# Rauchtest auf dem Android-Emulator (läuft in GitHub Actions).
+appId: app.kleiderschrank.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: 'load-demo'
+    timeout: 90000
+- takeScreenshot: 01-leerer-schrank
+- tapOn:
+    id: 'load-demo'
+- extendedWaitUntil:
+    visible: '31 Teile'
+    timeout: 120000
+- takeScreenshot: 02-schrank
+- tapOn: 'Heute'
+- waitForAnimationToEnd
+- takeScreenshot: 03-heute
+- tapOn: 'Studio'
+- waitForAnimationToEnd
+- tapOn:
+    id: 'studio-shuffle'
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 04-studio
+- tapOn: 'Tagebuch'
+- waitForAnimationToEnd
+- takeScreenshot: 05-tagebuch
+- tapOn: 'Profil'
+- scrollUntilVisible:
+    element:
+      id: 'diag-cutout'
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: 'diag-cutout'
+- extendedWaitUntil:
+    visible:
+      id: 'diag-cutout-result'
+    timeout: 240000
+- takeScreenshot: 06-diagnose
+- assertVisible: 'Freistellung funktioniert.*'
