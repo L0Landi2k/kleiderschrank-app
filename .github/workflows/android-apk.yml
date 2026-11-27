@@ -114,7 +114,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096
           script: |
             adb install kleiderschrank-prototyp.apk
-            mkdir -p shots && cd shots && maestro test ../.maestro/smoke.yaml || (adb logcat -d -t 400 > logcat.txt; exit 1)
+            maestro test .maestro/smoke.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat.txt; exit 1)
+
+      - name: Screenshots einsammeln
+        if: always()
+        run: |
+          mkdir -p shots
+          find . "$HOME/.maestro" -maxdepth 5 -name "*.png" -not -path "./assets/*" -not -path "./node_modules/*" -not -path "./shots/*" -exec cp {} shots/ \; || true
+          ls -la shots
 
       - uses: actions/upload-artifact@v4
         if: always()
