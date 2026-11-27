@@ -16,6 +16,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download prototyp --pattern '*.apk' --repo "$GITHUB_REPOSITORY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Update-Kanal anlegen
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npm ci --no-audit --no-fund
+          npx --yes eas-cli@latest init --non-interactive --force
+          npx --yes eas-cli@latest channel:create production --non-interactive || true
+          npx --yes eas-cli@latest channel:view production --non-interactive || true
+          git checkout -- . || true
       - name: KVM aktivieren
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
