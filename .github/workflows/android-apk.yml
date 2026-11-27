@@ -50,7 +50,10 @@ jobs:
 
       - name: Update veröffentlichen
         if: env.EXPO_TOKEN != ''
-        run: npx --yes eas-cli@latest update --branch production --message "Commit ${GITHUB_SHA::7}" --non-interactive
+        run: |
+          # Der Kanal muss existieren, sonst antwortet der Update-Server mit 404.
+          npx --yes eas-cli@latest channel:create production --non-interactive || true
+          npx --yes eas-cli@latest update --branch production --message "Commit ${GITHUB_SHA::7}" --non-interactive
 
       - name: Natives Android-Projekt erzeugen
         run: npx expo prebuild --platform android --no-install
