@@ -1,0 +1,68 @@
+name: Android-Testversion (APK)
+
+# Baut bei jedem Push auf main eine installierbare APK und legt sie unter
+# Releases → „Prototyp (aktuell)“ ab. Kein Expo-Konto nötig.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Typprüfung
+        run: npx tsc --noEmit
+
+      - name: Unit-Tests
+        run: npx jest --ci --passWithNoTests
+
+      - name: Natives Android-Projekt erzeugen
+        run: npx expo prebuild --platform android --no-install
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: APK bauen
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+
+      - name: APK umbenennen
+        run: cp android/app/build/outputs/apk/release/app-release.apk kleiderschrank-prototyp.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kleiderschrank-prototyp-apk
+          path: kleiderschrank-prototyp.apk
+
+      - name: Release „Prototyp (aktuell)“ aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete prototyp --yes --cleanup-tag || true
+          gh release create prototyp kleiderschrank-prototyp.apk \
+            --title "Prototyp (aktuell)" \
+            --notes "Automatisch gebaut aus Commit ${GITHUB_SHA::7}. APK auf dem Android-Handy herunterladen und installieren." \
+            --target "$GITHUB_SHA" --prerelease
