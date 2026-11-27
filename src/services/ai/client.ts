@@ -22,7 +22,15 @@ export function getAiClient(): Anthropic {
   if (!apiKey) throw new AiNotConfiguredError();
   // „dangerouslyAllowBrowser“: Die App läuft clientseitig; der Schlüssel
   // gehört der Nutzerin selbst (Prototyp-Modus) und liegt im Geräte-Keystore.
-  return new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 90_000 });
+  // SDK 1.x sendet den Schlüssel als „Authorization: Bearer“. Im Browser-Direktzugriff
+  // verlangt die API aber „x-api-key“ (sonst 401) – daher zusätzlich explizit setzen.
+  return new Anthropic({
+    apiKey,
+    defaultHeaders: { 'x-api-key': apiKey },
+    dangerouslyAllowBrowser: true,
+    maxRetries: 1,
+    timeout: 90_000,
+  });
 }
 
 /** Übersetzt SDK-Fehler in verständliche deutsche Meldungen. */

@@ -1,10 +1,8 @@
-import { EmptyState, Header, Screen } from '@/components/ui';
+import { useLocalSearchParams } from 'expo-router';
 
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Header title="index" />
-      <EmptyState icon="construct-outline" title="In Arbeit" />
-    </Screen>
-  );
+import { GarmentDetail } from '@/components/wardrobe/GarmentDetail';
+
+export default function GarmentRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <GarmentDetail id={Array.isArray(id) ? id[0] : id} />;
 }

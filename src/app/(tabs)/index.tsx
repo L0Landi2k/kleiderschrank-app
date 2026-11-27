@@ -1,10 +1,5 @@
-import { EmptyState, Header, Screen } from '@/components/ui';
+import { WardrobeScreen } from '@/components/wardrobe/WardrobeScreen';
 
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Header title="index" />
-      <EmptyState icon="construct-outline" title="In Arbeit" />
-    </Screen>
-  );
+export default function WardrobeRoute() {
+  return <WardrobeScreen />;
 }

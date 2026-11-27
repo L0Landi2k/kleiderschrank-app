@@ -1,0 +1,63 @@
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Txt } from '@/components/ui';
+import { CATEGORY_LABEL } from '@/domain/catalog';
+import { CATEGORIES, type Category } from '@/domain/types';
+import { colors, spacing } from '@/theme';
+
+/** Shop-Reiter: „Alle“ + Kategorien, mit Anzahl. */
+export function CategoryTabs({
+  value,
+  counts,
+  onChange,
+}: {
+  value: Category | 'all';
+  counts: Record<Category | 'all', number>;
+  onChange: (value: Category | 'all') => void;
+}) {
+  const tabs: { key: Category | 'all'; label: string }[] = [
+    { key: 'all', label: 'Alle' },
+    ...CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c] })),
+  ];
+  return (
+    <View style={styles.bar}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.content}>
+        {tabs.map((t) => {
+          const active = t.key === value;
+          return (
+            <Pressable
+              key={t.key}
+              testID={`category-tab-${t.key}`}
+              accessibilityRole="tab"
+              accessibilityLabel={`${t.label}, ${counts[t.key]} Teile`}
+              accessibilityState={{ selected: active }}
+              onPress={() => onChange(t.key)}
+              style={[styles.tab, active && styles.tabActive]}>
+              <Txt variant="label" style={{ color: active ? colors.text : colors.textMuted }} numberOfLines={1}>
+                {t.label}
+              </Txt>
+              <Txt variant="caption" style={[styles.count, active && { color: colors.text }]}>
+                {counts[t.key]}
+              </Txt>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  content: { paddingHorizontal: spacing.lg, gap: spacing.xl },
+  tab: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  tabActive: { borderBottomColor: colors.text },
+  count: { fontSize: 10, color: colors.textFaint },
+});

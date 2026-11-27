@@ -1,10 +1,5 @@
-import { EmptyState, Header, Screen } from '@/components/ui';
+import { AddGarmentFlow } from '@/components/wardrobe/AddGarmentFlow';
 
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Header title="index" />
-      <EmptyState icon="construct-outline" title="In Arbeit" />
-    </Screen>
-  );
+export default function AddRoute() {
+  return <AddGarmentFlow />;
 }

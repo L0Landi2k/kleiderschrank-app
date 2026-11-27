@@ -1,0 +1,246 @@
+import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Button, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
+import { prewarmRemover } from '@/services/background/remover';
+import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields, type PipelineStage } from '@/services/garmentPipeline';
+import { useWardrobe } from '@/store/wardrobe';
+import { colors, spacing } from '@/theme';
+
+import { PhotoSourceStep } from './PhotoSourceStep';
+import { ProcessingStep } from './ProcessingStep';
+import { ReviewStep } from './ReviewStep';
+
+type Phase =
+  | { kind: 'pick'; message?: string; canOpenSettings?: boolean }
+  | { kind: 'processing'; stage: PipelineStage }
+  | { kind: 'review'; draft: GarmentDraft; fields: GarmentFields }
+  | { kind: 'error'; message: string };
+
+const MAX_BATCH = 20;
+
+/** Ablauf „Teil hinzufügen“: Foto wählen → verarbeiten → prüfen (für eine Warteschlange von Fotos). */
+export function AddGarmentFlow() {
+  const router = useRouter();
+  const addGarment = useWardrobe((s) => s.addGarment);
+  const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
+  const [queue, setQueue] = useState<ImagePicker.ImagePickerAsset[]>([]);
+  const [index, setIndex] = useState(0);
+  const [savedCount, setSavedCount] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | undefined>();
+  const [picking, setPicking] = useState(false);
+  // Laufnummer: Ergebnisse abgebrochener Verarbeitungen werden verworfen.
+  const runRef = useRef(0);
+
+  useEffect(() => {
+    prewarmRemover();
+    return () => {
+      runRef.current++;
+    };
+  }, []);
+
+  const close = () => {
+    runRef.current++;
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+
+  const process = async (asset: ImagePicker.ImagePickerAsset) => {
+    const run = ++runRef.current;
+    setSaveError(undefined);
+    setPhase({ kind: 'processing', stage: 'prepare' });
+    try {
+      const draft = await processGarmentPhoto(asset.uri, {
+        width: asset.width || undefined,
+        height: asset.height || undefined,
+        onStage: (stage) => {
+          if (run === runRef.current) setPhase({ kind: 'processing', stage });
+        },
+      });
+      if (run !== runRef.current) return;
+      setPhase({ kind: 'review', draft, fields: draft.fields });
+    } catch (e) {
+      if (run !== runRef.current) return;
+      const detail = e instanceof Error && e.message ? ` (${e.message})` : '';
+      setPhase({ kind: 'error', message: `Das Foto konnte nicht verarbeitet werden${detail}.` });
+    }
+  };
+
+  const start = (assets: ImagePicker.ImagePickerAsset[]) => {
+    const list = assets.slice(0, MAX_BATCH);
+    setQueue(list);
+    setIndex(0);
+    setSavedCount(0);
+    void process(list[0]);
+  };
+
+  /** Nächstes Foto der Warteschlange – oder fertig. */
+  const advance = (saved: number) => {
+    const next = index + 1;
+    if (next < queue.length) {
+      setIndex(next);
+      void process(queue[next]);
+    } else if (saved > 0) {
+      close();
+    } else {
+      setQueue([]);
+      setPhase({ kind: 'pick' });
+    }
+  };
+
+  const pickLibrary = async () => {
+    setPicking(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: MAX_BATCH,
+        orderedSelection: true,
+        quality: 0.9,
+      });
+      if (!result.canceled && result.assets.length) start(result.assets);
+    } catch (e) {
+      setPhase({ kind: 'pick', message: `Die Galerie konnte nicht geöffnet werden. ${e instanceof Error ? e.message : ''}`.trim() });
+    } finally {
+      setPicking(false);
+    }
+  };
+
+  const pickCamera = async () => {
+    setPicking(true);
+    try {
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setPhase({
+            kind: 'pick',
+            message: permission.canAskAgain
+              ? 'Ohne Kamerazugriff können keine Fotos aufgenommen werden. Du kannst stattdessen ein Foto aus der Galerie wählen.'
+              : 'Der Kamerazugriff ist abgelehnt. Bitte erlaube ihn in den Einstellungen deines Geräts oder wähle ein Foto aus der Galerie.',
+            canOpenSettings: !permission.canAskAgain,
+          });
+          return;
+        }
+      }
+      const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
+      if (!result.canceled && result.assets.length) start(result.assets);
+    } catch (e) {
+      setPhase({ kind: 'pick', message: `Die Kamera ist nicht verfügbar. Bitte wähle ein Foto aus der Galerie. ${e instanceof Error ? `(${e.message})` : ''}`.trim() });
+    } finally {
+      setPicking(false);
+    }
+  };
+
+  const save = async () => {
+    if (phase.kind !== 'review') return;
+    setSaving(true);
+    setSaveError(undefined);
+    try {
+      const fields: GarmentFields = { ...phase.fields, name: phase.fields.name.trim() || phase.fields.subcategory.trim() || 'Neues Teil' };
+      const garment = await draftToGarment(phase.draft, fields);
+      addGarment(garment);
+      const saved = savedCount + 1;
+      setSavedCount(saved);
+      advance(saved);
+    } catch (e) {
+      setSaveError(`Speichern fehlgeschlagen. ${e instanceof Error ? e.message : ''}`.trim());
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cancelProcessing = () => {
+    runRef.current++;
+    setQueue([]);
+    setPhase({ kind: 'pick' });
+  };
+
+  const current = queue[index];
+  const counter = queue.length > 1 && phase.kind !== 'pick' ? `Teil ${index + 1} von ${queue.length}` : '';
+
+  return (
+    <Screen edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.topBar}>
+        <IconButton testID="add-close" icon="close" size={26} label="Schließen" onPress={close} style={styles.close} />
+        <Txt variant="label" style={styles.topTitle} numberOfLines={1}>
+          Teil hinzufügen
+        </Txt>
+        <View style={styles.counter}>
+          {counter ? (
+            <Txt variant="caption" testID="queue-counter" style={{ color: colors.text }}>
+              {counter}
+            </Txt>
+          ) : null}
+        </View>
+      </View>
+
+      {phase.kind === 'pick' ? (
+        <PhotoSourceStep
+          onCamera={pickCamera}
+          onLibrary={pickLibrary}
+          message={phase.message}
+          busy={picking}
+          messageAction={
+            phase.canOpenSettings && Platform.OS !== 'web' ? (
+              <Button testID="open-settings" variant="secondary" small label="Einstellungen öffnen" onPress={() => void Linking.openSettings()} />
+            ) : null
+          }
+        />
+      ) : null}
+
+      {phase.kind === 'processing' && current ? <ProcessingStep photoUri={current.uri} stage={phase.stage} onCancel={cancelProcessing} /> : null}
+
+      {phase.kind === 'error' ? (
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+          <EmptyState
+            icon="alert-circle-outline"
+            title="Das hat nicht geklappt"
+            text={phase.message}
+            action={
+              <View style={{ gap: spacing.md }}>
+                <Button testID="process-retry" label="Erneut versuchen" icon="refresh" onPress={() => current && void process(current)} />
+                <Button
+                  testID="process-skip"
+                  variant="secondary"
+                  label={index + 1 < queue.length ? 'Foto überspringen' : 'Anderes Foto wählen'}
+                  onPress={() => advance(savedCount)}
+                />
+              </View>
+            }
+          />
+        </ScrollView>
+      ) : null}
+
+      {phase.kind === 'review' ? (
+        <ReviewStep
+          key={index}
+          draft={phase.draft}
+          fields={phase.fields}
+          onChange={(fields) => setPhase((p) => (p.kind === 'review' ? { ...p, fields } : p))}
+          onSave={save}
+          onDiscard={() => advance(savedCount)}
+          saving={saving}
+          error={saveError}
+          isLast={index + 1 >= queue.length}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.sm,
+    minHeight: 52,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  close: { width: 44, height: 44 },
+  topTitle: { flex: 1, textAlign: 'center' },
+  counter: { minWidth: 44, alignItems: 'flex-end', paddingRight: spacing.sm },
+});
