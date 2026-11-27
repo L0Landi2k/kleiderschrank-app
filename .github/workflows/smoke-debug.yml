@@ -45,4 +45,4 @@ jobs:
         run: |
           mkdir -p shots
           find . "$HOME/.maestro" -maxdepth 5 -name "*.png" -not -path "./assets/*" -not -path "./node_modules/*" -not -path "./shots/*" -exec cp {} shots/ \; || true
-          for f in shots/*.png; do echo "=====IMG $(basename "$f")====="; convert "$f" -resize 270x -quality 45 jpg:- | base64 -w0; echo; done
+          for f in shots/*.png; do echo "=====IMG $(basename "$f")====="; base64 -w0 "$f"; echo; done
