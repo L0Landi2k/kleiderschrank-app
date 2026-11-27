@@ -34,15 +34,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096
-          script: |
-            adb install kleiderschrank-prototyp.apk
-            adb logcat -c
-            maestro test .maestro/smoke.yaml || true
-            adb exec-out screencap -p > final.png
-            echo "=====LOGCAT====="; adb logcat -d -t 3000 | grep -E "ReactNativeJS|AndroidRuntime|FATAL|expo|Expo|updates|Updates|kleiderschrank" | grep -v "Choreographer" | tail -150
+          script: bash .github/smoke-debug.sh
       - name: Screenshots ins Protokoll
         if: always()
         run: |
           mkdir -p shots
           find . "$HOME/.maestro" -maxdepth 5 -name "*.png" -not -path "./assets/*" -not -path "./node_modules/*" -not -path "./shots/*" -exec cp {} shots/ \; || true
-          for f in shots/*.png; do echo "=====IMG $(basename "$f")====="; base64 -w0 "$f"; echo; done
+          for f in shots/*.png; do convert "$f" -resize 360x -quality 60 "${f%.png}.jpg" 2>/dev/null || cp "$f" "${f%.png}.jpg"; echo "=====IMG $(basename "$f")====="; base64 -w0 "${f%.png}.jpg"; echo; done
