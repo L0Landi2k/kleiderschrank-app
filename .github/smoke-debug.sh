@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Diagnose: zweimal starten (zweiter Start nutzt ein evtl. geladenes Update), jeweils Screenshot + Logcat.
+# Diagnose: mehrfach starten (ab dem zweiten Start läuft ein geladenes Update), jeweils Screenshot + Logcat.
 set +e
 PKG=app.kleiderschrank.mobile
 adb install kleiderschrank-prototyp.apk
 adb logcat -c
 dump() {
   echo "=====LOGCAT $1====="
-  adb logcat -d | grep -E "ReactNativeJS|AndroidRuntime|FATAL EXCEPTION|expo-updates|dev\.expo\.updates|Updates|ErrorRecovery|SoLoader|Hermes" | grep -vE "Maestro|AiAiEcho|eligibility|Choreographer|AppUpdate|SystemUpdate|ConfigUpdate|PhenotypeUpdate" | cut -c1-600 | tail -120
+  adb logcat -d | grep -E "ReactNativeJS|AndroidRuntime|FATAL EXCEPTION|expo-updates|dev\.expo\.updates|Updates|ErrorRecovery" | grep -vE "Maestro|AiAiEcho|eligibility|Choreographer|AppUpdate|SystemUpdate|ConfigUpdate|PhenotypeUpdate" | cut -c1-600 | tail -120
   adb logcat -c
 }
 for i in 1 2 3; do
