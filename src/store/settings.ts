@@ -1,0 +1,63 @@
+import { create } from 'zustand';
+
+import { getSecret, setSecret } from '@/services/storage/secret';
+
+/**
+ * KI-Zugang. Zwei Betriebsarten:
+ *  1. Proxy (Produktion): EXPO_PUBLIC_AI_PROXY_URL zeigt auf den eigenen Server
+ *     (siehe /server). Der Anthropic-Schlüssel liegt nur dort.
+ *  2. Eigener Schlüssel (Prototyp): Der Schlüssel wird in den Einstellungen
+ *     eingegeben und im Keystore des Geräts abgelegt. Er steht weder im Repo
+ *     noch im App-Paket.
+ */
+export const AI_PROXY_URL: string = process.env.EXPO_PUBLIC_AI_PROXY_URL ?? '';
+/** Nur für lokale Entwicklung (.env.local, nicht eingecheckt). */
+const DEV_KEY: string = process.env.EXPO_PUBLIC_ANTHROPIC_API_KEY ?? '';
+
+export const AI_MODELS = [
+  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', hint: 'Beste Erkennung' },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', hint: 'Schneller' },
+  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', hint: 'Am schnellsten und günstigsten' },
+] as const;
+export type AiModelId = (typeof AI_MODELS)[number]['id'];
+export const DEFAULT_MODEL: AiModelId = 'claude-opus-5-5';
+
+const KEY_API = 'anthropic_api_key';
+const KEY_MODEL = 'ai_model';
+
+interface SettingsState {
+  loaded: boolean;
+  apiKey: string;
+  model: AiModelId;
+  load: () => Promise<void>;
+  setApiKey: (key: string) => Promise<void>;
+  setModel: (model: AiModelId) => Promise<void>;
+}
+
+export const useSettings = create<SettingsState>((set) => ({
+  loaded: false,
+  apiKey: DEV_KEY,
+  model: DEFAULT_MODEL,
+  load: async () => {
+    const [key, model] = await Promise.all([getSecret(KEY_API), getSecret(KEY_MODEL)]).catch(() => [null, null]);
+    set({
+      loaded: true,
+      apiKey: key || DEV_KEY,
+      model: AI_MODELS.some((m) => m.id === model) ? (model as AiModelId) : DEFAULT_MODEL,
+    });
+  },
+  setApiKey: async (key) => {
+    const clean = key.trim();
+    await setSecret(KEY_API, clean);
+    set({ apiKey: clean || DEV_KEY });
+  },
+  setModel: async (model) => {
+    await setSecret(KEY_MODEL, model);
+    set({ model });
+  },
+}));
+
+/** true, wenn KI-Aufrufe möglich sind (Proxy konfiguriert oder Schlüssel vorhanden). */
+export function isAiConfigured(state: Pick<SettingsState, 'apiKey'> = useSettings.getState()): boolean {
+  return !!AI_PROXY_URL || !!state.apiKey;
+}

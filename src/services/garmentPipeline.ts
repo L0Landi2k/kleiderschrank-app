@@ -1,0 +1,182 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+
+import { nearestColorName } from '@/domain/color';
+import { newId } from '@/domain/id';
+import { seasonOf } from '@/domain/catalog';
+import type { Category, Garment, GarmentColor } from '@/domain/types';
+import { analyzeGarment, type GarmentAnalysis } from '@/services/ai/analyzeGarment';
+import { describeAiError } from '@/services/ai/client';
+import { removeBackground, type CutoutResult } from '@/services/background/remover';
+import { saveImage } from '@/services/storage/images';
+import { isAiConfigured } from '@/store/settings';
+
+/**
+ * Verarbeitung eines Fotos zum Kleiderschrank-Eintrag:
+ * verkleinern → (parallel) KI-Analyse + Freistellen → Entwurf zur Kontrolle.
+ */
+
+export type PipelineStage = 'prepare' | 'analyze' | 'done';
+
+export interface GarmentDraft {
+  /** Freigestelltes PNG (Data-URI) – oder das verkleinerte Original, falls Freistellen scheiterte. */
+  imageDataUri: string;
+  aspect: number;
+  /** Verkleinertes Originalfoto (JPEG, Data-URI). */
+  originalDataUri: string;
+  cutoutOk: boolean;
+  aiOk: boolean;
+  /** Hinweis für die Nutzerin, wenn ein Schritt nicht geklappt hat. */
+  warning?: string;
+  /** Vorbelegte, editierbare Felder. */
+  fields: GarmentFields;
+}
+
+export type GarmentFields = Pick<
+  Garment,
+  | 'category'
+  | 'subcategory'
+  | 'name'
+  | 'brand'
+  | 'colors'
+  | 'pattern'
+  | 'fit'
+  | 'material'
+  | 'seasons'
+  | 'occasions'
+  | 'formality'
+  | 'styleTags'
+  | 'price'
+  | 'notes'
+>;
+
+const MAX_SIDE = 1280;
+
+async function normalizePhoto(uri: string, width?: number, height?: number): Promise<{ dataUri: string; base64: string; aspect: number }> {
+  const context = ImageManipulator.manipulate(uri);
+  if (width && height) {
+    if (Math.max(width, height) > MAX_SIDE) {
+      context.resize(width >= height ? { width: MAX_SIDE } : { height: MAX_SIDE });
+    }
+  } else {
+    context.resize({ width: 1024 });
+  }
+  const image = await context.renderAsync();
+  const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true });
+  const base64 = result.base64 ?? '';
+  return { dataUri: `data:image/jpeg;base64,${base64}`, base64, aspect: result.width / Math.max(1, result.height) };
+}
+
+function clampInt(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function fieldsFromAnalysis(a: GarmentAnalysis, cutout: CutoutResult | null): GarmentFields {
+  let colors: GarmentColor[] = a.colors
+    .filter((c) => /^#[0-9a-fA-F]{6}$/.test(c.hex))
+    .slice(0, 3)
+    .map((c) => ({ name: c.name, hex: c.hex.toUpperCase(), share: Math.min(1, Math.max(0, c.share)) }));
+  if (colors.length === 0) colors = colorsFromCutout(cutout);
+  return {
+    category: a.category,
+    subcategory: a.subcategory.trim(),
+    name: a.name.trim() || a.subcategory.trim(),
+    brand: a.brand_confidence === 'none' || a.brand_confidence === 'low' ? undefined : a.brand.trim() || undefined,
+    colors,
+    pattern: a.pattern,
+    fit: a.fit,
+    material: a.material.trim() || undefined,
+    seasons: a.seasons.length ? a.seasons : [seasonOf()],
+    occasions: a.occasions.length ? a.occasions : ['casual'],
+    formality: clampInt(a.formality, 1, 5),
+    styleTags: a.style_tags.map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 6),
+  };
+}
+
+function colorsFromCutout(cutout: CutoutResult | null): GarmentColor[] {
+  const list = (cutout?.colors ?? []).slice(0, 3).map((c) => ({ name: nearestColorName(c.hex), hex: c.hex, share: c.share }));
+  return list.length ? list : [{ name: 'grey', hex: '#8E9196', share: 1 }];
+}
+
+function fallbackFields(cutout: CutoutResult | null, category: Category = 'tops'): GarmentFields {
+  return {
+    category,
+    subcategory: '',
+    name: 'Neues Teil',
+    colors: colorsFromCutout(cutout),
+    pattern: 'solid',
+    fit: 'regular',
+    seasons: ['spring', 'summer', 'autumn', 'winter'],
+    occasions: ['casual'],
+    formality: 3,
+    styleTags: [],
+  };
+}
+
+export interface ProcessOptions {
+  width?: number;
+  height?: number;
+  onStage?: (stage: PipelineStage) => void;
+}
+
+export async function processGarmentPhoto(sourceUri: string, options: ProcessOptions = {}): Promise<GarmentDraft> {
+  options.onStage?.('prepare');
+  const photo = await normalizePhoto(sourceUri, options.width, options.height);
+
+  options.onStage?.('analyze');
+  const aiConfigured = isAiConfigured();
+  const [aiResult, cutResult] = await Promise.allSettled([
+    aiConfigured ? analyzeGarment({ base64: photo.base64 }) : Promise.reject(new Error('KI nicht eingerichtet')),
+    removeBackground(photo.dataUri),
+  ]);
+
+  const analysis = aiResult.status === 'fulfilled' ? aiResult.value : null;
+  let cutout = cutResult.status === 'fulfilled' ? cutResult.value : null;
+
+  // Zweiter Versuch mit dem von der KI erkannten Rahmen, wenn die Maske
+  // unplausibel klein/groß ist oder das Freistellen ganz scheiterte.
+  const box = analysis?.bounding_box;
+  if (box && (!cutout || cutout.coverage < 0.04 || cutout.coverage > 0.92)) {
+    const retry = await removeBackground(photo.dataUri, { bbox: [box.x0, box.y0, box.x1, box.y1] }).catch(() => null);
+    if (retry && (!cutout || (retry.coverage >= 0.04 && retry.coverage <= 0.95))) cutout = retry;
+  }
+
+  const warnings: string[] = [];
+  if (!analysis) {
+    warnings.push(
+      aiConfigured
+        ? `Automatische Erkennung fehlgeschlagen: ${describeAiError((aiResult as PromiseRejectedResult).reason)}`
+        : 'Ohne API-Schlüssel gibt es keine automatische Erkennung. Bitte die Angaben von Hand ergänzen.',
+    );
+  } else if (!analysis.is_garment) {
+    warnings.push('Auf dem Foto wurde kein Kleidungsstück erkannt. Bitte Angaben prüfen.');
+  }
+  if (!cutout) warnings.push('Das Freistellen hat nicht geklappt, das Originalfoto wird verwendet.');
+
+  options.onStage?.('done');
+  return {
+    imageDataUri: cutout?.png ?? photo.dataUri,
+    aspect: cutout ? cutout.width / Math.max(1, cutout.height) : photo.aspect,
+    originalDataUri: photo.dataUri,
+    cutoutOk: !!cutout,
+    aiOk: !!analysis,
+    warning: warnings.length ? warnings.join(' ') : undefined,
+    fields: analysis ? fieldsFromAnalysis(analysis, cutout) : fallbackFields(cutout),
+  };
+}
+
+/** Speichert die Bilder dauerhaft und baut den fertigen Kleiderschrank-Eintrag. */
+export async function draftToGarment(draft: GarmentDraft, fields: GarmentFields): Promise<Garment> {
+  const id = newId('g_');
+  const imageUri = await saveImage(`${id}${draft.cutoutOk ? '.png' : '.jpg'}`, draft.imageDataUri);
+  const originalUri = draft.cutoutOk ? await saveImage(`${id}_o.jpg`, draft.originalDataUri).catch(() => undefined) : undefined;
+  return {
+    id,
+    createdAt: Date.now(),
+    imageUri,
+    originalUri,
+    aspect: draft.aspect,
+    ...fields,
+    favorite: false,
+    wearCount: 0,
+  };
+}

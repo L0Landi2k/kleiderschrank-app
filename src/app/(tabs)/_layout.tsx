@@ -1,0 +1,41 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Tabs } from 'expo-router/js-tabs';
+
+import type { IconName } from '@/components/ui';
+import { colors } from '@/theme';
+
+const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
+  { name: 'index', title: 'Schrank', icon: 'shirt-outline', iconActive: 'shirt' },
+  { name: 'today', title: 'Heute', icon: 'sparkles-outline', iconActive: 'sparkles' },
+  { name: 'studio', title: 'Studio', icon: 'body-outline', iconActive: 'body' },
+  { name: 'diary', title: 'Tagebuch', icon: 'calendar-outline', iconActive: 'calendar' },
+  { name: 'profile', title: 'Profil', icon: 'person-outline', iconActive: 'person' },
+];
+
+export default function TabsLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.text,
+        tabBarInactiveTintColor: colors.textFaint,
+        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border },
+        tabBarLabelStyle: { fontSize: 10, letterSpacing: 0.6, fontWeight: '600' },
+        sceneStyle: { backgroundColor: colors.bg },
+      }}>
+      {TABS.map((tab) => (
+        <Tabs.Screen
+          key={tab.name}
+          name={tab.name}
+          options={{
+            title: tab.title,
+            tabBarButtonTestID: `tab-${tab.name}`,
+            tabBarIcon: ({ color, focused, size }) => (
+              <Ionicons name={focused ? tab.iconActive : tab.icon} size={size ?? 22} color={String(color ?? colors.text)} />
+            ),
+          }}
+        />
+      ))}
+    </Tabs>
+  );
+}

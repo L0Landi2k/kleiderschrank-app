@@ -1,0 +1,149 @@
+import { loadMlAssets } from './mlAssets';
+
+/**
+ * Steuerung des Freisteller-Workers. Der Worker (WebView bzw. iframe) wird von
+ * <BackgroundRemoverHost/> bereitgestellt und meldet sich hier an.
+ */
+
+export interface CutoutResult {
+  /** Transparentes PNG als Data-URI, eng auf das Kleidungsstück beschnitten. */
+  png: string;
+  width: number;
+  height: number;
+  /** Dominante Farben des freigestellten Teils. */
+  colors: { hex: string; share: number }[];
+  /** Flächenanteil des Teils im Ausgangsbild (0..1). */
+  coverage: number;
+}
+
+export interface CutoutOptions {
+  /** Normierter Rahmen [x0, y0, x1, y1], auf den vorab zugeschnitten wird. */
+  bbox?: [number, number, number, number];
+  timeoutMs?: number;
+}
+
+type Send = (message: string) => void;
+
+const CHUNK = 512 * 1024; // Base64-Zeichen; durch 4 teilbar
+let send: Send | null = null;
+let ready = false;
+let readyWaiters: (() => void)[] = [];
+let assetsPromise: Promise<void> | null = null;
+let assetsOk: (() => void) | null = null;
+let jobCounter = 0;
+const jobs = new Map<string, { resolve: (r: CutoutResult) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+
+/** Vom Host aufgerufen, sobald der Worker gemountet ist (oder null beim Unmount). */
+export function attachWorker(sender: Send | null): void {
+  send = sender;
+  ready = false;
+  assetsPromise = null;
+  if (!sender) {
+    for (const [, job] of jobs) {
+      clearTimeout(job.timer);
+      job.reject(new Error('Freisteller wurde beendet'));
+    }
+    jobs.clear();
+  }
+}
+
+/** Vom Host für jede Nachricht des Workers aufgerufen. */
+export function handleWorkerMessage(raw: string): void {
+  let msg: any;
+  try {
+    msg = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  } catch {
+    return;
+  }
+  if (!msg || typeof msg !== 'object') return;
+  switch (msg.type) {
+    case 'ready':
+      ready = true;
+      if (!msg.hasAssets) assetsPromise = null;
+      readyWaiters.forEach((w) => w());
+      readyWaiters = [];
+      break;
+    case 'assets-ok':
+      assetsOk?.();
+      break;
+    case 'result': {
+      const job = jobs.get(msg.id);
+      if (!job) return;
+      jobs.delete(msg.id);
+      clearTimeout(job.timer);
+      job.resolve({ png: msg.png, width: msg.width, height: msg.height, colors: msg.colors ?? [], coverage: msg.coverage ?? 0 });
+      break;
+    }
+    case 'error': {
+      const job = jobs.get(msg.id);
+      if (!job) return;
+      jobs.delete(msg.id);
+      clearTimeout(job.timer);
+      job.reject(new Error(msg.message || 'Freistellen fehlgeschlagen'));
+      break;
+    }
+    case 'log':
+      if (__DEV__) console.log('[bgworker]', msg.message);
+      break;
+  }
+}
+
+function waitReady(timeoutMs: number): Promise<void> {
+  if (ready && send) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Freisteller ist nicht bereit')), timeoutMs);
+    readyWaiters.push(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+    send?.(JSON.stringify({ type: 'ping' }));
+  });
+}
+
+async function ensureAssets(): Promise<void> {
+  await waitReady(15000);
+  if (!assetsPromise) {
+    assetsPromise = (async () => {
+      const assets = await loadMlAssets();
+      const done = new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('ML-Daten konnten nicht übertragen werden')), 60000);
+        assetsOk = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      });
+      for (const [name, b64] of [['wasm', assets.wasm], ['model', assets.model]] as const) {
+        const total = Math.ceil(b64.length / CHUNK);
+        for (let i = 0; i < total; i++) {
+          send?.(JSON.stringify({ type: 'asset', name, index: i, total, chunk: b64.slice(i * CHUNK, (i + 1) * CHUNK) }));
+          // Dem UI-Thread zwischen den Paketen Luft lassen.
+          if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+      await done;
+    })();
+    assetsPromise.catch(() => {
+      assetsPromise = null;
+    });
+  }
+  return assetsPromise;
+}
+
+/** Lädt Modell und Laufzeit vorab, damit das erste Foto schneller fertig ist. */
+export function prewarmRemover(): void {
+  ensureAssets().catch(() => undefined);
+}
+
+/** Stellt das Kleidungsstück im Bild (Data-URI) frei. */
+export async function removeBackground(imageDataUri: string, options: CutoutOptions = {}): Promise<CutoutResult> {
+  await ensureAssets();
+  const id = `job${++jobCounter}_${Date.now()}`;
+  return new Promise<CutoutResult>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      jobs.delete(id);
+      reject(new Error('Freistellen hat zu lange gedauert'));
+    }, options.timeoutMs ?? 90000);
+    jobs.set(id, { resolve, reject, timer });
+    send?.(JSON.stringify({ type: 'process', id, image: imageDataUri, bbox: options.bbox }));
+  });
+}

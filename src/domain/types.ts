@@ -1,0 +1,201 @@
+/**
+ * Zentrales Datenmodell der App. Alle Schichten (Store, KI, Outfit-Engine, UI)
+ * arbeiten ausschließlich mit diesen Typen.
+ */
+
+export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'accessories'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export const COLOR_NAMES = [
+  'black',
+  'white',
+  'cream',
+  'beige',
+  'camel',
+  'brown',
+  'grey',
+  'navy',
+  'blue',
+  'lightblue',
+  'denim',
+  'green',
+  'olive',
+  'khaki',
+  'red',
+  'burgundy',
+  'pink',
+  'rose',
+  'purple',
+  'yellow',
+  'mustard',
+  'orange',
+  'teal',
+  'gold',
+  'silver',
+] as const;
+export type ColorName = (typeof COLOR_NAMES)[number];
+
+export const PATTERNS = ['solid', 'striped', 'checked', 'floral', 'dotted', 'print', 'other'] as const;
+export type Pattern = (typeof PATTERNS)[number];
+
+export const FITS = ['slim', 'regular', 'loose', 'oversized'] as const;
+export type Fit = (typeof FITS)[number];
+
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+export type Season = (typeof SEASONS)[number];
+
+export const OCCASIONS = [
+  'business',
+  'business_casual',
+  'casual',
+  'evening',
+  'date',
+  'festive',
+  'sporty',
+  'lounge',
+] as const;
+export type Occasion = (typeof OCCASIONS)[number];
+
+export interface GarmentColor {
+  /** Farbfamilie – Grundlage der Kombinationsregeln. */
+  name: ColorName;
+  /** Tatsächlicher Farbton für Swatches. */
+  hex: string;
+  /** Anteil am Kleidungsstück, 0..1. Der erste Eintrag ist die Hauptfarbe. */
+  share: number;
+}
+
+export interface Garment {
+  id: string;
+  createdAt: number;
+  /** Freigestelltes, eng beschnittenes PNG mit transparentem Hintergrund. */
+  imageUri: string;
+  /** Originalfoto (optional, für spätere Neuverarbeitung). */
+  originalUri?: string;
+  /** Seitenverhältnis Breite/Höhe des freigestellten Bildes. */
+  aspect: number;
+  category: Category;
+  /** Feinere Art, frei: „Blazer“, „Chino“, „Sneaker“ … */
+  subcategory: string;
+  /** Anzeigename, z. B. „Beige Chinohose“. */
+  name: string;
+  brand?: string;
+  colors: GarmentColor[];
+  pattern: Pattern;
+  fit: Fit;
+  material?: string;
+  seasons: Season[];
+  occasions: Occasion[];
+  /** 1 = sehr lässig … 5 = sehr formell. */
+  formality: number;
+  /** Freie Stil-Tags, klein geschrieben: „minimalistisch“, „sportlich“ … */
+  styleTags: string[];
+  /** Kaufpreis in Euro (optional). */
+  price?: number;
+  purchaseDate?: string;
+  notes?: string;
+  favorite: boolean;
+  wearCount: number;
+  /** ISO-Datum (YYYY-MM-DD) des letzten Tragens. */
+  lastWornAt?: string;
+  /** true, wenn das Teil aus dem Demo-Kleiderschrank stammt. */
+  demo?: boolean;
+}
+
+/** Position eines Teils auf dem Mannequin, normiert auf die Canvas (0..1). */
+export interface Placement {
+  /** Mittelpunkt. */
+  x: number;
+  y: number;
+  /** Breite relativ zur Canvas-Breite. */
+  width: number;
+}
+
+export interface Outfit {
+  id: string;
+  createdAt: number;
+  name?: string;
+  /** Höchstens ein Teil je Kategorie, Accessoires dürfen mehrere sein. */
+  garmentIds: string[];
+  occasion?: Occasion;
+  source: 'manual' | 'suggestion';
+  /** Individuelle Platzierungen aus dem Outfit-Studio. */
+  placements?: Record<string, Placement>;
+  favorite?: boolean;
+}
+
+export interface WearEntry {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  garmentIds: string[];
+  outfitId?: string;
+  occasion?: Occasion;
+}
+
+export type FeedbackVerdict = 'like' | 'dislike' | 'worn';
+export type DislikeReason = 'colors' | 'style' | 'occasion' | 'other';
+
+export interface OutfitFeedback {
+  at: number;
+  garmentIds: string[];
+  verdict: FeedbackVerdict;
+  reason?: DislikeReason;
+  occasion?: Occasion;
+}
+
+/**
+ * Gelerntes Stilprofil. Werte sind additive Gewichte (positiv = mag sie,
+ * negativ = mag sie nicht), die die Outfit-Engine in die Bewertung einrechnet.
+ */
+export interface StylePrefs {
+  garment: Record<string, number>;
+  /** Schlüssel: zwei ColorNames alphabetisch sortiert, mit „|“ verbunden. */
+  colorPair: Record<string, number>;
+  styleTag: Record<string, number>;
+  /** Je Anlass: Verschiebung der gewünschten Formalität (−1 lässiger … +1 schicker). */
+  formalityBias: Partial<Record<Occasion, number>>;
+  feedbackCount: number;
+}
+
+export const EMPTY_PREFS: StylePrefs = {
+  garment: {},
+  colorPair: {},
+  styleTag: {},
+  formalityBias: {},
+  feedbackCount: 0,
+};
+
+/** Körper-Ankerpunkte im Mannequin-Foto, normiert 0..1 (y nach unten). */
+export interface BodyAnchors {
+  shoulderY: number;
+  waistY: number;
+  hipY: number;
+  kneeY: number;
+  ankleY: number;
+  /** Horizontale Körpermitte. */
+  centerX: number;
+  /** Schulterbreite relativ zur Bildbreite. */
+  shoulderWidth: number;
+}
+
+export interface Profile {
+  /** Eigenes Ganzkörperfoto als Mannequin (optional). */
+  mannequinUri?: string;
+  mannequinAspect?: number;
+  anchors?: BodyAnchors;
+}
+
+/** Ergebnis eines Outfit-Vorschlags der Engine. */
+export interface OutfitSuggestion {
+  /** Stabiler Schlüssel: sortierte Garment-IDs mit „+“ verbunden. */
+  key: string;
+  garmentIds: string[];
+  occasion: Occasion;
+  /** 0..100 */
+  score: number;
+  /** Kurze deutsche Begründungen, z. B. „Navy und Beige: klassische Kombination“. */
+  reasons: string[];
+  /** Überschrift, z. B. „Ton in Ton“ oder „Klassisch mit Akzent“. */
+  title: string;
+}

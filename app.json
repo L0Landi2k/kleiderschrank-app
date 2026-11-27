@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Kleiderschrank",
+    "slug": "kleiderschrank-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "kleiderschrank",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "app.kleiderschrank.mobile",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.kleiderschrank.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#F5F4F1",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kleiderschrank greift auf deine Fotos zu, damit du Kleidungsstücke hinzufügen kannst.",
+          "cameraPermission": "Kleiderschrank nutzt die Kamera, damit du Kleidungsstücke fotografieren kannst."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 96
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
