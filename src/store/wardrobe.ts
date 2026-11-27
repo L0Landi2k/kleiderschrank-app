@@ -75,7 +75,7 @@ export const useWardrobe = create<WardrobeState>()(
 
       removeGarment: (id) => {
         const g = get().garments.find((x) => x.id === id);
-        if (g && !g.demo) {
+        if (g) {
           void deleteImage(g.imageUri);
           void deleteImage(g.originalUri);
         }
@@ -149,7 +149,9 @@ export const useWardrobe = create<WardrobeState>()(
       setProfile: (patch) => set((s) => ({ profile: { ...s.profile, ...patch } })),
 
       removeDemoData: () => {
-        const demoIds = new Set(get().garments.filter((g) => g.demo).map((g) => g.id));
+        const demo = get().garments.filter((g) => g.demo);
+        const demoIds = new Set(demo.map((g) => g.id));
+        for (const g of demo) void deleteImage(g.imageUri);
         set((s) => ({
           garments: s.garments.filter((g) => !g.demo),
           outfits: s.outfits
@@ -163,10 +165,8 @@ export const useWardrobe = create<WardrobeState>()(
 
       resetAll: () => {
         for (const g of get().garments) {
-          if (!g.demo) {
-            void deleteImage(g.imageUri);
-            void deleteImage(g.originalUri);
-          }
+          void deleteImage(g.imageUri);
+          void deleteImage(g.originalUri);
         }
         void deleteImage(get().profile.mannequinUri);
         set({ ...EMPTY });
@@ -187,11 +187,11 @@ export const useWardrobe = create<WardrobeState>()(
       onRehydrateStorage: () => (state) => {
         if (state) {
           // Pfade nach App-Update auf den aktuellen Dokumentenordner umbiegen.
-          state.garments = state.garments.map((g) =>
-            g.demo
-              ? g
-              : { ...g, imageUri: rebaseImageUri(g.imageUri) ?? g.imageUri, originalUri: rebaseImageUri(g.originalUri) },
-          );
+          state.garments = state.garments.map((g) => ({
+            ...g,
+            imageUri: rebaseImageUri(g.imageUri) ?? g.imageUri,
+            originalUri: rebaseImageUri(g.originalUri),
+          }));
           state.profile = { ...state.profile, mannequinUri: rebaseImageUri(state.profile.mannequinUri) };
         }
         useWardrobe.setState({ hydrated: true });

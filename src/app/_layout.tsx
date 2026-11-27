@@ -2,10 +2,12 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BackgroundRemoverHost } from '@/services/background/BackgroundRemoverHost';
+import { loadDemoWardrobe } from '@/services/demo';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors } from '@/theme';
@@ -19,6 +21,12 @@ export default function RootLayout() {
   useEffect(() => {
     void useSettings.getState().load();
   }, []);
+
+  // Test-/Vorschauhilfe im Web: „?demo=1“ lädt den Demo-Kleiderschrank.
+  useEffect(() => {
+    if (!hydrated || Platform.OS !== 'web' || typeof location === 'undefined') return;
+    if (location.search.includes('demo=1') && useWardrobe.getState().garments.length === 0) void loadDemoWardrobe();
+  }, [hydrated]);
 
   useEffect(() => {
     if (hydrated && settingsLoaded) SplashScreen.hideAsync().catch(() => undefined);
