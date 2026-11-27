@@ -1,10 +1,5 @@
-import { EmptyState, Header, Screen } from '@/components/ui';
+import { StudioScreen } from '@/components/studio/StudioScreen';
 
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Header title="studio" />
-      <EmptyState icon="construct-outline" title="In Arbeit" />
-    </Screen>
-  );
+export default function StudioRoute() {
+  return <StudioScreen />;
 }

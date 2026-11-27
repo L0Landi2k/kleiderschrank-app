@@ -1,0 +1,79 @@
+import { create } from 'zustand';
+
+import type { Category, Garment, Placement } from '@/domain/types';
+
+import { applySelection, clampPlacement, type Selection } from './layout';
+
+/** Letzter Wechsel in einem Slot: steuert die Ein-/Ausblend-Animation. */
+export interface SwapInfo {
+  category: Category;
+  /** 1 = weiter (altes Teil geht nach links), -1 = zurück, 0 = ohne Richtung. */
+  dir: 1 | -1 | 0;
+  /** Horizontaler Versatz (px), bei dem der Finger losgelassen hat. */
+  fromX: number;
+  seq: number;
+}
+
+interface StudioState {
+  selection: Selection;
+  active: Category;
+  /** Individuelle Platzierungen je Garment-ID (nur im aktuellen Outfit). */
+  placements: Record<string, Placement>;
+  adjust: boolean;
+  /** Gesetzt, wenn das Studio mit einem gespeicherten Outfit geöffnet wurde. */
+  outfitId?: string;
+  swap: SwapInfo;
+
+  put: (garment: Pick<Garment, 'id' | 'category'>, dir?: 1 | -1 | 0, fromX?: number) => void;
+  remove: (category: Category) => void;
+  setActive: (category: Category) => void;
+  setSelection: (selection: Selection) => void;
+  setPlacement: (garmentId: string, placement: Placement) => void;
+  resetPlacement: (garmentId: string) => void;
+  setAdjust: (adjust: boolean) => void;
+  load: (selection: Selection, placements?: Record<string, Placement>, outfitId?: string) => void;
+  clear: () => void;
+}
+
+/** Zustand des Outfit-Studios. Bewusst nicht persistiert, überlebt aber Tab-Wechsel. */
+export const useStudio = create<StudioState>((set) => ({
+  selection: {},
+  active: 'tops',
+  placements: {},
+  adjust: false,
+  outfitId: undefined,
+  swap: { category: 'tops', dir: 0, fromX: 0, seq: 0 },
+
+  put: (garment, dir = 0, fromX = 0) =>
+    set((s) => ({
+      selection: applySelection(s.selection, garment),
+      active: garment.category,
+      swap: { category: garment.category, dir, fromX, seq: s.swap.seq + 1 },
+    })),
+  remove: (category) =>
+    set((s) => {
+      const selection = { ...s.selection };
+      delete selection[category];
+      return { selection };
+    }),
+  setActive: (active) => set({ active }),
+  setSelection: (selection) => set((s) => ({ selection, swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 } })),
+  setPlacement: (garmentId, placement) =>
+    set((s) => ({ placements: { ...s.placements, [garmentId]: clampPlacement(placement) } })),
+  resetPlacement: (garmentId) =>
+    set((s) => {
+      const placements = { ...s.placements };
+      delete placements[garmentId];
+      return { placements };
+    }),
+  setAdjust: (adjust) => set({ adjust }),
+  load: (selection, placements = {}, outfitId) =>
+    set((s) => ({
+      selection,
+      placements: { ...placements },
+      outfitId,
+      adjust: false,
+      swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 },
+    })),
+  clear: () => set({ selection: {}, placements: {}, outfitId: undefined, adjust: false }),
+}));

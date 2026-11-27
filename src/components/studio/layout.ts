@@ -1,0 +1,249 @@
+import { LAYER_ORDER } from '@/domain/catalog';
+import type { BodyAnchors, Category, Garment, Placement } from '@/domain/types';
+
+/**
+ * Reine Layout-Mathematik des Outfit-Studios (ohne React/Expo).
+ *
+ * Koordinaten: alles normiert auf die Canvas. x und width relativ zur
+ * Canvas-Breite, y relativ zur Canvas-Höhe (y wächst nach unten).
+ */
+
+/** Seitenverhältnis (Breite/Höhe) der Canvas mit dem eingebauten Mannequin. */
+export const DEFAULT_CANVAS_ASPECT = 9 / 16;
+
+/** Ankerpunkte des eingebauten Mannequins (passend zu DefaultMannequin.tsx, viewBox 360×640). */
+export const DEFAULT_ANCHORS: BodyAnchors = {
+  shoulderY: 136 / 640,
+  waistY: 250 / 640,
+  hipY: 308 / 640,
+  kneeY: 455 / 640,
+  ankleY: 585 / 640,
+  centerX: 0.5,
+  shoulderWidth: 120 / 360,
+};
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/** Hüftbreite, abgeleitet aus der Schulterbreite. */
+export function hipWidthOf(anchors: BodyAnchors): number {
+  return anchors.shoulderWidth * 0.95;
+}
+
+/** Höhe eines Teils in Canvas-Höhen, wenn es `width` Canvas-Breiten breit ist. */
+export function placementHeight(width: number, aspect: number, canvasAspect = DEFAULT_CANVAS_ASPECT): number {
+  return (width / Math.max(0.05, aspect)) * canvasAspect;
+}
+
+/**
+ * Standard-Platzierung eines Teils auf dem Körper.
+ *
+ * Grundregel: Die BREITE kommt vom Körper (je Kategorie ein Vielfaches der
+ * Schulter- bzw. Hüftbreite), die Höhe folgt aus dem Seitenverhältnis des
+ * freigestellten Bildes, und das Teil hängt an der passenden Körperlinie
+ * (Oberkante an Schulter/Taille, Sohle an der Fußlinie).
+ *
+ * Innerhalb eines engen Korridors wird die Breite so gewählt, dass die Länge
+ * plausibel wird: ein Pullover mit ausgebreiteten Ärmeln (sehr breites Bild)
+ * wird breiter angesetzt als ein ärmelloses Top, eine weite Hose breiter als
+ * eine Skinny Jeans. Die Grenzen des Korridors bleiben körperbezogen.
+ */
+export function defaultPlacement(
+  category: Category,
+  aspect: number,
+  anchors: BodyAnchors = DEFAULT_ANCHORS,
+  canvasAspect: number = DEFAULT_CANVAS_ASPECT,
+): Placement {
+  const a = clamp(Number.isFinite(aspect) && aspect > 0 ? aspect : 1, 0.2, 4);
+  const sw = anchors.shoulderWidth;
+  const hw = hipWidthOf(anchors);
+  const torso = Math.max(0.05, anchors.hipY - anchors.shoulderY);
+  /** Breite (in Canvas-Breiten), bei der das Teil `h` Canvas-Höhen hoch wäre. */
+  const widthForHeight = (h: number) => (h * a) / canvasAspect;
+  const heightOf = (w: number) => placementHeight(w, a, canvasAspect);
+
+  let width: number;
+  let top: number;
+
+  switch (category) {
+    case 'tops':
+    case 'outerwear': {
+      const scale = category === 'outerwear' ? 1.12 : 1;
+      // Kragen sitzt etwas über der Schulterlinie, Saum knapp unter der Hüfte.
+      width = clamp(widthForHeight(torso * 1.22), sw * 1.15, sw * 2.3) * scale;
+      top = anchors.shoulderY - torso * (category === 'outerwear' ? 0.15 : 0.12);
+      break;
+    }
+    case 'dresses': {
+      top = anchors.shoulderY - torso * 0.1;
+      width = clamp(widthForHeight(anchors.kneeY - top), sw * 1.2, sw * 2.2);
+      break;
+    }
+    case 'bottoms': {
+      top = anchors.waistY - torso * 0.03;
+      // Hosen reichen bis zum Knöchel; Röcke/Shorts (breites Bild) stoßen an die
+      // Obergrenze der Breite und werden dadurch automatisch kürzer.
+      width = clamp(widthForHeight(anchors.ankleY - top), hw * 1.05, hw * 1.6);
+      break;
+    }
+    case 'shoes': {
+      // Hohe Bilder (Stiefel) schmaler, flache Schuhe breiter.
+      width = hw * clamp(0.5 + 0.22 * a, 0.6, 0.85);
+      // Sohlenlinie etwas unter dem Knöchel.
+      const sole = Math.min(0.995, anchors.ankleY + (anchors.ankleY - anchors.kneeY) * 0.2);
+      top = sole - heightOf(width);
+      break;
+    }
+    case 'accessories':
+    default: {
+      // Kopfbedeckung/Accessoire am Kopf: Mittelpunkt etwa am Scheitel.
+      width = sw * 0.62;
+      const head = Math.max(0.03, anchors.waistY - anchors.shoulderY);
+      const centerY = anchors.shoulderY - head * 0.82;
+      top = centerY - heightOf(width) / 2;
+      break;
+    }
+  }
+
+  width = clamp(width, 0.05, 1.2);
+  const height = heightOf(width);
+  // Nie (nennenswert) aus der Canvas herausragen.
+  top = clamp(top, 0, Math.max(0, 1 - height));
+  return {
+    x: clamp(anchors.centerX, 0, 1),
+    y: top + height / 2,
+    width,
+  };
+}
+
+/**
+ * Rechnet Ankerpunkte, die auf das Foto normiert sind, auf die Canvas um,
+ * wenn das Foto mit „cover“ (mittig beschnitten) in einer Canvas mit anderem
+ * Seitenverhältnis liegt.
+ */
+export function anchorsForCanvas(anchors: BodyAnchors, photoAspect: number, canvasAspect: number): BodyAnchors {
+  if (!(photoAspect > 0) || !(canvasAspect > 0) || Math.abs(photoAspect - canvasAspect) < 0.001) return anchors;
+  if (photoAspect > canvasAspect) {
+    // Foto ist breiter: links/rechts beschnitten.
+    const visible = canvasAspect / photoAspect;
+    return {
+      ...anchors,
+      centerX: (anchors.centerX - 0.5) / visible + 0.5,
+      shoulderWidth: anchors.shoulderWidth / visible,
+    };
+  }
+  // Foto ist höher: oben/unten beschnitten.
+  const visible = photoAspect / canvasAspect;
+  const mapY = (y: number) => (y - 0.5) / visible + 0.5;
+  return {
+    ...anchors,
+    shoulderY: mapY(anchors.shoulderY),
+    waistY: mapY(anchors.waistY),
+    hipY: mapY(anchors.hipY),
+    kneeY: mapY(anchors.kneeY),
+    ankleY: mapY(anchors.ankleY),
+  };
+}
+
+/** Seitenverhältnis der Canvas für ein eigenes Foto (extreme Formate werden begrenzt). */
+export function canvasAspectFor(photoAspect: number | undefined): number {
+  if (!photoAspect || !(photoAspect > 0)) return DEFAULT_CANVAS_ASPECT;
+  return clamp(photoAspect, 0.42, 0.85);
+}
+
+/** Größte Canvas mit Seitenverhältnis `aspect`, die in die verfügbare Fläche passt. */
+export function fitCanvas(availableWidth: number, availableHeight: number, aspect: number): { width: number; height: number } {
+  if (availableWidth <= 0 || availableHeight <= 0) return { width: 0, height: 0 };
+  const width = Math.floor(Math.min(availableWidth, availableHeight * aspect));
+  return { width, height: Math.floor(width / aspect) };
+}
+
+export interface PixelBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Placement → Pixelrechteck in der Canvas. */
+export function placementToBox(p: Placement, aspect: number, canvasWidth: number, canvasHeight: number): PixelBox {
+  const width = p.width * canvasWidth;
+  const height = width / Math.max(0.05, aspect);
+  return { left: p.x * canvasWidth - width / 2, top: p.y * canvasHeight - height / 2, width, height };
+}
+
+/** Hält eine frei verschobene/skalierte Platzierung in sinnvollen Grenzen. */
+export function clampPlacement(p: Placement): Placement {
+  return { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1), width: clamp(p.width, 0.06, 1.6) };
+}
+
+export type Selection = Partial<Record<Category, string>>;
+
+/**
+ * Legt ein Teil in seinen Slot. Ein Kleid ersetzt Oberteil und Hose/Rock,
+ * Oberteil oder Hose/Rock ersetzen das Kleid.
+ */
+export function applySelection(selection: Selection, garment: Pick<Garment, 'id' | 'category'>): Selection {
+  const next: Selection = { ...selection, [garment.category]: garment.id };
+  if (garment.category === 'dresses') {
+    delete next.tops;
+    delete next.bottoms;
+  } else if (garment.category === 'tops' || garment.category === 'bottoms') {
+    delete next.dresses;
+  }
+  return next;
+}
+
+/** Baut aus einer ID-Liste (z. B. Routen-Parameter) eine gültige Auswahl. */
+export function selectionFromIds(ids: string[], garments: Pick<Garment, 'id' | 'category'>[]): Selection {
+  let selection: Selection = {};
+  for (const id of ids) {
+    const g = garments.find((x) => x.id === id);
+    if (g) selection = applySelection(selection, g);
+  }
+  return selection;
+}
+
+/** Gewählte IDs in Zeichenreihenfolge (unten zuerst). */
+export function selectionIds(selection: Selection): string[] {
+  return LAYER_ORDER.map((c) => selection[c]).filter((id): id is string => !!id);
+}
+
+/** Nächstes/vorheriges Element einer Liste, umlaufend. Ohne aktuelles Element: das erste bzw. letzte. */
+export function cycle<T extends { id: string }>(list: T[], currentId: string | undefined, dir: 1 | -1): T | undefined {
+  if (list.length === 0) return undefined;
+  const i = list.findIndex((x) => x.id === currentId);
+  if (i < 0) return dir === 1 ? list[0] : list[list.length - 1];
+  return list[(i + dir + list.length) % list.length];
+}
+
+/** Füllt leere Slots zufällig (Kleid nur, wenn weder Oberteil noch Hose liegt bzw. vorhanden ist). */
+export function shuffleFill(
+  selection: Selection,
+  garments: Pick<Garment, 'id' | 'category'>[],
+  random: () => number = Math.random,
+): Selection {
+  const by = (c: Category) => garments.filter((g) => g.category === c);
+  const pick = (c: Category) => {
+    const list = by(c);
+    return list.length ? list[Math.floor(random() * list.length) % list.length] : undefined;
+  };
+  let next: Selection = { ...selection };
+  const hasSeparates = !!next.tops || !!next.bottoms;
+  const canSeparates = by('tops').length > 0 && by('bottoms').length > 0;
+  if (!next.dresses) {
+    const useDress = !hasSeparates && by('dresses').length > 0 && (!canSeparates || random() < 0.25);
+    if (useDress) {
+      next = applySelection(next, pick('dresses')!);
+    } else {
+      for (const c of ['tops', 'bottoms'] as const) {
+        const g = next[c] ? undefined : pick(c);
+        if (g) next = applySelection(next, g);
+      }
+    }
+  }
+  for (const c of ['shoes', 'outerwear', 'accessories'] as const) {
+    const g = next[c] ? undefined : pick(c);
+    if (g) next = applySelection(next, g);
+  }
+  return next;
+}
