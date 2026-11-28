@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import type { BodyAnchors } from '@/domain/types';
 
 import {
+  accessorySpot,
   anchorsForCanvas,
   applySelection,
   canvasAspectFor,
@@ -17,6 +18,7 @@ import {
   selectionFromIds,
   selectionIds,
   shuffleFill,
+  zoneCategory,
 } from '../layout';
 
 const A = DEFAULT_ANCHORS;
@@ -170,5 +172,44 @@ describe('Auswahl', () => {
       expect(!!free.dresses).toBe(!free.tops && !free.bottoms);
     }
     expect(shuffleFill({}, [g('d1', 'dresses')], () => 0.9)).toEqual({ dresses: 'd1' });
+  });
+});
+
+describe('accessorySpot und Platzierung von Schmuck', () => {
+  it('erkennt die Körperstelle aus Art und Name', () => {
+    expect(accessorySpot('Baskenmütze')).toBe('head');
+    expect(accessorySpot('Halskette Gold')).toBe('neck');
+    expect(accessorySpot('Armbanduhr')).toBe('wrist');
+    expect(accessorySpot('Ohrringe')).toBe('ear');
+    expect(accessorySpot('Ring Silber')).toBe('hand');
+    expect(accessorySpot('Sonnenbrille')).toBe('face');
+    expect(accessorySpot('Ledergürtel')).toBe('waist');
+    expect(accessorySpot('Handtasche')).toBe('bag');
+    expect(accessorySpot(undefined)).toBe('head');
+  });
+  it('setzt Kette, Uhr und Mütze an verschiedene Stellen', () => {
+    const hat = defaultPlacement('accessories', 1.3, A, DEFAULT_CANVAS_ASPECT, 'Mütze');
+    const chain = defaultPlacement('accessories', 1, A, DEFAULT_CANVAS_ASPECT, 'Halskette');
+    const watch = defaultPlacement('accessories', 1, A, DEFAULT_CANVAS_ASPECT, 'Armbanduhr');
+    expect(hat.y).toBeLessThan(A.shoulderY);
+    expect(chain.y).toBeGreaterThan(hat.y);
+    expect(chain.y).toBeLessThan(A.waistY);
+    expect(chain.x).toBeCloseTo(A.centerX);
+    expect(watch.x).toBeGreaterThan(A.centerX + A.shoulderWidth * 0.5);
+    expect(Math.abs(watch.y - A.hipY)).toBeLessThan(0.08);
+    expect(watch.width).toBeLessThan(chain.width);
+  });
+});
+
+describe('zoneCategory', () => {
+  it('ordnet Höhen den Körperzonen zu', () => {
+    expect(zoneCategory(0.02, A)).toBe('accessories');
+    expect(zoneCategory((A.shoulderY + A.hipY) / 2, A)).toBe('tops');
+    expect(zoneCategory((A.hipY + A.kneeY) / 2, A)).toBe('bottoms');
+    expect(zoneCategory(0.99, A)).toBe('shoes');
+  });
+  it('wechselt mit Kleid auf dem Mannequin das Kleid', () => {
+    expect(zoneCategory((A.shoulderY + A.hipY) / 2, A, { dresses: 'x' })).toBe('dresses');
+    expect(zoneCategory((A.hipY + A.kneeY) / 2, A, { dresses: 'x' })).toBe('dresses');
   });
 });

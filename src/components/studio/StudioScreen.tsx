@@ -202,7 +202,7 @@ export function StudioScreen() {
 
   const resize = (factor: number) => {
     if (!activeGarment) return;
-    const current = placements[activeGarment.id] ?? defaultPlacement(active, activeGarment.aspect, anchors, canvasAspect);
+    const current = placements[activeGarment.id] ?? defaultPlacement(active, activeGarment.aspect, anchors, canvasAspect, `${activeGarment.subcategory} ${activeGarment.name}`);
     useStudio.getState().setPlacement(activeGarment.id, clampPlacement({ ...current, width: current.width * factor }));
   };
 
@@ -396,7 +396,7 @@ export function StudioScreen() {
             </>
           ) : (
             <Txt variant="caption" numberOfLines={1} style={styles.statusText}>
-              {activeList.length ? 'Teil antippen oder auf das Mannequin ziehen' : ' '}
+              {activeList.length ? 'Direkt am Körper wischen: Oberteil, Hose oder Schuhe wechseln' : ' '}
             </Txt>
           )}
         </View>
