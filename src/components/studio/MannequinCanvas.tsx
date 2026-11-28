@@ -10,7 +10,7 @@ import { colors } from '@/theme';
 
 import { DefaultMannequin } from './DefaultMannequin';
 import { GarmentLayer, type LivePlacement } from './GarmentLayer';
-import { clampPlacement, defaultPlacement, placementToBox } from './layout';
+import { clampPlacement, defaultPlacement, placementToBox, zoneCategory } from './layout';
 import { useStudio } from './studioStore';
 
 /** Ab diesem Anteil der Canvas-Breite (oder bei schnellem Wisch) wird gewechselt. */
@@ -63,7 +63,7 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
   /** Zeitpunkt der letzten Pan-Bewegung: unterdrückt den „Klick“ am Ende eines Ziehens (Web). */
   const lastPanAt = useRef(0);
 
-  const placementOf = (g: Garment): Placement => placements[g.id] ?? defaultPlacement(g.category, g.aspect, anchors, aspect);
+  const placementOf = (g: Garment): Placement => placements[g.id] ?? defaultPlacement(g.category, g.aspect, anchors, aspect, `${g.subcategory} ${g.name}`);
 
   // Gespeicherte Platzierung ist angekommen → Live-Wert freigeben.
   useEffect(() => {
@@ -87,6 +87,40 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
       if (x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height) return g;
     }
     return undefined;
+  };
+
+  /** Alle Teile unter dem Punkt, oberstes zuerst. */
+  const hitAll = (absX: number, absY: number): Garment[] => {
+    const x = absX - origin.current.x;
+    const y = absY - origin.current.y;
+    const hits: Garment[] = [];
+    for (const category of [...LAYER_ORDER].reverse()) {
+      const g = garments[category];
+      if (!g) continue;
+      const box = placementToBox(placementOf(g), g.aspect, W, H);
+      if (x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height) hits.push(g);
+    }
+    return hits;
+  };
+
+  /**
+   * Kategorie, die ein Wisch an dieser Stelle wechseln soll: das kleinste Teil unter dem Finger
+   * (Schuhe vor der Hose, die sie überlappt). Liegt eine Jacke über dem Oberteil, zählt die sichtbare
+   * Jacke, außer das Oberteil wurde ausdrücklich gewählt. Neben dem Körper entscheidet die Höhe.
+   */
+  const swipeTarget = (absX: number, absY: number): Category | undefined => {
+    const current = useStudio.getState().active;
+    let hits = hitAll(absX, absY);
+    if (current !== 'tops' && hits.some((g) => g.category === 'outerwear')) hits = hits.filter((g) => g.category !== 'tops');
+    if (hits.length) {
+      const area = (g: Garment) => {
+        const box = placementToBox(placementOf(g), g.aspect, W, H);
+        return box.width * box.height;
+      };
+      return hits.reduce((best, g) => (area(g) < area(best) ? g : best)).category;
+    }
+    const zone = zoneCategory((absY - origin.current.y) / Math.max(1, H), anchors, garments);
+    return zone === 'tops' && garments.outerwear && current !== 'tops' ? 'outerwear' : zone;
   };
 
   const beginLive = (g: Garment) => {
@@ -125,6 +159,12 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
         state.panStart = { x: state.live!.x - e.translationX / W, y: state.live!.y - e.translationY / H };
         state.mode = 'adjust';
       } else {
+        // Gewischt wird das Teil unter dem Finger: liegt dort das aktive Teil, bleibt es dabei,
+        // sonst das oberste (z. B. die Jacke über dem Oberteil). Daneben: die Körperzone.
+        const startX = e.absoluteX - e.translationX;
+        const startY = e.absoluteY - e.translationY;
+        const target = swipeTarget(startX, startY);
+        if (target && target !== studio.active) studio.setActive(target);
         state.mode = 'swipe';
       }
     },

@@ -5,7 +5,7 @@ import { CATEGORIES, COLOR_NAMES, FITS, GARMENT_GENDERS, OCCASIONS, PATTERNS, SE
 export const GarmentAnalysisSchema = z.object({
   is_garment: z.boolean().describe('false, wenn kein Kleidungsstück, Schuh oder Accessoire zu sehen ist'),
   category: z.enum(CATEGORIES),
-  subcategory: z.string().describe('Art des Teils auf Deutsch, z. B. Blazer, Chino, Sneaker, Midikleid'),
+  subcategory: z.string().describe('Art des Teils auf Deutsch, z. B. Blazer, Chino, Sneaker, Midikleid, Halskette, Armbanduhr, Ring'),
   name: z.string().describe('Kurzer deutscher Anzeigename wie im Onlineshop, z. B. „Beige Chinohose“'),
   brand: z.string().describe('Marke, nur wenn Logo/Etikett sichtbar oder das Design eindeutig ist; sonst leerer String'),
   brand_confidence: z.enum(['none', 'low', 'medium', 'high']),
@@ -34,7 +34,7 @@ export type GarmentAnalysis = z.infer<typeof GarmentAnalysisSchema>;
 
 export const GARMENT_SYSTEM_PROMPT = `Du bist die Bildanalyse einer Kleiderschrank-App. Nutzerinnen und Nutzer fotografieren einzelne Kleidungsstücke, Schuhe oder Accessoires – oft am Bügel, auf dem Bett oder auf dem Boden. Deine Angaben werden direkt als Produktdaten gespeichert und steuern später Outfit-Vorschläge nach Farbharmonie und Anlass. Beschreibe deshalb nur das Hauptteil im Bild und sei bei unsicheren Angaben zurückhaltend.
 
-Kategorien: tops (Shirts, Blusen, Hemden, Pullover, Strick, Westen ohne Futter), bottoms (Hosen, Jeans, Röcke, Shorts), dresses (Kleider, Jumpsuits), outerwear (Jacken, Mäntel, Blazer, Steppwesten), shoes, accessories (Taschen, Gürtel, Schals, Mützen, Schmuck).
+Kategorien: tops (Shirts, Blusen, Hemden, Pullover, Strick, Westen ohne Futter), bottoms (Hosen, Jeans, Röcke, Shorts), dresses (Kleider, Jumpsuits), outerwear (Jacken, Mäntel, Blazer, Steppwesten), shoes, accessories (Taschen, Gürtel, Schals, Tücher, Mützen, Hüte, Sonnenbrillen sowie Schmuck und Uhren: Ketten, Ringe, Armbänder, Ohrringe, Armbanduhren).
 
 Farben: Wähle die Farbfamilie so, wie eine Stylistin sie benennen würde (dunkles Blau = navy, Jeansstoff = denim, helles Sandbraun = beige, Cognac = camel). Der Hex-Wert soll den echten Stoffton unter neutralem Licht treffen.
 

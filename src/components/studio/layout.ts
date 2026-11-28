@@ -47,11 +47,47 @@ export function placementHeight(width: number, aspect: number, canvasAspect = DE
  * wird breiter angesetzt als ein ärmelloses Top, eine weite Hose breiter als
  * eine Skinny Jeans. Die Grenzen des Korridors bleiben körperbezogen.
  */
+/**
+ * Körperzone für eine Höhe auf der Canvas (0 = oben): bestimmt, welche Kategorie
+ * ein Wisch neben dem Körper oder auf einem leeren Bereich wechselt.
+ */
+export function zoneCategory(y: number, anchors: BodyAnchors, worn: Partial<Record<Category, unknown>> = {}): Category {
+  const torso = Math.max(0.05, anchors.hipY - anchors.shoulderY);
+  if (y < anchors.shoulderY - torso * 0.15) return 'accessories';
+  if (y < anchors.hipY) return worn.dresses ? 'dresses' : 'tops';
+  const shoeLine = anchors.ankleY - (anchors.ankleY - anchors.kneeY) * 0.35;
+  if (y < shoeLine) return worn.dresses && !worn.bottoms && y < anchors.kneeY ? 'dresses' : 'bottoms';
+  return 'shoes';
+}
+
+/** Wo ein Accessoire am Körper sitzt. */
+export type AccessorySpot = 'head' | 'face' | 'ear' | 'neck' | 'waist' | 'wrist' | 'hand' | 'bag';
+
+const SPOT_RULES: [AccessorySpot, RegExp][] = [
+  ['face', /brille/i],
+  ['ear', /ohrring|ohrstecker|creole|ohrhänger/i],
+  ['wrist', /uhr|armband|armreif|armkette|bracelet/i],
+  ['neck', /kette|collier|anhänger|choker|schal|tuch|krawatte|fliege/i],
+  ['waist', /gürtel/i],
+  ['hand', /ring\b|handschuh/i],
+  ['bag', /tasche|clutch|rucksack|shopper|beutel|bag\b/i],
+];
+
+/** Leitet aus Art und Name ab, wo ein Accessoire sitzt (Standard: Kopf, z. B. Mützen und Hüte). */
+export function accessorySpot(hint: string | undefined): AccessorySpot {
+  if (!hint) return 'head';
+  // „Ohrring“ enthält „ring“, „Armbanduhr“ enthält „uhr“: Reihenfolge der Regeln beachten.
+  for (const [spot, pattern] of SPOT_RULES) if (pattern.test(hint)) return spot;
+  return 'head';
+}
+
 export function defaultPlacement(
   category: Category,
   aspect: number,
   anchors: BodyAnchors = DEFAULT_ANCHORS,
   canvasAspect: number = DEFAULT_CANVAS_ASPECT,
+  /** Art und Name des Teils; bestimmt bei Accessoires die Körperstelle. */
+  hint?: string,
 ): Placement {
   const a = clamp(Number.isFinite(aspect) && aspect > 0 ? aspect : 1, 0.2, 4);
   const sw = anchors.shoulderWidth;
@@ -63,6 +99,7 @@ export function defaultPlacement(
 
   let width: number;
   let top: number;
+  let centerX = anchors.centerX;
 
   switch (category) {
     case 'tops':
@@ -95,11 +132,48 @@ export function defaultPlacement(
     }
     case 'accessories':
     default: {
-      // Kopfbedeckung/Accessoire am Kopf: Mittelpunkt etwa am Scheitel.
-      width = sw * 0.62;
       const head = Math.max(0.03, anchors.waistY - anchors.shoulderY);
-      const centerY = anchors.shoulderY - head * 0.82;
-      top = centerY - heightOf(width) / 2;
+      const centerAt = (y: number) => y - heightOf(width) / 2;
+      switch (accessorySpot(hint)) {
+        case 'face':
+          width = sw * 0.42;
+          top = centerAt(anchors.shoulderY - head * 0.62);
+          break;
+        case 'ear':
+          width = sw * 0.14;
+          centerX += sw * 0.2;
+          top = centerAt(anchors.shoulderY - head * 0.5);
+          break;
+        case 'neck':
+          // Kette/Schal: unter dem Kinn auf dem oberen Brustbereich.
+          width = sw * 0.5;
+          top = anchors.shoulderY - head * 0.12;
+          break;
+        case 'waist':
+          width = hw * 1.05;
+          top = centerAt(anchors.waistY + torso * 0.04);
+          break;
+        case 'wrist':
+          // Handgelenk: seitlich auf Hüfthöhe.
+          width = sw * 0.2;
+          centerX += sw * 0.78;
+          top = centerAt(anchors.hipY + torso * 0.02);
+          break;
+        case 'hand':
+          width = sw * 0.12;
+          centerX += sw * 0.8;
+          top = centerAt(anchors.hipY + torso * 0.2);
+          break;
+        case 'bag':
+          width = sw * 0.75;
+          centerX -= sw * 0.95;
+          top = anchors.hipY - torso * 0.05;
+          break;
+        default:
+          // Kopfbedeckung: Mittelpunkt etwa am Scheitel.
+          width = sw * 0.62;
+          top = centerAt(anchors.shoulderY - head * 0.82);
+      }
       break;
     }
   }
@@ -109,7 +183,7 @@ export function defaultPlacement(
   // Nie (nennenswert) aus der Canvas herausragen.
   top = clamp(top, 0, Math.max(0, 1 - height));
   return {
-    x: clamp(anchors.centerX, 0, 1),
+    x: clamp(centerX, width / 2, Math.max(width / 2, 1 - width / 2)),
     y: top + height / 2,
     width,
   };
