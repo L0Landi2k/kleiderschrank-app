@@ -2,7 +2,7 @@ import type { GeminiUsage, UsageKind } from '@/domain/costs';
 import { useSettings } from '@/store/settings';
 import { recordImageUsage } from '@/store/usage';
 
-import { pickModel } from './models';
+import { pickModel, type ModelQuality } from './models';
 import { buildAvatarPrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
 import { StudioError, type StudioInput, type StudioProvider, type TryOnInput } from './types';
 
@@ -52,7 +52,7 @@ type RequestPart = { inline_data: { mime_type: string; data: string } } | { text
 /** Ein Aufruf an ein Gemini-Bildmodell: Bilder + Text rein, ein Bild raus. */
 async function callImageModel(
   parts: RequestPart[],
-  quality: 'fast' | 'best',
+  quality: ModelQuality,
   /** Art des Aufrufs und Bezug (ID des Teils) für das Kosten-Protokoll. */
   usage: { kind: UsageKind; ref?: string },
 ): Promise<{ dataUri: string; model: string }> {
@@ -116,9 +116,9 @@ function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
   return callImageModel(parts, input.quality, { kind: 'try-on' });
 }
 
-/** Persönliches Modell: Pro-Modell, weil es einmalig ist und die Identität zählt. */
+/** Persönliches Modell: Nano Banana 2.1 – im Test gleiche Identitätstreue wie Pro, aber etwa doppelt so schnell. */
 function avatar(photo: InlineImage): Promise<{ dataUri: string; model: string }> {
-  return callImageModel([image(photo), { text: buildAvatarPrompt() }], 'best', { kind: 'avatar' });
+  return callImageModel([image(photo), { text: buildAvatarPrompt() }], 'fast', { kind: 'avatar' });
 }
 
 export const geminiProvider: StudioProvider = {

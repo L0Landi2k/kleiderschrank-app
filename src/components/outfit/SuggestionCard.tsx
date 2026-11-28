@@ -65,7 +65,7 @@ export function SuggestionCard({
       {/* Links die Einzelteile, rechts das Outfit angezogen (virtuelle Anprobe). */}
       <View style={[styles.split, { aspectRatio: width > 600 ? 1.5 : 1.2 }]}>
         <OutfitCollage garments={garments} onPressGarment={onPressGarment} aspect={null} style={styles.half} />
-        <TryOnPanel garments={garments} testID={`tryon-${index}`} style={styles.half} />
+        <TryOnPanel garments={garments} testID={`tryon-${index}`} style={styles.half} autoStart={index < AUTO_TRYON_CARDS} />
       </View>
 
       <View style={styles.body}>
@@ -195,3 +195,6 @@ const styles = StyleSheet.create({
   dislikeBox: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.sm },
   reasonChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });
+
+/** Die obersten Vorschläge werden sofort angezogen, der Rest auf Tippen (jede Anprobe kostet). */
+const AUTO_TRYON_CARDS = 2;

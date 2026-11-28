@@ -14,12 +14,10 @@ import { DEFAULT_ANCHORS } from './layout';
 const MAX_SIDE = 1280;
 
 export type PhotoSource = 'library' | 'camera';
-export type PhotoStage = 'prepare' | 'avatar' | 'analyze';
+export type PhotoStage = 'prepare' | 'avatar';
 
 export interface PhotoResult {
   status: 'ok' | 'cancelled' | 'denied';
-  /** true, wenn die Körperpunkte von der KI erkannt wurden. */
-  anchorsDetected?: boolean;
   /** true, wenn ein persönliches Modell erzeugt wurde. */
   avatar?: boolean;
   /** Grund, falls das Modell nicht erzeugt werden konnte. */
@@ -87,23 +85,30 @@ export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: 
     }
   }
 
-  let anchors = null;
-  if (isAiConfigured()) {
-    onStage?.('analyze');
-    anchors = await analyzeBody(bodyImage.base64, bodyImage.mime).catch(() => null);
-  }
+  // Sofort übernehmen (geschätzte Körperpunkte), damit die Anprobe direkt
+  // starten kann; die genauen Körperpunkte kommen im Hintergrund nach.
   useWardrobe.getState().setProfile({
     mannequinUri,
     mannequinAspect,
     avatarUri,
-    anchors: anchors ?? { ...DEFAULT_ANCHORS },
+    anchors: { ...DEFAULT_ANCHORS },
   });
+  if (isAiConfigured()) {
+    void analyzeBody(bodyImage.base64, bodyImage.mime)
+      .then((anchors) => {
+        // Nur übernehmen, wenn inzwischen kein anderes Foto gewählt wurde.
+        if (anchors && useWardrobe.getState().profile.mannequinUri === mannequinUri) {
+          useWardrobe.getState().setProfile({ anchors });
+        }
+      })
+      .catch(() => undefined);
+  }
   // Das Originalfoto wird nur gebraucht, wenn kein Modell erzeugt werden konnte.
   if (mannequinUri !== photoUri) void deleteImage(photoUri);
   for (const old of [previous.mannequinUri, previous.avatarUri]) {
     if (old && old !== mannequinUri && old !== avatarUri) void deleteImage(old);
   }
-  return { status: 'ok', anchorsDetected: !!anchors, avatar: !!avatarUri, avatarError };
+  return { status: 'ok', avatar: !!avatarUri, avatarError };
 }
 
 /** Zurück zum eingebauten Mannequin. */

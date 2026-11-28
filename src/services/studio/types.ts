@@ -1,5 +1,6 @@
 import type { Category, WardrobeType } from '@/domain/types';
 
+import type { ModelQuality } from './models';
 import type { StudioFacts } from './prompt';
 
 /**
@@ -25,7 +26,7 @@ export interface TryOnInput {
   /** Einzelteile mit kurzer englischer Beschreibung für den Prompt. */
   items: { base64: string; mime: string; label: string }[];
   wardrobeType?: WardrobeType;
-  quality: 'fast' | 'best';
+  quality: ModelQuality;
 }
 
 export interface StudioInput {
@@ -34,7 +35,7 @@ export interface StudioInput {
   category: Category;
   subcategory: string;
   /** Qualitätsstufe des Bildmodells: „fast“ (Standard) oder „best“ (Pro). */
-  quality: 'fast' | 'best';
+  quality: ModelQuality;
   /** Bekannte Eigenschaften (Farben, Muster, Material) für mehr Detailtreue. */
   facts?: StudioFacts;
   /** ID des Teils, nur für das Kosten-Protokoll. */
