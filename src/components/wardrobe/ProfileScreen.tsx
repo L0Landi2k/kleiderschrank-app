@@ -16,6 +16,8 @@ import { confirmAction } from './confirm';
 import { DiagnosticsSection } from './DiagnosticsSection';
 import { TextField } from './fields';
 import { KeyboardScroll } from './KeyboardScroll';
+import { currentUpdate } from '@/services/updates';
+
 import { useDemoLoader } from './useDemoLoader';
 import { WardrobeTypeChooser } from './WardrobeTypeChooser';
 
@@ -459,9 +461,18 @@ function DataSection() {
 
 function AboutSection() {
   const version = Constants.expoConfig?.version ?? '–';
+  const { createdAt } = currentUpdate();
+  const stand = createdAt
+    ? createdAt.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : null;
   return (
     <Section title="Über">
       <Txt variant="small">Kleiderschrank · Version {version}</Txt>
+      {stand ? (
+        <Txt variant="small" muted testID="update-stand">
+          Stand: {stand}
+        </Txt>
+      ) : null}
       <Txt variant="small" muted>
         Deine Fotos bleiben auf deinem Gerät. Für die Erkennung wird nur eine verkleinerte Kopie des Fotos an die KI gesendet; das Freistellen
         passiert direkt auf dem Gerät.

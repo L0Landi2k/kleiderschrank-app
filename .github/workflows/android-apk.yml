@@ -10,14 +10,46 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
+  # Schneller Weg: Prüfen und den Stand sofort als Update an die installierte App ausliefern.
+  # Läuft immer zu Ende, auch wenn kurz darauf der nächste Push kommt.
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: ota-update-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Abhängigkeiten installieren
+        run: npm ci
+      - name: Typprüfung
+        run: npx tsc --noEmit
+      - name: Unit-Tests
+        run: npx jest --ci --passWithNoTests
+      - name: Expo-Projekt verknüpfen
+        if: env.EXPO_TOKEN != ''
+        run: npx --yes eas-cli@latest init --non-interactive --force
+      - name: Update veröffentlichen
+        if: env.EXPO_TOKEN != ''
+        run: |
+          # Der Kanal muss existieren, sonst antwortet der Update-Server mit 404.
+          npx --yes eas-cli@latest channel:create production --non-interactive || true
+          npx --yes eas-cli@latest update --branch production --message "Commit ${GITHUB_SHA::7}" --non-interactive
+
+  # Langsamer Weg: APK neu bauen und im Emulator testen. Ein neuerer Push ersetzt einen laufenden Build.
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    concurrency:
+      group: android-apk-${{ github.ref }}
+      cancel-in-progress: true
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
@@ -42,18 +74,10 @@ jobs:
       - name: Unit-Tests
         run: npx jest --ci --passWithNoTests
 
-      # Mit EXPO_TOKEN: Projekt bei Expo verknüpfen, damit die APK Updates nachladen kann,
-      # und den aktuellen Stand als Update veröffentlichen (auch für Expo Go).
+      # Mit EXPO_TOKEN: Projekt bei Expo verknüpfen, damit die APK Updates nachladen kann.
       - name: Expo-Projekt verknüpfen
         if: env.EXPO_TOKEN != ''
         run: npx --yes eas-cli@latest init --non-interactive --force
-
-      - name: Update veröffentlichen
-        if: env.EXPO_TOKEN != ''
-        run: |
-          # Der Kanal muss existieren, sonst antwortet der Update-Server mit 404.
-          npx --yes eas-cli@latest channel:create production --non-interactive || true
-          npx --yes eas-cli@latest update --branch production --message "Commit ${GITHUB_SHA::7}" --non-interactive
 
       - name: Natives Android-Projekt erzeugen
         run: npx expo prebuild --platform android --no-install

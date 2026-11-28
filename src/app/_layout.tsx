@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { UpdateBanner, useUpdateGate } from '@/components/UpdateGate';
 import { BackgroundRemoverHost } from '@/services/background/BackgroundRemoverHost';
 import { WARDROBE_TYPES } from '@/domain/types';
 import { loadDemoWardrobe } from '@/services/demo';
@@ -18,6 +19,7 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 export default function RootLayout() {
   const hydrated = useWardrobe((s) => s.hydrated);
   const settingsLoaded = useSettings((s) => s.loaded);
+  const update = useUpdateGate();
 
   useEffect(() => {
     void useSettings.getState().load();
@@ -36,8 +38,9 @@ export default function RootLayout() {
   }, [hydrated]);
 
   useEffect(() => {
-    if (hydrated && settingsLoaded) SplashScreen.hideAsync().catch(() => undefined);
-  }, [hydrated, settingsLoaded]);
+    // Der Startbildschirm bleibt stehen, bis feststeht, ob direkt eine neuere Version geladen wird.
+    if (hydrated && settingsLoaded && update.startupDone) SplashScreen.hideAsync().catch(() => undefined);
+  }, [hydrated, settingsLoaded, update.startupDone]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -49,6 +52,7 @@ export default function RootLayout() {
           <Stack.Screen name="garment/[id]" />
         </Stack>
         <BackgroundRemoverHost />
+        <UpdateBanner visible={update.ready} onApply={update.apply} />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
