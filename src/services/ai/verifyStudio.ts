@@ -2,6 +2,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 
 import { useSettings } from '@/store/settings';
+import { recordClaudeUsage } from '@/store/usage';
 
 import { getAiClient } from './client';
 
@@ -32,7 +33,8 @@ export function passes(check: StudioCheck): boolean {
 
 type Img = { base64: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' };
 
-export async function verifyStudioImage(original: Img, studio: Img): Promise<StudioCheck> {
+/** `ref`: ID des Teils, nur für das Kosten-Protokoll. */
+export async function verifyStudioImage(original: Img, studio: Img, ref?: string): Promise<StudioCheck> {
   const client = getAiClient();
   const { model } = useSettings.getState();
   const response = await client.messages.parse({
@@ -53,6 +55,7 @@ export async function verifyStudioImage(original: Img, studio: Img): Promise<Stu
       },
     ],
   });
+  recordClaudeUsage('studio-check', model, response.usage, ref);
   if (!response.parsed_output) throw new Error('Qualitätsprüfung ohne Ergebnis.');
   return response.parsed_output;
 }

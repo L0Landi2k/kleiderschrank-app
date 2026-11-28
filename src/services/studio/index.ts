@@ -69,6 +69,7 @@ export async function createStudioImage(g: Garment): Promise<ImageVariant> {
     category: g.category,
     subcategory: g.subcategory,
     facts: { colors: g.colors, pattern: g.pattern, material: g.material },
+    ref: g.id,
   };
   const mode = useSettings.getState().studioQuality;
   const provider = getStudioProvider();
@@ -86,7 +87,7 @@ export async function createStudioImage(g: Garment): Promise<ImageVariant> {
           .catch(() => fallback)
       : fallback;
     check = (c) =>
-      verifyStudioImage(reference, splitDataUri(c.dataUri))
+      verifyStudioImage(reference, splitDataUri(c.dataUri), g.id)
         .then((r) => ({ score: r.score, passed: passes(r) }))
         .catch(() => undefined);
   }

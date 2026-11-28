@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import type { BodyAnchors } from '@/domain/types';
 import { useSettings } from '@/store/settings';
+import { recordClaudeUsage } from '@/store/usage';
 
 import { getAiClient } from './client';
 
@@ -38,6 +39,7 @@ export async function analyzeBody(base64: string, mediaType: 'image/jpeg' | 'ima
       },
     ],
   });
+  recordClaudeUsage('body-anchors', model, response.usage);
   const r = response.parsed_output;
   if (!r || !r.person_visible) return null;
   const clamp = (v: number) => Math.min(1, Math.max(0, v));

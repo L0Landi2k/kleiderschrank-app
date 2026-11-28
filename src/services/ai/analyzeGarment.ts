@@ -1,5 +1,6 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { useSettings } from '@/store/settings';
+import { recordClaudeUsage } from '@/store/usage';
 
 import { getAiClient } from './client';
 import { GARMENT_SYSTEM_PROMPT, GarmentAnalysisSchema, type GarmentAnalysis } from './garmentSchema';
@@ -30,6 +31,7 @@ export async function analyzeGarment(input: AnalyzeInput): Promise<GarmentAnalys
       },
     ],
   });
+  recordClaudeUsage('garment-analysis', model, response.usage);
   if (response.stop_reason === 'refusal') throw new Error('Die KI konnte dieses Bild nicht analysieren.');
   if (!response.parsed_output) throw new Error('Die KI hat keine auswertbare Antwort geliefert.');
   return response.parsed_output;

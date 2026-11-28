@@ -1,4 +1,6 @@
+import type { GeminiUsage, UsageKind } from '@/domain/costs';
 import { useSettings } from '@/store/settings';
+import { recordImageUsage } from '@/store/usage';
 
 import { pickModel } from './models';
 import { buildAvatarPrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
@@ -48,7 +50,12 @@ type InlineImage = { base64: string; mime: string };
 type RequestPart = { inline_data: { mime_type: string; data: string } } | { text: string };
 
 /** Ein Aufruf an ein Gemini-Bildmodell: Bilder + Text rein, ein Bild raus. */
-async function callImageModel(parts: RequestPart[], quality: 'fast' | 'best'): Promise<{ dataUri: string; model: string }> {
+async function callImageModel(
+  parts: RequestPart[],
+  quality: 'fast' | 'best',
+  /** Art des Aufrufs und Bezug (ID des Teils) für das Kosten-Protokoll. */
+  usage: { kind: UsageKind; ref?: string },
+): Promise<{ dataUri: string; model: string }> {
   const { geminiKey } = useSettings.getState();
   if (!geminiKey) throw new StudioError('Für Shop-Fotos fehlt der Google-Schlüssel (Profil → Shop-Fotos).');
   const model = pickModel(await listImageModels(geminiKey), quality);
@@ -76,11 +83,16 @@ async function callImageModel(parts: RequestPart[], quality: 'fast' | 'best'): P
   }
   if (!res.ok) throw await toError(res);
   type Part = { inlineData?: { mimeType: string; data: string }; inline_data?: { mime_type: string; data: string } };
-  const json = (await res.json()) as { candidates?: { content?: { parts?: Part[] }; finishReason?: string }[] };
+  const json = (await res.json()) as { candidates?: { content?: { parts?: Part[] }; finishReason?: string }[]; usageMetadata?: GeminiUsage };
+  const inputImages = parts.filter((p) => 'inline_data' in p).length;
+  const record = (images: number) => recordImageUsage(usage.kind, model, json.usageMetadata, images, inputImages, usage.ref);
   for (const part of json.candidates?.[0]?.content?.parts ?? []) {
+    if (part.inlineData || part.inline_data) record(1);
     if (part.inlineData) return { dataUri: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`, model };
     if (part.inline_data) return { dataUri: `data:${part.inline_data.mime_type};base64,${part.inline_data.data}`, model };
   }
+  // Auch ohne Bild berechnet Google die Eingabe, sofern ein Verbrauch gemeldet wird.
+  if (json.usageMetadata) record(0);
   throw new StudioError('Google hat kein Bild geliefert (evtl. vom Inhaltsfilter blockiert). Bitte ein anderes Foto versuchen.');
 }
 
@@ -91,6 +103,7 @@ function generate(input: StudioInput): Promise<{ dataUri: string; model: string 
   return callImageModel(
     [image({ base64: input.base64, mime: input.mime }), { text: buildStudioPrompt(input.category, input.subcategory, input.facts) }],
     input.quality,
+    { kind: 'shop-photo', ref: input.ref },
   );
 }
 
@@ -100,12 +113,12 @@ function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
   if (input.person) parts.push(image(input.person));
   for (const item of input.items) parts.push(image(item));
   parts.push({ text: buildTryOnPrompt(input.items.map((i) => i.label), !!input.person, input.wardrobeType) });
-  return callImageModel(parts, input.quality);
+  return callImageModel(parts, input.quality, { kind: 'try-on' });
 }
 
 /** Persönliches Modell: Pro-Modell, weil es einmalig ist und die Identität zählt. */
 function avatar(photo: InlineImage): Promise<{ dataUri: string; model: string }> {
-  return callImageModel([image(photo), { text: buildAvatarPrompt() }], 'best');
+  return callImageModel([image(photo), { text: buildAvatarPrompt() }], 'best', { kind: 'avatar' });
 }
 
 export const geminiProvider: StudioProvider = {

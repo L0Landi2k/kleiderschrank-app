@@ -37,6 +37,8 @@ export interface StudioInput {
   quality: 'fast' | 'best';
   /** Bekannte Eigenschaften (Farben, Muster, Material) für mehr Detailtreue. */
   facts?: StudioFacts;
+  /** ID des Teils, nur für das Kosten-Protokoll. */
+  ref?: string;
 }
 
 export class StudioError extends Error {
