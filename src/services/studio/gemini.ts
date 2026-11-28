@@ -47,9 +47,9 @@ async function toError(res: Response): Promise<StudioError> {
 
 /** Erzeugt das Shop-Foto; liefert eine Data-URI (meist PNG oder JPEG, hellgrauer Grund). */
 async function generate(input: StudioInput): Promise<{ dataUri: string; model: string }> {
-  const { geminiKey, studioQuality } = useSettings.getState();
+  const { geminiKey } = useSettings.getState();
   if (!geminiKey) throw new StudioError('Für Shop-Fotos fehlt der Google-Schlüssel (Profil → Shop-Fotos).');
-  const model = pickModel(await listImageModels(geminiKey), studioQuality);
+  const model = pickModel(await listImageModels(geminiKey), input.quality);
   if (!model) throw new StudioError('Mit diesem Google-Schlüssel ist kein Bildmodell verfügbar.');
 
   const controller = new AbortController();

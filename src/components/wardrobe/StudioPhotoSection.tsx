@@ -64,6 +64,11 @@ export function StudioPhotoSection({ garment }: { garment: Garment }) {
           Tipp: Mit einem Google-Schlüssel (Profil → Shop-Fotos) wird aus deinem Foto ein gebügeltes Katalogbild.
         </Txt>
       )}
+      {garment.studio && showing === 'studio' && garment.studio.score ? (
+        <Txt testID="studio-score" variant="caption" center>
+          KI-Prüfung: {garment.studio.score}/10{garment.studio.model ? ` · ${modelLabel(garment.studio.model)}` : ''}
+        </Txt>
+      ) : null}
       {busy ? (
         <Txt variant="caption" center>
           Das Shop-Foto wird erzeugt. Das dauert etwa 10 bis 30 Sekunden.
@@ -76,6 +81,12 @@ export function StudioPhotoSection({ garment }: { garment: Garment }) {
       ) : null}
     </View>
   );
+}
+
+function modelLabel(model: string): string {
+  if (/pro/i.test(model)) return 'Nano Banana Pro';
+  if (/nano-banana-2\.1/.test(model)) return 'Nano Banana 2.1';
+  return model;
 }
 
 const styles = StyleSheet.create({
