@@ -26,11 +26,12 @@ const KEY_API = 'anthropic_api_key';
 const KEY_MODEL = 'ai_model';
 const KEY_GEMINI = 'gemini_api_key';
 const KEY_STUDIO_QUALITY = 'studio_quality';
+const KEY_STUDIO_AUTO = 'studio_auto';
 
-/** Shop-Fotos: Google-Bildmodell. „best“ = Pro-Modell, „fast“ = Flash-Modell. */
+/** Shop-Fotos: Google-Bildmodell. „fast“ = Nano Banana 2.1 (Standard, im Test gleichwertig), „best“ = Pro. */
 export const STUDIO_QUALITIES = [
-  { id: 'best', label: 'Beste Qualität', hint: 'Pro-Modell, ca. 13 Cent pro Bild' },
-  { id: 'fast', label: 'Schnell und günstig', hint: 'Flash-Modell, ca. 3 Cent pro Bild' },
+  { id: 'fast', label: 'Standard (empfohlen)', hint: 'Nano Banana 2.1, ca. 3 Cent pro Bild, ca. 10 s' },
+  { id: 'best', label: 'Pro', hint: 'Nano Banana Pro, ca. 13 Cent pro Bild' },
 ] as const;
 export type StudioQuality = (typeof STUDIO_QUALITIES)[number]['id'];
 /** Nur für lokale Entwicklung (.env.local, nicht eingecheckt). */
@@ -43,11 +44,14 @@ interface SettingsState {
   /** Google-Gemini-Schlüssel für Shop-Fotos (Bildbearbeitung). */
   geminiKey: string;
   studioQuality: StudioQuality;
+  /** Neue Teile nach dem Speichern automatisch in Shop-Fotos umwandeln. */
+  studioAuto: boolean;
   load: () => Promise<void>;
   setApiKey: (key: string) => Promise<void>;
   setModel: (model: AiModelId) => Promise<void>;
   setGeminiKey: (key: string) => Promise<void>;
   setStudioQuality: (q: StudioQuality) => Promise<void>;
+  setStudioAuto: (on: boolean) => Promise<void>;
 }
 
 export const useSettings = create<SettingsState>((set) => ({
@@ -55,20 +59,23 @@ export const useSettings = create<SettingsState>((set) => ({
   apiKey: DEV_KEY,
   model: DEFAULT_MODEL,
   geminiKey: DEV_GEMINI_KEY,
-  studioQuality: 'best',
+  studioQuality: 'fast',
+  studioAuto: true,
   load: async () => {
-    const [key, model, gemini, quality] = await Promise.all([
+    const [key, model, gemini, quality, auto] = await Promise.all([
       getSecret(KEY_API),
       getSecret(KEY_MODEL),
       getSecret(KEY_GEMINI),
       getSecret(KEY_STUDIO_QUALITY),
-    ]).catch(() => [null, null, null, null]);
+      getSecret(KEY_STUDIO_AUTO),
+    ]).catch(() => [null, null, null, null, null]);
     set({
       loaded: true,
       apiKey: key || DEV_KEY,
       model: AI_MODELS.some((m) => m.id === model) ? (model as AiModelId) : DEFAULT_MODEL,
       geminiKey: gemini || DEV_GEMINI_KEY,
-      studioQuality: quality === 'fast' ? 'fast' : 'best',
+      studioQuality: quality === 'best' ? 'best' : 'fast',
+      studioAuto: auto !== 'off',
     });
   },
   setApiKey: async (key) => {
@@ -88,6 +95,10 @@ export const useSettings = create<SettingsState>((set) => ({
   setStudioQuality: async (studioQuality) => {
     await setSecret(KEY_STUDIO_QUALITY, studioQuality);
     set({ studioQuality });
+  },
+  setStudioAuto: async (studioAuto) => {
+    await setSecret(KEY_STUDIO_AUTO, studioAuto ? 'on' : 'off');
+    set({ studioAuto });
   },
 }));
 

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Chip, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
 import { createStudioImage, describeStudioError, isStudioAvailable, showImageVariant } from '@/services/studio';
+import { isQueued, useStudioQueue } from '@/services/studio/queue';
 import { useSettings } from '@/store/settings';
 import { colors, spacing } from '@/theme';
 
@@ -14,7 +15,9 @@ import { colors, spacing } from '@/theme';
 export function StudioPhotoSection({ garment }: { garment: Garment }) {
   // Neu rendern, sobald ein Schlüssel hinterlegt wird.
   useSettings((s) => s.geminiKey);
-  const [busy, setBusy] = useState(false);
+  const [ownBusy, setBusy] = useState(false);
+  const queued = useStudioQueue((s) => isQueued(s, garment.id));
+  const busy = ownBusy || queued;
   const [error, setError] = useState<string | null>(null);
   const available = isStudioAvailable();
   const showing = garment.imageVariant ?? 'cutout';
