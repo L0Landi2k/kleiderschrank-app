@@ -244,7 +244,7 @@ function StudioSection() {
         accessibilityLabel="Google Gemini API-Schlüssel"
         value={input}
         onChangeText={setInput}
-        placeholder={configured ? 'Neuen Schlüssel eingeben' : 'AIza…'}
+        placeholder={configured ? 'Neuen Schlüssel eingeben' : 'Google-Schlüssel einfügen'}
         secureTextEntry={!visible}
         autoCapitalize="none"
         autoCorrect={false}
