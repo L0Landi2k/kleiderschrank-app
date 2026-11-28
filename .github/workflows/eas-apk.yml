@@ -1,0 +1,27 @@
+name: APK über Expo (öffentlicher Download-Link)
+
+# Baut die APK auf den Expo-Servern. Der Link zur fertigen Datei funktioniert
+# ohne Anmeldung und eignet sich zum Installieren direkt am Handy.
+on:
+  workflow_dispatch:
+
+jobs:
+  eas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Expo-Projekt verknüpfen
+        run: npx --yes eas-cli@latest init --non-interactive --force
+      - name: APK bauen
+        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --wait
+      - name: Download-Link ausgeben
+        if: always()
+        run: npx --yes eas-cli@latest build:list --platform android --limit 1 --json --non-interactive | grep -E '"(status|buildUrl|applicationArchiveUrl)"'
