@@ -1,4 +1,4 @@
-import type { Category } from '@/domain/types';
+import type { Category, WardrobeType } from '@/domain/types';
 
 import type { StudioFacts } from './prompt';
 
@@ -13,6 +13,17 @@ export interface StudioProvider {
   isConfigured: () => boolean;
   /** Liefert das Katalogbild als Data-URI (heller, einfarbiger Grund). */
   generate: (input: StudioInput) => Promise<{ dataUri: string; model: string }>;
+  /** Virtuelle Anprobe: Ganzkörperbild der Person (oder eines Modells) im Outfit. */
+  tryOn: (input: TryOnInput) => Promise<{ dataUri: string; model: string }>;
+}
+
+export interface TryOnInput {
+  /** Foto der Person (Ganzkörper). Fehlt es, erzeugt die KI ein neutrales Modell. */
+  person?: { base64: string; mime: string };
+  /** Einzelteile mit kurzer englischer Beschreibung für den Prompt. */
+  items: { base64: string; mime: string; label: string }[];
+  wardrobeType?: WardrobeType;
+  quality: 'fast' | 'best';
 }
 
 export interface StudioInput {

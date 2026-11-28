@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { generateWithQuality } from '../autoQuality';
 import { pickModel } from '../models';
-import { buildStudioPrompt } from '../prompt';
+import { buildStudioPrompt, buildTryOnPrompt } from '../prompt';
 
 describe('pickModel', () => {
   const models = ['gemini-2.5-flash-image', 'gemini-4-pro-image-preview', 'gemini-4-pro-image', 'gemini-4.1-flash-image', 'gemini-4.1-flash-lite-image'];
@@ -102,5 +102,21 @@ describe('generateWithQuality', () => {
     const f = gen({ best: 2 });
     expect((await generateWithQuality('best', f.generate, f.check)).model).toBe('best');
     expect(f.calls).toEqual(['best']);
+  });
+});
+
+describe('buildTryOnPrompt', () => {
+  it('nutzt das Foto der Person und nummeriert die Teile danach', () => {
+    const p = buildTryOnPrompt(['top: Bluse (cream)', 'bottom: Stoffhose (rose)'], true);
+    expect(p).toContain('Image 1 shows the person');
+    expect(p).toContain('image 2: top: Bluse (cream); image 3: bottom: Stoffhose (rose)');
+    expect(p).toContain('Keep the face');
+  });
+
+  it('nimmt ohne Foto ein Modell passend zum Schranktyp', () => {
+    const p = buildTryOnPrompt(['dress: Kleid (red)'], false, 'men');
+    expect(p).toContain('image 1: dress');
+    expect(p).toContain('male model');
+    expect(p).not.toContain('Image 1 shows the person');
   });
 });

@@ -80,14 +80,14 @@ export function OutfitCollage({
 }: {
   garments: Garment[];
   onPressGarment?: (garment: Garment) => void;
-  /** Breite/Höhe der Collage. */
-  aspect?: number;
+  /** Breite/Höhe der Collage; null = Größe kommt vom Eltern-Style. */
+  aspect?: number | null;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
   const slots = layoutCollage(garments);
   return (
-    <View testID={testID} style={[styles.box, { aspectRatio: aspect }, style]}>
+    <View testID={testID} style={[styles.box, aspect ? { aspectRatio: aspect } : null, style]}>
       {slots.map((s) => {
         const pos = {
           left: pct(s.left),
