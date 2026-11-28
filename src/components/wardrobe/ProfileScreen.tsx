@@ -4,10 +4,11 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, ColorDot, Screen, Txt } from '@/components/ui';
-import { COLOR_INFO } from '@/domain/catalog';
+import { COLOR_INFO, formatPrice } from '@/domain/catalog';
 import type { ColorName } from '@/domain/types';
 import { describeAiError, getAiClient } from '@/services/ai/client';
-import { AI_MODELS, AI_PROXY_URL, isAiConfigured, useSettings } from '@/store/settings';
+import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
+import { AI_MODELS, AI_PROXY_URL, isAiConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -30,6 +31,7 @@ export function ProfileScreen() {
         </View>
         <WardrobeTypeSection />
         <AiSection />
+        <StudioSection />
         <StyleSection />
         <DataSection />
         <Section title="Diagnose">
@@ -196,6 +198,158 @@ function AiSection() {
               <View style={{ flex: 1 }}>
                 <Txt variant="body">{m.label}</Txt>
                 <Txt variant="caption">{m.hint}</Txt>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Section>
+  );
+}
+
+function StudioSection() {
+  const geminiKey = useSettings((s) => s.geminiKey);
+  const quality = useSettings((s) => s.studioQuality);
+  const auto = useSettings((s) => s.studioAuto);
+  const garments = useWardrobe((s) => s.garments);
+  const queue = useStudioQueue();
+  const open = garments.filter((g) => !g.studio);
+  const queueActive = !!queue.running || queue.pending.length > 0;
+  const perImage = quality === 'best' ? 0.13 : 0.03;
+  const [input, setInput] = useState('');
+  const [visible, setVisible] = useState(false);
+  const configured = !!geminiKey;
+  const dirty = input.trim().length > 0 && input.trim() !== geminiKey;
+
+  const saveKey = async () => {
+    await useSettings.getState().setGeminiKey(input);
+    setInput('');
+    setVisible(false);
+  };
+
+  return (
+    <Section title="Shop-Fotos">
+      <Txt variant="small" muted>
+        Macht aus deinen Fotos einheitliche Katalogbilder: gebügelt, wie auf einer unsichtbaren Puppe, im gleichen Stil. Dafür wird das Bild an
+        Google Gemini geschickt. Schlüssel gibt es unter aistudio.google.com/apikey (Abrechnung muss aktiviert sein). Er wird nur auf diesem Gerät
+        gespeichert.
+      </Txt>
+      <StatusLine
+        ok={configured}
+        text={configured ? `Konfiguriert · Schlüssel endet auf …${geminiKey.slice(-4)}` : 'Nicht konfiguriert'}
+        testID="gemini-status"
+      />
+      <TextField
+        testID="gemini-key-input"
+        accessibilityLabel="Google Gemini API-Schlüssel"
+        value={input}
+        onChangeText={setInput}
+        placeholder={configured ? 'Neuen Schlüssel eingeben' : 'AIza…'}
+        secureTextEntry={!visible}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="off"
+        textContentType="password"
+        returnKeyType="done"
+        onSubmitEditing={() => dirty && void saveKey()}
+        right={
+          <Pressable
+            testID="gemini-key-visibility"
+            accessibilityRole="button"
+            accessibilityLabel={visible ? 'Schlüssel verbergen' : 'Schlüssel anzeigen'}
+            hitSlop={10}
+            onPress={() => setVisible((v) => !v)}>
+            <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textMuted} />
+          </Pressable>
+        }
+      />
+      <View style={styles.row}>
+        <Button testID="gemini-key-save" label="Speichern" small onPress={saveKey} disabled={!dirty} style={{ flex: 1 }} />
+        {configured ? (
+          <Button
+            testID="gemini-key-remove"
+            label="Entfernen"
+            small
+            variant="secondary"
+            style={{ flex: 1 }}
+            onPress={async () => {
+              if (await confirmAction('Schlüssel entfernen?', 'Neue Shop-Fotos können danach nicht mehr erzeugt werden. Vorhandene bleiben.', 'Entfernen')) {
+                await useSettings.getState().setGeminiKey('');
+              }
+            }}
+          />
+        ) : null}
+      </View>
+      {configured ? (
+        <>
+          <Pressable
+            testID="studio-auto"
+            accessibilityRole="switch"
+            accessibilityLabel="Neue Teile automatisch als Shop-Foto"
+            accessibilityState={{ checked: auto }}
+            onPress={() => void useSettings.getState().setStudioAuto(!auto)}
+            style={styles.radioRow}>
+            <Ionicons name={auto ? 'checkbox' : 'square-outline'} size={22} color={colors.text} />
+            <View style={{ flex: 1 }}>
+              <Txt variant="body">Neue Teile automatisch umwandeln</Txt>
+              <Txt variant="caption">Das Original bleibt erhalten und ist am Teil jederzeit wählbar.</Txt>
+            </View>
+          </Pressable>
+          {queueActive ? (
+            <View style={{ gap: spacing.xs }}>
+              <Txt testID="studio-queue-status" variant="small">
+                Shop-Fotos werden erzeugt: noch {queue.pending.length + (queue.running ? 1 : 0)} · fertig {queue.done}
+                {queue.failed ? ` · fehlgeschlagen ${queue.failed}` : ''}
+              </Txt>
+              <Button testID="studio-queue-cancel" small variant="secondary" label="Anhalten" onPress={cancelStudioQueue} />
+            </View>
+          ) : open.length ? (
+            <Button
+              testID="studio-convert-all"
+              small
+              icon="sparkles-outline"
+              label={`Alle ${open.length} Teile umwandeln (ca. ${formatPrice(Math.max(0.01, open.length * perImage))})`}
+              onPress={async () => {
+                if (
+                  await confirmAction(
+                    'Ganzen Schrank umwandeln?',
+                    `${open.length} Teile werden nacheinander an Google geschickt. Kosten ca. ${formatPrice(open.length * perImage)} von deinem Google-Guthaben.`,
+                    'Umwandeln',
+                  )
+                ) {
+                  enqueueStudio(open.map((g) => g.id));
+                }
+              }}
+            />
+          ) : (
+            <Txt variant="caption">Alle Teile haben ein Shop-Foto.</Txt>
+          )}
+          {!queueActive && queue.lastError ? (
+            <Txt variant="small" style={{ color: colors.dislike }}>
+              {queue.lastError}
+            </Txt>
+          ) : null}
+        </>
+      ) : null}
+      <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
+        <Txt variant="label" muted>
+          Qualität
+        </Txt>
+        {STUDIO_QUALITIES.map((q) => {
+          const selected = q.id === quality;
+          return (
+            <Pressable
+              key={q.id}
+              testID={`studio-quality-${q.id}`}
+              accessibilityRole="radio"
+              accessibilityLabel={`${q.label}, ${q.hint}`}
+              accessibilityState={{ checked: selected }}
+              onPress={() => void useSettings.getState().setStudioQuality(q.id)}
+              style={styles.radioRow}>
+              <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.radioDot} /> : null}</View>
+              <View style={{ flex: 1 }}>
+                <Txt variant="body">{q.label}</Txt>
+                <Txt variant="caption">{q.hint}</Txt>
               </View>
             </Pressable>
           );

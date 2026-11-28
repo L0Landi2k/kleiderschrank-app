@@ -6,6 +6,9 @@ import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
 import { prewarmRemover } from '@/services/background/remover';
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields, type PipelineStage } from '@/services/garmentPipeline';
+import { isStudioAvailable } from '@/services/studio';
+import { enqueueStudio } from '@/services/studio/queue';
+import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
 
@@ -142,6 +145,8 @@ export function AddGarmentFlow() {
       const fields: GarmentFields = { ...phase.fields, name: phase.fields.name.trim() || phase.fields.subcategory.trim() || 'Neues Teil' };
       const garment = await draftToGarment(phase.draft, fields);
       addGarment(garment);
+      // Shop-Foto im Hintergrund erzeugen; das Original bleibt wählbar.
+      if (useSettings.getState().studioAuto && isStudioAvailable()) enqueueStudio([garment.id]);
       const saved = savedCount + 1;
       setSavedCount(saved);
       advance(saved);

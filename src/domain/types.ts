@@ -73,6 +73,11 @@ export interface GarmentColor {
   share: number;
 }
 
+export interface ImageVariant {
+  uri: string;
+  aspect: number;
+}
+
 export interface Garment {
   id: string;
   createdAt: number;
@@ -82,6 +87,15 @@ export interface Garment {
   originalUri?: string;
   /** Seitenverhältnis Breite/Höhe des freigestellten Bildes. */
   aspect: number;
+  /**
+   * Bildvarianten. `imageUri`/`aspect` zeigen immer die gewählte Variante;
+   * hier liegen beide, damit die Nutzerin zurückwechseln kann.
+   */
+  cutout?: ImageVariant;
+  /** KI-erzeugtes Shop-Foto (gebügelt, „unsichtbare Puppe“), ebenfalls freigestellt. */
+  studio?: ImageVariant;
+  /** Angezeigte Variante; fehlt = Freisteller. */
+  imageVariant?: 'cutout' | 'studio';
   category: Category;
   /** Feinere Art, frei: „Blazer“, „Chino“, „Sneaker“ … */
   subcategory: string;

@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Button, Chip, Txt } from '@/components/ui';
+import type { Garment } from '@/domain/types';
+import { createStudioImage, describeStudioError, isStudioAvailable, showImageVariant } from '@/services/studio';
+import { isQueued, useStudioQueue } from '@/services/studio/queue';
+import { useSettings } from '@/store/settings';
+import { colors, spacing } from '@/theme';
+
+/**
+ * Shop-Foto unter dem Produktbild: erzeugen, zwischen Original und Shop-Foto
+ * wechseln, neu erzeugen. Das Original bleibt immer erhalten.
+ */
+export function StudioPhotoSection({ garment }: { garment: Garment }) {
+  // Neu rendern, sobald ein Schlüssel hinterlegt wird.
+  useSettings((s) => s.geminiKey);
+  const [ownBusy, setBusy] = useState(false);
+  const queued = useStudioQueue((s) => isQueued(s, garment.id));
+  const busy = ownBusy || queued;
+  const [error, setError] = useState<string | null>(null);
+  const available = isStudioAvailable();
+  const showing = garment.imageVariant ?? 'cutout';
+
+  const generate = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await createStudioImage(garment);
+    } catch (e) {
+      setError(describeStudioError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.wrap}>
+      {garment.studio ? (
+        <View style={styles.row}>
+          <Chip
+            testID="variant-cutout"
+            label="Original"
+            selected={showing === 'cutout'}
+            onPress={() => showImageVariant(garment, 'cutout')}
+            style={styles.chip}
+          />
+          <Chip
+            testID="variant-studio"
+            icon="sparkles-outline"
+            label="Shop-Foto"
+            selected={showing === 'studio'}
+            onPress={() => showImageVariant(garment, 'studio')}
+            style={styles.chip}
+          />
+          {available ? (
+            <Button testID="studio-regenerate" variant="ghost" small icon="refresh" label="Neu" loading={busy} onPress={generate} />
+          ) : null}
+        </View>
+      ) : available ? (
+        <Button testID="studio-generate" variant="secondary" small icon="sparkles-outline" label="Shop-Foto erzeugen" loading={busy} onPress={generate} />
+      ) : (
+        <Txt variant="caption" center>
+          Tipp: Mit einem Google-Schlüssel (Profil → Shop-Fotos) wird aus deinem Foto ein gebügeltes Katalogbild.
+        </Txt>
+      )}
+      {busy ? (
+        <Txt variant="caption" center>
+          Das Shop-Foto wird erzeugt. Das dauert etwa 10 bis 30 Sekunden.
+        </Txt>
+      ) : null}
+      {error ? (
+        <Txt testID="studio-error" variant="small" center style={{ color: colors.dislike }}>
+          {error}
+        </Txt>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap', justifyContent: 'center' },
+  chip: { minHeight: 44 },
+});

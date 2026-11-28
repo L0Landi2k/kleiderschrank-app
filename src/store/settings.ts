@@ -24,26 +24,58 @@ export const DEFAULT_MODEL: AiModelId = 'claude-opus-5-5';
 
 const KEY_API = 'anthropic_api_key';
 const KEY_MODEL = 'ai_model';
+const KEY_GEMINI = 'gemini_api_key';
+const KEY_STUDIO_QUALITY = 'studio_quality';
+const KEY_STUDIO_AUTO = 'studio_auto';
+
+/** Shop-Fotos: Google-Bildmodell. „fast“ = Nano Banana 2.1 (Standard, im Test gleichwertig), „best“ = Pro. */
+export const STUDIO_QUALITIES = [
+  { id: 'fast', label: 'Standard (empfohlen)', hint: 'Nano Banana 2.1, ca. 3 Cent pro Bild, ca. 10 s' },
+  { id: 'best', label: 'Pro', hint: 'Nano Banana Pro, ca. 13 Cent pro Bild' },
+] as const;
+export type StudioQuality = (typeof STUDIO_QUALITIES)[number]['id'];
+/** Nur für lokale Entwicklung (.env.local, nicht eingecheckt). */
+const DEV_GEMINI_KEY: string = process.env.EXPO_PUBLIC_GEMINI_API_KEY ?? '';
 
 interface SettingsState {
   loaded: boolean;
   apiKey: string;
   model: AiModelId;
+  /** Google-Gemini-Schlüssel für Shop-Fotos (Bildbearbeitung). */
+  geminiKey: string;
+  studioQuality: StudioQuality;
+  /** Neue Teile nach dem Speichern automatisch in Shop-Fotos umwandeln. */
+  studioAuto: boolean;
   load: () => Promise<void>;
   setApiKey: (key: string) => Promise<void>;
   setModel: (model: AiModelId) => Promise<void>;
+  setGeminiKey: (key: string) => Promise<void>;
+  setStudioQuality: (q: StudioQuality) => Promise<void>;
+  setStudioAuto: (on: boolean) => Promise<void>;
 }
 
 export const useSettings = create<SettingsState>((set) => ({
   loaded: false,
   apiKey: DEV_KEY,
   model: DEFAULT_MODEL,
+  geminiKey: DEV_GEMINI_KEY,
+  studioQuality: 'fast',
+  studioAuto: true,
   load: async () => {
-    const [key, model] = await Promise.all([getSecret(KEY_API), getSecret(KEY_MODEL)]).catch(() => [null, null]);
+    const [key, model, gemini, quality, auto] = await Promise.all([
+      getSecret(KEY_API),
+      getSecret(KEY_MODEL),
+      getSecret(KEY_GEMINI),
+      getSecret(KEY_STUDIO_QUALITY),
+      getSecret(KEY_STUDIO_AUTO),
+    ]).catch(() => [null, null, null, null, null]);
     set({
       loaded: true,
       apiKey: key || DEV_KEY,
       model: AI_MODELS.some((m) => m.id === model) ? (model as AiModelId) : DEFAULT_MODEL,
+      geminiKey: gemini || DEV_GEMINI_KEY,
+      studioQuality: quality === 'best' ? 'best' : 'fast',
+      studioAuto: auto !== 'off',
     });
   },
   setApiKey: async (key) => {
@@ -55,7 +87,25 @@ export const useSettings = create<SettingsState>((set) => ({
     await setSecret(KEY_MODEL, model);
     set({ model });
   },
+  setGeminiKey: async (key) => {
+    const clean = key.trim();
+    await setSecret(KEY_GEMINI, clean);
+    set({ geminiKey: clean || DEV_GEMINI_KEY });
+  },
+  setStudioQuality: async (studioQuality) => {
+    await setSecret(KEY_STUDIO_QUALITY, studioQuality);
+    set({ studioQuality });
+  },
+  setStudioAuto: async (studioAuto) => {
+    await setSecret(KEY_STUDIO_AUTO, studioAuto ? 'on' : 'off');
+    set({ studioAuto });
+  },
 }));
+
+/** true, wenn Shop-Fotos erzeugt werden können. */
+export function isStudioConfigured(state: Pick<SettingsState, 'geminiKey'> = useSettings.getState()): boolean {
+  return !!state.geminiKey;
+}
 
 /** true, wenn KI-Aufrufe möglich sind (Proxy konfiguriert oder Schlüssel vorhanden). */
 export function isAiConfigured(state: Pick<SettingsState, 'apiKey'> = useSettings.getState()): boolean {

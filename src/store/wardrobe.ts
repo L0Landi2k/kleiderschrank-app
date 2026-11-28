@@ -61,6 +61,11 @@ const EMPTY: WardrobeData = {
   profile: {},
 };
 
+/** Alle Bilddateien eines Teils (ohne Duplikate). */
+function imageFiles(g: Garment): string[] {
+  return [...new Set([g.imageUri, g.originalUri, g.cutout?.uri, g.studio?.uri].filter((u): u is string => !!u))];
+}
+
 export const useWardrobe = create<WardrobeState>()(
   persist(
     (set, get) => ({
@@ -76,8 +81,7 @@ export const useWardrobe = create<WardrobeState>()(
       removeGarment: (id) => {
         const g = get().garments.find((x) => x.id === id);
         if (g) {
-          void deleteImage(g.imageUri);
-          void deleteImage(g.originalUri);
+          for (const uri of imageFiles(g)) void deleteImage(uri);
         }
         set((s) => ({
           garments: s.garments.filter((x) => x.id !== id),
@@ -151,7 +155,7 @@ export const useWardrobe = create<WardrobeState>()(
       removeDemoData: () => {
         const demo = get().garments.filter((g) => g.demo);
         const demoIds = new Set(demo.map((g) => g.id));
-        for (const g of demo) void deleteImage(g.imageUri);
+        for (const g of demo) for (const uri of imageFiles(g)) void deleteImage(uri);
         set((s) => ({
           garments: s.garments.filter((g) => !g.demo),
           outfits: s.outfits
@@ -164,10 +168,7 @@ export const useWardrobe = create<WardrobeState>()(
       },
 
       resetAll: () => {
-        for (const g of get().garments) {
-          void deleteImage(g.imageUri);
-          void deleteImage(g.originalUri);
-        }
+        for (const g of get().garments) for (const uri of imageFiles(g)) void deleteImage(uri);
         void deleteImage(get().profile.mannequinUri);
         set({ ...EMPTY });
       },
@@ -191,6 +192,8 @@ export const useWardrobe = create<WardrobeState>()(
             ...g,
             imageUri: rebaseImageUri(g.imageUri) ?? g.imageUri,
             originalUri: rebaseImageUri(g.originalUri),
+            cutout: g.cutout && { ...g.cutout, uri: rebaseImageUri(g.cutout.uri) ?? g.cutout.uri },
+            studio: g.studio && { ...g.studio, uri: rebaseImageUri(g.studio.uri) ?? g.studio.uri },
           }));
           state.profile = { ...state.profile, mannequinUri: rebaseImageUri(state.profile.mannequinUri) };
         }

@@ -1,0 +1,94 @@
+import { useSettings } from '@/store/settings';
+
+import { pickModel } from './models';
+import { buildStudioPrompt } from './prompt';
+import { StudioError, type StudioInput, type StudioProvider } from './types';
+
+/**
+ * Anbieter „Google Gemini“ für Shop-Fotos (Bildbearbeitung).
+ * Shop-Fotos per Google Gemini (Bildbearbeitung): Aus einem Handyfoto wird ein
+ * einheitliches Katalogbild – gebügelt, wie auf einer unsichtbaren Puppe,
+ * mittig auf hellgrauem Grund. Claude kann keine Bilder erzeugen, daher hier
+ * ein eigener Dienst. Der Schlüssel liegt im Geräte-Keystore (settings.ts).
+ */
+
+const API = 'https://generativelanguage.googleapis.com/v1beta';
+
+
+let modelCache: { key: string; models: string[] } | null = null;
+
+/** Verfügbare Bildmodelle des Schlüssels (Namen ändern sich häufig, daher dynamisch). */
+async function listImageModels(key: string): Promise<string[]> {
+  if (modelCache?.key === key) return modelCache.models;
+  const res = await fetch(`${API}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
+  if (!res.ok) throw await toError(res);
+  const json = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
+  const models = (json.models ?? [])
+    .filter((m) => /image/i.test(m.name) && !/imagen/i.test(m.name) && (m.supportedGenerationMethods ?? []).includes('generateContent'))
+    .map((m) => m.name.replace(/^models\//, ''));
+  modelCache = { key, models };
+  return models;
+}
+
+async function toError(res: Response): Promise<StudioError> {
+  let detail = '';
+  try {
+    detail = ((await res.json()) as { error?: { message?: string } }).error?.message ?? '';
+  } catch {
+    // Antwort ohne JSON
+  }
+  if (res.status === 400 && /api key/i.test(detail)) return new StudioError('Der Google-Schlüssel ist ungültig. Bitte im Profil prüfen.', 400);
+  if (res.status === 401 || res.status === 403) return new StudioError('Der Google-Schlüssel ist ungültig oder hat keinen Zugriff auf die Bildmodelle.', res.status);
+  if (res.status === 402) return new StudioError('Das Google-Guthaben ist aufgebraucht. Bitte in AI Studio (ai.studio/projects) aufladen.', 402);
+  if (res.status === 429) return new StudioError('Zu viele Anfragen oder Abrechnung bei Google nicht aktiviert. Bitte kurz warten.', 429);
+  return new StudioError(`Fehler beim Erzeugen des Shop-Fotos (${res.status}). ${detail}`.trim(), res.status);
+}
+
+
+/** Erzeugt das Shop-Foto; liefert eine Data-URI (meist PNG oder JPEG, hellgrauer Grund). */
+async function generate(input: StudioInput): Promise<{ dataUri: string; model: string }> {
+  const { geminiKey, studioQuality } = useSettings.getState();
+  if (!geminiKey) throw new StudioError('Für Shop-Fotos fehlt der Google-Schlüssel (Profil → Shop-Fotos).');
+  const model = pickModel(await listImageModels(geminiKey), studioQuality);
+  if (!model) throw new StudioError('Mit diesem Google-Schlüssel ist kein Bildmodell verfügbar.');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 120_000);
+  let res: Response;
+  try {
+    res = await fetch(`${API}/models/${model}:generateContent`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'x-goog-api-key': geminiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [{ inline_data: { mime_type: input.mime, data: input.base64 } }, { text: buildStudioPrompt(input.category, input.subcategory) }],
+          },
+        ],
+        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:4' } },
+      }),
+    });
+  } catch (e) {
+    throw new StudioError(
+      controller.signal.aborted ? 'Das Erzeugen hat zu lange gedauert. Bitte erneut versuchen.' : 'Keine Verbindung zu Google. Bitte Internet prüfen.',
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) throw await toError(res);
+  type Part = { inlineData?: { mimeType: string; data: string }; inline_data?: { mime_type: string; data: string } };
+  const json = (await res.json()) as { candidates?: { content?: { parts?: Part[] }; finishReason?: string }[] };
+  for (const part of json.candidates?.[0]?.content?.parts ?? []) {
+    if (part.inlineData) return { dataUri: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`, model };
+    if (part.inline_data) return { dataUri: `data:${part.inline_data.mime_type};base64,${part.inline_data.data}`, model };
+  }
+  throw new StudioError('Google hat kein Bild geliefert (evtl. vom Inhaltsfilter blockiert). Bitte ein anderes Foto versuchen.');
+}
+
+export const geminiProvider: StudioProvider = {
+  id: 'gemini',
+  label: 'Google Gemini',
+  isConfigured: () => !!useSettings.getState().geminiKey,
+  generate,
+};

@@ -1,0 +1,66 @@
+import { create } from 'zustand';
+
+import { useWardrobe } from '@/store/wardrobe';
+
+import { createStudioImage } from './index';
+import { describeStudioError } from './types';
+
+/**
+ * Hintergrund-Warteschlange für Shop-Fotos (neue Teile automatisch, „Alle
+ * umwandeln“ im Profil). Läuft nacheinander, damit Kosten und Last planbar bleiben.
+ */
+interface StudioQueueState {
+  pending: string[];
+  running?: string;
+  done: number;
+  failed: number;
+  lastError?: string;
+}
+
+export const useStudioQueue = create<StudioQueueState>(() => ({ pending: [], done: 0, failed: 0 }));
+
+let active = false;
+
+export function enqueueStudio(ids: string[]): void {
+  const s = useStudioQueue.getState();
+  const known = new Set([...s.pending, ...(s.running ? [s.running] : [])]);
+  const add = ids.filter((id) => !known.has(id));
+  if (!add.length) return;
+  useStudioQueue.setState({ pending: [...s.pending, ...add] });
+  void run();
+}
+
+export function cancelStudioQueue(): void {
+  useStudioQueue.setState({ pending: [] });
+}
+
+/** true, solange das Teil wartet oder gerade umgewandelt wird. */
+export function isQueued(state: StudioQueueState, id: string): boolean {
+  return state.running === id || state.pending.includes(id);
+}
+
+async function run(): Promise<void> {
+  if (active) return;
+  active = true;
+  try {
+    for (;;) {
+      const [next, ...rest] = useStudioQueue.getState().pending;
+      if (!next) break;
+      useStudioQueue.setState({ pending: rest, running: next });
+      const garment = useWardrobe.getState().garments.find((g) => g.id === next);
+      if (!garment) continue;
+      try {
+        await createStudioImage(garment);
+        useStudioQueue.setState((s) => ({ done: s.done + 1 }));
+      } catch (e) {
+        const message = describeStudioError(e);
+        useStudioQueue.setState((s) => ({ failed: s.failed + 1, lastError: message }));
+        // Bei Schlüssel- oder Guthabenproblemen nicht weiter Anfragen verschwenden.
+        if (/Schlüssel|Guthaben/.test(message)) useStudioQueue.setState({ pending: [] });
+      }
+    }
+  } finally {
+    active = false;
+    useStudioQueue.setState({ running: undefined });
+  }
+}
