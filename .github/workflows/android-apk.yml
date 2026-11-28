@@ -43,13 +43,15 @@ jobs:
           npx --yes eas-cli@latest channel:create production --non-interactive || true
           npx --yes eas-cli@latest update --branch production --message "Commit ${GITHUB_SHA::7}" --non-interactive
 
-  # Langsamer Weg: APK neu bauen und im Emulator testen. Ein neuerer Push ersetzt einen laufenden Build.
+  # Langsamer Weg: APK neu bauen und im Emulator testen. Ein laufender Build wird zu Ende geführt,
+  # damit der Emulator-Test auch bei vielen Pushes hintereinander regelmäßig durchläuft; von den
+  # wartenden Builds bleibt nur der neueste.
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency:
       group: android-apk-${{ github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
