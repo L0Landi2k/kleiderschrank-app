@@ -28,6 +28,8 @@ describe('pickModel', () => {
     ];
     expect(pickModel(real, 'best')).toBe('gemini-3-pro-image');
     expect(pickModel(real, 'fast')).toBe('gemini-nano-banana-2.1');
+    expect(pickModel(real, 'lite')).toBe('gemini-3.1-flash-lite-image');
+    expect(pickModel(['gemini-nano-banana-2.1'], 'lite')).toBe('gemini-nano-banana-2.1');
   });
 
   it('weicht aus, wenn nur eine Sorte verfügbar ist', () => {

@@ -18,6 +18,7 @@ import { CategoryTray } from './CategoryTray';
 import { tick } from './haptics';
 import {
   anchorsForCanvas,
+  applySelection,
   canvasAspectFor,
   clampPlacement,
   cycle,
@@ -148,6 +149,14 @@ export function StudioScreen() {
     : DEFAULT_ANCHORS;
   const canvas = fitCanvas(area.width - SIDE * 2, area.height, canvasAspect);
 
+  // Wahrscheinlich nächste Kombination: ein Wisch weiter in der aktiven Kategorie.
+  const nextCombination = (): Garment[] | undefined => {
+    const next = activeList.length > 1 ? cycle(activeList, activeGarment?.id, 1) : undefined;
+    if (!next || next.id === activeGarment?.id) return undefined;
+    const ids = Object.values(applySelection(filled, next)).filter((id): id is string => !!id);
+    return ids.map((id) => garments.find((g) => g.id === id)).filter((g): g is Garment => !!g);
+  };
+
   const swapActive = (dir: 1 | -1, fromX = 0): boolean => {
     const studio = useStudio.getState();
     const list = byCategory(studio.active);
@@ -220,10 +229,8 @@ export function StudioScreen() {
       const result = await pickMannequinPhoto(source, (stage) =>
         setPhotoBusy(
           stage === 'avatar'
-            ? 'Dein persönliches Modell wird erstellt… (ca. 20 s)'
-            : stage === 'analyze'
-              ? 'Körperpunkte werden erkannt…'
-              : 'Foto wird vorbereitet…',
+            ? 'Dein persönliches Modell wird erstellt… (ca. 10–15 s)'
+            : 'Foto wird vorbereitet…',
         ),
       );
       if (result.status === 'denied') showToast('Kein Zugriff auf die Kamera. Bitte in den Einstellungen erlauben.', 4000);
@@ -234,9 +241,7 @@ export function StudioScreen() {
             ? 'Dein persönliches Modell ist fertig. Outfits werden jetzt automatisch an dir anprobiert.'
             : result.avatarError
               ? `Modell konnte nicht erstellt werden (${result.avatarError}). Das Foto wird direkt verwendet.`
-              : result.anchorsDetected
-                ? 'Foto übernommen. Für ein persönliches Modell im Profil einen Google-Schlüssel hinterlegen.'
-                : 'Foto übernommen. Körperpunkte wurden geschätzt – mit „Anpassen“ kannst du die Teile ausrichten.',
+              : 'Foto übernommen. Für ein persönliches Modell im Profil einen Google-Schlüssel hinterlegen.',
           6000,
         );
       }
@@ -299,7 +304,7 @@ export function StudioScreen() {
 
           {/* Anprobe: das Outfit an der Person bzw. am Modell, automatisch erzeugt. Wischen geht durch. */}
           {tryOnOpen && studioAvailable && wornIds.length ? (
-            <TryOnPanel garments={Object.values(onMannequin)} testID="studio-tryon" auto />
+            <TryOnPanel garments={Object.values(onMannequin)} testID="studio-tryon" auto prefetch={nextCombination()} />
           ) : null}
 
           {activeList.length > 1 || (activeList.length === 1 && !activeGarment) ? (

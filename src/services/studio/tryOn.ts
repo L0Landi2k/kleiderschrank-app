@@ -2,12 +2,13 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Category, Garment } from '@/domain/types';
-import { deleteImage, readImageBase64, saveImage } from '@/services/storage/images';
+import { deleteImage, saveImage } from '@/services/storage/images';
 import { kvStorage } from '@/services/storage/kv';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 
 import { describeStudioError, getStudioProvider } from './index';
+import { shrinkForUpload } from './shrink';
 
 /**
  * Virtuelle Anprobe: aus den Teilen eines Outfits (und dem eigenen Foto aus
@@ -39,8 +40,8 @@ interface TryOnEntry {
 
 interface TryOnState {
   results: Record<string, TryOnEntry>;
-  /** Laufende Erzeugungen (nicht persistiert). */
-  running: Record<string, true>;
+  /** Laufende Erzeugungen mit Startzeit (nicht persistiert). */
+  running: Record<string, number>;
   errors: Record<string, string>;
 }
 
@@ -53,10 +54,9 @@ export const useTryOn = create<TryOnState>()(
   }),
 );
 
-function mimeOf(uri: string): string {
-  if (uri.startsWith('data:')) return uri.slice(5, uri.indexOf(';'));
-  return /\.jpe?g$/i.test(uri) ? 'image/jpeg' : 'image/png';
-}
+/** Upload-Größen: Teile 512 px, Person 768 px (reicht für die feste Ausgabeauflösung). */
+const ITEM_SIDE = 512;
+const PERSON_SIDE = 768;
 
 /** Erzeugt (oder erneuert) die Anprobe für diese Teile; liefert die Bild-URI. */
 export async function createTryOn(garments: Garment[], options: { force?: boolean } = {}): Promise<string> {
@@ -69,20 +69,20 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
   if (cached && !options.force) return cached.uri;
   if (useTryOn.getState().running[key]) throw new Error('Die Anprobe wird bereits erzeugt.');
 
-  useTryOn.setState((s) => ({ running: { ...s.running, [key]: true }, errors: omit(s.errors, key) }));
+  useTryOn.setState((s) => ({ running: { ...s.running, [key]: Date.now() }, errors: omit(s.errors, key) }));
   try {
     const sorted = [...garments].sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category));
     const items = await Promise.all(
       sorted.map(async (g) => ({
-        base64: await readImageBase64(g.imageUri),
-        mime: mimeOf(g.imageUri),
+        ...(await shrinkForUpload(g.imageUri, ITEM_SIDE)),
         label: `${CATEGORY_EN[g.category]}: ${g.subcategory || g.name} (${g.colors.map((c) => c.name).join(', ')})`,
       })),
     );
     // Persönliches Modell (neutrale Pose, Basiskleidung) bevorzugt, sonst das Studio-Foto.
     const personUri = useWardrobe.getState().profile.avatarUri ?? bodyUri;
-    const person = personUri ? { base64: await readImageBase64(personUri), mime: mimeOf(personUri) } : undefined;
-    const quality = useSettings.getState().studioQuality === 'best' ? 'best' : 'fast';
+    const person = personUri ? await shrinkForUpload(personUri, PERSON_SIDE) : undefined;
+    // Anprobe: Lite ist etwa doppelt so schnell bei gleicher Qualität im Test; „Immer Pro“ nimmt 2.1.
+    const quality = useSettings.getState().studioQuality === 'best' ? 'fast' : 'lite';
     const { dataUri } = await getStudioProvider().tryOn({
       person,
       items,
@@ -100,6 +100,33 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
   } finally {
     useTryOn.setState((s) => ({ running: omit(s.running, key) }));
   }
+}
+
+/** Erwartete Dauer einer Anprobe in Sekunden (für die Fortschrittsanzeige). */
+export function expectedTryOnSeconds(): number {
+  return useSettings.getState().studioQuality === 'best' ? 14 : 9;
+}
+
+let prefetching = false;
+
+/**
+ * Wahrscheinlich nächste Kombination still im Hintergrund vorbereiten.
+ * Höchstens eine Vorab-Erzeugung gleichzeitig, damit nicht unnötig Geld fließt.
+ */
+export function prefetchTryOn(garments: Garment[]): void {
+  if (prefetching || garments.length === 0) return;
+  const key = tryOnKey(
+    garments.map((g) => g.id),
+    useWardrobe.getState().profile.mannequinUri,
+  );
+  const { results, running, errors } = useTryOn.getState();
+  if (results[key] || running[key] || errors[key]) return;
+  prefetching = true;
+  createTryOn(garments)
+    .catch(() => undefined)
+    .finally(() => {
+      prefetching = false;
+    });
 }
 
 function omit<T>(record: Record<string, T>, key: string): Record<string, T> {
