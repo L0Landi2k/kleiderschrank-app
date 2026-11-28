@@ -102,11 +102,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete prototyp --yes --cleanup-tag || true
-          gh release create prototyp kleiderschrank-prototyp.apk \
-            --title "Prototyp (aktuell)" \
-            --notes "Automatisch gebaut aus Commit ${GITHUB_SHA::7}. APK auf dem Android-Handy herunterladen und installieren." \
-            --target "$GITHUB_SHA" --prerelease
+          # Release und Tag bleiben bestehen, nur die Datei wird ersetzt. Löschen und neu anlegen
+          # schlug fehl (HTTP 403), sobald main inzwischen eine geänderte Workflow-Datei hatte,
+          # und ließ das Repository dann ohne Release zurück.
+          NOTES="Automatisch gebaut aus Commit ${GITHUB_SHA::7}. APK auf dem Android-Handy herunterladen und installieren."
+          if gh release view prototyp --json tagName >/dev/null 2>&1; then
+            gh release upload prototyp kleiderschrank-prototyp.apk --clobber
+            gh release edit prototyp --notes "$NOTES"
+          else
+            gh release create prototyp kleiderschrank-prototyp.apk --title "Prototyp (aktuell)" --notes "$NOTES" --prerelease
+          fi
 
   # Startet die frisch gebaute APK auf einem Emulator und klickt die Hauptwege durch.
   # Screenshots liegen danach als Artefakt „rauchtest-screenshots“ am Lauf.
