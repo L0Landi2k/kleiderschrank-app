@@ -13,6 +13,7 @@ import { colors, spacing } from '@/theme';
 import { confirmAction } from './confirm';
 import { FORMALITY_LABEL, GarmentForm } from './GarmentForm';
 import { KeyboardScroll } from './KeyboardScroll';
+import { StudioPhotoSection } from './StudioPhotoSection';
 
 function formatDate(iso: string | undefined): string {
   if (!iso) return '';
@@ -129,6 +130,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         <View style={styles.imageWrap}>
           <GarmentImage garment={garment} />
         </View>
+        <StudioPhotoSection garment={garment} />
 
         <View style={styles.info}>
           <Txt variant="label" muted>
