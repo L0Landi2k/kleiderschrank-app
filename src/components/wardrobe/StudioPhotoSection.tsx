@@ -74,9 +74,9 @@ export function StudioPhotoSection({ garment }: { garment: Garment }) {
           Das Shop-Foto wird erzeugt. Das dauert etwa 10 bis 30 Sekunden.
         </Txt>
       ) : null}
-      {error ? (
+      {(error ?? (!busy ? garment.studioError : undefined)) ? (
         <Txt testID="studio-error" variant="small" center style={{ color: colors.dislike }}>
-          {error}
+          {error ?? garment.studioError}
         </Txt>
       ) : null}
     </View>

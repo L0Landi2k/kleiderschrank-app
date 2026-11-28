@@ -10,6 +10,8 @@ import { UpdateBanner, useUpdateGate } from '@/components/UpdateGate';
 import { BackgroundRemoverHost } from '@/services/background/BackgroundRemoverHost';
 import { WARDROBE_TYPES } from '@/domain/types';
 import { loadDemoWardrobe } from '@/services/demo';
+import { isStudioAvailable } from '@/services/studio';
+import { resumeStudioQueue } from '@/services/studio/queue';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors } from '@/theme';
@@ -36,6 +38,11 @@ export default function RootLayout() {
       void loadDemoWardrobe();
     }
   }, [hydrated]);
+
+  // Unterbrochene Shop-Foto-Aufträge fortsetzen, sobald Daten und Schlüssel geladen sind.
+  useEffect(() => {
+    if (hydrated && settingsLoaded && isStudioAvailable()) resumeStudioQueue();
+  }, [hydrated, settingsLoaded]);
 
   useEffect(() => {
     // Der Startbildschirm bleibt stehen, bis feststeht, ob direkt eine neuere Version geladen wird.

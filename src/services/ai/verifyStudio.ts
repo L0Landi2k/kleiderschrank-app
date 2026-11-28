@@ -25,9 +25,9 @@ Bild 2 soll dasselbe Teil als professionelles Shop-Foto zeigen (gebügelt, unsic
 Bewerte streng die Detailtreue: Ein Shop-Foto, das Muster, Logos, Knöpfe, Ausschnitt, Ärmel- oder Saumlänge verändert oder Details erfindet, ist unbrauchbar.
 Eine leichte Weißabgleich-Korrektur (warmes Zimmerlicht → neutral) ist erlaubt, ein anderer Farbton nicht.`;
 
-/** Bestanden, wenn alle Kriterien erfüllt sind und die Note mindestens 7 ist. */
+/** Bestanden, wenn alle Kriterien erfüllt sind und die Note mindestens 8 ist. */
 export function passes(check: StudioCheck): boolean {
-  return check.same_item && check.color_ok && check.pattern_ok && check.looks_professional && check.score >= 7;
+  return check.same_item && check.color_ok && check.pattern_ok && check.looks_professional && check.score >= 8;
 }
 
 type Img = { base64: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' };

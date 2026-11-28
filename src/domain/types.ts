@@ -80,6 +80,8 @@ export interface ImageVariant {
   model?: string;
   /** Note der KI-Qualitätsprüfung 1–10 (nur Shop-Fotos, falls geprüft). */
   score?: number;
+  /** Version des Verfahrens (Prompt/Prüfung), mit der das Shop-Foto entstand. */
+  version?: number;
 }
 
 export interface Garment {
@@ -100,6 +102,10 @@ export interface Garment {
   studio?: ImageVariant;
   /** Angezeigte Variante; fehlt = Freisteller. */
   imageVariant?: 'cutout' | 'studio';
+  /** Shop-Foto ist beauftragt, aber noch nicht fertig (übersteht App-Neustarts). */
+  studioPending?: boolean;
+  /** Letzter Fehler beim Erzeugen des Shop-Fotos. */
+  studioError?: string;
   category: Category;
   /** Feinere Art, frei: „Blazer“, „Chino“, „Sneaker“ … */
   subcategory: string;
