@@ -9,6 +9,8 @@ import { Button, EmptyState, IconButton, Screen, Txt, type IconName } from '@/co
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
+import { isStudioAvailable } from '@/services/studio';
+import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -78,8 +80,10 @@ export function StudioScreen() {
   const [photoMenu, setPhotoMenu] = useState(false);
   const [photoBusy, setPhotoBusy] = useState<string | null>(null);
   const [dragGarment, setDragGarment] = useState<Garment | null>(null);
-  /** Virtuelle Anprobe über der Canvas anzeigen. */
-  const [tryOnOpen, setTryOnOpen] = useState(false);
+  /** Virtuelle Anprobe über der Canvas anzeigen (Standard, sobald ein Google-Schlüssel da ist). */
+  const [tryOnOpen, setTryOnOpen] = useState(true);
+  useSettings((s) => s.geminiKey);
+  const studioAvailable = isStudioAvailable();
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const rootRef = useRef<ComponentRef<typeof View>>(null);
@@ -214,16 +218,26 @@ export function StudioScreen() {
     setPhotoMenu(false);
     try {
       const result = await pickMannequinPhoto(source, (stage) =>
-        setPhotoBusy(stage === 'analyze' ? 'Körperpunkte werden erkannt…' : 'Foto wird vorbereitet…'),
+        setPhotoBusy(
+          stage === 'avatar'
+            ? 'Dein persönliches Modell wird erstellt… (ca. 20 s)'
+            : stage === 'analyze'
+              ? 'Körperpunkte werden erkannt…'
+              : 'Foto wird vorbereitet…',
+        ),
       );
       if (result.status === 'denied') showToast('Kein Zugriff auf die Kamera. Bitte in den Einstellungen erlauben.', 4000);
       else if (result.status === 'ok') {
         useStudio.setState({ placements: {} });
         showToast(
-          result.anchorsDetected
-            ? 'Foto übernommen. Mit „Anpassen“ kannst du Teile fein ausrichten.'
-            : 'Foto übernommen. Körperpunkte wurden geschätzt – mit „Anpassen“ kannst du die Teile ausrichten.',
-          5000,
+          result.avatar
+            ? 'Dein persönliches Modell ist fertig. Outfits werden jetzt automatisch an dir anprobiert.'
+            : result.avatarError
+              ? `Modell konnte nicht erstellt werden (${result.avatarError}). Das Foto wird direkt verwendet.`
+              : result.anchorsDetected
+                ? 'Foto übernommen. Für ein persönliches Modell im Profil einen Google-Schlüssel hinterlegen.'
+                : 'Foto übernommen. Körperpunkte wurden geschätzt – mit „Anpassen“ kannst du die Teile ausrichten.',
+          6000,
         );
       }
     } catch (error) {
@@ -283,19 +297,9 @@ export function StudioScreen() {
             />
           ) : null}
 
-          {tryOnOpen && wornIds.length ? (
-            <View style={styles.tryOn}>
-              <TryOnPanel garments={Object.values(onMannequin)} testID="studio-tryon" style={styles.tryOnPanel} />
-              <Button
-                testID="studio-tryon-close"
-                label="Teile zeigen"
-                icon="layers-outline"
-                variant="secondary"
-                small
-                onPress={() => setTryOnOpen(false)}
-                style={styles.tryOnClose}
-              />
-            </View>
+          {/* Anprobe: das Outfit an der Person bzw. am Modell, automatisch erzeugt. Wischen geht durch. */}
+          {tryOnOpen && studioAvailable && wornIds.length ? (
+            <TryOnPanel garments={Object.values(onMannequin)} testID="studio-tryon" auto />
           ) : null}
 
           {activeList.length > 1 || (activeList.length === 1 && !activeGarment) ? (
@@ -453,10 +457,10 @@ export function StudioScreen() {
             style={styles.action}
           />
           <Button
-            label={tryOnOpen ? 'Teile' : 'Anprobe'}
+            label={tryOnOpen && studioAvailable ? 'Teile' : 'Anprobe'}
             variant="secondary"
             testID="studio-tryon-toggle"
-            disabled={wornIds.length === 0}
+            disabled={wornIds.length === 0 || !studioAvailable}
             onPress={() => setTryOnOpen((v) => !v)}
             style={styles.action}
           />
@@ -611,9 +615,6 @@ const styles = StyleSheet.create({
   },
   action: { flex: 1, minHeight: 44, paddingHorizontal: spacing.sm },
   actionWide: { flex: 1.3, minHeight: 44, paddingHorizontal: spacing.sm },
-  tryOn: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, alignItems: 'center' },
-  tryOnPanel: { height: '100%', aspectRatio: 3 / 4, maxWidth: '100%' },
-  tryOnClose: { position: 'absolute', bottom: spacing.md, alignSelf: 'center' },
   ghost: { position: 'absolute', left: 0, top: 0, width: GHOST.width, height: GHOST.height, opacity: 0.92 },
   ghostImage: { width: '100%', height: '100%' },
 });

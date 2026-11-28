@@ -15,6 +15,8 @@ export interface StudioProvider {
   generate: (input: StudioInput) => Promise<{ dataUri: string; model: string }>;
   /** Virtuelle Anprobe: Ganzkörperbild der Person (oder eines Modells) im Outfit. */
   tryOn: (input: TryOnInput) => Promise<{ dataUri: string; model: string }>;
+  /** Persönliches Modell aus einem eigenen Foto (gleiche Person, neutrale Pose). */
+  avatar: (photo: { base64: string; mime: string }) => Promise<{ dataUri: string; model: string }>;
 }
 
 export interface TryOnInput {

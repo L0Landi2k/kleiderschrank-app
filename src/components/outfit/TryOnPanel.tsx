@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { IconButton, Txt } from '@/components/ui';
@@ -18,10 +19,17 @@ export function TryOnPanel({
   garments,
   style,
   testID = 'tryon',
+  auto = false,
 }: {
   garments: Garment[];
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /**
+   * Studio-Modus: erzeugt die Anprobe selbst, sobald eine Kombination kurz
+   * stehen bleibt, und lässt Wischgesten zur Fläche darunter durch. Bis das
+   * Bild da ist, bleibt die Fläche darunter sichtbar.
+   */
+  auto?: boolean;
 }) {
   useSettings((s) => s.geminiKey);
   const bodyUri = useWardrobe((s) => s.profile.mannequinUri);
@@ -37,6 +45,47 @@ export function TryOnPanel({
   const start = (force = false) => {
     createTryOn(garments, { force }).catch(() => undefined);
   };
+
+  // Automatisch anprobieren, wenn man ~1,5 s auf einer Kombination bleibt (jede Erzeugung kostet).
+  useEffect(() => {
+    if (!auto || !available || result || running || error || garments.length === 0) return;
+    const timer = setTimeout(() => {
+      createTryOn(garments).catch(() => undefined);
+    }, AUTO_DELAY_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, available, key, !!result, running, !!error]);
+
+  if (auto) {
+    return (
+      <View testID={testID} style={[styles.autoBox, style]} pointerEvents="box-none">
+        {result ? (
+          <View style={styles.autoImage} pointerEvents="none">
+            <Image source={{ uri: result.uri }} style={styles.image} contentFit="contain" transition={200} accessibilityLabel="Outfit angezogen" />
+          </View>
+        ) : null}
+        {running || error || (!result && available) ? (
+          <View style={styles.pill} pointerEvents="none" testID={`${testID}-status`}>
+            {running ? <ActivityIndicator size="small" color={colors.onAccent} /> : null}
+            <Txt variant="caption" style={{ color: colors.onAccent }} numberOfLines={2}>
+              {running ? (result ? 'Wird neu angezogen…' : 'Wird angezogen…') : error ? error : 'Gleich angezogen…'}
+            </Txt>
+          </View>
+        ) : null}
+        {result && !running ? (
+          <IconButton
+            testID={`${testID}-regenerate`}
+            icon="refresh"
+            size={18}
+            label="Anprobe neu erzeugen"
+            filled
+            style={styles.regen}
+            onPress={() => start(true)}
+          />
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <View testID={testID} style={[styles.box, style]}>
@@ -104,7 +153,24 @@ export function TryOnPanel({
   );
 }
 
+const AUTO_DELAY_MS = 1500;
+
 const styles = StyleSheet.create({
+  autoBox: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  autoImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg },
+  pill: {
+    position: 'absolute',
+    top: spacing.md,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    maxWidth: '80%',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: 999,
+    backgroundColor: colors.overlay,
+  },
   box: { backgroundColor: colors.tile, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.md },

@@ -219,6 +219,12 @@ export interface Profile {
   /** Eigenes Ganzkörperfoto als Mannequin (optional). */
   mannequinUri?: string;
   mannequinAspect?: number;
+  /**
+   * Persönliches Modell (KI aus dem eigenen Foto: gleiche Person, neutrale
+   * Pose, Basiskleidung, hellgrauer Grund). Grundlage der Anprobe; freigestellt
+   * steht es zusätzlich als `mannequinUri` im Studio.
+   */
+  avatarUri?: string;
   anchors?: BodyAnchors;
 }
 

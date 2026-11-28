@@ -79,7 +79,9 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
         label: `${CATEGORY_EN[g.category]}: ${g.subcategory || g.name} (${g.colors.map((c) => c.name).join(', ')})`,
       })),
     );
-    const person = bodyUri ? { base64: await readImageBase64(bodyUri), mime: mimeOf(bodyUri) } : undefined;
+    // Persönliches Modell (neutrale Pose, Basiskleidung) bevorzugt, sonst das Studio-Foto.
+    const personUri = useWardrobe.getState().profile.avatarUri ?? bodyUri;
+    const person = personUri ? { base64: await readImageBase64(personUri), mime: mimeOf(personUri) } : undefined;
     const quality = useSettings.getState().studioQuality === 'best' ? 'best' : 'fast';
     const { dataUri } = await getStudioProvider().tryOn({
       person,

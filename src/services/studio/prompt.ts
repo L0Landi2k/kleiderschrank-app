@@ -88,3 +88,14 @@ export function buildTryOnPrompt(itemLabels: string[], hasPerson: boolean, wardr
     `Composition: head to toe fully visible, standing upright in a relaxed natural pose, facing the camera, centered, the ${hasPerson ? 'person' : 'model'} fills about 90% of the image height. Plain seamless very light grey studio background (#F3F3F3), soft even studio lighting, like an online-shop lookbook photo. No text, no other people, no props.`,
   ].join('\n\n');
 }
+
+/** Prompt für das persönliche Modell aus dem eigenen Foto. */
+export function buildAvatarPrompt(): string {
+  return [
+    'Create a personal fitting-room avatar of exactly this person for a virtual try-on app.',
+    'Keep the face, hairstyle, hair color, skin tone, body shape, height proportions and build absolutely identical to the photo; do not slim, idealize or otherwise change the body.',
+    'Pose: standing upright, full body head to toe, facing the camera straight on, feet hip-width apart, arms hanging relaxed slightly away from the body so the waist is visible, neutral friendly expression.',
+    'Clothing: plain fitted light grey seamless basewear (a simple fitted tank top and fitted shorts), barefoot, no jewellery, no accessories.',
+    'Plain seamless very light grey studio background (#F3F3F3), soft even studio lighting, sharp focus, the person fills about 92% of the image height and is centered. Photorealistic, no text.',
+  ].join('\n\n');
+}

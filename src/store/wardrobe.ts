@@ -170,6 +170,7 @@ export const useWardrobe = create<WardrobeState>()(
       resetAll: () => {
         for (const g of get().garments) for (const uri of imageFiles(g)) void deleteImage(uri);
         void deleteImage(get().profile.mannequinUri);
+        void deleteImage(get().profile.avatarUri);
         set({ ...EMPTY });
       },
     }),
@@ -195,7 +196,11 @@ export const useWardrobe = create<WardrobeState>()(
             cutout: g.cutout && { ...g.cutout, uri: rebaseImageUri(g.cutout.uri) ?? g.cutout.uri },
             studio: g.studio && { ...g.studio, uri: rebaseImageUri(g.studio.uri) ?? g.studio.uri },
           }));
-          state.profile = { ...state.profile, mannequinUri: rebaseImageUri(state.profile.mannequinUri) };
+          state.profile = {
+            ...state.profile,
+            mannequinUri: rebaseImageUri(state.profile.mannequinUri),
+            avatarUri: rebaseImageUri(state.profile.avatarUri),
+          };
         }
         useWardrobe.setState({ hydrated: true });
       },
