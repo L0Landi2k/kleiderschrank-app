@@ -20,7 +20,7 @@ const BodySchema = z.object({
 const SYSTEM = `Du bestimmst Körper-Ankerpunkte in einem Ganzkörperfoto, damit eine Kleiderschrank-App Kleidungsstücke passend über das Foto legen kann. Alle Werte sind normiert auf 0..1 mit Ursprung links oben (y wächst nach unten). shoulder_y ist die Höhe der Schulterlinie, waist_y die Taille, hip_y die breiteste Stelle der Hüfte, knee_y die Knie, ankle_y die Knöchel. center_x ist die horizontale Körpermitte. Sind Füße nicht sichtbar, schätze ankle_y plausibel (darf nahe 1 liegen).`;
 
 /** Schätzt Ankerpunkte im Mannequin-Foto. Liefert null, wenn keine Person erkennbar ist. */
-export async function analyzeBody(base64: string): Promise<BodyAnchors | null> {
+export async function analyzeBody(base64: string, mediaType: 'image/jpeg' | 'image/png' = 'image/jpeg'): Promise<BodyAnchors | null> {
   const client = getAiClient();
   const { model } = useSettings.getState();
   const response = await client.messages.parse({
@@ -32,7 +32,7 @@ export async function analyzeBody(base64: string): Promise<BodyAnchors | null> {
       {
         role: 'user',
         content: [
-          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
+          { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
           { type: 'text', text: 'Bestimme die Ankerpunkte der Person.' },
         ],
       },

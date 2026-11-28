@@ -4,6 +4,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { newId } from '@/domain/id';
 import { analyzeBody } from '@/services/ai/analyzeBody';
 import { deleteImage, saveImage } from '@/services/storage/images';
+import { removeBackground } from '@/services/background/remover';
+import { describeStudioError, getStudioProvider, isStudioAvailable } from '@/services/studio';
 import { isAiConfigured } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 
@@ -12,17 +14,22 @@ import { DEFAULT_ANCHORS } from './layout';
 const MAX_SIDE = 1280;
 
 export type PhotoSource = 'library' | 'camera';
-export type PhotoStage = 'prepare' | 'analyze';
+export type PhotoStage = 'prepare' | 'avatar' | 'analyze';
 
 export interface PhotoResult {
   status: 'ok' | 'cancelled' | 'denied';
   /** true, wenn die Körperpunkte von der KI erkannt wurden. */
   anchorsDetected?: boolean;
+  /** true, wenn ein persönliches Modell erzeugt wurde. */
+  avatar?: boolean;
+  /** Grund, falls das Modell nicht erzeugt werden konnte. */
+  avatarError?: string;
 }
 
 /**
  * Eigenes Ganzkörperfoto als Mannequin: auswählen/aufnehmen, verkleinern,
- * speichern und (wenn möglich) Körperpunkte erkennen lassen.
+ * daraus per KI ein persönliches Modell erzeugen und freistellen (mit
+ * Google-Schlüssel), dann Körperpunkte erkennen lassen.
  */
 export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: PhotoStage) => void): Promise<PhotoResult> {
   if (source === 'camera') {
@@ -50,26 +57,59 @@ export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: 
   if (!base64) throw new Error('Das Foto konnte nicht verarbeitet werden.');
   const aspect = result.width / Math.max(1, result.height);
 
-  const previous = useWardrobe.getState().profile.mannequinUri;
-  const uri = await saveImage(`${newId('m_')}.jpg`, base64);
+  const previous = useWardrobe.getState().profile;
+  const photoUri = await saveImage(`${newId('m_')}.jpg`, base64);
+
+  // Persönliches Modell: Die KI macht aus dem Foto dieselbe Person in neutraler
+  // Pose und Basiskleidung; freigestellt dient es als Mannequin im Studio.
+  let avatarUri: string | undefined;
+  let mannequinUri = photoUri;
+  let mannequinAspect = aspect;
+  let bodyImage: { base64: string; mime: 'image/jpeg' | 'image/png' } = { base64, mime: 'image/jpeg' };
+  let avatarError: string | undefined;
+  if (isStudioAvailable()) {
+    onStage?.('avatar');
+    try {
+      const { dataUri } = await getStudioProvider().avatar({ base64, mime: 'image/jpeg' });
+      avatarUri = await saveImage(`${newId('a_')}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);
+      const cut = await removeBackground(dataUri).catch(() => null);
+      if (cut && cut.coverage > 0.05 && cut.coverage < 0.95) {
+        mannequinUri = await saveImage(`${newId('mc_')}.png`, cut.png);
+        mannequinAspect = cut.width / Math.max(1, cut.height);
+        bodyImage = { base64: cut.png.slice(cut.png.indexOf('base64,') + 7), mime: 'image/png' };
+      } else {
+        mannequinUri = avatarUri;
+        mannequinAspect = 3 / 4;
+        bodyImage = { base64: dataUri.slice(dataUri.indexOf('base64,') + 7), mime: dataUri.startsWith('data:image/png') ? 'image/png' : 'image/jpeg' };
+      }
+    } catch (e) {
+      avatarError = describeStudioError(e);
+    }
+  }
 
   let anchors = null;
   if (isAiConfigured()) {
     onStage?.('analyze');
-    anchors = await analyzeBody(base64).catch(() => null);
+    anchors = await analyzeBody(bodyImage.base64, bodyImage.mime).catch(() => null);
   }
   useWardrobe.getState().setProfile({
-    mannequinUri: uri,
-    mannequinAspect: aspect,
+    mannequinUri,
+    mannequinAspect,
+    avatarUri,
     anchors: anchors ?? { ...DEFAULT_ANCHORS },
   });
-  if (previous && previous !== uri) void deleteImage(previous);
-  return { status: 'ok', anchorsDetected: !!anchors };
+  // Das Originalfoto wird nur gebraucht, wenn kein Modell erzeugt werden konnte.
+  if (mannequinUri !== photoUri) void deleteImage(photoUri);
+  for (const old of [previous.mannequinUri, previous.avatarUri]) {
+    if (old && old !== mannequinUri && old !== avatarUri) void deleteImage(old);
+  }
+  return { status: 'ok', anchorsDetected: !!anchors, avatar: !!avatarUri, avatarError };
 }
 
 /** Zurück zum eingebauten Mannequin. */
 export function removeMannequinPhoto(): void {
   const { profile, setProfile } = useWardrobe.getState();
   void deleteImage(profile.mannequinUri);
-  setProfile({ mannequinUri: undefined, mannequinAspect: undefined, anchors: undefined });
+  void deleteImage(profile.avatarUri);
+  setProfile({ mannequinUri: undefined, mannequinAspect: undefined, avatarUri: undefined, anchors: undefined });
 }

@@ -1,7 +1,7 @@
 import { useSettings } from '@/store/settings';
 
 import { pickModel } from './models';
-import { buildStudioPrompt, buildTryOnPrompt } from './prompt';
+import { buildAvatarPrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
 import { StudioError, type StudioInput, type StudioProvider, type TryOnInput } from './types';
 
 /**
@@ -103,10 +103,16 @@ function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
   return callImageModel(parts, input.quality);
 }
 
+/** Persönliches Modell: Pro-Modell, weil es einmalig ist und die Identität zählt. */
+function avatar(photo: InlineImage): Promise<{ dataUri: string; model: string }> {
+  return callImageModel([image(photo), { text: buildAvatarPrompt() }], 'best');
+}
+
 export const geminiProvider: StudioProvider = {
   id: 'gemini',
   label: 'Google Gemini',
   isConfigured: () => !!useSettings.getState().geminiKey,
   generate,
   tryOn,
+  avatar,
 };
