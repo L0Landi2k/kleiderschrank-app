@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Diagnose: mehrfach starten (ab dem zweiten Start läuft ein geladenes Update), jeweils Screenshot + Logcat.
+# Diagnose: mehrfach starten, jeweils Screenshot + Logcat. Start 1 soll ein neues Update laden und direkt damit neu starten.
 set +e
 PKG=app.kleiderschrank.mobile
 adb install kleiderschrank-prototyp.apk
