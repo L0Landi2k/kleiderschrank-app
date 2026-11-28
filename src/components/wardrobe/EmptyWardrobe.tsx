@@ -4,7 +4,10 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Txt, type IconName } from '@/components/ui';
 import { colors, spacing } from '@/theme';
 
+import { useWardrobe } from '@/store/wardrobe';
+
 import { useDemoLoader } from './useDemoLoader';
+import { WardrobeTypeChooser } from './WardrobeTypeChooser';
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: 'camera-outline', title: 'Fotografieren', text: 'Ein Teil pro Foto – am Bügel oder glatt hingelegt.' },
@@ -14,6 +17,29 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
 
 export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
   const demo = useDemoLoader();
+  const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
+  const setProfile = useWardrobe((s) => s.setProfile);
+
+  // Erster Schritt: Für wen ist der Schrank? Danach erst Fotos oder Demo.
+  if (!wardrobeType) {
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <Txt variant="label" muted>
+          Willkommen
+        </Txt>
+        <Txt variant="display" style={styles.title}>
+          Für wen ist dieser Kleiderschrank?
+        </Txt>
+        <Txt muted>
+          Danach richten sich die Outfit-Vorschläge. In den Schrank legen kannst du trotzdem alles, und die Auswahl lässt sich im Profil jederzeit ändern.
+        </Txt>
+        <View style={styles.actions}>
+          <WardrobeTypeChooser value={undefined} onChange={(type) => setProfile({ wardrobeType: type })} />
+        </View>
+      </ScrollView>
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Txt variant="label" muted>

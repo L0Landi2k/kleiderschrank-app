@@ -27,6 +27,7 @@ export function WardrobeScreen() {
   const toggleFavorite = useWardrobe((s) => s.toggleFavorite);
   const apiKey = useSettings((s) => s.apiKey);
   const settingsLoaded = useSettings((s) => s.loaded);
+  const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const { width } = useWindowDimensions();
   const { filter, update, activeCount, reset } = useWardrobeFilter();
   const [filterOpen, setFilterOpen] = useState(false);
@@ -93,6 +94,26 @@ export function WardrobeScreen() {
     <Screen>
       <TopBar count={garments.length} onAdd={add} />
       {aiNotice}
+      {!wardrobeType ? (
+        <View style={{ marginBottom: spacing.sm }}>
+          <Notice
+            icon="people-outline"
+            text="Schranktyp noch nicht gewählt: Damen, Herren oder Individuell."
+            action={
+              <Pressable
+                testID="notice-wardrobe-type"
+                accessibilityRole="button"
+                accessibilityLabel="Zum Profil, Schranktyp wählen"
+                hitSlop={10}
+                onPress={() => router.navigate('/profile')}>
+                <Txt variant="label" style={{ color: colors.warningText, textDecorationLine: 'underline' }}>
+                  Wählen
+                </Txt>
+              </Pressable>
+            }
+          />
+        </View>
+      ) : null}
       <View style={styles.searchWrap}>
         <SearchField testID="search-input" value={filter.query} onChangeText={(query) => update({ query })} placeholder="Suchen: Name, Marke, Art, Tag" />
       </View>

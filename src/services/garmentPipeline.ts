@@ -40,6 +40,7 @@ export type GarmentFields = Pick<
   | 'colors'
   | 'pattern'
   | 'fit'
+  | 'gender'
   | 'material'
   | 'seasons'
   | 'occasions'
@@ -84,6 +85,7 @@ function fieldsFromAnalysis(a: GarmentAnalysis, cutout: CutoutResult | null): Ga
     colors,
     pattern: a.pattern,
     fit: a.fit,
+    gender: a.gender,
     material: a.material.trim() || undefined,
     seasons: a.seasons.length ? a.seasons : [seasonOf()],
     occasions: a.occasions.length ? a.occasions : ['casual'],

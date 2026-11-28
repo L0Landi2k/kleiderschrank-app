@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BackgroundRemoverHost } from '@/services/background/BackgroundRemoverHost';
+import { WARDROBE_TYPES } from '@/domain/types';
 import { loadDemoWardrobe } from '@/services/demo';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
@@ -25,7 +26,13 @@ export default function RootLayout() {
   // Test-/Vorschauhilfe im Web: „?demo=1“ lädt den Demo-Kleiderschrank.
   useEffect(() => {
     if (!hydrated || Platform.OS !== 'web' || typeof location === 'undefined') return;
-    if (location.search.includes('demo=1') && useWardrobe.getState().garments.length === 0) void loadDemoWardrobe();
+    if (location.search.includes('demo=1') && useWardrobe.getState().garments.length === 0) {
+      // „&type=men|women|individual“ wählt den Schranktyp für die Vorschau.
+      const type = new URLSearchParams(location.search).get('type');
+      const wardrobeType = WARDROBE_TYPES.find((t) => t === type) ?? 'individual';
+      if (!useWardrobe.getState().profile.wardrobeType) useWardrobe.getState().setProfile({ wardrobeType });
+      void loadDemoWardrobe();
+    }
   }, [hydrated]);
 
   useEffect(() => {

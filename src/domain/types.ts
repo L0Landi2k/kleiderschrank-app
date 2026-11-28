@@ -56,6 +56,14 @@ export const OCCASIONS = [
 ] as const;
 export type Occasion = (typeof OCCASIONS)[number];
 
+/** Für wen der Schrank gedacht ist; steuert Vorschläge, Reiter und Demo-Daten. */
+export const WARDROBE_TYPES = ['women', 'men', 'individual'] as const;
+export type WardrobeType = (typeof WARDROBE_TYPES)[number];
+
+/** Zuordnung eines Teils: Damen-, Herrenteil oder für alle. */
+export const GARMENT_GENDERS = ['women', 'men', 'unisex'] as const;
+export type GarmentGender = (typeof GARMENT_GENDERS)[number];
+
 export interface GarmentColor {
   /** Farbfamilie – Grundlage der Kombinationsregeln. */
   name: ColorName;
@@ -83,6 +91,8 @@ export interface Garment {
   colors: GarmentColor[];
   pattern: Pattern;
   fit: Fit;
+  /** Damen-, Herrenteil oder Unisex. Fehlt bei älteren Teilen, dann greift `garmentGender`. */
+  gender?: GarmentGender;
   material?: string;
   seasons: Season[];
   occasions: Occasion[];
@@ -180,6 +190,8 @@ export interface BodyAnchors {
 }
 
 export interface Profile {
+  /** Gewählter Schranktyp. Fehlt, solange noch nicht gewählt wurde. */
+  wardrobeType?: WardrobeType;
   /** Eigenes Ganzkörperfoto als Mannequin (optional). */
   mannequinUri?: string;
   mannequinAspect?: number;

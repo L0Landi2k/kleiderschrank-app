@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Chip, Txt } from '@/components/ui';
-import { CATEGORY_LABEL, FIT_LABEL, OCCASION_INFO, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
-import { CATEGORIES, FITS, OCCASIONS, PATTERNS, SEASONS } from '@/domain/types';
+import { CATEGORY_LABEL, FIT_LABEL, GENDER_LABEL, OCCASION_INFO, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
+import { garmentGender } from '@/domain/gender';
+import { CATEGORIES, FITS, GARMENT_GENDERS, OCCASIONS, PATTERNS, SEASONS } from '@/domain/types';
 import type { GarmentFields } from '@/services/garmentPipeline';
 import { colors, spacing } from '@/theme';
 
@@ -14,6 +15,7 @@ import { ChipGroup, Field, Segmented, TextField } from './fields';
 const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }));
 const PATTERN_OPTIONS = PATTERNS.map((p) => ({ value: p, label: PATTERN_LABEL[p] }));
 const FIT_OPTIONS = FITS.map((f) => ({ value: f, label: FIT_LABEL[f] }));
+const GENDER_OPTIONS = GARMENT_GENDERS.map((g) => ({ value: g, label: GENDER_LABEL[g] }));
 const SEASON_OPTIONS = SEASONS.map((s) => ({ value: s, label: SEASON_LABEL[s] }));
 const OCCASION_OPTIONS = OCCASIONS.map((o) => ({ value: o, label: OCCASION_INFO[o].label }));
 const FORMALITY_OPTIONS = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }));
@@ -105,6 +107,15 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
 
       <Field label="Passform">
         <ChipGroup testIDPrefix="field-fit" options={FIT_OPTIONS} selected={[value.fit]} onToggle={(fit) => set({ fit })} />
+      </Field>
+
+      <Field label="Zuordnung" hint="steuert die Outfit-Vorschläge">
+        <ChipGroup
+          testIDPrefix="field-gender"
+          options={GENDER_OPTIONS}
+          selected={[value.gender ?? garmentGender(value)]}
+          onToggle={(gender) => set({ gender })}
+        />
       </Field>
 
       <Field label="Material" hint="optional">

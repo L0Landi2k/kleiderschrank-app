@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { GarmentImage } from '@/components/GarmentImage';
 import { Button, EmptyState, IconButton, Screen, Txt, type IconName } from '@/components/ui';
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
+import { forWardrobe } from '@/domain/gender';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
@@ -187,10 +188,12 @@ export function StudioScreen() {
 
   const shuffle = () => {
     const studio = useStudio.getState();
-    const next = shuffleFill(filled, garments);
+    // Zufallsmix bleibt im gewählten Schranktyp; von Hand lässt sich alles kombinieren.
+    const mixable = forWardrobe(garments, useWardrobe.getState().profile.wardrobeType);
+    const next = shuffleFill(filled, mixable);
     if (selectionIds(next).length === wornIds.length) {
       // Alles belegt: komplett neu würfeln.
-      studio.setSelection(shuffleFill({}, garments));
+      studio.setSelection(shuffleFill({}, mixable));
     } else {
       studio.setSelection(next);
     }

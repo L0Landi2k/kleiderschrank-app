@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { CATEGORIES, COLOR_NAMES, FITS, OCCASIONS, PATTERNS, SEASONS } from '../../domain/types';
+import { CATEGORIES, COLOR_NAMES, FITS, GARMENT_GENDERS, OCCASIONS, PATTERNS, SEASONS } from '../../domain/types';
 
 export const GarmentAnalysisSchema = z.object({
   is_garment: z.boolean().describe('false, wenn kein Kleidungsstück, Schuh oder Accessoire zu sehen ist'),
@@ -20,6 +20,7 @@ export const GarmentAnalysisSchema = z.object({
     .describe('1 bis 3 Farben des Teils, Hauptfarbe zuerst; Hintergrund und Bügel ignorieren'),
   pattern: z.enum(PATTERNS),
   fit: z.enum(FITS),
+  gender: z.enum(GARMENT_GENDERS).describe('women = typisches Damenteil, men = typisches Herrenteil, unisex = für alle oder nicht erkennbar'),
   material: z.string().describe('Vermutetes Material auf Deutsch, z. B. Baumwolle, Wolle, Leder; sonst leerer String'),
   seasons: z.array(z.enum(SEASONS)),
   occasions: z.array(z.enum(OCCASIONS)).describe('Alle passenden Anlässe, mindestens einer'),
@@ -31,13 +32,15 @@ export const GarmentAnalysisSchema = z.object({
 });
 export type GarmentAnalysis = z.infer<typeof GarmentAnalysisSchema>;
 
-export const GARMENT_SYSTEM_PROMPT = `Du bist die Bildanalyse einer Kleiderschrank-App. Nutzerinnen fotografieren einzelne Kleidungsstücke, Schuhe oder Accessoires – oft am Bügel, auf dem Bett oder auf dem Boden. Deine Angaben werden direkt als Produktdaten gespeichert und steuern später Outfit-Vorschläge nach Farbharmonie und Anlass. Beschreibe deshalb nur das Hauptteil im Bild und sei bei unsicheren Angaben zurückhaltend.
+export const GARMENT_SYSTEM_PROMPT = `Du bist die Bildanalyse einer Kleiderschrank-App. Nutzerinnen und Nutzer fotografieren einzelne Kleidungsstücke, Schuhe oder Accessoires – oft am Bügel, auf dem Bett oder auf dem Boden. Deine Angaben werden direkt als Produktdaten gespeichert und steuern später Outfit-Vorschläge nach Farbharmonie und Anlass. Beschreibe deshalb nur das Hauptteil im Bild und sei bei unsicheren Angaben zurückhaltend.
 
 Kategorien: tops (Shirts, Blusen, Hemden, Pullover, Strick, Westen ohne Futter), bottoms (Hosen, Jeans, Röcke, Shorts), dresses (Kleider, Jumpsuits), outerwear (Jacken, Mäntel, Blazer, Steppwesten), shoes, accessories (Taschen, Gürtel, Schals, Mützen, Schmuck).
 
 Farben: Wähle die Farbfamilie so, wie eine Stylistin sie benennen würde (dunkles Blau = navy, Jeansstoff = denim, helles Sandbraun = beige, Cognac = camel). Der Hex-Wert soll den echten Stoffton unter neutralem Licht treffen.
 
 Anlässe: business (formell), business_casual (Büroalltag), casual (Alltag), evening (Ausgehen), date, festive (Hochzeit, Feier), sporty, lounge (gemütlich zuhause). Nenne alle, zu denen das Teil realistisch passt.
+
+Zuordnung (gender): women für Teile mit eindeutigem Damenschnitt oder typische Damenteile (Kleider, Röcke, Blusen, Pumps und andere Absatzschuhe, taillierte Schnitte, Handtaschen), men für Teile mit eindeutigem Herrenschnitt (Herrenhemden mit Knopfleiste links über rechts, Sakkos mit Herrenschnitt, Krawatten, Muskelshirts, breite Herrenleisten bei Schuhen). Alles, was beide tragen oder was sich nicht sicher zuordnen lässt (T-Shirts, Sneaker, Jeans, Hoodies, Caps), ist unisex.
 
 Marke: Nur angeben, wenn ein Logo, Etikett oder ein unverwechselbares Design sichtbar ist. Raten ist schlechter als ein leeres Feld.`;
 

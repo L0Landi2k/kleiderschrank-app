@@ -5,8 +5,15 @@ appId: app.kleiderschrank.mobile
     clearState: true
 - extendedWaitUntil:
     visible:
-      id: 'load-demo'
+      id: 'wardrobe-type-individual'
     timeout: 90000
+- takeScreenshot: 00-schranktyp
+- tapOn:
+    id: 'wardrobe-type-individual'
+- extendedWaitUntil:
+    visible:
+      id: 'load-demo'
+    timeout: 20000
 - takeScreenshot: 01-leerer-schrank
 - tapOn:
     id: 'load-demo'

@@ -1,8 +1,10 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Txt } from '@/components/ui';
-import { CATEGORY_LABEL } from '@/domain/catalog';
+import { categoryLabel } from '@/domain/catalog';
+import { visibleCategories } from '@/domain/gender';
 import { CATEGORIES, type Category } from '@/domain/types';
+import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
 
 /** Shop-Reiter: „Alle“ + Kategorien, mit Anzahl. */
@@ -15,9 +17,10 @@ export function CategoryTabs({
   counts: Record<Category | 'all', number>;
   onChange: (value: Category | 'all') => void;
 }) {
+  const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const tabs: { key: Category | 'all'; label: string }[] = [
     { key: 'all', label: 'Alle' },
-    ...CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c] })),
+    ...visibleCategories(CATEGORIES, wardrobeType, counts).map((c) => ({ key: c, label: categoryLabel(c, wardrobeType) })),
   ];
   return (
     <View style={styles.bar}>

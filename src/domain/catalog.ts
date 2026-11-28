@@ -1,4 +1,4 @@
-import type { Category, ColorName, Fit, Occasion, Pattern, Season } from './types';
+import type { Category, ColorName, Fit, GarmentGender, Occasion, Pattern, Season, WardrobeType } from './types';
 
 /** Deutsche Anzeigenamen und Stammdaten. Einzige Quelle für UI-Labels der Domäne. */
 
@@ -74,6 +74,31 @@ export const FIT_LABEL: Record<Fit, string> = {
   loose: 'Locker',
   oversized: 'Oversized',
 };
+
+export const GENDER_LABEL: Record<GarmentGender, string> = {
+  women: 'Damen',
+  men: 'Herren',
+  unisex: 'Unisex',
+};
+
+export interface WardrobeTypeInfo {
+  label: string;
+  hint: string;
+  /** Ionicons-Name. */
+  icon: string;
+}
+
+export const WARDROBE_TYPE_INFO: Record<WardrobeType, WardrobeTypeInfo> = {
+  women: { label: 'Damen', hint: 'Vorschläge aus Damen- und Unisex-Teilen', icon: 'woman-outline' },
+  men: { label: 'Herren', hint: 'Vorschläge aus Herren- und Unisex-Teilen', icon: 'man-outline' },
+  individual: { label: 'Individuell', hint: 'Keine Einschränkung, alles wird kombiniert', icon: 'people-outline' },
+};
+
+/** Reiter-Beschriftung je Schranktyp (Herren: ohne Röcke). */
+export function categoryLabel(category: Category, type?: WardrobeType, short = false): string {
+  if (category === 'bottoms' && type === 'men') return 'Hosen';
+  return short ? CATEGORY_LABEL_SHORT[category] : CATEGORY_LABEL[category];
+}
 
 export const SEASON_LABEL: Record<Season, string> = {
   spring: 'Frühling',

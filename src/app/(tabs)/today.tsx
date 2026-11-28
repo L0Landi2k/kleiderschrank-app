@@ -6,6 +6,7 @@ import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
 import { Button, Chip, EmptyState, Header, Screen, Txt, type IconName } from '@/components/ui';
 import { OCCASION_INFO, isoDate } from '@/domain/catalog';
+import { forWardrobe } from '@/domain/gender';
 import { missingForOutfits, outfitKey, suggestOutfits } from '@/domain/outfitEngine';
 import { OCCASIONS, type DislikeReason, type Garment, type Occasion, type OutfitSuggestion } from '@/domain/types';
 import { useWardrobe } from '@/store/wardrobe';
@@ -20,6 +21,7 @@ export default function TodayScreen() {
   const hydrated = useWardrobe((s) => s.hydrated);
   const garments = useWardrobe((s) => s.garments);
   const prefs = useWardrobe((s) => s.prefs);
+  const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const wearLog = useWardrobe((s) => s.wearLog);
   const outfits = useWardrobe((s) => s.outfits);
   const recordFeedback = useWardrobe((s) => s.recordFeedback);
@@ -40,12 +42,14 @@ export default function TodayScreen() {
   const [dislikeOpen, setDislikeOpen] = useState<string | null>(null);
   const [batch, setBatch] = useState<Batch>({ sig: '', list: [] });
 
-  const missing = missingForOutfits(garments);
+  // Vorschläge bleiben im gewählten Schranktyp; im Schrank selbst liegt weiterhin alles.
+  const pool = forWardrobe(garments, wardrobeType);
+  const missing = missingForOutfits(pool);
   // Neu berechnen nur bei Anlass-/Seed-Wechsel oder geändertem Bestand – nicht nach
   // jeder Bewertung, damit Karten nicht unter dem Finger umsortiert werden.
-  const sig = `${occasion}|${seed}|${garments.map((g) => g.id).join(',')}`;
+  const sig = `${occasion}|${seed}|${wardrobeType ?? ''}|${pool.map((g) => g.id).join(',')}`;
   if (hydrated && !missing && batch.sig !== sig) {
-    let list = suggestOutfits(garments, prefs, {
+    let list = suggestOutfits(pool, prefs, {
       occasion,
       seed,
       today,
@@ -53,7 +57,7 @@ export default function TodayScreen() {
     });
     if (list.length < 3 && shownBefore.length) {
       // Alles schon gezeigt: wieder von vorn, nur Abgelehntes bleibt ausgeschlossen.
-      list = suggestOutfits(garments, prefs, { occasion, seed, today, excludeKeys: disliked });
+      list = suggestOutfits(pool, prefs, { occasion, seed, today, excludeKeys: disliked });
     }
     setBatch({ sig, list });
   }

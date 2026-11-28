@@ -16,6 +16,7 @@ import { DiagnosticsSection } from './DiagnosticsSection';
 import { TextField } from './fields';
 import { KeyboardScroll } from './KeyboardScroll';
 import { useDemoLoader } from './useDemoLoader';
+import { WardrobeTypeChooser } from './WardrobeTypeChooser';
 
 type TestState = { status: 'idle' } | { status: 'running' } | { status: 'ok'; text: string } | { status: 'error'; text: string };
 
@@ -27,6 +28,7 @@ export function ProfileScreen() {
           <Txt variant="display">Profil</Txt>
           <Txt variant="caption">Einstellungen, Stilprofil und Daten</Txt>
         </View>
+        <WardrobeTypeSection />
         <AiSection />
         <StyleSection />
         <DataSection />
@@ -45,6 +47,19 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <Txt variant="label">{title}</Txt>
       {children}
     </View>
+  );
+}
+
+function WardrobeTypeSection() {
+  const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
+  const setProfile = useWardrobe((s) => s.setProfile);
+  return (
+    <Section title="Schranktyp">
+      <Txt variant="small" muted>
+        Bestimmt, welche Teile in Outfit-Vorschlägen vorkommen. Im Schrank selbst darf alles liegen.
+      </Txt>
+      <WardrobeTypeChooser testIDPrefix="profile-wardrobe-type" value={wardrobeType} onChange={(type) => setProfile({ wardrobeType: type })} />
+    </Section>
   );
 }
 
