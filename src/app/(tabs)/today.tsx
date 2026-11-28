@@ -157,7 +157,9 @@ export default function TodayScreen() {
       <ScrollView ref={scrollRef} contentContainerStyle={styles.list} testID="suggestion-list">
         <View style={styles.intro}>
           <Txt variant="label">{visible.length ? `${visible.length} Vorschläge` : 'Vorschläge'}</Txt>
-          <Txt variant="caption">{OCCASION_INFO[occasion].hint}</Txt>
+          <Txt variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {OCCASION_INFO[occasion].hint}
+          </Txt>
         </View>
         {visible.length === 0 ? (
           <EmptyState
@@ -200,7 +202,7 @@ export default function TodayScreen() {
         subtitle={formatLongDate(now)}
         right={
           hydrated && !missing ? (
-            <Button testID="reshuffle-top" label="Neu" icon="shuffle" variant="ghost" small onPress={reshuffle} />
+            <Button testID="reshuffle-top" label="Neu" icon="shuffle" variant="secondary" small onPress={reshuffle} />
           ) : undefined
         }
       />
@@ -219,6 +221,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.md,

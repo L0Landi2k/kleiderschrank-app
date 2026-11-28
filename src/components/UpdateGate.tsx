@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
 import { applyUpdate, claimAutoApply, fetchNewUpdate, updatesEnabled } from '@/services/updates';
-import { colors, spacing } from '@/theme';
+import { colors, radius, shadow, spacing } from '@/theme';
 
 /** So lange darf die Update-Suche den Start höchstens aufhalten. */
 const STARTUP_WAIT_MS = 6000;
@@ -67,7 +67,7 @@ export function UpdateBanner({ visible, onApply }: { visible: boolean; onApply: 
       <Txt variant="small" style={styles.text}>
         Neue Version bereit
       </Txt>
-      <Button testID="update-apply" small label="Jetzt laden" icon="refresh" onPress={onApply} />
+      <Button testID="update-apply" small variant="outline" label="Jetzt laden" icon="refresh" onPress={onApply} />
     </View>
   );
 }
@@ -81,11 +81,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingLeft: spacing.lg,
-    paddingRight: spacing.sm,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.text,
+    paddingRight: spacing.xs,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.accent,
+    borderRadius: radius.pill,
+    ...shadow.lg,
   },
-  text: { flex: 1, fontWeight: '600' },
+  text: { flex: 1, fontWeight: '600', color: colors.onAccent },
 });

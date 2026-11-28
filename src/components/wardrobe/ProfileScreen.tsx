@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, ColorDot, Screen, Txt } from '@/components/ui';
+import { Button, Card, ColorDot, RadioRow, Screen, StatusLine, ToggleRow, Txt } from '@/components/ui';
 import { COLOR_INFO, formatPrice } from '@/domain/catalog';
 import type { ColorName } from '@/domain/types';
 import { describeAiError, getAiClient } from '@/services/ai/client';
@@ -27,11 +27,13 @@ type TestState = { status: 'idle' } | { status: 'running' } | { status: 'ok'; te
 
 export function ProfileScreen() {
   return (
-    <Screen>
+    <Screen background={colors.canvas}>
       <KeyboardScroll contentContainerStyle={styles.content} testID="profile-scroll">
         <View style={styles.header}>
           <Txt variant="display">Profil</Txt>
-          <Txt variant="caption">Einstellungen, Stilprofil und Daten</Txt>
+          <Txt variant="caption" style={{ marginTop: spacing.xxs }}>
+            Einstellungen, Stilprofil und Daten
+          </Txt>
         </View>
         <WardrobeTypeSection />
         <AiSection />
@@ -50,11 +52,14 @@ export function ProfileScreen() {
   );
 }
 
+/** Abschnitt: Überschrift über einer weißen Karte. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Txt variant="label">{title}</Txt>
-      {children}
+      <Txt variant="label" style={styles.sectionTitle}>
+        {title}
+      </Txt>
+      <Card>{children}</Card>
     </View>
   );
 }
@@ -190,25 +195,16 @@ function AiSection() {
         <Txt variant="label" muted>
           Modell
         </Txt>
-        {AI_MODELS.map((m) => {
-          const selected = m.id === model;
-          return (
-            <Pressable
-              key={m.id}
-              testID={`model-${m.id}`}
-              accessibilityRole="radio"
-              accessibilityLabel={`${m.label}, ${m.hint}`}
-              accessibilityState={{ checked: selected }}
-              onPress={() => void useSettings.getState().setModel(m.id)}
-              style={styles.radioRow}>
-              <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.radioDot} /> : null}</View>
-              <View style={{ flex: 1 }}>
-                <Txt variant="body">{m.label}</Txt>
-                <Txt variant="caption">{m.hint}</Txt>
-              </View>
-            </Pressable>
-          );
-        })}
+        {AI_MODELS.map((m) => (
+          <RadioRow
+            key={m.id}
+            testID={`model-${m.id}`}
+            label={m.label}
+            hint={m.hint}
+            selected={m.id === model}
+            onPress={() => void useSettings.getState().setModel(m.id)}
+          />
+        ))}
       </View>
     </Section>
   );
@@ -291,19 +287,13 @@ function StudioSection() {
       </View>
       {configured ? (
         <>
-          <Pressable
+          <ToggleRow
             testID="studio-auto"
-            accessibilityRole="switch"
-            accessibilityLabel="Neue Teile automatisch als Shop-Foto"
-            accessibilityState={{ checked: auto }}
-            onPress={() => void useSettings.getState().setStudioAuto(!auto)}
-            style={styles.radioRow}>
-            <Ionicons name={auto ? 'checkbox' : 'square-outline'} size={22} color={colors.text} />
-            <View style={{ flex: 1 }}>
-              <Txt variant="body">Neue Teile automatisch umwandeln</Txt>
-              <Txt variant="caption">Das Original bleibt erhalten und ist am Teil jederzeit wählbar.</Txt>
-            </View>
-          </Pressable>
+            label="Neue Teile automatisch umwandeln"
+            hint="Das Original bleibt erhalten und ist am Teil jederzeit wählbar."
+            value={auto}
+            onChange={(v) => void useSettings.getState().setStudioAuto(v)}
+          />
           {queueActive ? (
             <View style={{ gap: spacing.xs }}>
               <Txt testID="studio-queue-status" variant="small">
@@ -348,36 +338,18 @@ function StudioSection() {
         <Txt variant="label" muted>
           Qualität
         </Txt>
-        {STUDIO_QUALITIES.map((q) => {
-          const selected = q.id === quality;
-          return (
-            <Pressable
-              key={q.id}
-              testID={`studio-quality-${q.id}`}
-              accessibilityRole="radio"
-              accessibilityLabel={`${q.label}, ${q.hint}`}
-              accessibilityState={{ checked: selected }}
-              onPress={() => void useSettings.getState().setStudioQuality(q.id)}
-              style={styles.radioRow}>
-              <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.radioDot} /> : null}</View>
-              <View style={{ flex: 1 }}>
-                <Txt variant="body">{q.label}</Txt>
-                <Txt variant="caption">{q.hint}</Txt>
-              </View>
-            </Pressable>
-          );
-        })}
+        {STUDIO_QUALITIES.map((q) => (
+          <RadioRow
+            key={q.id}
+            testID={`studio-quality-${q.id}`}
+            label={q.label}
+            hint={q.hint}
+            selected={q.id === quality}
+            onPress={() => void useSettings.getState().setStudioQuality(q.id)}
+          />
+        ))}
       </View>
     </Section>
-  );
-}
-
-function StatusLine({ ok, text, testID }: { ok: boolean; text: string; testID?: string }) {
-  return (
-    <View style={styles.status} testID={testID}>
-      <View style={[styles.statusDot, { backgroundColor: ok ? colors.like : colors.textFaint }]} />
-      <Txt variant="small">{text}</Txt>
-    </View>
   );
 }
 
@@ -453,6 +425,7 @@ function DataSection() {
         testID="reset-all"
         variant="danger"
         small
+        icon="trash-outline"
         label="Alles löschen"
         onPress={async () => {
           if (
@@ -494,29 +467,10 @@ function AboutSection() {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl * 2, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
-  section: {
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  row: { flexDirection: 'row', gap: spacing.md },
-  status: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  radioRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, paddingVertical: spacing.xs },
-  radio: {
-    width: 20,
-    height: 20,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.textFaint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOn: { borderColor: colors.text },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.text },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, minHeight: 72 },
+  section: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.sm },
+  sectionTitle: { paddingHorizontal: spacing.xs, color: colors.textMuted },
+  row: { flexDirection: 'row', gap: spacing.sm },
   pair: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   pairDots: { flexDirection: 'row', width: 40 },
 });

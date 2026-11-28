@@ -103,7 +103,7 @@ export function TryOnPanel({
             icon="refresh"
             size={18}
             label="Anprobe neu erzeugen"
-            filled
+            floating
             style={styles.regen}
             onPress={() => start(true)}
           />
@@ -151,7 +151,9 @@ export function TryOnPanel({
           accessibilityLabel="Anprobe erzeugen: Outfit angezogen zeigen"
           onPress={() => start()}
           style={({ pressed }) => [styles.center, pressed && { opacity: 0.6 }]}>
-          <Ionicons name="body-outline" size={32} color={colors.text} />
+          <View style={styles.cta}>
+            <Ionicons name="body-outline" size={24} color={colors.onAccent} />
+          </View>
           <Txt variant="label" center>
             Anprobe
           </Txt>
@@ -166,7 +168,9 @@ export function TryOnPanel({
         </Pressable>
       ) : (
         <View style={styles.center}>
-          <Ionicons name="body-outline" size={28} color={colors.textFaint} />
+          <View style={styles.ctaMuted}>
+            <Ionicons name="body-outline" size={22} color={colors.textMuted} />
+          </View>
           <Txt variant="caption" center>
             Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen
           </Txt>
@@ -201,5 +205,7 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: '100%' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.md },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: spacing.md, backgroundColor: colors.overlayLight },
+  cta: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  ctaMuted: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   regen: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
 });

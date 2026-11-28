@@ -14,7 +14,7 @@ import {
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { isLightColor } from '@/domain/color';
-import { colors, MAX_CONTENT_WIDTH, radius, spacing, type as typo, type TextVariant } from '@/theme';
+import { colors, GUTTER, MAX_CONTENT_WIDTH, radius, shadow, sizes, spacing, type as typo, type TextVariant } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -39,19 +39,22 @@ export function Screen({
   children,
   edges = ['top', 'left', 'right'],
   style,
+  background = colors.bg,
 }: {
   children: ReactNode;
   edges?: Edge[];
   style?: StyleProp<ViewStyle>;
+  /** Hintergrund, z. B. `colors.canvas` für gruppierte Einstellungen. */
+  background?: string;
 }) {
   return (
-    <SafeAreaView edges={edges} style={styles.screen}>
+    <SafeAreaView edges={edges} style={[styles.screen, { backgroundColor: background }]}>
       <View style={[styles.screenInner, style]}>{children}</View>
     </SafeAreaView>
   );
 }
 
-/** Kopfzeile eines Tabs/Screens. */
+/** Kopfzeile eines Tabs/Screens: Serifen-Titel, optional Unterzeile und Aktionen. */
 export function Header({
   title,
   subtitle,
@@ -71,7 +74,7 @@ export function Header({
           {title}
         </Txt>
         {subtitle ? (
-          <Txt variant="caption" numberOfLines={1}>
+          <Txt variant="caption" numberOfLines={1} style={styles.headerSubtitle}>
             {subtitle}
           </Txt>
         ) : null}
@@ -81,6 +84,20 @@ export function Header({
   );
 }
 
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+
+const BUTTON_COLORS: Record<ButtonVariant, { bg: string; fg: string; border: string; pressed: string }> = {
+  primary: { bg: colors.accent, fg: colors.onAccent, border: colors.accent, pressed: '#2E2E2E' },
+  secondary: { bg: colors.surface, fg: colors.text, border: colors.surface, pressed: colors.surfacePressed },
+  outline: { bg: colors.bg, fg: colors.text, border: colors.borderStrong, pressed: colors.surface },
+  ghost: { bg: 'transparent', fg: colors.text, border: 'transparent', pressed: colors.surface },
+  danger: { bg: colors.dislikeBg, fg: colors.dislike, border: colors.dislikeBg, pressed: '#F6DCD8' },
+};
+
+/**
+ * Einheitlicher Button. Primär = schwarz gefüllt (eine Hauptaktion pro Bereich),
+ * Sekundär = weich gefüllt, Outline = mit Rand, Ghost = nur Text, Danger = Löschen & Co.
+ */
 export function Button({
   label,
   onPress,
@@ -94,7 +111,7 @@ export function Button({
 }: {
   label: string;
   onPress?: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  variant?: ButtonVariant;
   icon?: IconName;
   loading?: boolean;
   disabled?: boolean;
@@ -102,32 +119,33 @@ export function Button({
   testID?: string;
   small?: boolean;
 }) {
-  const fg = variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.dislike : colors.text;
+  const c = BUTTON_COLORS[variant];
+  const inactive = !!disabled || !!loading;
+  const primaryDisabled = variant === 'primary' && !!disabled && !loading;
+  const fg = primaryDisabled ? colors.onAccent : c.fg;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled || !!loading }}
-      disabled={disabled || loading}
+      accessibilityState={{ disabled: inactive, busy: !!loading }}
+      disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         small && styles.buttonSmall,
-        variant === 'primary' && { backgroundColor: colors.accent, borderColor: colors.accent },
-        variant === 'secondary' && { backgroundColor: colors.bg, borderColor: colors.text },
-        variant === 'danger' && { backgroundColor: colors.bg, borderColor: colors.dislike },
-        variant === 'ghost' && { backgroundColor: 'transparent', borderColor: 'transparent' },
-        (disabled || loading) && { opacity: 0.45 },
-        pressed && { opacity: 0.7 },
+        { backgroundColor: c.bg, borderColor: c.border },
+        pressed && { backgroundColor: c.pressed, borderColor: variant === 'outline' ? c.border : c.pressed },
+        primaryDisabled && { backgroundColor: colors.accentDisabled, borderColor: colors.accentDisabled },
+        inactive && !primaryDisabled && { opacity: 0.45 },
         style,
       ]}>
       {loading ? (
         <ActivityIndicator size="small" color={fg} />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={small ? 15 : 17} color={fg} /> : null}
-          <Txt variant="label" style={{ color: fg }} numberOfLines={1}>
+          {icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
+          <Txt variant="button" style={[{ color: fg }, small && styles.buttonSmallText]} numberOfLines={1}>
             {label}
           </Txt>
         </>
@@ -136,13 +154,21 @@ export function Button({
   );
 }
 
+/**
+ * Runder Icon-Knopf (44 pt). `filled` = weiche Füllung, `solid` = schwarz,
+ * `floating` = weiß mit Schatten (über Bildern).
+ */
 export function IconButton({
   icon,
   onPress,
   label,
   size = 22,
-  color = colors.text,
+  color,
   filled,
+  solid,
+  floating,
+  active,
+  disabled,
   style,
   testID,
 }: {
@@ -153,23 +179,40 @@ export function IconButton({
   size?: number;
   color?: string;
   filled?: boolean;
+  solid?: boolean;
+  floating?: boolean;
+  /** Hervorgehoben (z. B. gewählt): schwarzer Hintergrund. */
+  active?: boolean;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const dark = solid || active;
+  const fg = color ?? (dark ? colors.onAccent : colors.text);
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={8}
+      accessibilityState={{ disabled: !!disabled, selected: active }}
+      disabled={disabled}
+      hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [styles.iconButton, filled && styles.iconButtonFilled, pressed && { opacity: 0.6 }, style]}>
-      <Ionicons name={icon} size={size} color={color} />
+      style={({ pressed }) => [
+        styles.iconButton,
+        filled && styles.iconButtonFilled,
+        floating && styles.iconButtonFloating,
+        dark && styles.iconButtonSolid,
+        pressed && (dark ? { opacity: 0.8 } : { backgroundColor: colors.surfacePressed }),
+        disabled && { opacity: 0.35 },
+        style,
+      ]}>
+      <Ionicons name={icon} size={size} color={fg} />
     </Pressable>
   );
 }
 
-/** Auswahl-Chip (Filter, Tags, Reiter). */
+/** Auswahl-Chip (Filter, Tags, Anlässe). */
 export function Chip({
   label,
   selected,
@@ -177,6 +220,7 @@ export function Chip({
   icon,
   testID,
   style,
+  leading,
 }: {
   label: string;
   selected?: boolean;
@@ -184,7 +228,10 @@ export function Chip({
   icon?: IconName;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  /** Eigenes Element vor dem Text (z. B. Farbpunkt). */
+  leading?: ReactNode;
 }) {
+  const fg = selected ? colors.onAccent : colors.text;
   return (
     <Pressable
       testID={testID}
@@ -192,12 +239,43 @@ export function Chip({
       accessibilityLabel={label}
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && { opacity: 0.7 }, style]}>
-      {icon ? <Ionicons name={icon} size={14} color={selected ? colors.onAccent : colors.text} /> : null}
-      <Txt variant="small" style={{ color: selected ? colors.onAccent : colors.text }} numberOfLines={1}>
+      style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && !selected && { backgroundColor: colors.surfacePressed }, style]}>
+      {leading}
+      {icon ? <Ionicons name={icon} size={15} color={fg} /> : null}
+      <Txt variant="small" style={[styles.chipText, { color: fg }]} numberOfLines={1}>
         {label}
       </Txt>
     </Pressable>
+  );
+}
+
+/** Kleines Etikett (z. B. „92 % Match“, „Neu“). */
+export function Badge({
+  label,
+  tone = 'neutral',
+  icon,
+  style,
+  testID,
+}: {
+  label: string;
+  tone?: 'neutral' | 'highlight' | 'success' | 'dark';
+  icon?: IconName;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const t = {
+    neutral: { bg: colors.surface, fg: colors.text },
+    highlight: { bg: colors.highlightBg, fg: colors.highlight },
+    success: { bg: colors.likeBg, fg: colors.like },
+    dark: { bg: colors.accent, fg: colors.onAccent },
+  }[tone];
+  return (
+    <View testID={testID} style={[styles.badge, { backgroundColor: t.bg }, style]}>
+      {icon ? <Ionicons name={icon} size={12} color={t.fg} /> : null}
+      <Txt variant="caption" style={[styles.badgeText, { color: t.fg }]} numberOfLines={1}>
+        {label}
+      </Txt>
+    </View>
   );
 }
 
@@ -211,17 +289,119 @@ export function ColorDot({ hex, size = 12, selected }: { hex: string; size?: num
         borderRadius: size / 2,
         backgroundColor: hex,
         borderWidth: selected ? 2 : StyleSheet.hairlineWidth,
-        borderColor: selected ? colors.text : isLightColor(hex) ? '#BDBDBD' : hex,
+        borderColor: selected ? colors.text : isLightColor(hex) ? colors.borderStrong : hex,
       }}
     />
   );
 }
 
-export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
+/** Abschnittsüberschrift in Versalien, optional mit Aktion rechts. */
+export function SectionTitle({ children, right, style }: { children: ReactNode; right?: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={styles.sectionTitle}>
+    <View style={[styles.sectionTitle, style]}>
       <Txt variant="label">{children}</Txt>
       {right}
+    </View>
+  );
+}
+
+/** Weiße Karte mit runden Ecken (auf `colors.canvas`) oder weiche Fläche (auf Weiß). */
+export function Card({
+  children,
+  style,
+  soft,
+  testID,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** Weiche graue Fläche statt Weiß – für Karten auf weißem Grund. */
+  soft?: boolean;
+  testID?: string;
+}) {
+  return (
+    <View testID={testID} style={[styles.card, soft && styles.cardSoft, style]}>
+      {children}
+    </View>
+  );
+}
+
+/** Auswahlzeile mit Radio-Kreis (Einfachauswahl in Einstellungen). */
+export function RadioRow({
+  label,
+  hint,
+  selected,
+  onPress,
+  testID,
+  icon,
+}: {
+  label: string;
+  hint?: string;
+  selected: boolean;
+  onPress: () => void;
+  testID?: string;
+  icon?: IconName;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityLabel={hint ? `${label}, ${hint}` : label}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.choiceRow, pressed && { opacity: 0.7 }]}>
+      {icon ? <Ionicons name={icon} size={22} color={colors.text} /> : null}
+      <View style={{ flex: 1 }}>
+        <Txt variant="body" style={selected && styles.choiceSelected}>
+          {label}
+        </Txt>
+        {hint ? <Txt variant="caption">{hint}</Txt> : null}
+      </View>
+      <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.radioDot} /> : null}</View>
+    </Pressable>
+  );
+}
+
+/** Ein/Aus-Zeile mit Schalter (selbst gezeichnet, damit er überall gleich aussieht). */
+export function ToggleRow({
+  label,
+  hint,
+  value,
+  onChange,
+  testID,
+}: {
+  label: string;
+  hint?: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      style={({ pressed }) => [styles.choiceRow, pressed && { opacity: 0.7 }]}>
+      <View style={{ flex: 1 }}>
+        <Txt variant="body">{label}</Txt>
+        {hint ? <Txt variant="caption">{hint}</Txt> : null}
+      </View>
+      <View style={[styles.switch, value && styles.switchOn]}>
+        <View style={[styles.switchKnob, value && styles.switchKnobOn]} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Statuszeile mit Punkt (grün = bereit). */
+export function StatusLine({ ok, text, testID }: { ok: boolean; text: string; testID?: string }) {
+  return (
+    <View style={styles.status} testID={testID}>
+      <View style={[styles.statusDot, { backgroundColor: ok ? colors.like : colors.textFaint }]} />
+      <Txt variant="small" style={{ flexShrink: 1 }}>
+        {text}
+      </Txt>
     </View>
   );
 }
@@ -239,12 +419,14 @@ export function EmptyState({
 }) {
   return (
     <View style={styles.empty}>
-      <Ionicons name={icon} size={40} color={colors.textFaint} />
-      <Txt variant="title" center>
+      <View style={styles.emptyIcon}>
+        <Ionicons name={icon} size={28} color={colors.text} />
+      </View>
+      <Txt variant="headline" center>
         {title}
       </Txt>
       {text ? (
-        <Txt muted center>
+        <Txt muted center style={{ maxWidth: 340 }}>
           {text}
         </Txt>
       ) : null}
@@ -253,12 +435,32 @@ export function EmptyState({
   );
 }
 
+const NOTICE_TONES = {
+  warning: { bg: colors.warningBg, fg: colors.warningText },
+  info: { bg: colors.surface, fg: colors.text },
+  success: { bg: colors.likeBg, fg: colors.like },
+  error: { bg: colors.dislikeBg, fg: colors.dislike },
+} as const;
+
 /** Hinweisbox (z. B. fehlender API-Schlüssel). */
-export function Notice({ text, icon = 'information-circle-outline', action }: { text: string; icon?: IconName; action?: ReactNode }) {
+export function Notice({
+  text,
+  icon = 'information-circle-outline',
+  action,
+  tone = 'warning',
+  style,
+}: {
+  text: string;
+  icon?: IconName;
+  action?: ReactNode;
+  tone?: keyof typeof NOTICE_TONES;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const t = NOTICE_TONES[tone];
   return (
-    <View style={styles.notice}>
-      <Ionicons name={icon} size={18} color={colors.warningText} />
-      <Txt variant="small" style={{ flex: 1, color: colors.warningText }}>
+    <View style={[styles.notice, { backgroundColor: t.bg }, style]}>
+      <Ionicons name={icon} size={18} color={t.fg} />
+      <Txt variant="small" style={{ flex: 1, color: t.fg }}>
         {text}
       </Txt>
       {action}
@@ -266,64 +468,143 @@ export function Notice({ text, icon = 'information-circle-outline', action }: { 
   );
 }
 
-export function Divider() {
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />;
+/** Textlink in Versalien, z. B. „Einrichten“ in Hinweisen. */
+export function TextLink({
+  label,
+  onPress,
+  testID,
+  accessibilityLabel,
+  color = colors.text,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
+  color?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      hitSlop={12}
+      onPress={onPress}
+      style={({ pressed }) => [styles.textLink, (pressed || disabled) && { opacity: disabled ? 0.35 : 0.6 }]}>
+      <Txt variant="label" style={[styles.textLinkText, { color, textDecorationColor: color }]}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }, style]} />;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1 },
   screenInner: { flex: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: GUTTER,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
+    minHeight: 72,
   },
+  headerSubtitle: { marginTop: spacing.xxs },
   headerSide: { flexDirection: 'row', alignItems: 'center' },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   button: {
-    minHeight: 48,
+    minHeight: sizes.control,
     paddingHorizontal: spacing.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
     borderWidth: 1,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
   },
-  buttonSmall: { minHeight: 36, paddingHorizontal: spacing.md },
-  iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
-  iconButtonFilled: { backgroundColor: colors.bg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  buttonSmall: { minHeight: sizes.controlSmall + 4, paddingHorizontal: spacing.lg },
+  buttonSmallText: { fontSize: 14 },
+  iconButton: { width: sizes.icon, height: sizes.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  iconButtonFilled: { backgroundColor: colors.surface },
+  iconButtonFloating: { backgroundColor: colors.bg, ...shadow.sm },
+  iconButtonSolid: { backgroundColor: colors.accent },
   chip: {
-    minHeight: 34,
-    paddingHorizontal: spacing.md,
+    minHeight: 38,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.pill,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surface,
   },
-  chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipSelected: { backgroundColor: colors.accent },
+  chipText: { fontWeight: '500' },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+  },
+  badgeText: { fontWeight: '600' },
   sectionTitle: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: GUTTER,
     paddingTop: spacing.xl,
     paddingBottom: spacing.sm,
   },
+  card: { backgroundColor: colors.bg, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  cardSoft: { backgroundColor: colors.surface },
+  choiceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, paddingVertical: spacing.xs },
+  choiceSelected: { fontWeight: '600' },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioOn: { borderColor: colors.accent, backgroundColor: colors.accent },
+  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.onAccent },
+  switch: { width: 46, height: 28, borderRadius: 14, backgroundColor: colors.borderStrong, padding: 3, justifyContent: 'center' },
+  switchOn: { backgroundColor: colors.accent },
+  switchKnob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.bg, ...shadow.sm },
+  switchKnobOn: { alignSelf: 'flex-end' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.xxl },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.warningBg,
-    padding: spacing.md,
-    marginHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    marginHorizontal: GUTTER,
     borderRadius: radius.md,
   },
+  textLink: { minHeight: 32, justifyContent: 'center' },
+  textLinkText: { textDecorationLine: 'underline' },
 });

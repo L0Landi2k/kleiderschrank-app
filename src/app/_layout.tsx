@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,7 +15,7 @@ import { isStudioAvailable } from '@/services/studio';
 import { resumeStudioQueue } from '@/services/studio/queue';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors } from '@/theme';
+import { colors, FONT_ASSETS } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -22,6 +23,9 @@ export default function RootLayout() {
   const hydrated = useWardrobe((s) => s.hydrated);
   const settingsLoaded = useSettings((s) => s.loaded);
   const update = useUpdateGate();
+  // Überschriften-Schrift; bei Fehler geht es mit der Systemschrift weiter.
+  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+  const fontsReady = fontsLoaded || !!fontError;
 
   useEffect(() => {
     void useSettings.getState().load();
@@ -46,8 +50,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     // Der Startbildschirm bleibt stehen, bis feststeht, ob direkt eine neuere Version geladen wird.
-    if (hydrated && settingsLoaded && update.startupDone) SplashScreen.hideAsync().catch(() => undefined);
-  }, [hydrated, settingsLoaded, update.startupDone]);
+    if (hydrated && settingsLoaded && fontsReady && update.startupDone) SplashScreen.hideAsync().catch(() => undefined);
+  }, [hydrated, settingsLoaded, fontsReady, update.startupDone]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Button, Chip, IconButton, Txt } from '@/components/ui';
+import { Badge, Button, Chip, IconButton, Txt } from '@/components/ui';
 import type { Category, DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
 import { colors, radius, spacing } from '@/theme';
 
@@ -70,17 +70,17 @@ export function SuggestionCard({
 
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <Txt variant="title" style={{ flex: 1 }} numberOfLines={1}>
+          <Txt variant="headline" style={{ flex: 1 }} numberOfLines={1}>
             {suggestion.title}
           </Txt>
-          <Txt variant="caption">{suggestion.score} % Match</Txt>
+          <Badge tone="highlight" icon="sparkles" label={`${suggestion.score} % Match`} />
         </View>
 
         {suggestion.reasons.length ? (
           <View style={styles.reasons}>
             {suggestion.reasons.map((r) => (
               <View key={r} style={styles.reasonRow}>
-                <View style={styles.bullet} />
+                <Ionicons name="checkmark" size={14} color={colors.highlight} />
                 <Txt variant="small" muted style={{ flex: 1 }}>
                   {r}
                 </Txt>
@@ -104,7 +104,7 @@ export function SuggestionCard({
               <Txt variant="small" style={{ flex: 1 }} numberOfLines={1}>
                 {g.name}
               </Txt>
-              <Ionicons name="chevron-forward" size={14} color={colors.textFaint} />
+              <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
             </Pressable>
           ))}
         </View>
@@ -114,7 +114,7 @@ export function SuggestionCard({
             testID={`like-${index}`}
             icon={liked ? 'thumbs-up' : 'thumbs-up-outline'}
             label={liked ? 'Gefällt mir (gespeichert)' : 'Gefällt mir'}
-            color={liked ? colors.like : colors.text}
+            active={liked}
             filled
             onPress={onLike}
           />
@@ -122,6 +122,7 @@ export function SuggestionCard({
             testID={`dislike-${index}`}
             icon={dislikeOpen ? 'thumbs-down' : 'thumbs-down-outline'}
             label="Gefällt mir nicht"
+            active={dislikeOpen}
             filled
             onPress={onToggleDislike}
           />
@@ -129,11 +130,12 @@ export function SuggestionCard({
             testID={`save-${index}`}
             icon={saved ? 'bookmark' : 'bookmark-outline'}
             label={saved ? 'Gespeichertes Outfit entfernen' : 'Outfit speichern'}
+            active={saved}
             filled
             onPress={onSave}
           />
           <View style={{ flex: 1 }} />
-          <Button testID={`studio-${index}`} label="Im Studio" icon="body-outline" variant="ghost" small onPress={onStudio} />
+          <Button testID={`studio-${index}`} label="Im Studio" icon="body-outline" variant="outline" small onPress={onStudio} />
         </View>
 
         {dislikeOpen ? (
@@ -154,8 +156,8 @@ export function SuggestionCard({
 
         <Button
           testID={`worn-${index}`}
-          label={worn ? 'Heute getragen ✓' : 'Heute getragen'}
-          icon={worn ? undefined : 'checkmark'}
+          label={worn ? 'Als getragen eingetragen' : 'Heute getragen'}
+          icon={worn ? 'checkmark-circle' : 'checkmark'}
           variant={worn ? 'secondary' : 'primary'}
           disabled={worn}
           onPress={onWorn}
@@ -169,21 +171,18 @@ export function SuggestionCard({
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: spacing.lg,
-    marginBottom: spacing.xxl,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
+    marginBottom: spacing.xxl + spacing.sm,
     backgroundColor: colors.bg,
   },
-  split: { flexDirection: 'row', gap: 2 },
+  split: { flexDirection: 'row', gap: 3, borderRadius: radius.md, overflow: 'hidden' },
   half: { flex: 1, width: 'auto', height: '100%' },
-  body: { paddingTop: spacing.md, gap: spacing.md },
-  titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  reasons: { gap: 2 },
+  body: { paddingTop: spacing.lg, gap: spacing.md },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  reasons: { gap: 4 },
   reasonRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  bullet: { width: 4, height: 4, backgroundColor: colors.text },
   pieces: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   piece: {
-    minHeight: 40,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -192,7 +191,7 @@ const styles = StyleSheet.create({
   },
   pieceCat: { width: 92 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dislikeBox: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.sm },
+  dislikeBox: { gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
   reasonChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });
 

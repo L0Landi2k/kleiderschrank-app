@@ -8,7 +8,7 @@ import { CATEGORY_LABEL, COLOR_INFO, FIT_LABEL, formatPrice, isoDate, OCCASION_I
 import type { Garment } from '@/domain/types';
 import type { GarmentFields } from '@/services/garmentPipeline';
 import { useGarment, useWardrobe } from '@/store/wardrobe';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { confirmAction } from './confirm';
 import { FORMALITY_LABEL, GarmentForm } from './GarmentForm';
@@ -136,7 +136,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           <Txt variant="label" muted>
             {garment.brand || CATEGORY_LABEL[garment.category]}
           </Txt>
-          <Txt variant="title" testID="garment-name">
+          <Txt variant="headline" testID="garment-name">
             {garment.name}
           </Txt>
           <Txt variant="caption">
@@ -207,7 +207,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
             onPress={() => router.push({ pathname: '/(tabs)/studio', params: { garments: garment.id } })}
           />
           <Button testID="garment-edit" variant="secondary" label="Bearbeiten" icon="create-outline" onPress={() => setEditing(fieldsOf(garment))} />
-          <Button testID="garment-delete" variant="ghost" label="Löschen" icon="trash-outline" onPress={remove} style={styles.delete} />
+          <Button testID="garment-delete" variant="danger" label="Löschen" icon="trash-outline" onPress={remove} />
         </View>
         <Txt variant="caption" center>
           Hinzugefügt am {formatDate(isoDate(new Date(garment.createdAt)))}
@@ -230,7 +230,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
       <Txt variant="caption">{label}</Txt>
-      <Txt variant="small" style={{ fontWeight: '600' }} numberOfLines={2}>
+      <Txt variant="body" style={{ fontWeight: '600' }} numberOfLines={2}>
         {value}
       </Txt>
     </View>
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl * 2, gap: spacing.xl },
   imageWrap: { width: '100%', maxWidth: 520, alignSelf: 'center' },
   info: { paddingHorizontal: spacing.lg, gap: spacing.xs },
-  price: { marginTop: spacing.xs, fontWeight: '600' },
+  price: { marginTop: spacing.xs, fontWeight: '600', fontSize: 17 },
   section: { paddingHorizontal: spacing.lg, gap: spacing.md },
   colors: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   colorItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -251,15 +251,14 @@ const styles = StyleSheet.create({
   stats: {
     flexDirection: 'row',
     marginHorizontal: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
   },
   stat: { flex: 1, gap: 2, paddingVertical: spacing.md, paddingRight: spacing.sm },
-  actions: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  delete: { alignSelf: 'center' },
+  actions: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   editContent: { padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  editThumb: { width: 120, alignSelf: 'center' },
+  editThumb: { width: 120, alignSelf: 'center', borderRadius: radius.sm, overflow: 'hidden' },
   footer: {
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
