@@ -18,6 +18,8 @@ export interface StudioInput {
   mime: 'image/jpeg' | 'image/png';
   category: Category;
   subcategory: string;
+  /** Qualitätsstufe des Bildmodells: „fast“ (Standard) oder „best“ (Pro). */
+  quality: 'fast' | 'best';
 }
 
 export class StudioError extends Error {

@@ -76,6 +76,10 @@ export interface GarmentColor {
 export interface ImageVariant {
   uri: string;
   aspect: number;
+  /** Erzeugendes Bildmodell (nur Shop-Fotos). */
+  model?: string;
+  /** Note der KI-Qualitätsprüfung 1–10 (nur Shop-Fotos, falls geprüft). */
+  score?: number;
 }
 
 export interface Garment {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { generateWithQuality } from '../autoQuality';
 import { pickModel } from '../models';
 import { buildStudioPrompt } from '../prompt';
 
@@ -47,5 +48,52 @@ describe('buildStudioPrompt', () => {
     const p = buildStudioPrompt('shoes', '');
     expect(p).toContain('pair of shoes');
     expect(p).not.toContain('ghost mannequin');
+  });
+});
+
+describe('generateWithQuality', () => {
+  const gen = (scores: Record<string, number>) => {
+    const calls: string[] = [];
+    return {
+      calls,
+      generate: async (q: 'fast' | 'best') => {
+        calls.push(q);
+        return { dataUri: q, model: q };
+      },
+      check: async (c: { model: string }) => ({ score: scores[c.model], passed: scores[c.model] >= 7 }),
+    };
+  };
+
+  it('bleibt beim Standardmodell, wenn die Prüfung besteht', async () => {
+    const f = gen({ fast: 9, best: 10 });
+    const r = await generateWithQuality('auto', f.generate, f.check);
+    expect(r.model).toBe('fast');
+    expect(f.calls).toEqual(['fast']);
+  });
+
+  it('erzeugt bei Mängeln neu mit Pro und nimmt das bessere Bild', async () => {
+    const f = gen({ fast: 4, best: 9 });
+    const r = await generateWithQuality('auto', f.generate, f.check);
+    expect(f.calls).toEqual(['fast', 'best']);
+    expect(r.model).toBe('best');
+    expect(r.check?.score).toBe(9);
+  });
+
+  it('behält das Standardbild, wenn Pro schlechter ist', async () => {
+    const f = gen({ fast: 5, best: 3 });
+    expect((await generateWithQuality('auto', f.generate, f.check)).model).toBe('fast');
+  });
+
+  it('ohne Prüfung (kein Claude-Zugang) nur ein Aufruf', async () => {
+    const f = gen({});
+    const r = await generateWithQuality('auto', f.generate, undefined);
+    expect(r.model).toBe('fast');
+    expect(f.calls).toEqual(['fast']);
+  });
+
+  it('„Immer Pro“ nutzt direkt Pro ohne Prüfung', async () => {
+    const f = gen({ best: 2 });
+    expect((await generateWithQuality('best', f.generate, f.check)).model).toBe('best');
+    expect(f.calls).toEqual(['best']);
   });
 });

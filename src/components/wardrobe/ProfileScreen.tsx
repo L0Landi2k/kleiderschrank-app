@@ -215,7 +215,7 @@ function StudioSection() {
   const queue = useStudioQueue();
   const open = garments.filter((g) => !g.studio);
   const queueActive = !!queue.running || queue.pending.length > 0;
-  const perImage = quality === 'best' ? 0.13 : 0.03;
+  const perImage = quality === 'best' ? 0.13 : quality === 'auto' ? 0.04 : 0.03;
   const [input, setInput] = useState('');
   const [visible, setVisible] = useState(false);
   const configured = !!geminiKey;
@@ -244,7 +244,7 @@ function StudioSection() {
         accessibilityLabel="Google Gemini API-Schlüssel"
         value={input}
         onChangeText={setInput}
-        placeholder={configured ? 'Neuen Schlüssel eingeben' : 'AIza…'}
+        placeholder={configured ? 'Neuen Schlüssel eingeben' : 'Google-Schlüssel einfügen'}
         secureTextEntry={!visible}
         autoCapitalize="none"
         autoCorrect={false}

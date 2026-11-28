@@ -28,10 +28,14 @@ const KEY_GEMINI = 'gemini_api_key';
 const KEY_STUDIO_QUALITY = 'studio_quality';
 const KEY_STUDIO_AUTO = 'studio_auto';
 
-/** Shop-Fotos: Google-Bildmodell. „fast“ = Nano Banana 2.1 (Standard, im Test gleichwertig), „best“ = Pro. */
+/**
+ * Shop-Fotos: Google-Bildmodell. „auto“ = Nano Banana 2.1, Claude prüft das
+ * Ergebnis, bei Mängeln automatisch neu mit Pro. „fast“ = nur 2.1, „best“ = nur Pro.
+ */
 export const STUDIO_QUALITIES = [
-  { id: 'fast', label: 'Standard (empfohlen)', hint: 'Nano Banana 2.1, ca. 3 Cent pro Bild, ca. 10 s' },
-  { id: 'best', label: 'Pro', hint: 'Nano Banana Pro, ca. 13 Cent pro Bild' },
+  { id: 'auto', label: 'Automatisch (empfohlen)', hint: 'Nano Banana 2.1 mit KI-Prüfung, bei Mängeln neu mit Pro. Meist ca. 3 Cent pro Bild' },
+  { id: 'fast', label: 'Nur Standard', hint: 'Nano Banana 2.1 ohne Prüfung, ca. 3 Cent pro Bild' },
+  { id: 'best', label: 'Immer Pro', hint: 'Nano Banana Pro, ca. 13 Cent pro Bild' },
 ] as const;
 export type StudioQuality = (typeof STUDIO_QUALITIES)[number]['id'];
 /** Nur für lokale Entwicklung (.env.local, nicht eingecheckt). */
@@ -59,7 +63,7 @@ export const useSettings = create<SettingsState>((set) => ({
   apiKey: DEV_KEY,
   model: DEFAULT_MODEL,
   geminiKey: DEV_GEMINI_KEY,
-  studioQuality: 'fast',
+  studioQuality: 'auto',
   studioAuto: true,
   load: async () => {
     const [key, model, gemini, quality, auto] = await Promise.all([
@@ -74,7 +78,7 @@ export const useSettings = create<SettingsState>((set) => ({
       apiKey: key || DEV_KEY,
       model: AI_MODELS.some((m) => m.id === model) ? (model as AiModelId) : DEFAULT_MODEL,
       geminiKey: gemini || DEV_GEMINI_KEY,
-      studioQuality: quality === 'best' ? 'best' : 'fast',
+      studioQuality: quality === 'best' || quality === 'fast' ? quality : 'auto',
       studioAuto: auto !== 'off',
     });
   },
