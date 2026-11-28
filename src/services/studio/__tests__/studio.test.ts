@@ -4,14 +4,29 @@ import { pickModel } from '../models';
 import { buildStudioPrompt } from '../prompt';
 
 describe('pickModel', () => {
-  const models = ['gemini-2.5-flash-image', 'gemini-3-pro-image-preview', 'gemini-3-pro-image', 'gemini-3.1-flash-image'];
+  const models = ['gemini-2.5-flash-image', 'gemini-4-pro-image-preview', 'gemini-4-pro-image', 'gemini-4.1-flash-image', 'gemini-4.1-flash-lite-image'];
 
-  it('wählt für beste Qualität das neueste stabile Pro-Modell', () => {
-    expect(pickModel(models, 'best')).toBe('gemini-3-pro-image');
+  it('wählt bei unbekannten Namen das neueste stabile Pro-Modell', () => {
+    expect(pickModel(models, 'best')).toBe('gemini-4-pro-image');
   });
 
-  it('wählt für schnell das neueste Flash-Modell', () => {
-    expect(pickModel(models, 'fast')).toBe('gemini-3.1-flash-image');
+  it('wählt für schnell das neueste Flash-Modell (ohne Lite)', () => {
+    expect(pickModel(models, 'fast')).toBe('gemini-4.1-flash-image');
+  });
+
+  it('nimmt bei der echten Modellliste die bevorzugten Modelle', () => {
+    const real = [
+      'gemini-2.5-flash-image',
+      'gemini-3-pro-image-preview',
+      'gemini-3-pro-image',
+      'nano-banana-pro-preview',
+      'gemini-3.1-flash-image-preview',
+      'gemini-3.1-flash-image',
+      'gemini-3.1-flash-lite-image',
+      'gemini-nano-banana-2.1',
+    ];
+    expect(pickModel(real, 'best')).toBe('gemini-3-pro-image');
+    expect(pickModel(real, 'fast')).toBe('gemini-nano-banana-2.1');
   });
 
   it('weicht aus, wenn nur eine Sorte verfügbar ist', () => {

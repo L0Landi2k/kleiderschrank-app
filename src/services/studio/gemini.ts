@@ -39,6 +39,7 @@ async function toError(res: Response): Promise<StudioError> {
   }
   if (res.status === 400 && /api key/i.test(detail)) return new StudioError('Der Google-Schlüssel ist ungültig. Bitte im Profil prüfen.', 400);
   if (res.status === 401 || res.status === 403) return new StudioError('Der Google-Schlüssel ist ungültig oder hat keinen Zugriff auf die Bildmodelle.', res.status);
+  if (res.status === 402) return new StudioError('Das Google-Guthaben ist aufgebraucht. Bitte in AI Studio (ai.studio/projects) aufladen.', 402);
   if (res.status === 429) return new StudioError('Zu viele Anfragen oder Abrechnung bei Google nicht aktiviert. Bitte kurz warten.', 429);
   return new StudioError(`Fehler beim Erzeugen des Shop-Fotos (${res.status}). ${detail}`.trim(), res.status);
 }
