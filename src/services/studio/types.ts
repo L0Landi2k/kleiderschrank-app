@@ -1,5 +1,7 @@
 import type { Category } from '@/domain/types';
 
+import type { StudioFacts } from './prompt';
+
 /**
  * Austauschbarer Baustein für Shop-Fotos. Heute Google Gemini; später z. B.
  * ein anderer Dienst oder ein eigenes Modell auf eigenem Server – die App
@@ -20,6 +22,8 @@ export interface StudioInput {
   subcategory: string;
   /** Qualitätsstufe des Bildmodells: „fast“ (Standard) oder „best“ (Pro). */
   quality: 'fast' | 'best';
+  /** Bekannte Eigenschaften (Farben, Muster, Material) für mehr Detailtreue. */
+  facts?: StudioFacts;
 }
 
 export class StudioError extends Error {

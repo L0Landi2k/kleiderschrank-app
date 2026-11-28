@@ -7,6 +7,7 @@ import { Button, ColorDot, Screen, Txt } from '@/components/ui';
 import { COLOR_INFO, formatPrice } from '@/domain/catalog';
 import type { ColorName } from '@/domain/types';
 import { describeAiError, getAiClient } from '@/services/ai/client';
+import { needsStudio } from '@/services/studio';
 import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
 import { AI_MODELS, AI_PROXY_URL, isAiConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
@@ -215,7 +216,9 @@ function StudioSection() {
   const auto = useSettings((s) => s.studioAuto);
   const garments = useWardrobe((s) => s.garments);
   const queue = useStudioQueue();
-  const open = garments.filter((g) => !g.studio);
+  const missing = garments.filter((g) => !g.studio);
+  const outdated = garments.filter((g) => g.studio && needsStudio(g));
+  const open = [...missing, ...outdated];
   const queueActive = !!queue.running || queue.pending.length > 0;
   const perImage = quality === 'best' ? 0.13 : quality === 'auto' ? 0.04 : 0.03;
   const [input, setInput] = useState('');
@@ -310,7 +313,11 @@ function StudioSection() {
               testID="studio-convert-all"
               small
               icon="sparkles-outline"
-              label={`Alle ${open.length} Teile umwandeln (ca. ${formatPrice(Math.max(0.01, open.length * perImage))})`}
+              label={
+                outdated.length
+                  ? `${open.length} Teile in verbesserter Qualität erzeugen (ca. ${formatPrice(Math.max(0.01, open.length * perImage))})`
+                  : `Alle ${open.length} Teile umwandeln (ca. ${formatPrice(Math.max(0.01, open.length * perImage))})`
+              }
               onPress={async () => {
                 if (
                   await confirmAction(

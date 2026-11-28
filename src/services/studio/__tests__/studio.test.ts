@@ -44,6 +44,13 @@ describe('buildStudioPrompt', () => {
     expect(p).toContain('Do not add, remove or redesign anything');
   });
 
+  it('übernimmt bekannte Farben und Muster, damit Farbton und Streifen bleiben', () => {
+    const p = buildStudioPrompt('tops', 'Hemd', { colors: [{ name: 'grey', hex: '#D9D9DE' }], pattern: 'striped' });
+    expect(p).toContain('grey (#D9D9DE)');
+    expect(p).toContain('every stripe must stay clearly visible');
+    expect(p).toContain('never the hue');
+  });
+
   it('zeigt Schuhe als Paar ohne Puppe', () => {
     const p = buildStudioPrompt('shoes', '');
     expect(p).toContain('pair of shoes');

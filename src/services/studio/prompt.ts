@@ -1,4 +1,4 @@
-import type { Category } from '@/domain/types';
+import type { Category, GarmentColor, Pattern } from '@/domain/types';
 
 /** Anbieterunabhängiger Prompt für Shop-Fotos (Englisch liefert bei Bildmodellen die besten Ergebnisse). */
 
@@ -20,22 +20,56 @@ function itemPhrase(category: Category, subcategory: string): { kind: string; po
       return {
         kind: sub ? `garment (${sub})` : 'garment',
         pose:
-          'Shape it with natural 3D volume as if worn by an invisible ghost mannequin (no mannequin, person or hanger visible), straight symmetrical front view, legs or skirt hanging straight down.',
+          'Shape it with natural 3D volume as if worn by an invisible ghost mannequin (no mannequin, person or hanger visible), straight symmetrical front view. Trousers: both legs straight and parallel with a crisp pressed look, waistband shown as an open rounded 3D opening with a glimpse of the inner back waistband, fly closed, full length visible. Skirts: hanging straight down with natural volume.',
       };
     default:
       return {
         kind: sub ? `garment (${sub})` : 'garment',
         pose:
-          'Shape it with natural 3D volume as if worn by an invisible ghost mannequin (no mannequin, person or hanger visible), straight symmetrical front view, sleeves (if any) hanging naturally down at the sides.',
+          'Shape it with natural 3D volume as if worn by an invisible ghost mannequin (no mannequin, person or hanger visible), straight symmetrical front view, sleeves (if any) hanging naturally down at the sides. Shirts and blouses: fully buttoned, collar standing neatly, cuffs closed.',
       };
   }
 }
 
-export function buildStudioPrompt(category: Category, subcategory: string): string {
+export interface StudioFacts {
+  colors?: Pick<GarmentColor, 'name' | 'hex'>[];
+  pattern?: Pattern;
+  material?: string;
+}
+
+const PATTERN_HINT: Record<Pattern, string> = {
+  solid: 'solid, no pattern',
+  striped: 'striped – every stripe must stay clearly visible with the same width, spacing, direction and color, even if the stripes are very fine or low-contrast',
+  checked: 'checked/gingham – keep the exact check size and colors',
+  floral: 'floral print – keep the exact motifs, scale and colors',
+  dotted: 'dotted – keep dot size, spacing and colors',
+  print: 'printed – keep the exact print, artwork and lettering',
+  other: 'keep the exact surface pattern',
+};
+
+/** Bekannte Fakten (aus der Erkennung) machen Farbton und Muster verlässlicher. */
+function factsBlock(facts: StudioFacts | undefined): string | null {
+  if (!facts) return null;
+  const lines: string[] = [];
+  if (facts.colors?.length) lines.push(`Colors: ${facts.colors.map((c) => `${c.name} (${c.hex})`).join(', ')}.`);
+  if (facts.pattern) lines.push(`Pattern: ${PATTERN_HINT[facts.pattern]}.`);
+  if (facts.material?.trim()) lines.push(`Material: ${facts.material.trim()}.`);
+  if (!lines.length) return null;
+  return [
+    'Known facts about this exact item (verified by the owner):',
+    ...lines,
+    'The source photo may have warm, dim or uneven home lighting: correct only exposure and white balance, never the hue or saturation of the fabric (a pink item stays pink, a light grey item stays light grey, a pastel stays pastel).',
+  ].join('\n');
+}
+
+export function buildStudioPrompt(category: Category, subcategory: string, facts?: StudioFacts): string {
   const { kind, pose } = itemPhrase(category, subcategory);
   return [
     `Turn this photo of a ${kind} into a professional e-commerce catalog product photo, like the packshots of a large fashion retailer.`,
     'It must remain exactly the same item: keep the exact colors, fabric and knit texture, pattern (same scale, spacing and orientation), prints, logos, labels, buttons, zippers, pockets, seams, cut-outs, neckline, sleeve length, hem length and every other design detail. Do not add, remove or redesign anything.',
-    `Presentation: perfectly steamed and wrinkle-free. ${pose} Centered, the item fills about 85% of the image height with even margins on all sides. Plain seamless very light grey background (#F3F3F3), soft even diffused studio lighting, only a very faint soft shadow. No text, no props, no other objects.`,
-  ].join('\n\n');
+    factsBlock(facts),
+    `Presentation: perfectly steamed and wrinkle-free. ${pose} Remove anything that is not part of the item itself: hangers, clips, price tags, stickers, background objects. Centered, the item fills about 85% of the image height with even margins on all sides. Plain seamless very light grey background (#F3F3F3), soft even diffused studio lighting, only a very faint soft shadow. No text, no props, no other objects.`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }

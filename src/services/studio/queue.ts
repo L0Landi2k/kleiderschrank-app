@@ -26,12 +26,24 @@ export function enqueueStudio(ids: string[]): void {
   const known = new Set([...s.pending, ...(s.running ? [s.running] : [])]);
   const add = ids.filter((id) => !known.has(id));
   if (!add.length) return;
-  useStudioQueue.setState({ pending: [...s.pending, ...add] });
+  // Auftrag am Teil vermerken, damit er nach einem App-Neustart weiterläuft.
+  for (const id of add) useWardrobe.getState().updateGarment(id, { studioPending: true });
+  useStudioQueue.setState({ pending: [...s.pending, ...add], done: 0, failed: 0, lastError: undefined });
   void run();
 }
 
 export function cancelStudioQueue(): void {
+  for (const id of useStudioQueue.getState().pending) useWardrobe.getState().updateGarment(id, { studioPending: undefined });
   useStudioQueue.setState({ pending: [] });
+}
+
+/** Beim App-Start: offene Aufträge (z. B. App wurde geschlossen) fortsetzen. */
+export function resumeStudioQueue(): void {
+  const ids = useWardrobe
+    .getState()
+    .garments.filter((g) => g.studioPending)
+    .map((g) => g.id);
+  if (ids.length) enqueueStudio(ids);
 }
 
 /** true, solange das Teil wartet oder gerade umgewandelt wird. */
@@ -55,8 +67,13 @@ async function run(): Promise<void> {
       } catch (e) {
         const message = describeStudioError(e);
         useStudioQueue.setState((s) => ({ failed: s.failed + 1, lastError: message }));
-        // Bei Schlüssel- oder Guthabenproblemen nicht weiter Anfragen verschwenden.
-        if (/Schlüssel|Guthaben/.test(message)) useStudioQueue.setState({ pending: [] });
+        // Bei Schlüssel- oder Guthabenproblemen nicht weiter Anfragen verschwenden;
+        // die Aufträge bleiben vermerkt und laufen beim nächsten Start weiter.
+        if (/Schlüssel|Guthaben/.test(message)) {
+          useStudioQueue.setState({ pending: [] });
+        } else {
+          useWardrobe.getState().updateGarment(next, { studioPending: undefined, studioError: message });
+        }
       }
     }
   } finally {

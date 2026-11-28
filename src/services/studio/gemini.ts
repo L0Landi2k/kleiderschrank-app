@@ -63,7 +63,7 @@ async function generate(input: StudioInput): Promise<{ dataUri: string; model: s
       body: JSON.stringify({
         contents: [
           {
-            parts: [{ inline_data: { mime_type: input.mime, data: input.base64 } }, { text: buildStudioPrompt(input.category, input.subcategory) }],
+            parts: [{ inline_data: { mime_type: input.mime, data: input.base64 } }, { text: buildStudioPrompt(input.category, input.subcategory, input.facts) }],
           },
         ],
         generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:4' } },
