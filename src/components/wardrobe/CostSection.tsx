@@ -43,7 +43,7 @@ function Row({ label, hint, value, testID }: { label: string; hint?: string; val
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.group}>
-      <Txt variant="caption" muted>
+      <Txt variant="label" muted>
         {title}
       </Txt>
       {children}
@@ -139,7 +139,7 @@ export function CostSection() {
 
           <View style={styles.actions}>
             <Button testID="cost-export" variant="secondary" small icon="share-outline" label="Protokoll teilen" onPress={exportCsv} />
-            <Button testID="cost-clear" variant="ghost" small icon="trash-outline" label="Leeren" onPress={reset} />
+            <Button testID="cost-clear" variant="danger" small icon="trash-outline" label="Leeren" onPress={reset} />
           </View>
         </>
       ) : (
@@ -158,11 +158,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    minHeight: 48,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
   rowText: { flex: 1, gap: 2 },
-  value: { fontVariant: ['tabular-nums'], textAlign: 'right' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  value: { fontVariant: ['tabular-nums'], textAlign: 'right', fontWeight: '600' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

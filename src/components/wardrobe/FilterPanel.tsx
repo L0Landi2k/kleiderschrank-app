@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Chip, ColorDot, Txt } from '@/components/ui';
+import { Chip, ColorDot, TextLink, Txt } from '@/components/ui';
 import { COLOR_INFO, OCCASION_INFO } from '@/domain/catalog';
 import { OCCASIONS, type ColorName } from '@/domain/types';
 import { colors, radius, spacing } from '@/theme';
@@ -37,13 +37,15 @@ export function FilterBar({
         accessibilityLabel={open ? 'Filter schließen' : 'Filter und Sortierung öffnen'}
         accessibilityState={{ expanded: open }}
         onPress={onToggle}
-        hitSlop={8}
-        style={styles.toggle}>
-        <Txt variant="label">{activeCount ? `Filter (${activeCount})` : 'Filter'}</Txt>
-        <Txt variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
-          · {sortLabel}
+        hitSlop={4}
+        style={({ pressed }) => [styles.toggle, (open || activeCount > 0) && styles.toggleActive, pressed && { opacity: 0.75 }]}>
+        <Ionicons name={open ? 'close' : 'options-outline'} size={16} color={open || activeCount ? colors.onAccent : colors.text} />
+        <Txt variant="small" style={[styles.toggleText, (open || activeCount > 0) && { color: colors.onAccent }]}>
+          {activeCount ? `Filter · ${activeCount}` : 'Filter'}
         </Txt>
-        <Ionicons name={open ? 'chevron-up' : 'options-outline'} size={16} color={colors.text} />
+        <Txt variant="caption" numberOfLines={1} style={[{ flexShrink: 1 }, (open || activeCount > 0) && { color: colors.textFaint }]}>
+          {sortLabel}
+        </Txt>
       </Pressable>
     </View>
   );
@@ -75,17 +77,14 @@ export function FilterPanel({
           {colorsPresent.map((name) => {
             const selected = filter.color === name;
             return (
-              <Pressable
+              <Chip
                 key={name}
                 testID={`filter-color-${name}`}
-                accessibilityRole="button"
-                accessibilityLabel={`Farbe ${COLOR_INFO[name].label}`}
-                accessibilityState={{ selected }}
+                label={COLOR_INFO[name].label}
+                selected={selected}
+                leading={<ColorDot hex={COLOR_INFO[name].hex} size={14} />}
                 onPress={() => update({ color: selected ? null : name })}
-                style={[styles.colorChip, selected && styles.colorChipActive]}>
-                <ColorDot hex={COLOR_INFO[name].hex} size={14} />
-                <Txt variant="small">{COLOR_INFO[name].label}</Txt>
-              </Pressable>
+              />
             );
           })}
         </Group>
@@ -112,11 +111,7 @@ export function FilterPanel({
           onPress={() => update({ favorites: !filter.favorites })}
         />
         {activeCount ? (
-          <Pressable testID="filter-reset" accessibilityRole="button" accessibilityLabel="Filter zurücksetzen" hitSlop={10} onPress={reset}>
-            <Txt variant="label" style={styles.reset}>
-              Zurücksetzen
-            </Txt>
-          </Pressable>
+          <TextLink testID="filter-reset" accessibilityLabel="Filter zurücksetzen" label="Zurücksetzen" onPress={reset} />
         ) : null}
       </View>
     </View>
@@ -143,9 +138,20 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    minHeight: 44,
+    minHeight: 52,
   },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, flexShrink: 1 },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    flexShrink: 1,
+  },
+  toggleActive: { backgroundColor: colors.accent },
+  toggleText: { fontWeight: '600' },
   panel: {
     gap: spacing.lg,
     paddingHorizontal: spacing.lg,
@@ -155,17 +161,5 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   row: { gap: spacing.sm, paddingRight: spacing.lg },
-  colorChip: {
-    minHeight: 34,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.pill,
-  },
-  colorChipActive: { borderColor: colors.text, backgroundColor: colors.surface },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  reset: { textDecorationLine: 'underline' },
 });

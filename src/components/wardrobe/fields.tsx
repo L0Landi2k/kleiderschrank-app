@@ -67,7 +67,7 @@ export function SearchField({
 }) {
   return (
     <View style={styles.search}>
-      <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+      <Ionicons name="search-outline" size={18} color={colors.text} />
       <TextInput
         testID={testID}
         accessibilityLabel="Kleiderschrank durchsuchen"
@@ -135,7 +135,7 @@ export function Segmented<T extends string | number>({
 }) {
   return (
     <View style={styles.segmented}>
-      {options.map((o, i) => {
+      {options.map((o) => {
         const active = o.value === value;
         return (
           <Pressable
@@ -145,8 +145,8 @@ export function Segmented<T extends string | number>({
             accessibilityLabel={o.label}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, i > 0 && styles.segmentBorder, active && styles.segmentActive]}>
-            <Txt variant="small" numberOfLines={1} style={{ color: active ? colors.onAccent : colors.text }}>
+            style={[styles.segment, active && styles.segmentActive]}>
+            <Txt variant="small" numberOfLines={1} style={{ color: active ? colors.onAccent : colors.text, fontWeight: '600' }}>
               {o.label}
             </Txt>
           </Pressable>
@@ -163,28 +163,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 44,
+    minHeight: 48,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.borderStrong,
   },
-  inputWrapMulti: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: spacing.md },
+  inputWrapMulti: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md },
   input: { ...typo.body, flex: 1, minHeight: 44, paddingVertical: spacing.sm, outlineStyle: 'none' } as never,
   inputMulti: { minHeight: 88, textAlignVertical: 'top' },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
+    minHeight: 46,
+    paddingHorizontal: 14,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
   },
   searchInput: { ...typo.body, flex: 1, minHeight: 42, paddingVertical: 0, outlineStyle: 'none' } as never,
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  segmented: { flexDirection: 'row', borderWidth: 1, borderColor: colors.text, borderRadius: radius.sm, overflow: 'hidden' },
-  segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs },
-  segmentBorder: { borderLeftWidth: 1, borderLeftColor: colors.text },
+  segmented: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.pill, padding: 3, gap: 3 },
+  segment: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderRadius: radius.pill },
   segmentActive: { backgroundColor: colors.accent },
 });

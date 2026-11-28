@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   bar: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   content: { paddingHorizontal: spacing.lg, gap: spacing.xl },
   tab: {
-    minHeight: 44,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -62,5 +62,5 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabActive: { borderBottomColor: colors.text },
-  count: { fontSize: 10, color: colors.textFaint },
+  count: { fontSize: 11, lineHeight: 14, color: colors.textFaint },
 });

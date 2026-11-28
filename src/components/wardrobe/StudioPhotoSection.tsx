@@ -54,7 +54,7 @@ export function StudioPhotoSection({ garment }: { garment: Garment }) {
             style={styles.chip}
           />
           {available ? (
-            <Button testID="studio-regenerate" variant="ghost" small icon="refresh" label="Neu" loading={busy} onPress={generate} />
+            <Button testID="studio-regenerate" variant="secondary" small icon="refresh" label="Neu" loading={busy} onPress={generate} />
           ) : null}
         </View>
       ) : available ? (

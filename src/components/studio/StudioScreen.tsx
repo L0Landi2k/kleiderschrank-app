@@ -5,14 +5,14 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, View, type LayoutCh
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { GarmentImage } from '@/components/GarmentImage';
-import { Button, EmptyState, IconButton, Screen, Txt, type IconName } from '@/components/ui';
+import { Button, EmptyState, IconButton, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
 import { isStudioAvailable } from '@/services/studio';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, shadow, spacing } from '@/theme';
 
 import { CategoryTray } from './CategoryTray';
 import { tick } from './haptics';
@@ -278,8 +278,9 @@ export function StudioScreen() {
         <StudioHeader
           right={
             <>
-              <IconButton icon="shuffle-outline" label="Zufall: leere Plätze füllen" testID="studio-shuffle" onPress={shuffle} />
+              <IconButton icon="shuffle-outline" label="Zufall: leere Plätze füllen" testID="studio-shuffle" filled onPress={shuffle} />
               <IconButton
+                filled
                 icon="trash-outline"
                 label="Mannequin leeren"
                 testID="studio-clear"
@@ -313,6 +314,8 @@ export function StudioScreen() {
                 icon="chevron-back"
                 label={`Vorheriges Teil: ${CATEGORY_LABEL_SHORT[active]}`}
                 testID="swipe-prev"
+                floating
+                size={20}
                 style={[styles.chevron, { left: 0 }]}
                 onPress={() => swapActive(-1)}
               />
@@ -320,6 +323,8 @@ export function StudioScreen() {
                 icon="chevron-forward"
                 label={`Nächstes Teil: ${CATEGORY_LABEL_SHORT[active]}`}
                 testID="swipe-next"
+                floating
+                size={20}
                 style={[styles.chevron, { right: 0 }]}
                 onPress={() => swapActive(1)}
               />
@@ -388,17 +393,15 @@ export function StudioScreen() {
                 <Txt variant="caption" numberOfLines={1} style={styles.statusText}>
                   Ziehen zum Verschieben, mit zwei Fingern skalieren
                 </Txt>
-                <IconButton icon="remove" size={18} label="Kleiner" testID="studio-smaller" style={styles.square} onPress={() => resize(1 / 1.06)} />
-                <IconButton icon="add" size={18} label="Größer" testID="studio-bigger" style={styles.square} onPress={() => resize(1.06)} />
-                <Pressable
+                <IconButton icon="remove" size={18} label="Kleiner" testID="studio-smaller" filled style={styles.square} onPress={() => resize(1 / 1.06)} />
+                <IconButton icon="add" size={18} label="Größer" testID="studio-bigger" filled style={styles.square} onPress={() => resize(1.06)} />
+                <TextLink
                   testID="studio-reset"
-                  accessibilityRole="button"
                   accessibilityLabel="Platzierung zurücksetzen"
+                  label="Zurücksetzen"
                   disabled={!placements[activeGarment.id]}
                   onPress={() => useStudio.getState().resetPlacement(activeGarment.id)}
-                  style={[styles.textButton, !placements[activeGarment.id] && { opacity: 0.35 }]}>
-                  <Txt variant="label">Zurücksetzen</Txt>
-                </Pressable>
+                />
               </>
             ) : (
               <Txt variant="caption" numberOfLines={1} style={styles.statusText}>
@@ -418,6 +421,7 @@ export function StudioScreen() {
                 size={18}
                 label={`${activeGarment.name} vom Mannequin nehmen`}
                 testID="studio-remove"
+                filled
                 style={styles.square}
                 onPress={() => useStudio.getState().remove(active)}
               />
@@ -456,6 +460,7 @@ export function StudioScreen() {
           <Button
             label="Speichern"
             variant="secondary"
+            small
             testID="studio-save"
             disabled={wornIds.length === 0}
             onPress={save}
@@ -464,12 +469,13 @@ export function StudioScreen() {
           <Button
             label={tryOnOpen && studioAvailable ? 'Teile' : 'Anprobe'}
             variant="secondary"
+            small
             testID="studio-tryon-toggle"
             disabled={wornIds.length === 0 || !studioAvailable}
             onPress={() => setTryOnOpen((v) => !v)}
             style={styles.action}
           />
-          <Button label="Heute getragen" testID="studio-worn" disabled={wornIds.length === 0} onPress={worn} style={styles.actionWide} />
+          <Button label="Heute getragen" small testID="studio-worn" disabled={wornIds.length === 0} onPress={worn} style={styles.actionWide} />
         </View>
 
         {dragGarment ? (
@@ -485,7 +491,7 @@ export function StudioScreen() {
 function StudioHeader({ right }: { right?: ReactNode }) {
   return (
     <View style={styles.header}>
-      <Txt variant="title" style={{ flex: 1 }} numberOfLines={1}>
+      <Txt variant="headline" style={{ flex: 1 }} numberOfLines={1}>
         Outfit-Studio
       </Txt>
       {right}
@@ -518,8 +524,8 @@ function Pill({
       hitSlop={6}
       onPress={onPress}
       style={({ pressed }) => [styles.pill, selected && styles.pillSelected, pressed && { opacity: 0.7 }, style]}>
-      <Ionicons name={icon} size={13} color={fg} />
-      <Txt variant="label" style={{ color: fg, fontSize: 10, letterSpacing: 1 }}>
+      <Ionicons name={icon} size={15} color={fg} />
+      <Txt variant="small" style={{ color: fg, fontWeight: '600' }}>
         {label}
       </Txt>
     </Pressable>
@@ -544,39 +550,48 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: {
-    minHeight: 48,
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.sm,
     paddingLeft: spacing.lg,
-    paddingRight: spacing.sm,
+    paddingRight: spacing.lg,
   },
-  area: { flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tile, overflow: 'hidden' },
-  chevron: { position: 'absolute', top: '50%', marginTop: -22, width: SIDE, height: SIDE },
-  topLeft: { position: 'absolute', top: spacing.sm, left: spacing.sm },
-  topRight: { position: 'absolute', top: spacing.sm, right: spacing.sm },
+  area: {
+    flex: 1,
+    minHeight: 120,
+    marginHorizontal: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.tile,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+  },
+  chevron: { position: 'absolute', top: '50%', marginTop: -20, width: 40, height: 40, marginHorizontal: 2 },
+  topLeft: { position: 'absolute', top: spacing.md, left: spacing.md },
+  topRight: { position: 'absolute', top: spacing.md, right: spacing.md },
   pill: {
-    minHeight: 30,
-    paddingHorizontal: spacing.sm + 2,
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
     backgroundColor: colors.bg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
+    ...shadow.sm,
   },
   pillSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
   menu: {
     position: 'absolute',
-    top: spacing.sm + 36,
-    left: spacing.sm,
-    minWidth: 200,
+    top: spacing.md + 42,
+    left: spacing.md,
+    minWidth: 210,
+    paddingVertical: spacing.xs,
     backgroundColor: colors.bg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
+    ...shadow.md,
   },
-  menuRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
+  menuRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   busy: {
     position: 'absolute',
     top: 0,
@@ -586,7 +601,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: 'rgba(245,244,241,0.85)',
+    backgroundColor: colors.overlayTile,
     padding: spacing.xl,
   },
   toast: {
@@ -596,12 +611,13 @@ const styles = StyleSheet.create({
     right: spacing.lg,
     alignSelf: 'center',
     backgroundColor: colors.accent,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    ...shadow.md,
   },
   status: {
-    height: 44,
+    height: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -609,8 +625,7 @@ const styles = StyleSheet.create({
     paddingRight: spacing.sm,
   },
   statusText: { flex: 1 },
-  square: { width: 40, height: 40, borderRadius: radius.sm },
-  textButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.sm },
+  square: { width: 38, height: 38 },
   actions: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -618,8 +633,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
   },
-  action: { flex: 1, minHeight: 44, paddingHorizontal: spacing.sm },
-  actionWide: { flex: 1.3, minHeight: 44, paddingHorizontal: spacing.sm },
+  action: { flex: 1, paddingHorizontal: spacing.xs },
+  actionWide: { flex: 1.4, paddingHorizontal: spacing.xs },
   ghost: { position: 'absolute', left: 0, top: 0, width: GHOST.width, height: GHOST.height, opacity: 0.92 },
   ghostImage: { width: '100%', height: '100%' },
 });

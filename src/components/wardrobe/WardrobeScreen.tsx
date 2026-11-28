@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ProductCard } from '@/components/ProductCard';
-import { Button, EmptyState, IconButton, Notice, Screen, Txt } from '@/components/ui';
+import { Button, EmptyState, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
 import { isAiConfigured, useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors, MAX_CONTENT_WIDTH, spacing } from '@/theme';
+import { colors, GUTTER, MAX_CONTENT_WIDTH, shadow, spacing } from '@/theme';
 
 import { CategoryTabs } from './CategoryTabs';
 import { EmptyWardrobe } from './EmptyWardrobe';
@@ -16,7 +16,6 @@ import { SearchField } from './fields';
 import { FilterBar, FilterPanel } from './FilterPanel';
 import { applyFilter, presentColors, useWardrobeFilter } from './useWardrobeFilter';
 
-const GUTTER = spacing.lg;
 const COLUMN_GAP = spacing.md;
 const FAB_SIZE = 56;
 
@@ -55,16 +54,13 @@ export function WardrobeScreen() {
           icon="key-outline"
           text="Für die automatische Erkennung fehlt noch der API-Schlüssel."
           action={
-            <Pressable
+            <TextLink
               testID="notice-open-profile"
-              accessibilityRole="button"
               accessibilityLabel="Zum Profil, API-Schlüssel eintragen"
-              hitSlop={10}
-              onPress={() => router.navigate('/profile')}>
-              <Txt variant="label" style={{ color: colors.warningText, textDecorationLine: 'underline' }}>
-                Einrichten
-              </Txt>
-            </Pressable>
+              label="Einrichten"
+              color={colors.warningText}
+              onPress={() => router.navigate('/profile')}
+            />
           }
         />
       </View>
@@ -100,16 +96,13 @@ export function WardrobeScreen() {
             icon="people-outline"
             text="Schranktyp noch nicht gewählt: Damen, Herren oder Individuell."
             action={
-              <Pressable
+              <TextLink
                 testID="notice-wardrobe-type"
-                accessibilityRole="button"
                 accessibilityLabel="Zum Profil, Schranktyp wählen"
-                hitSlop={10}
-                onPress={() => router.navigate('/profile')}>
-                <Txt variant="label" style={{ color: colors.warningText, textDecorationLine: 'underline' }}>
-                  Wählen
-                </Txt>
-              </Pressable>
+                label="Wählen"
+                color={colors.warningText}
+                onPress={() => router.navigate('/profile')}
+              />
             }
           />
         </View>
@@ -171,7 +164,7 @@ export function WardrobeScreen() {
         accessibilityRole="button"
         accessibilityLabel="Teil hinzufügen"
         onPress={add}
-        style={({ pressed }) => [styles.fab, pressed && { opacity: 0.8 }]}>
+        style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.96 }] }]}>
         <Ionicons name="add" size={28} color={colors.onAccent} />
       </Pressable>
     </Screen>
@@ -185,9 +178,11 @@ function TopBar({ count, onAdd }: { count: number; onAdd: () => void }) {
         <Txt variant="display" numberOfLines={1}>
           Kleiderschrank
         </Txt>
-        <Txt variant="caption">{count === 1 ? '1 Teil' : `${count} Teile`}</Txt>
+        <Txt variant="caption" style={{ marginTop: spacing.xxs }}>
+          {count === 1 ? '1 Teil' : `${count} Teile`}
+        </Txt>
       </View>
-      <IconButton testID="add-header" icon="add" size={26} label="Teil hinzufügen" onPress={onAdd} style={styles.headerAdd} />
+      <IconButton testID="add-header" icon="add" size={24} label="Teil hinzufügen" filled onPress={onAdd} />
     </View>
   );
 }
@@ -201,15 +196,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
+    minHeight: 72,
   },
-  headerAdd: { width: 44, height: 44 },
-  searchWrap: { paddingHorizontal: GUTTER, paddingBottom: spacing.sm },
+  searchWrap: { paddingHorizontal: GUTTER, paddingBottom: spacing.xs },
   grid: {
     paddingHorizontal: GUTTER,
     paddingTop: spacing.sm,
     // Platz für den schwebenden Knopf über der Tab-Leiste.
     paddingBottom: FAB_SIZE + spacing.xxl,
-    rowGap: spacing.xl,
+    rowGap: spacing.xl + spacing.xs,
     flexGrow: 1,
   },
   fab: {
@@ -222,5 +217,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadow.md,
   },
 });

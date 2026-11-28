@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Txt, type IconName } from '@/components/ui';
 import { WARDROBE_TYPE_INFO } from '@/domain/catalog';
 import { WARDROBE_TYPES, type WardrobeType } from '@/domain/types';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 /** Auswahl des Schranktyps: Damen, Herren oder Individuell. */
 export function WardrobeTypeChooser({
@@ -30,7 +30,9 @@ export function WardrobeTypeChooser({
             accessibilityState={{ selected }}
             onPress={() => onChange(type)}
             style={[styles.option, selected && styles.optionSelected]}>
-            <Ionicons name={info.icon as IconName} size={22} color={colors.text} />
+            <View style={[styles.icon, selected && styles.iconSelected]}>
+              <Ionicons name={info.icon as IconName} size={20} color={selected ? colors.onAccent : colors.text} />
+            </View>
             <View style={styles.text}>
               <Txt variant="body" style={styles.label}>
                 {info.label}
@@ -39,7 +41,7 @@ export function WardrobeTypeChooser({
                 {info.hint}
               </Txt>
             </View>
-            <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={20} color={selected ? colors.text : colors.textFaint} />
+            <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={selected ? colors.text : colors.borderStrong} />
           </Pressable>
         );
       })}
@@ -53,14 +55,17 @@ const styles = StyleSheet.create({
     minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    backgroundColor: colors.bg,
   },
-  optionSelected: { borderWidth: 1, borderColor: colors.text },
+  optionSelected: { borderColor: colors.text },
+  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  iconSelected: { backgroundColor: colors.accent },
   text: { flex: 1, gap: 2 },
   label: { fontWeight: '600' },
 });

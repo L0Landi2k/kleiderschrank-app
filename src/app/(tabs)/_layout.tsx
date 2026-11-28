@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router/js-tabs';
 
 import type { IconName } from '@/components/ui';
-import { colors } from '@/theme';
+import { colors, sizes } from '@/theme';
 
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
   { name: 'index', title: 'Schrank', icon: 'shirt-outline', iconActive: 'shirt' },
@@ -13,14 +15,24 @@ const TABS: { name: string; title: string; icon: IconName; iconActive: IconName 
 ];
 
 export default function TabsLayout() {
+  // Feste Höhe plus Safe-Area unten, damit Symbol und Beschriftung überall Platz haben.
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textFaint,
-        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontSize: 10, letterSpacing: 0.6, fontWeight: '600' },
+        tabBarStyle: {
+          backgroundColor: colors.bg,
+          borderTopColor: colors.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          elevation: 0,
+          height: sizes.tabBar + insets.bottom,
+          paddingTop: 2,
+          paddingBottom: insets.bottom,
+        },
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, letterSpacing: 0.2, fontWeight: '600' },
         sceneStyle: { backgroundColor: colors.bg },
       }}>
       {TABS.map((tab) => (
@@ -31,7 +43,7 @@ export default function TabsLayout() {
             title: tab.title,
             tabBarButtonTestID: `tab-${tab.name}`,
             tabBarIcon: ({ color, focused, size }) => (
-              <Ionicons name={focused ? tab.iconActive : tab.icon} size={size ?? 22} color={String(color ?? colors.text)} />
+              <Ionicons name={focused ? tab.iconActive : tab.icon} size={(size ?? 22) - 1} color={String(color ?? colors.text)} />
             ),
           }}
         />

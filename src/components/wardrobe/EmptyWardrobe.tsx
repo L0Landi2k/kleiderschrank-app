@@ -94,6 +94,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  num: { width: 22, paddingTop: 4, color: colors.textMuted },
+  num: { width: 22, paddingTop: 4, color: colors.highlight },
   actions: { gap: spacing.md, marginTop: spacing.lg },
 });

@@ -87,11 +87,11 @@ export default function DiaryScreen() {
       <ScrollView contentContainerStyle={styles.scroll} testID="diary-scroll">
         {/* Monatskalender */}
         <View style={styles.monthBar}>
-          <IconButton testID="month-prev" icon="chevron-back" label="Vorheriger Monat" onPress={() => shiftMonth(-1)} />
+          <IconButton testID="month-prev" icon="chevron-back" size={18} filled label="Vorheriger Monat" onPress={() => shiftMonth(-1)} />
           <Txt variant="label" testID="month-title">
             {MONTHS_DE[month.m]} {month.y}
           </Txt>
-          <IconButton testID="month-next" icon="chevron-forward" label="Nächster Monat" onPress={() => shiftMonth(1)} />
+          <IconButton testID="month-next" icon="chevron-forward" size={18} filled label="Nächster Monat" onPress={() => shiftMonth(1)} />
         </View>
         <View style={styles.calendar}>
           {WEEKDAYS_SHORT_MON.map((d) => (
@@ -114,7 +114,7 @@ export default function DiaryScreen() {
                 accessibilityState={{ selected: isSel }}
                 onPress={() => setSelected(date)}
                 style={styles.cell}>
-                <View style={[styles.cellInner, isSel && styles.cellSelected]}>
+                <View style={[styles.cellInner, isToday && !isSel && styles.cellToday, isSel && styles.cellSelected]}>
                   <Txt variant="small" style={[isToday && styles.todayText, isSel && { color: colors.onAccent }]}>
                     {Number(date.slice(8))}
                   </Txt>
@@ -179,7 +179,7 @@ export default function DiaryScreen() {
           })
         )}
 
-        <Divider />
+        <Divider style={styles.divider} />
 
         {/* Statistik */}
         <SectionTitle>Statistik</SectionTitle>
@@ -237,7 +237,7 @@ export default function DiaryScreen() {
           />
         )}
 
-        <Divider />
+        <Divider style={styles.divider} />
 
         {/* Gespeicherte Outfits */}
         <SectionTitle>Gespeicherte Outfits</SectionTitle>
@@ -257,7 +257,7 @@ export default function DiaryScreen() {
                     accessibilityLabel={`${o.name ?? 'Outfit'} im Studio öffnen`}
                     onPress={() => openOutfit(o)}
                     style={({ pressed }) => pressed && { opacity: 0.8 }}>
-                    <OutfitCollage garments={items} aspect={3 / 4} />
+                    <OutfitCollage garments={items} aspect={3 / 4} style={styles.savedCollage} />
                   </Pressable>
                   <View style={styles.savedMeta}>
                     <View style={{ flex: 1 }}>
@@ -297,7 +297,7 @@ function mainGarment(items: Garment[]): Garment | undefined {
 function Stat({ value, label }: { value: number; label: string }) {
   return (
     <View style={styles.stat}>
-      <Txt variant="display">{value}</Txt>
+      <Txt variant="headline">{value}</Txt>
       <Txt variant="caption" numberOfLines={2}>
         {label}
       </Txt>
@@ -326,8 +326,8 @@ function TileRow({
           accessibilityLabel={g.name}
           onPress={() => onPress(g)}
           style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}>
-          <GarmentImage garment={g} />
-          <Txt variant="small" numberOfLines={1} style={{ marginTop: spacing.xs }}>
+          <GarmentImage garment={g} style={styles.tileImage} />
+          <Txt variant="small" numberOfLines={1} style={{ marginTop: spacing.sm }}>
             {g.name}
           </Txt>
           <Txt variant="caption" numberOfLines={1}>
@@ -347,7 +347,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xs,
   },
   calendar: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.md },
   weekday: { width: `${100 / 7}%`, alignItems: 'center', paddingVertical: spacing.xs },
@@ -356,26 +357,31 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingTop: spacing.xs,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  cellSelected: { backgroundColor: colors.accent },
-  todayText: { fontWeight: '700', textDecorationLine: 'underline' },
-  thumbWrap: { flex: 1, width: '78%', marginTop: 2, marginBottom: 3, backgroundColor: colors.tile, borderRadius: radius.sm },
+  cellToday: { borderColor: colors.text },
+  cellSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  todayText: { fontWeight: '700' },
+  thumbWrap: { flex: 1, width: '78%', marginTop: 2, marginBottom: 3, backgroundColor: colors.tile, borderRadius: radius.xs },
   thumb: { flex: 1, width: '100%', padding: 2 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.text, marginTop: spacing.xs },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.highlight, marginTop: spacing.xs },
+  divider: { marginTop: spacing.lg, marginHorizontal: spacing.lg },
   entry: {
     flexDirection: 'row',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
   },
-  entryCollage: { width: 112 },
+  entryCollage: { width: 112, borderRadius: radius.sm, overflow: 'hidden' },
   entryHead: { flexDirection: 'row', alignItems: 'center' },
   entryPiece: { minHeight: 26, justifyContent: 'center' },
-  statRow: { flexDirection: 'row', paddingHorizontal: spacing.lg, gap: spacing.md },
-  stat: { flex: 1, gap: 2 },
+  statRow: { flexDirection: 'row', paddingHorizontal: spacing.lg, gap: spacing.sm },
+  stat: { flex: 1, gap: 2, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md },
   tileRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   tile: { width: 112 },
+  tileImage: { borderRadius: radius.xs },
   cpwRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -387,6 +393,7 @@ const styles = StyleSheet.create({
   },
   cpwValue: { fontWeight: '600', minWidth: 64, textAlign: 'right' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg, gap: spacing.md },
-  gridItem: { width: '47%', flexGrow: 1, maxWidth: '50%' },
+  gridItem: { width: '47%', flexGrow: 1, maxWidth: '50%', marginBottom: spacing.md },
+  savedCollage: { borderRadius: radius.sm },
   savedMeta: { flexDirection: 'row', alignItems: 'center', paddingTop: spacing.xs },
 });

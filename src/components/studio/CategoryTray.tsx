@@ -6,7 +6,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { Txt } from '@/components/ui';
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 export const TRAY_TILE = { width: 60, height: 80 } as const;
 
@@ -128,7 +128,7 @@ function TrayItem({
 }
 
 const styles = StyleSheet.create({
-  root: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  root: { marginTop: spacing.xs },
   tabsScroll: { flexGrow: 0 },
   tabs: { paddingHorizontal: spacing.sm, alignItems: 'stretch' },
   tab: {
@@ -141,11 +141,11 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabSelected: { borderBottomColor: colors.text },
-  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.text },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.highlight },
   tray: { height: TRAY_TILE.height + spacing.sm * 2 },
   trayContent: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: spacing.sm },
   trayEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
-  item: { width: TRAY_TILE.width, height: TRAY_TILE.height, borderWidth: 1, borderColor: 'transparent' },
+  item: { width: TRAY_TILE.width, height: TRAY_TILE.height, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.sm, overflow: 'hidden' },
   itemSelected: { borderColor: colors.text },
   itemImage: { width: '100%', height: '100%' },
 });

@@ -5,7 +5,7 @@ import { ActivityIndicator, Animated, Easing, ScrollView, StyleSheet, View } fro
 
 import { Button, Txt } from '@/components/ui';
 import type { PipelineStage } from '@/services/garmentPipeline';
-import { colors, spacing, TILE_ASPECT } from '@/theme';
+import { colors, radius, spacing, TILE_ASPECT } from '@/theme';
 
 const STAGES: { key: Exclude<PipelineStage, 'done'>; label: string }[] = [
   { key: 'prepare', label: 'Foto wird vorbereitet' },
@@ -72,12 +72,12 @@ function ScanBar() {
 
 const styles = StyleSheet.create({
   content: { padding: spacing.xl, gap: spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  photoWrap: { width: '100%', aspectRatio: TILE_ASPECT, backgroundColor: colors.tile, overflow: 'hidden', marginTop: spacing.sm },
+  photoWrap: { width: '100%', aspectRatio: TILE_ASPECT, backgroundColor: colors.tile, overflow: 'hidden', marginTop: spacing.sm, borderRadius: radius.md },
   photo: { flex: 1 },
-  veil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.25)' },
+  veil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlayLight, opacity: 0.4 },
   scan: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.text, opacity: 0.55 },
   stages: { gap: spacing.md, marginTop: spacing.sm },
   stage: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 28 },
   stageIcon: { width: 22, alignItems: 'center' },
-  pending: { width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: colors.textFaint },
+  pending: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: colors.borderStrong },
 });

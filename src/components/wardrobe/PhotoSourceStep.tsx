@@ -63,7 +63,7 @@ export function PhotoSourceStep({
         <Txt variant="label">Tipps für gute Fotos</Txt>
         {TIPS.map((t) => (
           <View key={t} style={styles.tip}>
-            <Ionicons name="checkmark" size={16} color={colors.text} />
+            <Ionicons name="checkmark-circle" size={18} color={colors.like} />
             <Txt variant="small" style={{ flex: 1 }}>
               {t}
             </Txt>
@@ -98,9 +98,11 @@ function SourceOption({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.option, (pressed || disabled) && { opacity: 0.6 }]}>
-      <Ionicons name={icon} size={30} color={colors.text} />
-      <View style={{ alignItems: 'center', gap: 2 }}>
-        <Txt variant="label" center>
+      <View style={styles.optionIcon}>
+        <Ionicons name={icon} size={26} color={colors.onAccent} />
+      </View>
+      <View style={{ alignItems: 'center', gap: 4 }}>
+        <Txt variant="button" center>
           {title}
         </Txt>
         <Txt variant="caption" center>
@@ -125,14 +127,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
     padding: spacing.md,
-    borderRadius: radius.none,
+    borderRadius: radius.lg,
   },
+  optionIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   tips: {
     marginTop: spacing.lg,
     gap: spacing.sm,
-    paddingTop: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
   },
   tip: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
 });

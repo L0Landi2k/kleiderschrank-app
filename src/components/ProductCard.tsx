@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatPrice } from '@/domain/catalog';
 import type { Garment } from '@/domain/types';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { GarmentImage } from './GarmentImage';
 import { ColorDot, Txt } from './ui';
@@ -27,7 +27,7 @@ export const ProductCard = memo(function ProductCard({
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
       <View>
-        <GarmentImage garment={garment} />
+        <GarmentImage garment={garment} style={styles.image} />
         {onToggleFavorite ? (
           <Pressable
             accessibilityRole="button"
@@ -35,7 +35,7 @@ export const ProductCard = memo(function ProductCard({
             hitSlop={10}
             onPress={onToggleFavorite}
             style={styles.heart}>
-            <Ionicons name={garment.favorite ? 'heart' : 'heart-outline'} size={20} color={colors.text} />
+            <Ionicons name={garment.favorite ? 'heart' : 'heart-outline'} size={18} color={colors.text} />
           </Pressable>
         ) : null}
       </View>
@@ -45,7 +45,7 @@ export const ProductCard = memo(function ProductCard({
             {garment.brand}
           </Txt>
         ) : null}
-        <Txt variant="small" numberOfLines={1}>
+        <Txt variant="small" numberOfLines={1} style={styles.name}>
           {garment.name}
         </Txt>
         <View style={styles.row}>
@@ -54,7 +54,7 @@ export const ProductCard = memo(function ProductCard({
               <ColorDot key={`${c.hex}-${i}`} hex={c.hex} size={10} />
             ))}
           </View>
-          {garment.price != null ? <Txt variant="caption">{formatPrice(garment.price)}</Txt> : null}
+          {garment.price != null ? <Txt variant="small" style={styles.price}>{formatPrice(garment.price)}</Txt> : null}
         </View>
       </View>
     </Pressable>
@@ -63,8 +63,21 @@ export const ProductCard = memo(function ProductCard({
 
 const styles = StyleSheet.create({
   card: { flex: 1 },
-  heart: { position: 'absolute', right: spacing.sm, bottom: spacing.sm },
-  meta: { paddingTop: spacing.sm, paddingHorizontal: 2, gap: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
+  image: { borderRadius: radius.xs },
+  heart: {
+    position: 'absolute',
+    right: spacing.sm,
+    bottom: spacing.sm,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.overlayLight,
+  },
+  meta: { paddingTop: spacing.sm + 2, paddingHorizontal: 2, gap: 3 },
+  name: { color: colors.text },
+  price: { fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2, minHeight: 18 },
   dots: { flexDirection: 'row', gap: 4 },
 });
