@@ -1,0 +1,106 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import type { Category, Garment } from '@/domain/types';
+import { deleteImage, readImageBase64, saveImage } from '@/services/storage/images';
+import { kvStorage } from '@/services/storage/kv';
+import { useSettings } from '@/store/settings';
+import { useWardrobe } from '@/store/wardrobe';
+
+import { describeStudioError, getStudioProvider } from './index';
+
+/**
+ * Virtuelle Anprobe: aus den Teilen eines Outfits (und dem eigenen Foto aus
+ * dem Studio, falls vorhanden) ein Ganzkörperbild „angezogen“ erzeugen.
+ * Ergebnisse werden je Outfit und Körperfoto zwischengespeichert, weil jede
+ * Erzeugung Geld kostet.
+ */
+
+const CATEGORY_EN: Record<Category, string> = {
+  tops: 'top',
+  bottoms: 'bottom',
+  dresses: 'dress',
+  outerwear: 'outer layer',
+  shoes: 'shoes',
+  accessories: 'accessory',
+};
+
+/** Reihenfolge im Prompt: von außen nach innen, Schuhe und Accessoires zuletzt. */
+const ORDER: Category[] = ['outerwear', 'dresses', 'tops', 'bottoms', 'shoes', 'accessories'];
+
+export function tryOnKey(garmentIds: string[], bodyUri?: string): string {
+  return `${[...garmentIds].sort().join('+')}|${bodyUri ?? 'model'}`;
+}
+
+interface TryOnEntry {
+  uri: string;
+  createdAt: number;
+}
+
+interface TryOnState {
+  results: Record<string, TryOnEntry>;
+  /** Laufende Erzeugungen (nicht persistiert). */
+  running: Record<string, true>;
+  errors: Record<string, string>;
+}
+
+export const useTryOn = create<TryOnState>()(
+  persist(() => ({ results: {}, running: {}, errors: {} }) as TryOnState, {
+    name: 'tryon-v1',
+    version: 1,
+    storage: createJSONStorage(() => kvStorage),
+    partialize: ({ results }) => ({ results }) as TryOnState,
+  }),
+);
+
+function mimeOf(uri: string): string {
+  if (uri.startsWith('data:')) return uri.slice(5, uri.indexOf(';'));
+  return /\.jpe?g$/i.test(uri) ? 'image/jpeg' : 'image/png';
+}
+
+/** Erzeugt (oder erneuert) die Anprobe für diese Teile; liefert die Bild-URI. */
+export async function createTryOn(garments: Garment[], options: { force?: boolean } = {}): Promise<string> {
+  const bodyUri = useWardrobe.getState().profile.mannequinUri;
+  const key = tryOnKey(
+    garments.map((g) => g.id),
+    bodyUri,
+  );
+  const cached = useTryOn.getState().results[key];
+  if (cached && !options.force) return cached.uri;
+  if (useTryOn.getState().running[key]) throw new Error('Die Anprobe wird bereits erzeugt.');
+
+  useTryOn.setState((s) => ({ running: { ...s.running, [key]: true }, errors: omit(s.errors, key) }));
+  try {
+    const sorted = [...garments].sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category));
+    const items = await Promise.all(
+      sorted.map(async (g) => ({
+        base64: await readImageBase64(g.imageUri),
+        mime: mimeOf(g.imageUri),
+        label: `${CATEGORY_EN[g.category]}: ${g.subcategory || g.name} (${g.colors.map((c) => c.name).join(', ')})`,
+      })),
+    );
+    const person = bodyUri ? { base64: await readImageBase64(bodyUri), mime: mimeOf(bodyUri) } : undefined;
+    const quality = useSettings.getState().studioQuality === 'best' ? 'best' : 'fast';
+    const { dataUri } = await getStudioProvider().tryOn({
+      person,
+      items,
+      wardrobeType: useWardrobe.getState().profile.wardrobeType,
+      quality,
+    });
+    const uri = await saveImage(`tryon_${Date.now().toString(36)}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);
+    const old = useTryOn.getState().results[key];
+    if (old) void deleteImage(old.uri);
+    useTryOn.setState((s) => ({ results: { ...s.results, [key]: { uri, createdAt: Date.now() } } }));
+    return uri;
+  } catch (e) {
+    useTryOn.setState((s) => ({ errors: { ...s.errors, [key]: describeStudioError(e) } }));
+    throw e;
+  } finally {
+    useTryOn.setState((s) => ({ running: omit(s.running, key) }));
+  }
+}
+
+function omit<T>(record: Record<string, T>, key: string): Record<string, T> {
+  const { [key]: _drop, ...rest } = record;
+  return rest;
+}

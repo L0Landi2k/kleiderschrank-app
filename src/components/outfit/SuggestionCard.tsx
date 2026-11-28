@@ -6,6 +6,7 @@ import type { Category, DislikeReason, Garment, OutfitSuggestion } from '@/domai
 import { colors, radius, spacing } from '@/theme';
 
 import { OutfitCollage } from './OutfitCollage';
+import { TryOnPanel } from './TryOnPanel';
 
 /** Einzahl-Bezeichnungen für die Teileliste einer Karte. */
 const PIECE_LABEL: Record<Category, string> = {
@@ -61,7 +62,11 @@ export function SuggestionCard({
   const { width } = useWindowDimensions();
   return (
     <View testID={`suggestion-card-${index}`} style={styles.card}>
-      <OutfitCollage garments={garments} onPressGarment={onPressGarment} aspect={width > 600 ? 1.5 : 1} />
+      {/* Links die Einzelteile, rechts das Outfit angezogen (virtuelle Anprobe). */}
+      <View style={[styles.split, { aspectRatio: width > 600 ? 1.5 : 1.2 }]}>
+        <OutfitCollage garments={garments} onPressGarment={onPressGarment} aspect={null} style={styles.half} />
+        <TryOnPanel garments={garments} testID={`tryon-${index}`} style={styles.half} />
+      </View>
 
       <View style={styles.body}>
         <View style={styles.titleRow}>
@@ -169,6 +174,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.bg,
   },
+  split: { flexDirection: 'row', gap: 2 },
+  half: { flex: 1, width: 'auto', height: '100%' },
   body: { paddingTop: spacing.md, gap: spacing.md },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   reasons: { gap: 2 },

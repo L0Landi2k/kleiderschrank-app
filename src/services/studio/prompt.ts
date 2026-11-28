@@ -1,4 +1,4 @@
-import type { Category, GarmentColor, Pattern } from '@/domain/types';
+import type { Category, GarmentColor, Pattern, WardrobeType } from '@/domain/types';
 
 /** Anbieterunabhängiger Prompt für Shop-Fotos (Englisch liefert bei Bildmodellen die besten Ergebnisse). */
 
@@ -72,4 +72,19 @@ export function buildStudioPrompt(category: Category, subcategory: string, facts
   ]
     .filter(Boolean)
     .join('\n\n');
+}
+
+/** Prompt für die virtuelle Anprobe. */
+export function buildTryOnPrompt(itemLabels: string[], hasPerson: boolean, wardrobeType?: WardrobeType): string {
+  const items = itemLabels.map((l, i) => `image ${i + (hasPerson ? 2 : 1)}: ${l}`).join('; ');
+  const model =
+    wardrobeType === 'men' ? 'a natural-looking male model' : wardrobeType === 'women' ? 'a natural-looking female model' : 'a natural-looking model whose gender fits the clothes';
+  return [
+    `Virtual try-on. ${hasPerson ? 'Image 1 shows the person. ' : ''}The other images each show one clothing item of the outfit (${items}).`,
+    hasPerson
+      ? 'Create a photorealistic full-body fashion photo of exactly this person wearing exactly these items together, replacing their current clothes. Keep the face, hairstyle, skin tone, body shape and proportions of the person identical.'
+      : `Create a photorealistic full-body fashion photo of ${model} (average build, friendly neutral expression) wearing exactly these items together.`,
+    'Keep every item exactly as shown: same color, pattern, fabric, cut, length, logos and details (including cut-outs, collars and buttons). The fit must look natural on this body, as if tailored. Do not add any clothing, jewellery or accessories that are not in the images; if no shoes are given, show simple neutral shoes.',
+    `Composition: head to toe fully visible, standing upright in a relaxed natural pose, facing the camera, centered, the ${hasPerson ? 'person' : 'model'} fills about 90% of the image height. Plain seamless very light grey studio background (#F3F3F3), soft even studio lighting, like an online-shop lookbook photo. No text, no other people, no props.`,
+  ].join('\n\n');
 }

@@ -1,19 +1,18 @@
 import { useSettings } from '@/store/settings';
 
 import { pickModel } from './models';
-import { buildStudioPrompt } from './prompt';
-import { StudioError, type StudioInput, type StudioProvider } from './types';
+import { buildStudioPrompt, buildTryOnPrompt } from './prompt';
+import { StudioError, type StudioInput, type StudioProvider, type TryOnInput } from './types';
 
 /**
- * Anbieter „Google Gemini“ für Shop-Fotos (Bildbearbeitung).
- * Shop-Fotos per Google Gemini (Bildbearbeitung): Aus einem Handyfoto wird ein
+ * Anbieter „Google Gemini“ für Shop-Fotos und virtuelle Anprobe.
+ * Shop-Fotos: Aus einem Handyfoto wird ein
  * einheitliches Katalogbild – gebügelt, wie auf einer unsichtbaren Puppe,
  * mittig auf hellgrauem Grund. Claude kann keine Bilder erzeugen, daher hier
  * ein eigener Dienst. Der Schlüssel liegt im Geräte-Keystore (settings.ts).
  */
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
-
 
 let modelCache: { key: string; models: string[] } | null = null;
 
@@ -45,11 +44,14 @@ async function toError(res: Response): Promise<StudioError> {
 }
 
 
-/** Erzeugt das Shop-Foto; liefert eine Data-URI (meist PNG oder JPEG, hellgrauer Grund). */
-async function generate(input: StudioInput): Promise<{ dataUri: string; model: string }> {
+type InlineImage = { base64: string; mime: string };
+type RequestPart = { inline_data: { mime_type: string; data: string } } | { text: string };
+
+/** Ein Aufruf an ein Gemini-Bildmodell: Bilder + Text rein, ein Bild raus. */
+async function callImageModel(parts: RequestPart[], quality: 'fast' | 'best'): Promise<{ dataUri: string; model: string }> {
   const { geminiKey } = useSettings.getState();
   if (!geminiKey) throw new StudioError('Für Shop-Fotos fehlt der Google-Schlüssel (Profil → Shop-Fotos).');
-  const model = pickModel(await listImageModels(geminiKey), input.quality);
+  const model = pickModel(await listImageModels(geminiKey), quality);
   if (!model) throw new StudioError('Mit diesem Google-Schlüssel ist kein Bildmodell verfügbar.');
 
   const controller = new AbortController();
@@ -61,15 +63,11 @@ async function generate(input: StudioInput): Promise<{ dataUri: string; model: s
       signal: controller.signal,
       headers: { 'x-goog-api-key': geminiKey, 'content-type': 'application/json' },
       body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ inline_data: { mime_type: input.mime, data: input.base64 } }, { text: buildStudioPrompt(input.category, input.subcategory, input.facts) }],
-          },
-        ],
+        contents: [{ parts }],
         generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:4' } },
       }),
     });
-  } catch (e) {
+  } catch {
     throw new StudioError(
       controller.signal.aborted ? 'Das Erzeugen hat zu lange gedauert. Bitte erneut versuchen.' : 'Keine Verbindung zu Google. Bitte Internet prüfen.',
     );
@@ -86,9 +84,29 @@ async function generate(input: StudioInput): Promise<{ dataUri: string; model: s
   throw new StudioError('Google hat kein Bild geliefert (evtl. vom Inhaltsfilter blockiert). Bitte ein anderes Foto versuchen.');
 }
 
+const image = (img: InlineImage): RequestPart => ({ inline_data: { mime_type: img.mime, data: img.base64 } });
+
+/** Shop-Foto: Handyfoto → Katalogbild auf hellgrauem Grund. */
+function generate(input: StudioInput): Promise<{ dataUri: string; model: string }> {
+  return callImageModel(
+    [image({ base64: input.base64, mime: input.mime }), { text: buildStudioPrompt(input.category, input.subcategory, input.facts) }],
+    input.quality,
+  );
+}
+
+/** Virtuelle Anprobe: (Foto der Person) + Einzelteile → Ganzkörperbild. */
+function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
+  const parts: RequestPart[] = [];
+  if (input.person) parts.push(image(input.person));
+  for (const item of input.items) parts.push(image(item));
+  parts.push({ text: buildTryOnPrompt(input.items.map((i) => i.label), !!input.person, input.wardrobeType) });
+  return callImageModel(parts, input.quality);
+}
+
 export const geminiProvider: StudioProvider = {
   id: 'gemini',
   label: 'Google Gemini',
   isConfigured: () => !!useSettings.getState().geminiKey,
   generate,
+  tryOn,
 };

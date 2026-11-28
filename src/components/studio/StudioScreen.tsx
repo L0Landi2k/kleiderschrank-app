@@ -26,6 +26,8 @@ import {
   selectionIds,
   shuffleFill,
 } from './layout';
+import { TryOnPanel } from '@/components/outfit/TryOnPanel';
+
 import { MannequinCanvas } from './MannequinCanvas';
 import { pickMannequinPhoto, removeMannequinPhoto, type PhotoSource } from './mannequinPhoto';
 import { useStudio } from './studioStore';
@@ -76,6 +78,8 @@ export function StudioScreen() {
   const [photoMenu, setPhotoMenu] = useState(false);
   const [photoBusy, setPhotoBusy] = useState<string | null>(null);
   const [dragGarment, setDragGarment] = useState<Garment | null>(null);
+  /** Virtuelle Anprobe über der Canvas anzeigen. */
+  const [tryOnOpen, setTryOnOpen] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const rootRef = useRef<ComponentRef<typeof View>>(null);
@@ -279,6 +283,21 @@ export function StudioScreen() {
             />
           ) : null}
 
+          {tryOnOpen && wornIds.length ? (
+            <View style={styles.tryOn}>
+              <TryOnPanel garments={Object.values(onMannequin)} testID="studio-tryon" style={styles.tryOnPanel} />
+              <Button
+                testID="studio-tryon-close"
+                label="Teile zeigen"
+                icon="layers-outline"
+                variant="secondary"
+                small
+                onPress={() => setTryOnOpen(false)}
+                style={styles.tryOnClose}
+              />
+            </View>
+          ) : null}
+
           {activeList.length > 1 || (activeList.length === 1 && !activeGarment) ? (
             <>
               <IconButton
@@ -433,6 +452,14 @@ export function StudioScreen() {
             onPress={save}
             style={styles.action}
           />
+          <Button
+            label={tryOnOpen ? 'Teile' : 'Anprobe'}
+            variant="secondary"
+            testID="studio-tryon-toggle"
+            disabled={wornIds.length === 0}
+            onPress={() => setTryOnOpen((v) => !v)}
+            style={styles.action}
+          />
           <Button label="Heute getragen" testID="studio-worn" disabled={wornIds.length === 0} onPress={worn} style={styles.actionWide} />
         </View>
 
@@ -584,6 +611,9 @@ const styles = StyleSheet.create({
   },
   action: { flex: 1, minHeight: 44, paddingHorizontal: spacing.sm },
   actionWide: { flex: 1.3, minHeight: 44, paddingHorizontal: spacing.sm },
+  tryOn: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, alignItems: 'center' },
+  tryOnPanel: { height: '100%', aspectRatio: 3 / 4, maxWidth: '100%' },
+  tryOnClose: { position: 'absolute', bottom: spacing.md, alignSelf: 'center' },
   ghost: { position: 'absolute', left: 0, top: 0, width: GHOST.width, height: GHOST.height, opacity: 0.92 },
   ghostImage: { width: '100%', height: '100%' },
 });

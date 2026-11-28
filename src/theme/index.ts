@@ -20,6 +20,8 @@ export const colors = {
   warningBg: '#FFF6E0',
   warningText: '#7A5200',
   overlay: 'rgba(17,17,17,0.45)',
+  /** Heller Schleier über Bildern (z. B. während neu erzeugt wird). */
+  overlayLight: 'rgba(255,255,255,0.55)',
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
