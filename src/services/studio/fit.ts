@@ -32,6 +32,7 @@ const BASE_SIDE = 1376;
 /** Eingebaute Studio-Modelle (einmal erzeugt, liegen in der App). */
 const DEFAULT_BASES = {
   women: { key: 'model-women-v1', module: require('../../../assets/studio/model-women.jpg') as number, aspect: 768 / 1376 },
+  men: { key: 'model-men-v1', module: require('../../../assets/studio/model-men.jpg') as number, aspect: 768 / 1376 },
 } as const;
 
 export interface StudioBase {
@@ -51,8 +52,8 @@ export function studioBase(profile: Profile = useWardrobe.getState().profile): S
     const uri = profile.avatarUri;
     return { key: uri, source: { uri }, aspect: 3 / 4, load: () => shrinkForUpload(uri, BASE_SIDE) };
   }
-  // Herren-Modell folgt; bis dahin für alle Schranktypen dasselbe Modell.
-  const base = DEFAULT_BASES.women;
+  // Herren-Schrank: Herren-Modell; Damen und „Individuell“: Damen-Modell.
+  const base = profile.wardrobeType === 'men' ? DEFAULT_BASES.men : DEFAULT_BASES.women;
   return {
     key: base.key,
     source: base.module,
