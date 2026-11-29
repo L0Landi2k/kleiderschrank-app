@@ -110,7 +110,7 @@ export function buildFitPrompt(category: Category, label: string): string {
     tops: 'Worn naturally and well fitted, untucked, hem lying naturally over the hips.',
     bottoms: 'Worn at the natural waist, well fitted, full length as designed.',
     dresses: 'Worn naturally and well fitted, full length as designed.',
-    outerwear: 'Worn open over the basewear, sleeves on her arms, full length as designed.',
+    outerwear: 'Worn open over the basewear, sleeves on the arms, full length as designed.',
     shoes: 'Shoes on her feet as a pair, seen straight from the front from the same camera angle as the photo, toes pointing at the camera, regardless of the angle in image 2.',
     accessories: 'Worn or carried naturally where it belongs.',
   };
