@@ -197,11 +197,12 @@ export function StudioScreen() {
   const neighbors = { next: neighbor(1), prev: activeList.length > 2 ? neighbor(-1) : undefined };
 
   const wornGarments = Object.values(onMannequin);
-  const dressed = studioAvailable && photoLook && wornIds.length > 0;
   // Getragene Teile, deren Ebene noch fehlt (wird gerade angepasst oder ist fehlgeschlagen).
   const unfitted = fittedMode ? wornGarments.filter((g) => !hasFit(g, base.key)) : [];
-  const failed = unfitted.find((g) => g.fittedError);
+  const failed = unfitted.find((g) => g.fittedError && !isFitQueued(fitQueue, g.id));
   const fitting = unfitted.find((g) => isFitQueued(fitQueue, g.id) || g.fittedPending || g.studioPending);
+  // Ein Teil ließ sich nicht sauber anpassen: lieber die fotorealistische Anprobe zeigen als eine kaputte Ebene.
+  const dressed = studioAvailable && wornIds.length > 0 && (photoLook || !!failed);
 
   const swapActive = (dir: 1 | -1, fromX = 0): boolean => {
     const studio = useStudio.getState();
@@ -541,7 +542,7 @@ export function StudioScreen() {
             variant="secondary"
             small
             testID="studio-tryon-toggle"
-            disabled={wornIds.length === 0 || !studioAvailable}
+            disabled={wornIds.length === 0 || !studioAvailable || !!failed}
             onPress={() => setPhotoLook((v) => !v)}
             style={styles.action}
           />

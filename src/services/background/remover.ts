@@ -41,6 +41,8 @@ export interface FitResult {
   box: [number, number, number, number];
   /** Anteil des Teils an der Körperfläche. */
   coverage: number;
+  /** false: Maske passt nicht zum Bild, Ebene besser nicht zeigen. */
+  reliable: boolean;
 }
 
 /** Vom Host aufgerufen, sobald der Worker gemountet ist (oder null beim Unmount). */
@@ -90,7 +92,7 @@ export function handleWorkerMessage(raw: string): void {
       if (!job) return;
       fitJobs.delete(msg.id);
       clearTimeout(job.timer);
-      job.resolve({ png: msg.png, box: msg.box, coverage: msg.coverage ?? 0 });
+      job.resolve({ png: msg.png, box: msg.box, coverage: msg.coverage ?? 0, reliable: msg.reliable !== false });
       break;
     }
     case 'error': {
@@ -169,10 +171,11 @@ export async function removeBackground(imageDataUri: string, options: CutoutOpti
 }
 
 /**
- * Angepasstes Teil freistellen: alles, was sich zwischen Basisbild und „angezogenem“
- * Bild (beide Data-URIs) verändert hat. Braucht kein ML-Modell.
+ * Angepasstes Teil freistellen (alle Bilder als Data-URIs): Form aus dem Maskenbild,
+ * Farben aus dem angezogenen Bild. Ohne Maskenbild: was sich gegenüber dem Basisbild
+ * verändert hat. Braucht kein ML-Modell.
  */
-export async function extractFit(base: string, dressed: string, category: string, timeoutMs = 60000): Promise<FitResult> {
+export async function extractFit(base: string, dressed: string, category: string, matte?: string, timeoutMs = 60000): Promise<FitResult> {
   await waitReady(15000);
   const id = `fit${++jobCounter}_${Date.now()}`;
   return new Promise<FitResult>((resolve, reject) => {
@@ -181,6 +184,6 @@ export async function extractFit(base: string, dressed: string, category: string
       reject(new Error('Anpassen hat zu lange gedauert'));
     }, timeoutMs);
     fitJobs.set(id, { resolve, reject, timer });
-    send?.(JSON.stringify({ type: 'fit', id, base, dressed, category }));
+    send?.(JSON.stringify({ type: 'fit', id, base, dressed, matte, category }));
   });
 }

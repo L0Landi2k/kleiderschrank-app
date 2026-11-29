@@ -120,3 +120,36 @@ export function buildFitPrompt(category: Category, label: string): string {
     'Change nothing else: identical pose, body, face, hair, framing, image size, lighting, shadows and background, pixel for pixel. Everything else the person wears stays exactly as in image 1. Photorealistic, no text.',
   ].join('\n\n');
 }
+
+/**
+ * Maskenbild zum angepassten Teil: dasselbe Bild, alles außer dem Teil reines Grün.
+ * Damit lässt sich das Teil auch dann sauber freistellen, wenn es dieselbe Farbe wie
+ * Haut oder Basiskleidung hat. Verwendet wird nur die Form, die Farben kommen aus dem
+ * angezogenen Bild.
+ */
+export function buildMattePrompt(category: Category, label: string): string {
+  const what = `${MATTE_WHAT[category]} (${label})`;
+  return [
+    `This photo shows a person wearing ${what}. Create a segmentation matte of exactly this item.`,
+    `Output the exact same image, same size and framing, where every pixel that belongs to the ${MATTE_SHORT[category]} keeps its exact original color, and every other pixel (skin, face, hair, underwear, basewear, any other clothing, background) is replaced by flat pure green #00FF00.`,
+    'Do not move, redraw, complete or restyle anything. Parts of the item hidden behind the body or arms stay green.',
+  ].join('\n\n');
+}
+
+const MATTE_WHAT: Record<Category, string> = {
+  tops: 'a top',
+  bottoms: 'a bottom (trousers, shorts or skirt)',
+  dresses: 'a dress',
+  outerwear: 'an outer layer (jacket or coat)',
+  shoes: 'a pair of shoes',
+  accessories: 'an accessory',
+};
+
+const MATTE_SHORT: Record<Category, string> = {
+  tops: 'top',
+  bottoms: 'bottom',
+  dresses: 'dress',
+  outerwear: 'jacket or coat',
+  shoes: 'shoes (both)',
+  accessories: 'accessory',
+};

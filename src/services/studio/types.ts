@@ -20,6 +20,17 @@ export interface StudioProvider {
   avatar: (photo: { base64: string; mime: string }) => Promise<{ dataUri: string; model: string }>;
   /** Studio-Modell mit genau diesem einen Teil angezogen, sonst unverändert (gleiche Bildaufteilung). */
   fit: (input: FitInput) => Promise<{ dataUri: string; model: string }>;
+  /** Maskenbild zu einem angezogenen Bild: alles außer dem Teil reines Grün. */
+  matte: (input: MatteInput) => Promise<{ dataUri: string; model: string }>;
+}
+
+export interface MatteInput {
+  /** Ergebnis von `fit` (Studio-Modell mit dem Teil). */
+  dressed: { base64: string; mime: string };
+  aspect: number;
+  category: Category;
+  label: string;
+  ref: string;
 }
 
 export interface FitInput {

@@ -52,44 +52,50 @@ describe('fitMask', () => {
     expect(fitMask(base, scene(undefined, 4), W, H, 'bottoms').box).toBeNull();
   });
 
-  it('Schatten auf der Basiskleidung (offene Jacke) wird Abdunklung statt beiger Farbe', () => {
+  it('Maskenbild: hautfarbenes Teil wird vollständig erkannt (ohne Maske wäre es löchrig)', () => {
     const base = scene();
-    // Jacke breiter als der Körper; in der Öffnung (x 55–65) bleibt Basiskleidung, aber beschattet.
-    const dressed = scene({ x0: 36, y0: 50, x1: 84, y1: 130, rgb: [70, 75, 40] });
-    for (let y = 50; y < 130; y++) {
-      for (let x = 55; x < 65; x++) {
-        const i = (y * W + x) * 4;
-        dressed[i] = 200 * 0.6;
-        dressed[i + 1] = 160 * 0.6;
-        dressed[i + 2] = 130 * 0.6;
-      }
-    }
-    const r = fitMask(base, dressed, W, H, 'outerwear');
-    const center = 90 * W + 60;
-    const fabric = 90 * W + 40;
-    expect(r.shade[center]).toBe(1);
-    expect(r.alpha[center]).toBeLessThan(140);
-    expect(r.shade[fabric]).toBe(0);
-    expect(r.alpha[fabric]).toBe(255);
+    // Beige Hose fast in der Farbe der Basiskleidung, aber breiter als der Körper.
+    const dressed = scene({ x0: 40, y0: 120, x1: 80, y1: 228, rgb: [205, 168, 136] });
+    const matte = greenMatte(40, 120, 80, 228, dressed);
+    const withMatte = fitMask(base, dressed, W, H, 'bottoms', matte);
+    const plain = fitMask(base, dressed, W, H, 'bottoms');
+    const onBody = 170 * W + 60;
+    expect(withMatte.alpha[onBody]).toBe(255);
+    expect(withMatte.reliable).toBe(true);
+    expect(plain.alpha[onBody]).toBe(0);
   });
-  it('tief beschattete, gesättigte Haut am Jackeninnenrand wird nicht als Stoff übernommen', () => {
+
+  it('Maskenbild: unveränderte Basiskleidung, die die KI mit maskiert hat, fällt weg', () => {
     const base = scene();
-    const dressed = scene({ x0: 36, y0: 50, x1: 84, y1: 130, rgb: [70, 75, 40] });
-    // Innenrand der Öffnung: dunkler und röter als die Basiskleidung (wie unter einer echten Jacke).
-    for (let y = 50; y < 130; y++) {
-      for (let x = 55; x < 65; x++) {
-        const i = (y * W + x) * 4;
-        dressed[i] = 132;
-        dressed[i + 1] = 90;
-        dressed[i + 2] = 65;
-      }
-    }
-    const r = fitMask(base, dressed, W, H, 'outerwear');
-    const inner = 90 * W + 60;
-    const fabric = 90 * W + 40;
-    expect(r.shade[inner]).toBe(1);
-    expect(r.alpha[inner]).toBeLessThan(160);
-    expect(r.shade[fabric]).toBe(0);
-    expect(r.alpha[fabric]).toBe(255);
+    const dressed = scene({ x0: 40, y0: 50, x1: 80, y1: 110, rgb: [30, 60, 160] });
+    // Maske enthält fälschlich auch den Körper darunter (y 110–180).
+    const matte = greenMatte(40, 50, 80, 180, dressed);
+    const r = fitMask(base, dressed, W, H, 'outerwear', matte);
+    expect(r.alpha[80 * W + 60]).toBe(255);
+    expect(r.alpha[150 * W + 60]).toBe(0);
+  });
+
+  it('Maskenbild, das das Teil größtenteils verfehlt, gilt als unzuverlässig', () => {
+    const base = scene();
+    const dressed = scene({ x0: 40, y0: 50, x1: 80, y1: 130, rgb: [30, 60, 160] });
+    const matte = greenMatte(40, 50, 80, 62, dressed);
+    const r = fitMask(base, dressed, W, H, 'tops', matte);
+    expect(r.reliable).toBe(false);
   });
 });
+
+/** Maskenbild: Rechteck aus dem angezogenen Bild, alles andere reines Grün. */
+function greenMatte(x0: number, y0: number, x1: number, y1: number, dressed: Uint8ClampedArray): Uint8ClampedArray {
+  const m = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const inside = x >= x0 && x < x1 && y >= y0 && y < y1;
+      m[i] = inside ? dressed[i] : 0;
+      m[i + 1] = inside ? dressed[i + 1] : 255;
+      m[i + 2] = inside ? dressed[i + 2] : 0;
+      m[i + 3] = 255;
+    }
+  }
+  return m;
+}

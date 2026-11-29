@@ -4,8 +4,8 @@ import { useSettings } from '@/store/settings';
 import { recordImageUsage } from '@/store/usage';
 
 import { pickModel, type ModelQuality } from './models';
-import { buildAvatarPrompt, buildFitPrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
-import { StudioError, type FitInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
+import { buildAvatarPrompt, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
+import { StudioError, type FitInput, type MatteInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
 
 /**
  * Anbieter „Google Gemini“ für Shop-Fotos und virtuelle Anprobe.
@@ -169,6 +169,16 @@ function fit(input: FitInput): Promise<{ dataUri: string; model: string }> {
   );
 }
 
+/** Maskenbild: dasselbe Bild, alles außer dem Teil reines Grün (nur die Form wird verwendet). */
+function matte(input: MatteInput): Promise<{ dataUri: string; model: string }> {
+  return callImageModel(
+    [image(input.dressed), { text: buildMattePrompt(input.category, input.label) }],
+    'fast',
+    { kind: 'garment-fit', ref: input.ref },
+    nearestAspect(input.aspect),
+  );
+}
+
 export const geminiProvider: StudioProvider = {
   id: 'gemini',
   label: 'Google Gemini',
@@ -177,4 +187,5 @@ export const geminiProvider: StudioProvider = {
   tryOn,
   avatar,
   fit,
+  matte,
 };

@@ -23,10 +23,10 @@ import { describeStudioError, StudioError } from './types';
 
 /**
  * Version des Verfahrens. Erhöhen, wenn Prompt/Freisteller deutlich besser werden.
- * 1 = erste Fassung, 2 = Schatten/Basiskleidung unter offenen Teilen erkannt, keine hellen Säume.
- * Ebenen mit gespeichertem KI-Bild (`source`) werden dann kostenlos neu freigestellt.
+ * 1 = erste Fassung, 2 = Schatten unter offenen Teilen, 3 = Maskenbild der KI (auch hautfarbene Teile sauber).
+ * Ebenen mit gespeicherten KI-Bildern (`source`, `matte`) werden dann ohne neue Anprobe neu freigestellt.
  */
-export const FIT_VERSION = 2;
+export const FIT_VERSION = 3;
 
 /** Upload-Größe der Teile (das Modell rechnet ohnehin mit fester Auflösung). */
 const ITEM_SIDE = 768;
@@ -85,60 +85,91 @@ async function loadBase(base: StudioBase): Promise<{ base64: string; mime: strin
   return loaded;
 }
 
-/** Ein Teil anpassen und am Teil speichern. */
+/** Data-URI einer gespeicherten Bilddatei. */
+async function fileDataUri(uri: string): Promise<string> {
+  return `data:${/\.png$|^data:image\/png/i.test(uri) ? 'image/png' : 'image/jpeg'};base64,${await readImageBase64(uri)}`;
+}
+
+function splitDataUri(dataUri: string): { base64: string; mime: string } {
+  const m = /^data:([^;]+);base64,(.*)$/s.exec(dataUri);
+  return m ? { mime: m[1], base64: m[2] } : { mime: 'image/png', base64: dataUri };
+}
+
+/**
+ * Ein Teil anpassen und am Teil speichern.
+ * 1. Bild-KI zieht dem Modell das Teil an (oder das gespeicherte Ergebnis wird wiederverwendet).
+ * 2. Bild-KI färbt darin alles außer dem Teil grün (Maskenbild).
+ * 3. Der Worker stellt das Teil frei und prüft, ob die Maske plausibel ist. Wenn nicht,
+ *    wird die Maske einmal neu erzeugt; danach lieber keine Ebene als eine kaputte.
+ */
 export async function createFit(g: Garment): Promise<void> {
   const base = studioBase();
   const baseImage = await loadBase(base);
-  // Älteres Freistellen am selben Basisbild: das gespeicherte KI-Bild wiederverwenden (kostenlos).
-  const reuse = g.fitted?.source && g.fitted.base === base.key ? g.fitted.source : undefined;
-  let dataUri: string;
-  let source = reuse;
-  if (reuse) {
-    dataUri = `data:${/\.png$|^data:image\/png/i.test(reuse) ? 'image/png' : 'image/jpeg'};base64,${await readImageBase64(reuse)}`;
+  const baseUri = `data:${baseImage.mime};base64,${baseImage.base64}`;
+  const label = garmentLabel(g).replace(/^[^:]+: /, '');
+  const provider = getStudioProvider();
+  // Älteres Freistellen am selben Basisbild: gespeicherte KI-Bilder wiederverwenden (kostenlos).
+  const same = g.fitted?.base === base.key;
+  let source = same ? g.fitted?.source : undefined;
+  let matteUri = same && source ? g.fitted?.matte : undefined;
+  let dressed: string;
+  if (source) {
+    dressed = await fileDataUri(source);
   } else {
     const item = await shrinkForUpload(g.imageUri, ITEM_SIDE);
-    ({ dataUri } = await getStudioProvider().fit({
-      base: baseImage,
-      item,
-      aspect: base.aspect,
-      category: g.category,
-      label: garmentLabel(g).replace(/^[^:]+: /, ''),
-      ref: g.id,
-    }));
+    ({ dataUri: dressed } = await provider.fit({ base: baseImage, item, aspect: base.aspect, category: g.category, label, ref: g.id }));
   }
-  const result = await extractFit(`data:${baseImage.mime};base64,${baseImage.base64}`, dataUri, g.category);
-  if (result.coverage < 0.004) throw new StudioError('Das Teil wurde nicht erkannt. Bitte erneut versuchen.');
+  let matte = matteUri ? await fileDataUri(matteUri) : undefined;
+  let result;
+  for (let attempt = 0; ; attempt++) {
+    if (!matte) {
+      ({ dataUri: matte } = await provider.matte({ dressed: splitDataUri(dressed), aspect: base.aspect, category: g.category, label, ref: g.id }));
+      matteUri = undefined;
+    }
+    result = await extractFit(baseUri, dressed, g.category, matte);
+    if (result.reliable && result.coverage >= 0.004) break;
+    if (attempt >= 1) throw new StudioError('Das Teil ließ sich nicht sauber ans Modell anpassen. Im Studio wird dafür die Anprobe gezeigt.');
+    matte = undefined;
+  }
 
   // Basisbild inzwischen gewechselt: Ergebnis passt nicht mehr.
   if (studioBase().key !== base.key) return;
-  const uri = await saveImage(`${g.id}_fit${Date.now().toString(36)}.png`, result.png);
-  source ??= await saveImage(`${g.id}_fitsrc${Date.now().toString(36)}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);
+  const stamp = Date.now().toString(36);
+  const uri = await saveImage(`${g.id}_fit${stamp}.png`, result.png);
+  source ??= await saveImage(`${g.id}_fitsrc${stamp}${dressed.startsWith('data:image/png') ? '.png' : '.jpg'}`, dressed);
+  matteUri ??= await saveImage(`${g.id}_fitmatte${stamp}${matte.startsWith('data:image/png') ? '.png' : '.jpg'}`, matte);
   const current = useWardrobe.getState().garments.find((x) => x.id === g.id);
   if (!current) {
     void deleteImage(uri);
     return;
   }
   useWardrobe.getState().updateGarment(g.id, {
-    fitted: { base: base.key, uri, box: result.box, version: FIT_VERSION, source },
+    fitted: { base: base.key, uri, box: result.box, version: FIT_VERSION, source, matte: matteUri },
     fittedPending: undefined,
     fittedError: undefined,
   });
-  if (current.fitted && current.fitted.uri !== uri) void deleteImage(current.fitted.uri);
-  if (current.fitted?.source && current.fitted.source !== source) void deleteImage(current.fitted.source);
+  const old = current.fitted;
+  if (old && old.uri !== uri) void deleteImage(old.uri);
+  if (old?.source && old.source !== source) void deleteImage(old.source);
+  if (old?.matte && old.matte !== matteUri) void deleteImage(old.matte);
 }
 
 /* ---------- Warteschlange (nacheinander, Kosten und Last planbar) ---------- */
 
 interface FitQueueState {
   pending: string[];
-  running?: string;
+  /** Gerade in Arbeit (mehrere parallel). */
+  running: string[];
   /** Grund, warum die Warteschlange angehalten hat (Guthaben, Schlüssel …). */
   stopped?: string;
 }
 
-export const useFitQueue = create<FitQueueState>(() => ({ pending: [] }));
+export const useFitQueue = create<FitQueueState>(() => ({ pending: [], running: [] }));
 
-let active = false;
+/** So viele Teile werden gleichzeitig angepasst (die KI-Aufrufe dauern je 5–10 s). */
+const PARALLEL = 3;
+
+let workers = 0;
 
 /**
  * Teile zum Anpassen vormerken. `front`: zuerst (z. B. gerade im Studio getragen).
@@ -148,7 +179,7 @@ export function enqueueFit(ids: string[], options: { front?: boolean } = {}): vo
   if (!isStudioAvailable() || !ids.length) return;
   const s = useFitQueue.getState();
   const rest = s.pending.filter((id) => !ids.includes(id));
-  const add = ids.filter((id) => id !== s.running);
+  const add = ids.filter((id) => !s.running.includes(id));
   for (const id of add) {
     const g = useWardrobe.getState().garments.find((x) => x.id === id);
     if (g && !g.fittedPending) useWardrobe.getState().updateGarment(id, { fittedPending: true });
@@ -177,17 +208,26 @@ export function retryFit(id: string): void {
 
 /** true, solange das Teil wartet oder gerade angepasst wird. */
 export function isFitQueued(state: FitQueueState, id: string): boolean {
-  return state.running === id || state.pending.includes(id);
+  return state.running.includes(id) || state.pending.includes(id);
 }
 
-async function run(): Promise<void> {
-  if (active) return;
-  active = true;
-  try {
-    for (;;) {
-      const [next, ...rest] = useFitQueue.getState().pending;
-      if (!next) break;
-      useFitQueue.setState({ pending: rest, running: next });
+function run(): void {
+  while (workers < PARALLEL && useFitQueue.getState().pending.length) {
+    workers++;
+    void work().finally(() => {
+      workers--;
+    });
+  }
+}
+
+async function work(): Promise<void> {
+  for (;;) {
+    const state = useFitQueue.getState();
+    if (state.stopped) return;
+    const [next, ...rest] = state.pending;
+    if (!next) return;
+    useFitQueue.setState({ pending: rest, running: [...state.running, next] });
+    try {
       const garment = useWardrobe.getState().garments.find((g) => g.id === next);
       if (!garment || hasFit(garment, studioBase().key)) {
         if (garment?.fittedPending) useWardrobe.getState().updateGarment(next, { fittedPending: undefined });
@@ -201,13 +241,12 @@ async function run(): Promise<void> {
         // Aufträge laufen beim nächsten Start weiter.
         if (/Schlüssel|Guthaben|Kontingent|Abo/.test(message) || (e instanceof StudioError && (e.status === 402 || e.status === 401 || e.status === 403))) {
           useFitQueue.setState({ pending: [], stopped: message });
-          break;
+          return;
         }
         useWardrobe.getState().updateGarment(next, { fittedPending: undefined, fittedError: message });
       }
+    } finally {
+      useFitQueue.setState((s) => ({ running: s.running.filter((id) => id !== next) }));
     }
-  } finally {
-    active = false;
-    useFitQueue.setState({ running: undefined });
   }
 }
