@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
@@ -10,6 +11,7 @@ import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
 import { isStudioAvailable } from '@/services/studio';
+import { createTryOn, tryOnKey, useTryOn } from '@/services/studio/tryOn';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, shadow, spacing } from '@/theme';
@@ -17,8 +19,7 @@ import { colors, radius, shadow, spacing } from '@/theme';
 import { CategoryTray } from './CategoryTray';
 import { tick } from './haptics';
 import {
-  anchorsForCanvas,
-  applySelection,
+  anchorsForContain,
   canvasAspectFor,
   clampPlacement,
   cycle,
@@ -81,8 +82,12 @@ export function StudioScreen() {
   const [photoMenu, setPhotoMenu] = useState(false);
   const [photoBusy, setPhotoBusy] = useState<string | null>(null);
   const [dragGarment, setDragGarment] = useState<Garment | null>(null);
-  /** Virtuelle Anprobe über der Canvas anzeigen (Standard, sobald ein Google-Schlüssel da ist). */
-  const [tryOnOpen, setTryOnOpen] = useState(true);
+  /**
+   * Kombination, für die das Anprobe-Foto gezeigt wird. Wischen ist kostenlos (Ebenen auf dem Gerät);
+   * erst „Anziehen“ erzeugt ein Foto. Ändert sich die Kombination, geht es zurück zu den Ebenen.
+   */
+  const [dressedKey, setDressedKey] = useState<string | null>(null);
+  const tryOnResults = useTryOn((s) => s.results);
   useSettings((s) => s.geminiKey);
   const studioAvailable = isStudioAvailable();
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -98,6 +103,16 @@ export function StudioScreen() {
   useEffect(() => () => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
   }, []);
+
+  // Bilder der Nachbarn vorladen, damit beim Wischen nichts nachlädt (flüssig wie im Spiel).
+  const activeCategory = useStudio((s) => s.active);
+  useEffect(() => {
+    const list = garments.filter((g) => g.category === activeCategory);
+    if (list.length < 2) return;
+    const at = Math.max(0, list.findIndex((g) => g.id === selection[activeCategory]));
+    const near = [-2, -1, 1, 2].map((d) => list[(at + d + list.length) % list.length]?.imageUri).filter((u): u is string => !!u);
+    Image.prefetch([...new Set(near)]).catch(() => undefined);
+  }, [garments, activeCategory, selection]);
 
   const showToast = (text: string, ms = 2200) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -144,17 +159,35 @@ export function StudioScreen() {
 
   const usePhoto = !!profile.mannequinUri;
   const canvasAspect = canvasAspectFor(usePhoto ? profile.mannequinAspect : undefined);
+  // Das Foto liegt vollständig in der Canvas (nichts abgeschnitten), die Körperpunkte werden mit eingepasst.
   const anchors = usePhoto
-    ? anchorsForCanvas(profile.anchors ?? DEFAULT_ANCHORS, profile.mannequinAspect ?? canvasAspect, canvasAspect)
+    ? anchorsForContain(profile.anchors ?? DEFAULT_ANCHORS, profile.mannequinAspect ?? canvasAspect, canvasAspect)
     : DEFAULT_ANCHORS;
   const canvas = fitCanvas(area.width - SIDE * 2, area.height, canvasAspect);
 
-  // Wahrscheinlich nächste Kombination: ein Wisch weiter in der aktiven Kategorie.
-  const nextCombination = (): Garment[] | undefined => {
-    const next = activeList.length > 1 ? cycle(activeList, activeGarment?.id, 1) : undefined;
-    if (!next || next.id === activeGarment?.id) return undefined;
-    const ids = Object.values(applySelection(filled, next)).filter((id): id is string => !!id);
-    return ids.map((id) => garments.find((g) => g.id === id)).filter((g): g is Garment => !!g);
+  // Nachbarn in der aktiven Kategorie: schauen beim Wischen schon herein.
+  const neighbor = (dir: 1 | -1) => {
+    if (activeList.length < 2 || !activeGarment) return undefined;
+    const g = cycle(activeList, activeGarment.id, dir);
+    return g && g.id !== activeGarment.id ? g : undefined;
+  };
+  const neighbors = { next: neighbor(1), prev: activeList.length > 2 ? neighbor(-1) : undefined };
+
+  const wornGarments = Object.values(onMannequin);
+  const comboKey = wornIds.length ? tryOnKey(wornIds, profile.mannequinUri) : '';
+  const dressed = !!comboKey && dressedKey === comboKey;
+  const hasPhoto = !!comboKey && !!tryOnResults[comboKey];
+
+  /** Anprobe-Foto zeigen; nur wenn es noch keins gibt, wird eins erzeugt (verbraucht eine Anprobe). */
+  const dressUp = () => {
+    if (!comboKey) return;
+    if (dressed) {
+      setDressedKey(null);
+      return;
+    }
+    setDressedKey(comboKey);
+    if (!tryOnResults[comboKey]) createTryOn(wornGarments).catch(() => undefined);
+    tick('medium');
   };
 
   const swapActive = (dir: 1 | -1, fromX = 0): boolean => {
@@ -238,7 +271,7 @@ export function StudioScreen() {
         useStudio.setState({ placements: {} });
         showToast(
           result.avatar
-            ? 'Dein persönliches Modell ist fertig. Outfits werden jetzt automatisch an dir anprobiert.'
+            ? 'Dein persönliches Modell ist fertig. Mit „Anziehen“ siehst du Outfits als Foto an dir.'
             : result.avatarError
               ? `Modell konnte nicht erstellt werden (${result.avatarError}). Das Foto wird direkt verwendet.`
               : 'Foto übernommen. Für ein persönliches Modell im Profil einen Google-Schlüssel hinterlegen.',
@@ -300,13 +333,12 @@ export function StudioScreen() {
               mannequinUri={profile.mannequinUri}
               garments={onMannequin}
               onSwipe={swapActive}
+              neighbors={neighbors}
             />
           ) : null}
 
-          {/* Anprobe: das Outfit an der Person bzw. am Modell, automatisch erzeugt. Wischen geht durch. */}
-          {tryOnOpen && studioAvailable && wornIds.length ? (
-            <TryOnPanel garments={Object.values(onMannequin)} testID="studio-tryon" auto prefetch={nextCombination()} />
-          ) : null}
+          {/* Anprobe-Foto nach „Anziehen“. Wischen geht durch und wechselt zurück zu den Ebenen. */}
+          {dressed && studioAvailable ? <TryOnPanel garments={wornGarments} testID="studio-tryon" overlay /> : null}
 
           {activeList.length > 1 || (activeList.length === 1 && !activeGarment) ? (
             <>
@@ -337,14 +369,6 @@ export function StudioScreen() {
             testID="studio-photo"
             style={styles.topLeft}
             onPress={() => setPhotoMenu((v) => !v)}
-          />
-          <Pill
-            icon="move-outline"
-            label="Anpassen"
-            testID="studio-adjust"
-            selected={adjust}
-            style={styles.topRight}
-            onPress={() => useStudio.getState().setAdjust(!adjust)}
           />
 
           {photoMenu ? (
@@ -387,27 +411,24 @@ export function StudioScreen() {
         </View>
 
         <View style={styles.status}>
-          {adjust ? (
-            activeGarment ? (
-              <>
-                <Txt variant="caption" numberOfLines={1} style={styles.statusText}>
-                  Ziehen zum Verschieben, mit zwei Fingern skalieren
-                </Txt>
-                <IconButton icon="remove" size={18} label="Kleiner" testID="studio-smaller" filled style={styles.square} onPress={() => resize(1 / 1.06)} />
-                <IconButton icon="add" size={18} label="Größer" testID="studio-bigger" filled style={styles.square} onPress={() => resize(1.06)} />
-                <TextLink
-                  testID="studio-reset"
-                  accessibilityLabel="Platzierung zurücksetzen"
-                  label="Zurücksetzen"
-                  disabled={!placements[activeGarment.id]}
-                  onPress={() => useStudio.getState().resetPlacement(activeGarment.id)}
-                />
-              </>
-            ) : (
-              <Txt variant="caption" numberOfLines={1} style={styles.statusText}>
-                Tippe ein Teil auf dem Mannequin an, um es anzupassen.
+          {adjust && activeGarment ? (
+            <>
+              <Txt variant="caption" numberOfLines={2} style={styles.statusText} testID="studio-adjust-hint">
+                Auf dem Körper ziehen zum Verschieben
               </Txt>
-            )
+              <IconButton icon="remove" size={18} label="Kleiner" testID="studio-smaller" filled style={styles.square} onPress={() => resize(1 / 1.06)} />
+              <IconButton icon="add" size={18} label="Größer" testID="studio-bigger" filled style={styles.square} onPress={() => resize(1.06)} />
+              <IconButton
+                icon="refresh"
+                size={18}
+                label="Position zurücksetzen"
+                testID="studio-reset"
+                filled
+                style={styles.square}
+                onPress={() => useStudio.getState().resetPlacement(activeGarment.id)}
+              />
+              <TextLink testID="studio-adjust-done" accessibilityLabel="Anpassen beenden" label="Fertig" onPress={() => useStudio.getState().setAdjust(false)} />
+            </>
           ) : activeGarment ? (
             <>
               <Txt variant="label" testID="studio-position" style={{ color: colors.textMuted }}>
@@ -416,6 +437,18 @@ export function StudioScreen() {
               <Txt variant="small" numberOfLines={1} style={styles.statusText} testID="studio-active-name">
                 {activeGarment.name}
               </Txt>
+              <IconButton
+                icon="resize-outline"
+                size={18}
+                label={`Sitz von ${activeGarment.name} anpassen`}
+                testID="studio-adjust"
+                filled
+                style={styles.square}
+                onPress={() => {
+                  setDressedKey(null);
+                  useStudio.getState().setAdjust(true);
+                }}
+              />
               <IconButton
                 icon="close"
                 size={18}
@@ -467,12 +500,13 @@ export function StudioScreen() {
             style={styles.action}
           />
           <Button
-            label={tryOnOpen && studioAvailable ? 'Teile' : 'Anprobe'}
+            label={dressed ? 'Ebenen' : hasPhoto ? 'Foto' : 'Anziehen'}
+            icon={dressed ? 'layers-outline' : 'sparkles-outline'}
             variant="secondary"
             small
             testID="studio-tryon-toggle"
             disabled={wornIds.length === 0 || !studioAvailable}
-            onPress={() => setTryOnOpen((v) => !v)}
+            onPress={dressUp}
             style={styles.action}
           />
           <Button label="Heute getragen" small testID="studio-worn" disabled={wornIds.length === 0} onPress={worn} style={styles.actionWide} />
@@ -569,7 +603,6 @@ const styles = StyleSheet.create({
   },
   chevron: { position: 'absolute', top: '50%', marginTop: -20, width: 40, height: 40, marginHorizontal: 2 },
   topLeft: { position: 'absolute', top: spacing.md, left: spacing.md },
-  topRight: { position: 'absolute', top: spacing.md, right: spacing.md },
   pill: {
     minHeight: 36,
     paddingHorizontal: spacing.md,

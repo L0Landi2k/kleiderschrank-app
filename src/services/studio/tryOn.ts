@@ -107,28 +107,6 @@ export function expectedTryOnSeconds(): number {
   return useSettings.getState().studioQuality === 'best' ? 14 : 9;
 }
 
-let prefetching = false;
-
-/**
- * Wahrscheinlich nächste Kombination still im Hintergrund vorbereiten.
- * Höchstens eine Vorab-Erzeugung gleichzeitig, damit nicht unnötig Geld fließt.
- */
-export function prefetchTryOn(garments: Garment[]): void {
-  if (prefetching || garments.length === 0) return;
-  const key = tryOnKey(
-    garments.map((g) => g.id),
-    useWardrobe.getState().profile.mannequinUri,
-  );
-  const { results, running, errors } = useTryOn.getState();
-  if (results[key] || running[key] || errors[key]) return;
-  prefetching = true;
-  createTryOn(garments)
-    .catch(() => undefined)
-    .finally(() => {
-      prefetching = false;
-    });
-}
-
 function omit<T>(record: Record<string, T>, key: string): Record<string, T> {
   const { [key]: _drop, ...rest } = record;
   return rest;

@@ -8,6 +8,9 @@ import type { BodyAnchors, Category, Garment, Placement } from '@/domain/types';
  * Canvas-Breite, y relativ zur Canvas-Höhe (y wächst nach unten).
  */
 
+/** Abstand, aus dem das nächste Teil beim Wischen hereinschaut (Anteil der Canvas-Breite). */
+export const PEEK_OFFSET = 0.9;
+
 /** Seitenverhältnis (Breite/Höhe) der Canvas mit dem eingebauten Mannequin. */
 export const DEFAULT_CANVAS_ASPECT = 9 / 16;
 
@@ -216,6 +219,61 @@ export function anchorsForCanvas(anchors: BodyAnchors, photoAspect: number, canv
     kneeY: mapY(anchors.kneeY),
     ankleY: mapY(anchors.ankleY),
   };
+}
+
+/**
+ * Wie `anchorsForCanvas`, aber für ein Foto, das vollständig („contain“) in der
+ * Canvas liegt: nichts wird abgeschnitten, das Foto wird mittig eingepasst.
+ */
+export function anchorsForContain(anchors: BodyAnchors, photoAspect: number, canvasAspect: number): BodyAnchors {
+  if (!(photoAspect > 0) || !(canvasAspect > 0) || Math.abs(photoAspect - canvasAspect) < 0.001) return anchors;
+  if (photoAspect < canvasAspect) {
+    // Foto ist schmaler: volle Höhe, links/rechts Rand.
+    const share = photoAspect / canvasAspect;
+    return { ...anchors, centerX: (anchors.centerX - 0.5) * share + 0.5, shoulderWidth: anchors.shoulderWidth * share };
+  }
+  // Foto ist breiter: volle Breite, oben/unten Rand.
+  const share = canvasAspect / photoAspect;
+  const mapY = (y: number) => (y - 0.5) * share + 0.5;
+  return {
+    ...anchors,
+    shoulderY: mapY(anchors.shoulderY),
+    waistY: mapY(anchors.waistY),
+    hipY: mapY(anchors.hipY),
+    kneeY: mapY(anchors.kneeY),
+    ankleY: mapY(anchors.ankleY),
+  };
+}
+
+/** Teile, die eng am Bein sitzen (Stiefel werden darüber getragen). */
+const SLIM_LEG = /skinny|legging|slim|jegging|treggings|röhre|strumpfhose/i;
+const BOOT = /stiefel|boot|overknee/i;
+/** Schmuck am Hals liegt unter Jacke und Mantel, Schal und Tuch darüber. */
+const NECK_JEWELRY = /kette|collier|anhänger|choker/i;
+
+/**
+ * Stapelreihenfolge der Ebenen (unten → oben), wie man sich anzieht:
+ * Schuhe, Hose, Kleid, Oberteil, Jacke, Accessoires. Ausnahmen:
+ *  - Stiefel über einer engen Hose (Hose steckt im Stiefel),
+ *  - Halsschmuck und Gürtel unter der Jacke (Schal, Tasche, Hut bleiben obenauf).
+ */
+export function layerOrderFor(garments: Partial<Record<Category, Pick<Garment, 'name' | 'subcategory' | 'fit'>>>): Category[] {
+  const order: Category[] = [...LAYER_ORDER];
+  const text = (g?: Pick<Garment, 'name' | 'subcategory'>) => (g ? `${g.subcategory} ${g.name}` : '');
+  const move = (category: Category, above: Category) => {
+    order.splice(order.indexOf(category), 1);
+    order.splice(order.indexOf(above) + 1, 0, category);
+  };
+  const { shoes, bottoms, accessories, outerwear } = garments;
+  if (shoes && bottoms && BOOT.test(text(shoes)) && (SLIM_LEG.test(text(bottoms)) || bottoms.fit === 'slim')) move('shoes', 'bottoms');
+  if (accessories && outerwear) {
+    const spot = accessorySpot(text(accessories));
+    if ((spot === 'neck' && NECK_JEWELRY.test(text(accessories))) || spot === 'waist') {
+      order.splice(order.indexOf('accessories'), 1);
+      order.splice(order.indexOf('outerwear'), 0, 'accessories');
+    }
+  }
+  return order;
 }
 
 /** Seitenverhältnis der Canvas für ein eigenes Foto (extreme Formate werden begrenzt). */
