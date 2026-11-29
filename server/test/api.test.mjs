@@ -109,7 +109,7 @@ test('neues Konto ist kostenlos mit den Gratis-Limits', async () => {
   const me = await call('/v1/me', { token });
   assert.equal(me.status, 200);
   assert.equal(me.json.user.plan, 'free');
-  assert.equal((await quota(token, 'items')).limit, 20);
+  assert.equal((await quota(token, 'items')).limit, 15);
   assert.equal((await quota(token, 'tryOns')).limit, 3);
 });
 
@@ -128,21 +128,21 @@ test('Claude-Proxy leitet weiter und zählt das Teil', async () => {
   assert.equal(model.status, 400);
 });
 
-test('Schrank voll: Gratis-Konto nimmt höchstens 20 Teile auf', async () => {
+test('Schrank voll: Gratis-Konto nimmt höchstens 15 Teile auf', async () => {
   mockMode = 'ok';
   const { token } = await newAccount();
-  for (let i = 0; i < 20; i++) assert.equal((await claude(token, 'garment-analysis', `g_full${i}`)).status, 200);
-  const full = await claude(token, 'garment-analysis', 'g_full20');
+  for (let i = 0; i < 15; i++) assert.equal((await claude(token, 'garment-analysis', `g_full${i}`)).status, 200);
+  const full = await claude(token, 'garment-analysis', 'g_full15');
   assert.equal(full.status, 402);
   assert.equal(full.json.error.quota, 'items');
   // Weitere Analyse eines vorhandenen Teils ist erlaubt
   assert.equal((await claude(token, 'garment-analysis', 'g_full3')).status, 200);
   // Löschen gibt Platz frei
   assert.equal((await call('/v1/garments/g_full0', { token, method: 'DELETE' })).status, 200);
-  assert.equal((await claude(token, 'garment-analysis', 'g_full20')).status, 200);
+  assert.equal((await claude(token, 'garment-analysis', 'g_full15')).status, 200);
   // Abgleich: alles außer zwei Teilen ist weg
   const sync = await call('/v1/garments/sync', { token, method: 'POST', body: { ids: ['g_full1', 'g_full2'] } });
-  assert.equal(sync.json.released, 18);
+  assert.equal(sync.json.released, 13);
   assert.equal((await quota(token, 'items')).used, 2);
 });
 
@@ -166,7 +166,8 @@ test('Anpassen ans Studio-Modell zählt zum Teil, nicht zu den Anproben; Obergre
   mockMode = 'ok';
   const { token } = await newAccount();
   assert.equal((await gemini(token, 'garment-fit')).status, 400); // Teil-ID fehlt
-  for (let i = 0; i < 6; i++) assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 200);
+  // Je Anpassung zwei Bilder (angezogen + Maske), Obergrenze 12 Aufrufe je Teil.
+  for (let i = 0; i < 12; i++) assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 200);
   assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 429);
   assert.equal((await gemini(token, 'garment-fit', 'g_fit1', 'gemini-3-pro-image')).status, 400);
   assert.equal((await quota(token, 'items')).used, 1);
@@ -193,7 +194,7 @@ test('RevenueCat-Webhook schaltet Plus frei und Ablauf zurück auf Kostenlos', a
   let me = await call('/v1/me', { token });
   assert.equal(me.json.user.plan, 'plus');
   assert.equal(me.json.user.billingPeriod, 'year');
-  assert.equal((await quota(token, 'items')).limit, 150);
+  assert.equal((await quota(token, 'items')).limit, 120);
   assert.equal((await quota(token, 'shopPhotos')).limit, null);
   // Stufenwechsel
   await hook({ type: 'PRODUCT_CHANGE', app_user_id: userId, product_id: 'plus_yearly', new_product_id: 'premium_monthly:p1m', expiration_at_ms: t0 + 86400_000, event_timestamp_ms: t0 + 1 });

@@ -98,6 +98,8 @@ export interface FittedLayer {
   version: number;
   /** Ergebnis der Bild-KI (ganzes Bild): erlaubt neues Freistellen ohne erneuten KI-Aufruf. */
   source?: string;
+  /** Maskenbild der KI (alles außer dem Teil grün) zu `source`. */
+  matte?: string;
 }
 
 export interface Garment {

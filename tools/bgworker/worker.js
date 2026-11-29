@@ -240,10 +240,14 @@ async function processImage(msg) {
   post({ type: 'result', id: msg.id, png: outc.toDataURL('image/png'), width: tw, height: th, colors, coverage });
 }
 
-// Angepasstes Teil: Unterschied zwischen Basisbild und „angezogenem“ Bild freistellen.
-// Braucht kein ML-Modell, nur Canvas. Liefert ein eng beschnittenes PNG und die Lage im Basisbild.
+// Angepasstes Teil freistellen: Form aus dem Maskenbild (alles außer dem Teil grün), Farben aus dem
+// „angezogenen“ Bild. Braucht kein ML-Modell, nur Canvas. Liefert ein eng beschnittenes PNG und die Lage im Basisbild.
 async function fitImage(msg) {
-  const [baseImg, dressedImg] = await withTimeout(Promise.all([loadImage(msg.base), loadImage(msg.dressed)]), 20000, 'Bilder laden');
+  const [baseImg, dressedImg, matteImg] = await withTimeout(
+    Promise.all([loadImage(msg.base), loadImage(msg.dressed), msg.matte ? loadImage(msg.matte) : Promise.resolve(null)]),
+    20000,
+    'Bilder laden',
+  );
   const w = baseImg.naturalWidth;
   const h = baseImg.naturalHeight;
   const bc = canvas(w, h);
@@ -255,18 +259,21 @@ async function fitImage(msg) {
   dctx.drawImage(dressedImg, 0, 0, w, h);
   const base = bctx.getImageData(0, 0, w, h).data;
   const dressed = dctx.getImageData(0, 0, w, h);
-  const result = fitMask(base, dressed.data, w, h, msg.category);
+  let matte;
+  if (matteImg) {
+    const mc = canvas(w, h);
+    const mctx = mc.getContext('2d', { willReadFrequently: true });
+    mctx.drawImage(matteImg, 0, 0, w, h);
+    matte = mctx.getImageData(0, 0, w, h).data;
+  }
+  const result = fitMask(base, dressed.data, w, h, msg.category, matte);
   if (!result.box) throw new Error('Das Teil wurde im Bild nicht gefunden');
   const [x0, y0, x1, y1] = result.box;
-  for (let i = 0; i < result.alpha.length; i++) {
-    // Schatten auf der Basiskleidung: nur Abdunklung übernehmen, nicht deren Farbe.
-    if (result.shade[i]) dressed.data[i * 4] = dressed.data[i * 4 + 1] = dressed.data[i * 4 + 2] = 0;
-    dressed.data[i * 4 + 3] = result.alpha[i];
-  }
+  for (let i = 0; i < result.alpha.length; i++) dressed.data[i * 4 + 3] = result.alpha[i];
   dctx.putImageData(dressed, 0, 0);
   const out = canvas(x1 - x0, y1 - y0);
   out.getContext('2d').drawImage(dc, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
-  post({ type: 'fit-result', id: msg.id, png: out.toDataURL('image/png'), box: [x0 / w, y0 / h, x1 / w, y1 / h], coverage: result.coverage });
+  post({ type: 'fit-result', id: msg.id, png: out.toDataURL('image/png'), box: [x0 / w, y0 / h, x1 / w, y1 / h], coverage: result.coverage, reliable: result.reliable });
 }
 
 function onMessage(ev) {

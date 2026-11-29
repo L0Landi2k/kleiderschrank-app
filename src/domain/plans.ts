@@ -49,7 +49,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceMonthEur: null,
     priceYearEur: null,
     limits: {
-      maxItems: 20,
+      maxItems: 15,
       newItems: { count: 40, lifetime: true },
       shopPhotos: 3,
       tryOns: { count: 3, lifetime: true },
@@ -63,7 +63,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceMonthEur: 5.99,
     priceYearEur: 49.99,
     limits: {
-      maxItems: 150,
+      maxItems: 120,
       newItems: { count: 75, lifetime: false },
       newItemsYearly: 300,
       shopPhotos: 'all',
@@ -78,7 +78,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceMonthEur: 9.99,
     priceYearEur: 89.99,
     limits: {
-      maxItems: 300,
+      maxItems: 250,
       newItems: { count: 150, lifetime: false },
       newItemsYearly: 600,
       shopPhotos: 'all',
@@ -108,7 +108,7 @@ export const PER_ITEM_CAPS = {
   shopPhotos: 6,
   checks: 6,
   /** Anpassungen ans Studio-Modell (neues persönliches Modell = neue Anpassung). */
-  fits: 6,
+  fits: 12,
 } as const;
 
 /** Körperpunkte-Erkennung pro Modell-Erzeugung (Wiederholungen eingerechnet). */
@@ -188,7 +188,8 @@ export const DEFAULT_ECONOMICS: PlanEconomicsInput = {
   vat: 0.19,
   usdPerEur: 1.08,
   itemUsd: 0.074,
-  fitUsd: 0.039,
+  // Anpassen ans Modell: angezogenes Bild + Maskenbild (je ca. 3,5–4 Cent).
+  fitUsd: 0.078,
   tryOnUsd: 0.04,
   avatarUsd: 0.15,
 };

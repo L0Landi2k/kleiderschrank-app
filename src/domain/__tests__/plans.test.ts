@@ -33,7 +33,7 @@ describe('Abo-Stufen', () => {
     expect(yearlyPerMonth(PLANS.plus)).toBe('4,16 €');
     expect(yearlySavingPercent(PLANS.plus)).toBe(30);
     expect(yearlyPerMonth(PLANS.free)).toBeNull();
-    expect(planFeatures(PLANS.free)[0]).toBe('20 Teile im Kleiderschrank');
+    expect(planFeatures(PLANS.free)[0]).toBe('15 Teile im Kleiderschrank');
     expect(planFeatures(PLANS.plus)).toContain('40 Anproben pro Monat');
   });
 
