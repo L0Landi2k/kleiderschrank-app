@@ -21,8 +21,12 @@ import { describeStudioError, StudioError } from './types';
  * Wechselt das Basisbild (eigenes Modell), werden die Teile neu angepasst.
  */
 
-/** Version des Verfahrens. Erhöhen, wenn Prompt/Freisteller deutlich besser werden. */
-export const FIT_VERSION = 1;
+/**
+ * Version des Verfahrens. Erhöhen, wenn Prompt/Freisteller deutlich besser werden.
+ * 1 = erste Fassung, 2 = Schatten/Basiskleidung unter offenen Teilen erkannt, keine hellen Säume.
+ * Ebenen mit gespeichertem KI-Bild (`source`) werden dann kostenlos neu freigestellt.
+ */
+export const FIT_VERSION = 2;
 
 /** Upload-Größe der Teile (das Modell rechnet ohnehin mit fester Auflösung). */
 const ITEM_SIDE = 768;
@@ -85,32 +89,42 @@ async function loadBase(base: StudioBase): Promise<{ base64: string; mime: strin
 export async function createFit(g: Garment): Promise<void> {
   const base = studioBase();
   const baseImage = await loadBase(base);
-  const item = await shrinkForUpload(g.imageUri, ITEM_SIDE);
-  const { dataUri } = await getStudioProvider().fit({
-    base: baseImage,
-    item,
-    aspect: base.aspect,
-    category: g.category,
-    label: garmentLabel(g).replace(/^[^:]+: /, ''),
-    ref: g.id,
-  });
+  // Älteres Freistellen am selben Basisbild: das gespeicherte KI-Bild wiederverwenden (kostenlos).
+  const reuse = g.fitted?.source && g.fitted.base === base.key ? g.fitted.source : undefined;
+  let dataUri: string;
+  let source = reuse;
+  if (reuse) {
+    dataUri = `data:${/\.png$|^data:image\/png/i.test(reuse) ? 'image/png' : 'image/jpeg'};base64,${await readImageBase64(reuse)}`;
+  } else {
+    const item = await shrinkForUpload(g.imageUri, ITEM_SIDE);
+    ({ dataUri } = await getStudioProvider().fit({
+      base: baseImage,
+      item,
+      aspect: base.aspect,
+      category: g.category,
+      label: garmentLabel(g).replace(/^[^:]+: /, ''),
+      ref: g.id,
+    }));
+  }
   const result = await extractFit(`data:${baseImage.mime};base64,${baseImage.base64}`, dataUri, g.category);
   if (result.coverage < 0.004) throw new StudioError('Das Teil wurde nicht erkannt. Bitte erneut versuchen.');
 
   // Basisbild inzwischen gewechselt: Ergebnis passt nicht mehr.
   if (studioBase().key !== base.key) return;
   const uri = await saveImage(`${g.id}_fit${Date.now().toString(36)}.png`, result.png);
+  source ??= await saveImage(`${g.id}_fitsrc${Date.now().toString(36)}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);
   const current = useWardrobe.getState().garments.find((x) => x.id === g.id);
   if (!current) {
     void deleteImage(uri);
     return;
   }
   useWardrobe.getState().updateGarment(g.id, {
-    fitted: { base: base.key, uri, box: result.box, version: FIT_VERSION },
+    fitted: { base: base.key, uri, box: result.box, version: FIT_VERSION, source },
     fittedPending: undefined,
     fittedError: undefined,
   });
   if (current.fitted && current.fitted.uri !== uri) void deleteImage(current.fitted.uri);
+  if (current.fitted?.source && current.fitted.source !== source) void deleteImage(current.fitted.source);
 }
 
 /* ---------- Warteschlange (nacheinander, Kosten und Last planbar) ---------- */

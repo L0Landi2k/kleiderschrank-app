@@ -51,4 +51,45 @@ describe('fitMask', () => {
     const base = scene(undefined, 4);
     expect(fitMask(base, scene(undefined, 4), W, H, 'bottoms').box).toBeNull();
   });
+
+  it('Schatten auf der Basiskleidung (offene Jacke) wird Abdunklung statt beiger Farbe', () => {
+    const base = scene();
+    // Jacke breiter als der Körper; in der Öffnung (x 55–65) bleibt Basiskleidung, aber beschattet.
+    const dressed = scene({ x0: 36, y0: 50, x1: 84, y1: 130, rgb: [70, 75, 40] });
+    for (let y = 50; y < 130; y++) {
+      for (let x = 55; x < 65; x++) {
+        const i = (y * W + x) * 4;
+        dressed[i] = 200 * 0.6;
+        dressed[i + 1] = 160 * 0.6;
+        dressed[i + 2] = 130 * 0.6;
+      }
+    }
+    const r = fitMask(base, dressed, W, H, 'outerwear');
+    const center = 90 * W + 60;
+    const fabric = 90 * W + 40;
+    expect(r.shade[center]).toBe(1);
+    expect(r.alpha[center]).toBeLessThan(140);
+    expect(r.shade[fabric]).toBe(0);
+    expect(r.alpha[fabric]).toBe(255);
+  });
+  it('tief beschattete, gesättigte Haut am Jackeninnenrand wird nicht als Stoff übernommen', () => {
+    const base = scene();
+    const dressed = scene({ x0: 36, y0: 50, x1: 84, y1: 130, rgb: [70, 75, 40] });
+    // Innenrand der Öffnung: dunkler und röter als die Basiskleidung (wie unter einer echten Jacke).
+    for (let y = 50; y < 130; y++) {
+      for (let x = 55; x < 65; x++) {
+        const i = (y * W + x) * 4;
+        dressed[i] = 132;
+        dressed[i + 1] = 90;
+        dressed[i + 2] = 65;
+      }
+    }
+    const r = fitMask(base, dressed, W, H, 'outerwear');
+    const inner = 90 * W + 60;
+    const fabric = 90 * W + 40;
+    expect(r.shade[inner]).toBe(1);
+    expect(r.alpha[inner]).toBeLessThan(160);
+    expect(r.shade[fabric]).toBe(0);
+    expect(r.alpha[fabric]).toBe(255);
+  });
 });

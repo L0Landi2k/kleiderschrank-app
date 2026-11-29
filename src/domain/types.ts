@@ -96,6 +96,8 @@ export interface FittedLayer {
   /** Lage im Basisbild, normiert [x0, y0, x1, y1]. */
   box: [number, number, number, number];
   version: number;
+  /** Ergebnis der Bild-KI (ganzes Bild): erlaubt neues Freistellen ohne erneuten KI-Aufruf. */
+  source?: string;
 }
 
 export interface Garment {
