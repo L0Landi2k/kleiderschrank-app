@@ -11,6 +11,7 @@ import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
 import { isStudioAvailable } from '@/services/studio';
+import { createTryOn, tryOnKey, useTryOn } from '@/services/studio/tryOn';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, shadow, spacing } from '@/theme';
@@ -258,7 +259,7 @@ export function StudioScreen() {
         useStudio.setState({ placements: {} });
         showToast(
           result.avatar
-            ? 'Dein persönliches Modell ist fertig. Outfits werden jetzt automatisch an dir anprobiert.'
+            ? 'Dein persönliches Modell ist fertig. Mit „Anziehen“ siehst du Outfits als Foto an dir.'
             : result.avatarError
               ? `Modell konnte nicht erstellt werden (${result.avatarError}). Das Foto wird direkt verwendet.`
               : 'Foto übernommen. Für ein persönliches Modell im Profil einen Google-Schlüssel hinterlegen.',
