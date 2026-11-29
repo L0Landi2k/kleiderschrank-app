@@ -24,6 +24,7 @@ export function TryOnPanel({
   testID = 'tryon',
   overlay = false,
   autoStart = false,
+  autoDelayMs,
 }: {
   garments: Garment[];
   style?: StyleProp<ViewStyle>;
@@ -35,6 +36,8 @@ export function TryOnPanel({
   overlay?: boolean;
   /** Heute: „Look des Tages“ sofort anprobieren, ohne Tippen. */
   autoStart?: boolean;
+  /** Studio: automatisch anziehen, wenn die Kombination so lange stehen bleibt (ms). */
+  autoDelayMs?: number;
 }) {
   useSettings((s) => s.geminiKey);
   const bodyUri = useWardrobe((s) => s.profile.mannequinUri);
@@ -52,12 +55,16 @@ export function TryOnPanel({
     createTryOn(garments, { force }).catch(() => undefined);
   };
 
-  // „Look des Tages“ auf Heute: einmal automatisch anziehen (danach aus dem Zwischenspeicher).
+  // Automatisch anziehen: „Look des Tages“ auf Heute sofort, im Studio nach kurzem Verweilen
+  // (schnelles Durchwischen löst nichts aus). Fertige Bilder kommen aus dem Zwischenspeicher.
   useEffect(() => {
-    if (!autoStart || !available || result || running || error || garments.length === 0) return;
-    createTryOn(garments).catch(() => undefined);
+    if ((!autoStart && autoDelayMs == null) || !available || result || running || error || garments.length === 0) return;
+    const timer = setTimeout(() => {
+      createTryOn(garments).catch(() => undefined);
+    }, autoDelayMs ?? 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoStart, available, key, !!result, running, !!error]);
+  }, [autoStart, autoDelayMs, available, key, !!result, running, !!error]);
 
   if (overlay) {
     return (

@@ -36,6 +36,9 @@ import { MannequinCanvas } from './MannequinCanvas';
 import { pickMannequinPhoto, removeMannequinPhoto, type PhotoSource } from './mannequinPhoto';
 import { useStudio } from './studioStore';
 
+/** So lange muss eine Kombination stehen bleiben, bevor sie angezogen wird (schnelles Wischen kostet nichts). */
+const TRYON_DWELL_MS = 1500;
+
 /** Platz links/rechts der Canvas für die Wechsel-Pfeile. */
 const SIDE = 44;
 const GHOST = { width: 84, height: 112 } as const;
@@ -83,11 +86,10 @@ export function StudioScreen() {
   const [photoBusy, setPhotoBusy] = useState<string | null>(null);
   const [dragGarment, setDragGarment] = useState<Garment | null>(null);
   /**
-   * Kombination, für die das Anprobe-Foto gezeigt wird. Wischen ist kostenlos (Ebenen auf dem Gerät);
-   * erst „Anziehen“ erzeugt ein Foto. Ändert sich die Kombination, geht es zurück zu den Ebenen.
+   * Standard: fotorealistische Anprobe über der Fläche (nach kurzem Verweilen erzeugt, fertige Bilder
+   * aus dem Speicher). „Ebenen“ zeigt stattdessen die aufgelegten Einzelteile.
    */
-  const [dressedKey, setDressedKey] = useState<string | null>(null);
-  const tryOnResults = useTryOn((s) => s.results);
+  const [layersOnly, setLayersOnly] = useState(false);
   useSettings((s) => s.geminiKey);
   const studioAvailable = isStudioAvailable();
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -174,21 +176,7 @@ export function StudioScreen() {
   const neighbors = { next: neighbor(1), prev: activeList.length > 2 ? neighbor(-1) : undefined };
 
   const wornGarments = Object.values(onMannequin);
-  const comboKey = wornIds.length ? tryOnKey(wornIds, profile.mannequinUri) : '';
-  const dressed = !!comboKey && dressedKey === comboKey;
-  const hasPhoto = !!comboKey && !!tryOnResults[comboKey];
-
-  /** Anprobe-Foto zeigen; nur wenn es noch keins gibt, wird eins erzeugt (verbraucht eine Anprobe). */
-  const dressUp = () => {
-    if (!comboKey) return;
-    if (dressed) {
-      setDressedKey(null);
-      return;
-    }
-    setDressedKey(comboKey);
-    if (!tryOnResults[comboKey]) createTryOn(wornGarments).catch(() => undefined);
-    tick('medium');
-  };
+  const dressed = studioAvailable && !layersOnly && wornIds.length > 0;
 
   const swapActive = (dir: 1 | -1, fromX = 0): boolean => {
     const studio = useStudio.getState();
@@ -338,7 +326,7 @@ export function StudioScreen() {
           ) : null}
 
           {/* Anprobe-Foto nach „Anziehen“. Wischen geht durch und wechselt zurück zu den Ebenen. */}
-          {dressed && studioAvailable ? <TryOnPanel garments={wornGarments} testID="studio-tryon" overlay /> : null}
+          {dressed ? <TryOnPanel garments={wornGarments} testID="studio-tryon" overlay autoDelayMs={TRYON_DWELL_MS} /> : null}
 
           {activeList.length > 1 || (activeList.length === 1 && !activeGarment) ? (
             <>
@@ -445,7 +433,7 @@ export function StudioScreen() {
                 filled
                 style={styles.square}
                 onPress={() => {
-                  setDressedKey(null);
+                  setLayersOnly(true);
                   useStudio.getState().setAdjust(true);
                 }}
               />
@@ -500,13 +488,13 @@ export function StudioScreen() {
             style={styles.action}
           />
           <Button
-            label={dressed ? 'Ebenen' : hasPhoto ? 'Foto' : 'Anziehen'}
+            label={dressed ? 'Ebenen' : 'Anprobe'}
             icon={dressed ? 'layers-outline' : 'sparkles-outline'}
             variant="secondary"
             small
             testID="studio-tryon-toggle"
             disabled={wornIds.length === 0 || !studioAvailable}
-            onPress={dressUp}
+            onPress={() => setLayersOnly((v) => !v)}
             style={styles.action}
           />
           <Button label="Heute getragen" small testID="studio-worn" disabled={wornIds.length === 0} onPress={worn} style={styles.actionWide} />
