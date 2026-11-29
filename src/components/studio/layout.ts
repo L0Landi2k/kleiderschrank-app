@@ -379,3 +379,36 @@ export function shuffleFill(
   }
   return next;
 }
+
+/** Sichtbare angepasste Ebene im Studio (normierte Lage im Basisbild). */
+export interface FittedBox {
+  category: Category;
+  box: [number, number, number, number];
+}
+
+/**
+ * Welche Kategorie ein Wisch/Tipp an dieser Stelle (normiert) meint – für angepasste Ebenen.
+ * Das kleinste Teil unter dem Finger gewinnt (Schuhe vor der Hose); liegt eine Jacke über dem
+ * Oberteil, zählt die Jacke, außer das Oberteil ist gerade ausgewählt. Daneben entscheidet die Höhe.
+ */
+export function fittedTarget(
+  x: number,
+  y: number,
+  layers: FittedBox[],
+  worn: Partial<Record<Category, unknown>>,
+  current: Category,
+): Category {
+  let hits = layers.filter(({ box: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+  if (current !== 'tops' && hits.some((l) => l.category === 'outerwear')) hits = hits.filter((l) => l.category !== 'tops');
+  if (hits.length) {
+    const area = ({ box: [x0, y0, x1, y1] }: FittedBox) => (x1 - x0) * (y1 - y0);
+    return hits.reduce((best, l) => (area(l) < area(best) ? l : best)).category;
+  }
+  if (y < 0.13) return 'accessories';
+  if (y < 0.47) {
+    if (worn.outerwear && current !== 'tops') return 'outerwear';
+    return worn.dresses && !worn.tops ? 'dresses' : 'tops';
+  }
+  if (y < 0.86) return worn.dresses && !worn.bottoms ? 'dresses' : 'bottoms';
+  return 'shoes';
+}

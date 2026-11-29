@@ -32,6 +32,16 @@ let assetsPromise: Promise<void> | null = null;
 let assetsOk: (() => void) | null = null;
 let jobCounter = 0;
 const jobs = new Map<string, { resolve: (r: CutoutResult) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+const fitJobs = new Map<string, { resolve: (r: FitResult) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+
+export interface FitResult {
+  /** Transparentes PNG (Data-URI), eng beschnitten. */
+  png: string;
+  /** Lage im Basisbild, normiert [x0, y0, x1, y1]. */
+  box: [number, number, number, number];
+  /** Anteil des Teils an der Körperfläche. */
+  coverage: number;
+}
 
 /** Vom Host aufgerufen, sobald der Worker gemountet ist (oder null beim Unmount). */
 export function attachWorker(sender: Send | null): void {
@@ -39,11 +49,12 @@ export function attachWorker(sender: Send | null): void {
   ready = false;
   assetsPromise = null;
   if (!sender) {
-    for (const [, job] of jobs) {
+    for (const job of [...jobs.values(), ...fitJobs.values()]) {
       clearTimeout(job.timer);
       job.reject(new Error('Freisteller wurde beendet'));
     }
     jobs.clear();
+    fitJobs.clear();
   }
 }
 
@@ -74,10 +85,19 @@ export function handleWorkerMessage(raw: string): void {
       job.resolve({ png: msg.png, width: msg.width, height: msg.height, colors: msg.colors ?? [], coverage: msg.coverage ?? 0 });
       break;
     }
+    case 'fit-result': {
+      const job = fitJobs.get(msg.id);
+      if (!job) return;
+      fitJobs.delete(msg.id);
+      clearTimeout(job.timer);
+      job.resolve({ png: msg.png, box: msg.box, coverage: msg.coverage ?? 0 });
+      break;
+    }
     case 'error': {
-      const job = jobs.get(msg.id);
+      const job = jobs.get(msg.id) ?? fitJobs.get(msg.id);
       if (!job) return;
       jobs.delete(msg.id);
+      fitJobs.delete(msg.id);
       clearTimeout(job.timer);
       job.reject(new Error(msg.message || 'Freistellen fehlgeschlagen'));
       break;
@@ -145,5 +165,22 @@ export async function removeBackground(imageDataUri: string, options: CutoutOpti
     }, options.timeoutMs ?? 90000);
     jobs.set(id, { resolve, reject, timer });
     send?.(JSON.stringify({ type: 'process', id, image: imageDataUri, bbox: options.bbox }));
+  });
+}
+
+/**
+ * Angepasstes Teil freistellen: alles, was sich zwischen Basisbild und „angezogenem“
+ * Bild (beide Data-URIs) verändert hat. Braucht kein ML-Modell.
+ */
+export async function extractFit(base: string, dressed: string, category: string, timeoutMs = 60000): Promise<FitResult> {
+  await waitReady(15000);
+  const id = `fit${++jobCounter}_${Date.now()}`;
+  return new Promise<FitResult>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      fitJobs.delete(id);
+      reject(new Error('Anpassen hat zu lange gedauert'));
+    }, timeoutMs);
+    fitJobs.set(id, { resolve, reject, timer });
+    send?.(JSON.stringify({ type: 'fit', id, base, dressed, category }));
   });
 }

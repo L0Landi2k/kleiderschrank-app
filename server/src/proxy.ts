@@ -98,7 +98,7 @@ export async function proxyGemini(request: Request, env: Env, user: User, model:
   if (!/^gemini-[\w.-]+$/.test(model) || /imagen/i.test(model)) throw new HttpError(400, 'invalid_request_error', 'Modell nicht erlaubt.');
   // Das teure Pro-Modell nur für Shop-Fotos (Nachbesserung bei Mängeln).
   if (/pro/i.test(model) && kind !== 'shop-photo') throw new HttpError(400, 'invalid_request_error', 'Modell nicht erlaubt.');
-  if (!['shop-photo', 'try-on', 'avatar'].includes(kind)) throw new HttpError(400, 'invalid_request_error', 'Art passt nicht zum Modell.');
+  if (!['shop-photo', 'try-on', 'avatar', 'garment-fit'].includes(kind)) throw new HttpError(400, 'invalid_request_error', 'Art passt nicht zum Modell.');
   const { raw, body } = await readJson<{ contents?: { parts?: object[] }[] }>(request, MAX_BODY_BYTES);
   const release = await reserve(env, user, kind, ref);
   let upstream: Response;

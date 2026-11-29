@@ -84,6 +84,20 @@ export interface ImageVariant {
   version?: number;
 }
 
+/**
+ * Teil, wie es am Studio-Modell sitzt: einmal per KI angezogen und freigestellt.
+ * Liegt deckungsgleich auf dem Basisbild, daher lassen sich Ebenen pixelgenau kombinieren.
+ */
+export interface FittedLayer {
+  /** Schlüssel des Basisbilds (eingebautes Modell oder persönliches Modell). */
+  base: string;
+  /** Transparentes PNG, eng beschnitten auf `box`. */
+  uri: string;
+  /** Lage im Basisbild, normiert [x0, y0, x1, y1]. */
+  box: [number, number, number, number];
+  version: number;
+}
+
 export interface Garment {
   id: string;
   createdAt: number;
@@ -106,6 +120,12 @@ export interface Garment {
   studioPending?: boolean;
   /** Letzter Fehler beim Erzeugen des Shop-Fotos. */
   studioError?: string;
+  /** Auf das Studio-Modell angepasste Ebene (frontal, körpergerecht), siehe `FittedLayer`. */
+  fitted?: FittedLayer;
+  /** Anpassung ist beauftragt, aber noch nicht fertig (übersteht App-Neustarts). */
+  fittedPending?: boolean;
+  /** Letzter Fehler beim Anpassen. */
+  fittedError?: string;
   category: Category;
   /** Feinere Art, frei: „Blazer“, „Chino“, „Sneaker“ … */
   subcategory: string;

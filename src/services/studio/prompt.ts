@@ -99,3 +99,24 @@ export function buildAvatarPrompt(): string {
     'Plain seamless very light grey studio background (#F3F3F3), soft even studio lighting, sharp focus, the person fills about 92% of the image height and is centered. Photorealistic, no text.',
   ].join('\n\n');
 }
+
+/**
+ * Teil ans Studio-Modell anpassen. Entscheidend: Das Bild bleibt sonst unverändert
+ * (Pose, Bildausschnitt, Licht), damit die App das Teil pixelgenau herauslösen und mit
+ * anderen Teilen kombinieren kann. Schuhe immer frontal am Fuß, egal wie sie fotografiert wurden.
+ */
+export function buildFitPrompt(category: Category, label: string): string {
+  const how: Record<Category, string> = {
+    tops: 'Worn naturally and well fitted, untucked, hem lying naturally over the hips.',
+    bottoms: 'Worn at the natural waist, well fitted, full length as designed.',
+    dresses: 'Worn naturally and well fitted, full length as designed.',
+    outerwear: 'Worn open over the basewear, sleeves on her arms, full length as designed.',
+    shoes: 'Shoes on her feet as a pair, seen straight from the front from the same camera angle as the photo, toes pointing at the camera, regardless of the angle in image 2.',
+    accessories: 'Worn or carried naturally where it belongs.',
+  };
+  return [
+    `Edit image 1: the person now wears the ${label} shown in image 2. ${how[category]}`,
+    'It must remain exactly the same item: keep the exact colors, fabric texture, pattern, prints, logos, buttons, zippers, seams, lengths and every design detail. Do not add any other clothing or accessories.',
+    'Change nothing else: identical pose, body, face, hair, framing, image size, lighting, shadows and background, pixel for pixel. Everything else the person wears stays exactly as in image 1. Photorealistic, no text.',
+  ].join('\n\n');
+}

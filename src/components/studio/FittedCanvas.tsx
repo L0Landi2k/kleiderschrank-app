@@ -1,0 +1,173 @@
+import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { GestureDetector, usePanGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+
+import type { Category, FittedLayer, Garment } from '@/domain/types';
+import type { StudioBase } from '@/services/studio/fit';
+import { colors } from '@/theme';
+
+import { fittedTarget, layerOrderFor, PEEK_OFFSET, type FittedBox } from './layout';
+import { useStudio } from './studioStore';
+
+/** Ab diesem Anteil der Canvas-Breite (oder bei schnellem Wisch) wird gewechselt. */
+const SWIPE_DISTANCE = 0.2;
+const SWIPE_VELOCITY = 650;
+
+interface Props {
+  width: number;
+  height: number;
+  base: StudioBase;
+  /** Teile am Modell je Kategorie. */
+  garments: Partial<Record<Category, Garment>>;
+  /** Angepasste Ebene eines Teils für dieses Basisbild (fehlt = noch nicht angepasst). */
+  layerOf: (g: Garment) => FittedLayer | undefined;
+  /** Wechselt das aktive Teil (dir 1 = nächstes). Liefert false, wenn es nichts zu wechseln gibt. */
+  onSwipe: (dir: 1 | -1, fromX: number) => boolean;
+  neighbors?: { prev?: Garment; next?: Garment };
+}
+
+/**
+ * Studio mit angepassten Ebenen: Basisbild (Modell) und darüber die Teile, die
+ * einmal per KI am Modell angezogen wurden. Alle Ebenen liegen deckungsgleich,
+ * daher wirkt jede Kombination wie angezogen – ohne Wartezeit und ohne Kosten.
+ * Wischen wechselt das Teil unter dem Finger, Tippen wählt die Kategorie.
+ */
+export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onSwipe, neighbors }: Props) {
+  const active = useStudio((s) => s.active);
+  const dragX = useSharedValue(0);
+  const order = layerOrderFor(garments);
+
+  const visible: FittedBox[] = [];
+  for (const category of order) {
+    const g = garments[category];
+    const layer = g ? layerOf(g) : undefined;
+    if (layer) visible.push({ category, box: layer.box });
+  }
+
+  const targetAt = (x: number, y: number): Category =>
+    fittedTarget(x / Math.max(1, W), y / Math.max(1, H), visible, garments, useStudio.getState().active);
+
+  const pan = usePanGesture({
+    runOnJS: true,
+    minDistance: 8,
+    onActivate: (e) => {
+      const target = targetAt(e.x - e.translationX, e.y - e.translationY);
+      if (target !== useStudio.getState().active) useStudio.getState().setActive(target);
+    },
+    onUpdate: (e) => {
+      dragX.set(e.translationX);
+    },
+    onDeactivate: (e) => {
+      const tx = e.translationX;
+      const far = Math.abs(tx) > W * SWIPE_DISTANCE;
+      const fast = Math.abs(e.velocityX) > SWIPE_VELOCITY && Math.sign(e.velocityX) === Math.sign(tx) && Math.abs(tx) > 12;
+      const swapped = !e.canceled && (far || fast) && onSwipe(tx < 0 ? 1 : -1, tx);
+      if (swapped) dragX.set(0);
+      else dragX.set(withSpring(0, { damping: 18, stiffness: 220 }));
+    },
+  });
+
+  const tap = useTapGesture({
+    runOnJS: true,
+    onActivate: (e) => {
+      useStudio.getState().setActive(targetAt(e.x, e.y));
+    },
+  });
+
+  const gestures = useSimultaneousGestures(pan, tap);
+
+  return (
+    <GestureDetector gesture={gestures} touchAction="pan-y" userSelect="none">
+      <View collapsable={false} style={[styles.canvas, { width: W, height: H }]} testID="studio-canvas">
+        <Image source={base.source} style={StyleSheet.absoluteFill} contentFit="fill" transition={150} accessibilityLabel="Studio-Modell" />
+        {order.map((category) => {
+          const g = garments[category];
+          const layer = g ? layerOf(g) : undefined;
+          const isActive = category === active;
+          const peeks =
+            isActive && neighbors
+              ? ([1, -1] as const).map((side) => {
+                  const n = side === 1 ? neighbors.next : neighbors.prev;
+                  const nLayer = n ? layerOf(n) : undefined;
+                  return n && nLayer ? <PeekLayer key={`peek-${side}`} layer={nLayer} side={side} W={W} H={H} dragX={dragX} /> : null;
+                })
+              : null;
+          return (
+            <View key={category} style={StyleSheet.absoluteFill} pointerEvents="none">
+              {g && layer ? (
+                <LayerView key={`${g.id}|${layer.uri}`} garment={g} layer={layer} category={category} W={W} H={H} dragX={isActive ? dragX : undefined} />
+              ) : null}
+              {peeks}
+            </View>
+          );
+        })}
+      </View>
+    </GestureDetector>
+  );
+}
+
+function boxStyle(box: FittedLayer['box'], W: number, H: number) {
+  const [x0, y0, x1, y1] = box;
+  return { position: 'absolute' as const, left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H };
+}
+
+/** Eine Ebene. Nach einem Wechsel gleitet sie von der Seite herein, aus der gewischt wurde. */
+function LayerView({
+  garment,
+  layer,
+  category,
+  W,
+  H,
+  dragX,
+}: {
+  garment: Garment;
+  layer: FittedLayer;
+  category: Category;
+  W: number;
+  H: number;
+  dragX?: SharedValue<number>;
+}) {
+  const [from] = useState(() => {
+    const swap = useStudio.getState().swap;
+    return swap.category === category && swap.dir !== 0 ? swap.dir * W * PEEK_OFFSET + swap.fromX : 0;
+  });
+  const enter = useSharedValue(from);
+  const fade = useSharedValue(from === 0 ? 0 : 1);
+  useEffect(() => {
+    enter.set(withTiming(0, { duration: 220 }));
+    fade.set(withTiming(1, { duration: 160 }));
+  }, [enter, fade]);
+  const style = useAnimatedStyle(() => ({
+    opacity: fade.value,
+    transform: [{ translateX: enter.value + (dragX ? dragX.value : 0) }],
+  }));
+  return (
+    <Animated.View style={[boxStyle(layer.box, W, H), style]} testID={`fitted-${category}`}>
+      <Image source={{ uri: layer.uri }} style={styles.fill} contentFit="fill" accessibilityLabel={garment.name} />
+    </Animated.View>
+  );
+}
+
+/** Nächstes/vorheriges Teil schaut beim Wischen schon herein (wie ein Karussell). */
+function PeekLayer({ layer, side, W, H, dragX }: { layer: FittedLayer; side: 1 | -1; W: number; H: number; dragX: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    const d = dragX.value;
+    const toward = side === 1 ? -d : d;
+    return {
+      opacity: Math.min(1, Math.max(0, toward / (W * 0.25))),
+      transform: [{ translateX: side * W * PEEK_OFFSET + d }],
+    };
+  });
+  return (
+    <Animated.View style={[boxStyle(layer.box, W, H), style]}>
+      <Image source={{ uri: layer.uri }} style={styles.fill} contentFit="fill" />
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  canvas: { backgroundColor: colors.tile, overflow: 'hidden' },
+  fill: { width: '100%', height: '100%' },
+});

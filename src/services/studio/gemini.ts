@@ -4,8 +4,8 @@ import { useSettings } from '@/store/settings';
 import { recordImageUsage } from '@/store/usage';
 
 import { pickModel, type ModelQuality } from './models';
-import { buildAvatarPrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
-import { StudioError, type StudioInput, type StudioProvider, type TryOnInput } from './types';
+import { buildAvatarPrompt, buildFitPrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
+import { StudioError, type FitInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
 
 /**
  * Anbieter „Google Gemini“ für Shop-Fotos und virtuelle Anprobe.
@@ -79,6 +79,8 @@ async function callImageModel(
   quality: ModelQuality,
   /** Art des Aufrufs und Bezug (ID des Teils) für das Kosten-Protokoll. */
   usage: { kind: UsageKind; ref?: string },
+  /** Seitenverhältnis des Ergebnisses (Breite:Höhe), Standard 3:4. */
+  aspectRatio = '3:4',
 ): Promise<{ dataUri: string; model: string }> {
   const { api, headers } = await access(usage);
   const model = pickModel(await listImageModels(), quality);
@@ -94,7 +96,7 @@ async function callImageModel(
       headers: { ...headers, 'content-type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts }],
-        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:4' } },
+        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio } },
       }),
     });
   } catch {
@@ -144,6 +146,29 @@ function avatar(photo: InlineImage): Promise<{ dataUri: string; model: string }>
   return callImageModel([image(photo), { text: buildAvatarPrompt() }], 'fast', { kind: 'avatar' });
 }
 
+/** Von Gemini unterstützte Seitenverhältnisse (Hochformat und quadratisch). */
+const ASPECTS: [string, number][] = [
+  ['1:1', 1],
+  ['4:5', 4 / 5],
+  ['3:4', 3 / 4],
+  ['2:3', 2 / 3],
+  ['9:16', 9 / 16],
+];
+
+export function nearestAspect(aspect: number): string {
+  return ASPECTS.reduce((best, a) => (Math.abs(Math.log(a[1] / aspect)) < Math.abs(Math.log(best[1] / aspect)) ? a : best))[0];
+}
+
+/** Teil ans Studio-Modell anpassen: dasselbe Bild, nur mit diesem einen Teil angezogen. */
+function fit(input: FitInput): Promise<{ dataUri: string; model: string }> {
+  return callImageModel(
+    [image(input.base), image(input.item), { text: buildFitPrompt(input.category, input.label) }],
+    'fast',
+    { kind: 'garment-fit', ref: input.ref },
+    nearestAspect(input.aspect),
+  );
+}
+
 export const geminiProvider: StudioProvider = {
   id: 'gemini',
   label: 'Google Gemini',
@@ -151,4 +176,5 @@ export const geminiProvider: StudioProvider = {
   generate,
   tryOn,
   avatar,
+  fit,
 };

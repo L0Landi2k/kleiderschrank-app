@@ -87,7 +87,7 @@ async function ensureGarment(env: Env, user: User, ref: string | null): Promise<
   return { id: ref, deleted_at: null, shop: 0 };
 }
 
-type ItemColumn = 'analyses' | 'photos' | 'checks';
+type ItemColumn = 'analyses' | 'photos' | 'checks' | 'fits';
 
 async function bumpItem(env: Env, user: User, ref: string, column: ItemColumn, cap: number): Promise<() => Promise<void>> {
   const res = await env.DB.prepare(`UPDATE garments SET ${column} = ${column} + 1 WHERE user_id = ? AND id = ? AND ${column} < ?`).bind(user.id, ref, cap).run();
@@ -123,6 +123,11 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       const garment = await ensureGarment(env, user, ref);
       if (!garment.shop) throw new HttpError(400, 'invalid_request_error', 'Prüfung nur für Shop-Fotos.');
       return bumpItem(env, user, ref!, 'checks', PER_ITEM_CAPS.checks);
+    }
+    case 'garment-fit': {
+      // Gehört zum Teil (wie Erkennung und Shop-Foto), kein eigenes Kontingent.
+      await ensureGarment(env, user, ref);
+      return bumpItem(env, user, ref!, 'fits', PER_ITEM_CAPS.fits);
     }
     case 'try-on':
       return bumpCounter(env, user, 'tryOns', 'tryOns', limits.tryOns.count, limits.tryOns.lifetime);

@@ -3,6 +3,8 @@ import { describe, expect, it } from '@jest/globals';
 import type { BodyAnchors } from '@/domain/types';
 
 import {
+  fittedTarget,
+  type FittedBox,
   anchorsForContain,
   layerOrderFor,
   accessorySpot,
@@ -241,5 +243,32 @@ describe('Ebenen und Einpassen', () => {
     expect(narrow.shoulderWidth).toBeCloseTo(0.4 * (0.35 / 0.42));
     const wide = anchorsForContain({ ...A, shoulderY: 0 }, 1, 0.5);
     expect(wide.shoulderY).toBeCloseTo(0.25);
+  });
+});
+
+describe('fittedTarget', () => {
+  const layers: FittedBox[] = [
+    { category: 'tops', box: [0.3, 0.2, 0.7, 0.5] },
+    { category: 'outerwear', box: [0.25, 0.18, 0.75, 0.55] },
+    { category: 'bottoms', box: [0.33, 0.42, 0.67, 0.92] },
+    { category: 'shoes', box: [0.38, 0.88, 0.62, 0.96] },
+  ];
+  const worn = { tops: 1, outerwear: 1, bottoms: 1, shoes: 1 };
+
+  it('nimmt das kleinste Teil unter dem Finger (Schuhe vor Hose)', () => {
+    expect(fittedTarget(0.5, 0.9, layers, worn, 'bottoms')).toBe('shoes');
+    expect(fittedTarget(0.5, 0.7, layers, worn, 'tops')).toBe('bottoms');
+  });
+
+  it('Jacke über dem Oberteil zählt, außer das Oberteil ist ausgewählt', () => {
+    expect(fittedTarget(0.5, 0.3, layers, worn, 'bottoms')).toBe('outerwear');
+    expect(fittedTarget(0.5, 0.3, layers, worn, 'tops')).toBe('tops');
+  });
+
+  it('neben dem Körper entscheidet die Höhe', () => {
+    expect(fittedTarget(0.05, 0.05, layers, worn, 'tops')).toBe('accessories');
+    expect(fittedTarget(0.05, 0.3, [], {}, 'tops')).toBe('tops');
+    expect(fittedTarget(0.05, 0.7, [], { dresses: 1 }, 'tops')).toBe('dresses');
+    expect(fittedTarget(0.95, 0.95, [], {}, 'tops')).toBe('shoes');
   });
 });

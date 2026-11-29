@@ -107,6 +107,8 @@ export const PER_ITEM_CAPS = {
   analyses: 3,
   shopPhotos: 6,
   checks: 6,
+  /** Anpassungen ans Studio-Modell (neues persönliches Modell = neue Anpassung). */
+  fits: 6,
 } as const;
 
 /** Körperpunkte-Erkennung pro Modell-Erzeugung (Wiederholungen eingerechnet). */
@@ -175,6 +177,8 @@ export interface PlanEconomicsInput {
   vat: number;
   usdPerEur: number;
   itemUsd: number;
+  /** Teil einmal ans Studio-Modell anpassen (jedes Teil, auch ohne Shop-Foto). */
+  fitUsd: number;
   tryOnUsd: number;
   avatarUsd: number;
 }
@@ -184,6 +188,7 @@ export const DEFAULT_ECONOMICS: PlanEconomicsInput = {
   vat: 0.19,
   usdPerEur: 1.08,
   itemUsd: 0.074,
+  fitUsd: 0.039,
   tryOnUsd: 0.04,
   avatarUsd: 0.15,
 };
@@ -195,7 +200,7 @@ export function planEconomics(plan: Plan, e: PlanEconomicsInput = DEFAULT_ECONOM
   const shopItems = l.shopPhotos === 'all' ? l.maxItems : l.shopPhotos;
   // Ohne Shop-Foto kostet ein Teil nur die Erkennung (ca. 2 Cent).
   const analysisUsd = 0.02;
-  const worstFirstYearUsd = shopItems * e.itemUsd + (l.maxItems - shopItems) * analysisUsd + tryOnsYear * e.tryOnUsd + e.avatarUsd;
+  const worstFirstYearUsd = shopItems * e.itemUsd + (l.maxItems - shopItems) * analysisUsd + l.maxItems * e.fitUsd + tryOnsYear * e.tryOnUsd + e.avatarUsd;
   return {
     netMonthUsd: net(plan.priceMonthEur),
     netYearUsd: net(plan.priceYearEur),

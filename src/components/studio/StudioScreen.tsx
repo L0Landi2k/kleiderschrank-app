@@ -11,7 +11,7 @@ import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
 import { isStudioAvailable } from '@/services/studio';
-import { createTryOn, tryOnKey, useTryOn } from '@/services/studio/tryOn';
+import { enqueueFit, hasFit, isFitQueued, resumeFits, retryFit, studioBase, useFitQueue } from '@/services/studio/fit';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, shadow, spacing } from '@/theme';
@@ -32,12 +32,10 @@ import {
 } from './layout';
 import { TryOnPanel } from '@/components/outfit/TryOnPanel';
 
+import { FittedCanvas } from './FittedCanvas';
 import { MannequinCanvas } from './MannequinCanvas';
 import { pickMannequinPhoto, removeMannequinPhoto, type PhotoSource } from './mannequinPhoto';
 import { useStudio } from './studioStore';
-
-/** So lange muss eine Kombination stehen bleiben, bevor sie angezogen wird (schnelles Wischen kostet nichts). */
-const TRYON_DWELL_MS = 1500;
 
 /** Platz links/rechts der Canvas für die Wechsel-Pfeile. */
 const SIDE = 44;
@@ -86,12 +84,16 @@ export function StudioScreen() {
   const [photoBusy, setPhotoBusy] = useState<string | null>(null);
   const [dragGarment, setDragGarment] = useState<Garment | null>(null);
   /**
-   * Standard: fotorealistische Anprobe über der Fläche (nach kurzem Verweilen erzeugt, fertige Bilder
-   * aus dem Speicher). „Ebenen“ zeigt stattdessen die aufgelegten Einzelteile.
+   * „Anprobe“: fotorealistische Anprobe des ganzen Outfits über den Ebenen (kostet eine Anprobe,
+   * fertige Bilder kommen aus dem Speicher). Standard sind die angepassten Ebenen: sofort und kostenlos.
    */
-  const [layersOnly, setLayersOnly] = useState(false);
+  const [photoLook, setPhotoLook] = useState(false);
   useSettings((s) => s.geminiKey);
   const studioAvailable = isStudioAvailable();
+  /** Angepasste Ebenen brauchen die Bild-KI (einmal je Teil); ohne sie die einfachen Ebenen. */
+  const fittedMode = studioAvailable;
+  const base = studioBase(profile);
+  const fitQueue = useFitQueue();
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const rootRef = useRef<ComponentRef<typeof View>>(null);
@@ -112,9 +114,28 @@ export function StudioScreen() {
     const list = garments.filter((g) => g.category === activeCategory);
     if (list.length < 2) return;
     const at = Math.max(0, list.findIndex((g) => g.id === selection[activeCategory]));
-    const near = [-2, -1, 1, 2].map((d) => list[(at + d + list.length) % list.length]?.imageUri).filter((u): u is string => !!u);
+    const near = [-2, -1, 1, 2]
+      .map((d) => list[(at + d + list.length) % list.length])
+      .flatMap((g) => [g?.imageUri, g?.fitted?.uri])
+      .filter((u): u is string => !!u);
     Image.prefetch([...new Set(near)]).catch(() => undefined);
   }, [garments, activeCategory, selection]);
+
+  // Neues Basisbild (eigenes Modell) oder App-Start: fehlende Ebenen im Hintergrund anpassen.
+  useEffect(() => {
+    if (hydrated && fittedMode) resumeFits();
+  }, [hydrated, fittedMode, base.key]);
+
+  // Getragene Teile ohne Ebene zuerst anpassen.
+  const wornKey = CATEGORIES.map((c) => selection[c] ?? '').join('|');
+  useEffect(() => {
+    if (!hydrated || !fittedMode) return;
+    const missing = CATEGORIES.map((c) => garments.find((g) => g.id === selection[c]))
+      .filter((g): g is Garment => !!g && !hasFit(g, base.key) && !g.fittedError && !g.studioPending)
+      .map((g) => g.id);
+    if (missing.length) enqueueFit(missing, { front: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, fittedMode, wornKey, base.key]);
 
   const showToast = (text: string, ms = 2200) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -160,7 +181,7 @@ export function StudioScreen() {
   const activeIndex = activeGarment ? activeList.findIndex((g) => g.id === activeGarment.id) : -1;
 
   const usePhoto = !!profile.mannequinUri;
-  const canvasAspect = canvasAspectFor(usePhoto ? profile.mannequinAspect : undefined);
+  const canvasAspect = fittedMode ? base.aspect : canvasAspectFor(usePhoto ? profile.mannequinAspect : undefined);
   // Das Foto liegt vollständig in der Canvas (nichts abgeschnitten), die Körperpunkte werden mit eingepasst.
   const anchors = usePhoto
     ? anchorsForContain(profile.anchors ?? DEFAULT_ANCHORS, profile.mannequinAspect ?? canvasAspect, canvasAspect)
@@ -176,7 +197,11 @@ export function StudioScreen() {
   const neighbors = { next: neighbor(1), prev: activeList.length > 2 ? neighbor(-1) : undefined };
 
   const wornGarments = Object.values(onMannequin);
-  const dressed = studioAvailable && !layersOnly && wornIds.length > 0;
+  const dressed = studioAvailable && photoLook && wornIds.length > 0;
+  // Getragene Teile, deren Ebene noch fehlt (wird gerade angepasst oder ist fehlgeschlagen).
+  const unfitted = fittedMode ? wornGarments.filter((g) => !hasFit(g, base.key)) : [];
+  const failed = unfitted.find((g) => g.fittedError);
+  const fitting = unfitted.find((g) => isFitQueued(fitQueue, g.id) || g.fittedPending || g.studioPending);
 
   const swapActive = (dir: 1 | -1, fromX = 0): boolean => {
     const studio = useStudio.getState();
@@ -259,7 +284,7 @@ export function StudioScreen() {
         useStudio.setState({ placements: {} });
         showToast(
           result.avatar
-            ? 'Dein persönliches Modell ist fertig. Mit „Anziehen“ siehst du Outfits als Foto an dir.'
+            ? 'Dein persönliches Modell ist fertig. Deine Teile werden jetzt einmalig daran angepasst.'
             : result.avatarError
               ? `Modell konnte nicht erstellt werden (${result.avatarError}). Das Foto wird direkt verwendet.`
               : 'Foto übernommen. Für ein persönliches Modell im Profil einen Google-Schlüssel hinterlegen.',
@@ -312,7 +337,17 @@ export function StudioScreen() {
         />
 
         <View ref={areaRef} style={styles.area} onLayout={onAreaLayout} collapsable={false}>
-          {canvas.width > 0 ? (
+          {canvas.width > 0 && fittedMode ? (
+            <FittedCanvas
+              width={canvas.width}
+              height={canvas.height}
+              base={base}
+              garments={onMannequin}
+              layerOf={(g) => (hasFit(g, base.key) ? g.fitted : undefined)}
+              onSwipe={swapActive}
+              neighbors={neighbors}
+            />
+          ) : canvas.width > 0 ? (
             <MannequinCanvas
               width={canvas.width}
               height={canvas.height}
@@ -325,8 +360,22 @@ export function StudioScreen() {
             />
           ) : null}
 
-          {/* Anprobe-Foto nach „Anziehen“. Wischen geht durch und wechselt zurück zu den Ebenen. */}
-          {dressed ? <TryOnPanel garments={wornGarments} testID="studio-tryon" overlay autoDelayMs={TRYON_DWELL_MS} /> : null}
+          {/* Anprobe: fotorealistische Anprobe des ganzen Outfits über den Ebenen. */}
+          {dressed ? <TryOnPanel garments={wornGarments} testID="studio-tryon" overlay autoStart /> : null}
+
+          {!dressed && unfitted.length ? (
+            <FitStatus
+              text={
+                failed
+                  ? `${failed.name}: ${failed.fittedError}`
+                  : fitQueue.stopped && !fitting
+                    ? fitQueue.stopped
+                    : `${(fitting ?? unfitted[0]).name} wird ans Modell angepasst…`
+              }
+              busy={!failed && !(fitQueue.stopped && !fitting)}
+              onRetry={failed ? () => retryFit(failed.id) : fitQueue.stopped && !fitting ? () => resumeFits(unfitted.map((g) => g.id)) : undefined}
+            />
+          ) : null}
 
           {activeList.length > 1 || (activeList.length === 1 && !activeGarment) ? (
             <>
@@ -425,18 +474,17 @@ export function StudioScreen() {
               <Txt variant="small" numberOfLines={1} style={styles.statusText} testID="studio-active-name">
                 {activeGarment.name}
               </Txt>
-              <IconButton
-                icon="resize-outline"
-                size={18}
-                label={`Sitz von ${activeGarment.name} anpassen`}
-                testID="studio-adjust"
-                filled
-                style={styles.square}
-                onPress={() => {
-                  setLayersOnly(true);
-                  useStudio.getState().setAdjust(true);
-                }}
-              />
+              {fittedMode ? null : (
+                <IconButton
+                  icon="resize-outline"
+                  size={18}
+                  label={`Sitz von ${activeGarment.name} anpassen`}
+                  testID="studio-adjust"
+                  filled
+                  style={styles.square}
+                  onPress={() => useStudio.getState().setAdjust(true)}
+                />
+              )}
               <IconButton
                 icon="close"
                 size={18}
@@ -494,7 +542,7 @@ export function StudioScreen() {
             small
             testID="studio-tryon-toggle"
             disabled={wornIds.length === 0 || !studioAvailable}
-            onPress={() => setLayersOnly((v) => !v)}
+            onPress={() => setPhotoLook((v) => !v)}
             style={styles.action}
           />
           <Button label="Heute getragen" small testID="studio-worn" disabled={wornIds.length === 0} onPress={worn} style={styles.actionWide} />
@@ -507,6 +555,25 @@ export function StudioScreen() {
         ) : null}
       </View>
     </Screen>
+  );
+}
+
+/** Hinweis unten auf der Fläche: Teil wird angepasst, oder Fehler mit „Erneut“. */
+function FitStatus({ text, busy, onRetry }: { text: string; busy: boolean; onRetry?: () => void }) {
+  return (
+    <View style={styles.fitStatus} testID="studio-fit-status" accessibilityLiveRegion="polite">
+      {busy ? <ActivityIndicator size="small" color={colors.onAccent} /> : null}
+      <Txt variant="caption" numberOfLines={2} style={{ color: colors.onAccent, flexShrink: 1 }}>
+        {text}
+      </Txt>
+      {onRetry ? (
+        <Pressable testID="studio-fit-retry" accessibilityRole="button" accessibilityLabel="Erneut anpassen" hitSlop={10} onPress={onRetry}>
+          <Txt variant="caption" style={{ color: colors.onAccent, fontWeight: '700', textDecorationLine: 'underline' }}>
+            Erneut
+          </Txt>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -588,6 +655,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tile,
     borderRadius: radius.lg,
     overflow: 'hidden',
+  },
+  fitStatus: {
+    position: 'absolute',
+    bottom: spacing.md,
+    alignSelf: 'center',
+    maxWidth: '86%',
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.overlay,
   },
   chevron: { position: 'absolute', top: '50%', marginTop: -20, width: 40, height: 40, marginHorizontal: 2 },
   topLeft: { position: 'absolute', top: spacing.md, left: spacing.md },
