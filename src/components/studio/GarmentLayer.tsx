@@ -7,6 +7,7 @@ import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import type { Category, Garment, Placement } from '@/domain/types';
 import { colors } from '@/theme';
 
+import { PEEK_OFFSET } from './layout';
 import type { SwapInfo } from './studioStore';
 
 /** Platzierung, die gerade per Geste verändert wird (noch nicht gespeichert). */
@@ -47,13 +48,13 @@ export function GarmentLayer(props: LayerProps) {
   const { garment, category, swap } = props;
   const [shown, setShown] = useState(garment);
   const [leaving, setLeaving] = useState<LeavingState | null>(null);
-  const [enter, setEnter] = useState<{ dir: 1 | -1 | 0; key: number }>({ dir: 0, key: 0 });
+  const [enter, setEnter] = useState<{ dir: 1 | -1 | 0; fromX: number; key: number }>({ dir: 0, fromX: 0, key: 0 });
 
   // Abgeleiteter Zustand: beim Wechsel der Garment-ID das alte Teil als „gehend“ merken.
   if (shown.id !== garment.id) {
     const mine = swap.category === category;
     setLeaving({ garment: shown, dir: mine ? swap.dir : 0, fromX: mine ? swap.fromX : 0, key: swap.seq });
-    setEnter({ dir: mine ? swap.dir : 0, key: swap.seq });
+    setEnter({ dir: mine ? swap.dir : 0, fromX: mine ? swap.fromX : 0, key: swap.seq });
     setShown(garment);
   } else if (shown !== garment) {
     setShown(garment);
@@ -71,7 +72,7 @@ export function GarmentLayer(props: LayerProps) {
           onDone={() => setLeaving((l) => (l && l.key === leaving.key ? null : l))}
         />
       ) : null}
-      <Piece key={`in-${garment.id}-${enter.key}`} {...props} enterDir={enter.dir} animateIn={enter.key !== 0} />
+      <Piece key={`in-${garment.id}-${enter.key}`} {...props} enterDir={enter.dir} enterFromX={enter.fromX} animateIn={enter.key !== 0} />
     </>
   );
 }
@@ -88,10 +89,13 @@ function Piece({
   live,
   onPress,
   enterDir,
+  enterFromX,
   animateIn,
-}: LayerProps & { enterDir: 1 | -1 | 0; animateIn: boolean }) {
-  const enterX = useSharedValue(animateIn ? enterDir * W * 0.5 : 0);
-  const opacity = useSharedValue(animateIn ? 0 : 1);
+}: LayerProps & { enterDir: 1 | -1 | 0; enterFromX: number; animateIn: boolean }) {
+  // Nach einem Wisch startet das neue Teil genau dort, wo es schon hereingeschaut hat (PeekPiece).
+  const fromPeek = animateIn && enterDir !== 0 && enterFromX !== 0;
+  const enterX = useSharedValue(!animateIn ? 0 : fromPeek ? enterDir * W * PEEK_OFFSET + enterFromX : enterDir * W * 0.5);
+  const opacity = useSharedValue(animateIn && !fromPeek ? 0 : 1);
   const scale = useSharedValue(animateIn && enterDir === 0 ? 0.94 : 1);
 
   useEffect(() => {

@@ -3,6 +3,8 @@ import { describe, expect, it } from '@jest/globals';
 import type { BodyAnchors } from '@/domain/types';
 
 import {
+  anchorsForContain,
+  layerOrderFor,
   accessorySpot,
   anchorsForCanvas,
   applySelection,
@@ -211,5 +213,33 @@ describe('zoneCategory', () => {
   it('wechselt mit Kleid auf dem Mannequin das Kleid', () => {
     expect(zoneCategory((A.shoulderY + A.hipY) / 2, A, { dresses: 'x' })).toBe('dresses');
     expect(zoneCategory((A.hipY + A.kneeY) / 2, A, { dresses: 'x' })).toBe('dresses');
+  });
+});
+
+describe('Ebenen und Einpassen', () => {
+  const g = (subcategory: string, fit: 'slim' | 'regular' = 'regular') => ({ name: subcategory, subcategory, fit });
+
+  it('Standard: Schuhe unter der Hose, Jacke über dem Oberteil', () => {
+    const order = layerOrderFor({ shoes: g('Sneaker'), bottoms: g('Jeans'), tops: g('T-Shirt'), outerwear: g('Jacke') });
+    expect(order.indexOf('shoes')).toBeLessThan(order.indexOf('bottoms'));
+    expect(order.indexOf('bottoms')).toBeLessThan(order.indexOf('tops'));
+    expect(order.indexOf('tops')).toBeLessThan(order.indexOf('outerwear'));
+  });
+
+  it('Stiefel über enger Hose, Halskette unter der Jacke', () => {
+    const order = layerOrderFor({ shoes: g('Stiefel'), bottoms: g('Skinny Jeans'), accessories: g('Halskette'), outerwear: g('Mantel') });
+    expect(order.indexOf('shoes')).toBeGreaterThan(order.indexOf('bottoms'));
+    expect(order.indexOf('accessories')).toBeLessThan(order.indexOf('outerwear'));
+    // Schal bleibt obenauf
+    const scarf = layerOrderFor({ accessories: g('Schal'), outerwear: g('Mantel') });
+    expect(scarf.indexOf('accessories')).toBeGreaterThan(scarf.indexOf('outerwear'));
+  });
+
+  it('anchorsForContain: schmales Foto wird ohne Beschnitt eingepasst', () => {
+    const narrow = anchorsForContain({ ...A, centerX: 0.5, shoulderWidth: 0.4, shoulderY: 0.2 }, 0.35, 0.42);
+    expect(narrow.shoulderY).toBe(0.2);
+    expect(narrow.shoulderWidth).toBeCloseTo(0.4 * (0.35 / 0.42));
+    const wide = anchorsForContain({ ...A, shoulderY: 0 }, 1, 0.5);
+    expect(wide.shoulderY).toBeCloseTo(0.25);
   });
 });

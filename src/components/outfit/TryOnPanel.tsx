@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { IconButton, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
 import { isStudioAvailable } from '@/services/studio';
-import { createTryOn, prefetchTryOn, tryOnKey, useTryOn } from '@/services/studio/tryOn';
+import { createTryOn, tryOnKey, useTryOn } from '@/services/studio/tryOn';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
@@ -15,29 +15,26 @@ import { TryOnProgress } from './TryOnProgress';
 
 /**
  * Virtuelle Anprobe als Kachel: zeigt das getragene Outfit oder einen Knopf
- * zum Erzeugen. Auf „Heute“ werden die obersten Vorschläge automatisch angezogen.
+ * zum Erzeugen. Jede Erzeugung verbraucht eine Anprobe; fertige Bilder bleiben
+ * zwischengespeichert und kosten beim erneuten Ansehen nichts.
  */
 export function TryOnPanel({
   garments,
   style,
   testID = 'tryon',
-  auto = false,
+  overlay = false,
   autoStart = false,
-  prefetch,
 }: {
   garments: Garment[];
   style?: StyleProp<ViewStyle>;
   testID?: string;
   /**
-   * Studio-Modus: erzeugt die Anprobe selbst, sobald eine Kombination kurz
-   * stehen bleibt, und lässt Wischgesten zur Fläche darunter durch. Bis das
-   * Bild da ist, bleibt die Fläche darunter sichtbar.
+   * Studio-Modus: liegt über der Ebenen-Ansicht und zeigt nur Ergebnis bzw.
+   * Fortschritt. Gestartet wird über „Anziehen“ im Studio, nie automatisch.
    */
-  auto?: boolean;
-  /** Heute: sofort anprobieren, ohne Tippen (für die obersten Vorschläge). */
+  overlay?: boolean;
+  /** Heute: „Look des Tages“ sofort anprobieren, ohne Tippen. */
   autoStart?: boolean;
-  /** Wahrscheinlich nächste Kombination, die nach Fertigstellung vorab erzeugt wird. */
-  prefetch?: Garment[];
 }) {
   useSettings((s) => s.geminiKey);
   const bodyUri = useWardrobe((s) => s.profile.mannequinUri);
@@ -55,30 +52,14 @@ export function TryOnPanel({
     createTryOn(garments, { force }).catch(() => undefined);
   };
 
-  // Automatisch anprobieren: im Studio, wenn man ~1,5 s auf einer Kombination
-  // bleibt (jede Erzeugung kostet), auf „Heute“ sofort.
+  // „Look des Tages“ auf Heute: einmal automatisch anziehen (danach aus dem Zwischenspeicher).
   useEffect(() => {
-    if ((!auto && !autoStart) || !available || result || running || error || garments.length === 0) return;
-    const timer = setTimeout(
-      () => {
-        createTryOn(garments).catch(() => undefined);
-      },
-      auto ? AUTO_DELAY_MS : 0,
-    );
-    return () => clearTimeout(timer);
+    if (!autoStart || !available || result || running || error || garments.length === 0) return;
+    createTryOn(garments).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, autoStart, available, key, !!result, running, !!error]);
+  }, [autoStart, available, key, !!result, running, !!error]);
 
-  // Ist diese Kombination fertig, die wahrscheinlich nächste vorbereiten.
-  const prefetchKey = prefetch?.map((g) => g.id).join('+');
-  useEffect(() => {
-    if (!prefetch || !available || !result || running) return;
-    const timer = setTimeout(() => prefetchTryOn(prefetch), PREFETCH_DELAY_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefetchKey, available, !!result, running]);
-
-  if (auto) {
+  if (overlay) {
     return (
       <View testID={testID} style={[styles.autoBox, style]} pointerEvents="box-none">
         {result ? (
@@ -92,7 +73,7 @@ export function TryOnPanel({
               <TryOnProgress startedAt={startedAt} light testID={`${testID}-progress`} />
             ) : (
               <Txt variant="caption" style={{ color: colors.onAccent }} numberOfLines={2}>
-                {error ? error : 'Gleich angezogen…'}
+                {error ? error : 'Wird angezogen…'}
               </Txt>
             )}
           </View>
@@ -180,16 +161,13 @@ export function TryOnPanel({
   );
 }
 
-const AUTO_DELAY_MS = 1500;
-/** Kurz warten, ob weitergewischt wird, bevor die nächste Kombination vorbereitet wird. */
-const PREFETCH_DELAY_MS = 1500;
-
 const styles = StyleSheet.create({
   autoBox: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   autoImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg },
   pill: {
     position: 'absolute',
-    top: spacing.md,
+    // Unten, damit die Knöpfe oben („Eigenes Foto“) frei bleiben.
+    bottom: spacing.md,
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',

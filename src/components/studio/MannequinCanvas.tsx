@@ -2,15 +2,16 @@ import { Image } from 'expo-image';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
-import { useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
-import { LAYER_ORDER } from '@/domain/catalog';
 import type { BodyAnchors, Category, Garment, Placement } from '@/domain/types';
 import { colors } from '@/theme';
 
+import { GarmentImage } from '@/components/GarmentImage';
+
 import { DefaultMannequin } from './DefaultMannequin';
 import { GarmentLayer, type LivePlacement } from './GarmentLayer';
-import { clampPlacement, defaultPlacement, placementToBox, zoneCategory } from './layout';
+import { clampPlacement, defaultPlacement, layerOrderFor, PEEK_OFFSET, placementToBox, zoneCategory } from './layout';
 import { useStudio } from './studioStore';
 
 /** Ab diesem Anteil der Canvas-Breite (oder bei schnellem Wisch) wird gewechselt. */
@@ -29,6 +30,8 @@ interface Props {
   garments: Partial<Record<Category, Garment>>;
   /** Wechselt das aktive Teil (dir 1 = nächstes). `fromX`: Versatz beim Loslassen. Liefert false, wenn es nichts zu wechseln gibt. */
   onSwipe: (dir: 1 | -1, fromX: number) => boolean;
+  /** Vorheriges/nächstes Teil der aktiven Kategorie: schaut beim Wischen schon herein. */
+  neighbors?: { prev?: Garment; next?: Garment };
 }
 
 /**
@@ -39,7 +42,7 @@ interface Props {
  *  - „Anpassen“: Ziehen verschiebt das berührte (sonst das aktive) Teil, Pinch skaliert es.
  * Tippen auf ein Teil läuft über ein normales Pressable.
  */
-export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequinUri, garments, onSwipe }: Props) {
+export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequinUri, garments, onSwipe, neighbors }: Props) {
   const active = useStudio((s) => s.active);
   const adjust = useStudio((s) => s.adjust);
   const placements = useStudio((s) => s.placements);
@@ -63,6 +66,9 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
   /** Zeitpunkt der letzten Pan-Bewegung: unterdrückt den „Klick“ am Ende eines Ziehens (Web). */
   const lastPanAt = useRef(0);
 
+  // Ebenen wie beim Anziehen: Jacke über Oberteil, Hose über Schuhen (Stiefel über enger Hose) usw.
+  const order = layerOrderFor(garments);
+
   const placementOf = (g: Garment): Placement => placements[g.id] ?? defaultPlacement(g.category, g.aspect, anchors, aspect, `${g.subcategory} ${g.name}`);
 
   // Gespeicherte Platzierung ist angekommen → Live-Wert freigeben.
@@ -80,7 +86,7 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
   const hitTest = (absX: number, absY: number): Garment | undefined => {
     const x = absX - origin.current.x;
     const y = absY - origin.current.y;
-    for (const category of [...LAYER_ORDER].reverse()) {
+    for (const category of [...order].reverse()) {
       const g = garments[category];
       if (!g) continue;
       const box = placementToBox(placementOf(g), g.aspect, W, H);
@@ -94,7 +100,7 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
     const x = absX - origin.current.x;
     const y = absY - origin.current.y;
     const hits: Garment[] = [];
-    for (const category of [...LAYER_ORDER].reverse()) {
+    for (const category of [...order].reverse()) {
       const g = garments[category];
       if (!g) continue;
       const box = placementToBox(placementOf(g), g.aspect, W, H);
@@ -236,17 +242,33 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
           <Image
             source={{ uri: mannequinUri }}
             style={StyleSheet.absoluteFill}
-            contentFit="cover"
+            contentFit="contain"
             transition={150}
             accessibilityLabel="Eigenes Foto als Mannequin"
           />
         ) : (
           <DefaultMannequin width={W} height={H} />
         )}
-        {LAYER_ORDER.map((category) => {
+        {order.map((category) => {
           const garment = garments[category];
-          if (!garment) return null;
+          const peek =
+            category === active && !adjust && neighbors ? (
+              <>
+                {neighbors.next ? <PeekPiece key="peek-next" garment={neighbors.next} side={1} placement={placementOf(neighbors.next)} W={W} H={H} dragX={dragX} /> : null}
+                {neighbors.prev ? <PeekPiece key="peek-prev" garment={neighbors.prev} side={-1} placement={placementOf(neighbors.prev)} W={W} H={H} dragX={dragX} /> : null}
+              </>
+            ) : null;
+          if (!garment) return peek ? <View key={category} style={StyleSheet.absoluteFill} pointerEvents="none">{peek}</View> : null;
+          // Unter einer Jacke verschwinden die Ärmel des Oberteils (bzw. Kleids) in der Jacke:
+          // die untere Ebene wird seitlich auf die Jackenbreite begrenzt, unten schaut sie heraus.
+          const jacket = garments.outerwear;
+          const clip =
+            jacket && (category === 'tops' || category === 'dresses') && !(adjust && active === category)
+              ? innerClip(placementToBox(placementOf(jacket), jacket.aspect, W, H))
+              : null;
           return (
+            <View key={category} style={clip ? [styles.clip, clip] : StyleSheet.absoluteFill} pointerEvents="box-none">
+            <View style={clip ? { position: 'absolute', left: -clip.left, top: 0, width: W, height: H } : StyleSheet.absoluteFill} pointerEvents="box-none">
             <GarmentLayer
               key={category}
               category={category}
@@ -263,6 +285,9 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
                 if (Date.now() - lastPanAt.current > 350) useStudio.getState().setActive(c);
               }}
             />
+            {peek}
+            </View>
+            </View>
           );
         })}
       </View>
@@ -270,6 +295,53 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
   );
 }
 
+/**
+ * Nächstes/vorheriges Teil, das dem Finger folgt: wie in einem Karussell
+ * sieht man beim Wischen schon, was als Nächstes kommt.
+ */
+function PeekPiece({
+  garment,
+  side,
+  placement,
+  W,
+  H,
+  dragX,
+}: {
+  garment: Garment;
+  side: 1 | -1;
+  placement: Placement;
+  W: number;
+  H: number;
+  dragX: SharedValue<number>;
+}) {
+  const width = placement.width * W;
+  const height = width / Math.max(0.05, garment.aspect);
+  const style = useAnimatedStyle(() => {
+    const d = dragX.value;
+    // Nur sichtbar, wenn in seine Richtung gewischt wird (nächstes Teil kommt von rechts).
+    const toward = side === 1 ? -d : d;
+    const shown = Math.min(1, Math.max(0, toward / (W * 0.25)));
+    return {
+      opacity: shown,
+      transform: [{ translateX: side * W * PEEK_OFFSET + d }],
+    };
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', left: placement.x * W - width / 2, top: placement.y * H - height / 2, width, height }, style]}>
+      <GarmentImage garment={garment} background="transparent" padding={0} aspect={null} style={{ width: '100%', height: '100%' }} />
+    </Animated.View>
+  );
+}
+
+/** Sichtbarer Streifen unter einer Jacke: Jackenbreite ohne die äußersten Ränder (Ärmel). */
+function innerClip(box: { left: number; width: number }): { left: number; width: number } {
+  const inset = box.width * 0.08;
+  return { left: box.left + inset, width: Math.max(0, box.width - inset * 2) };
+}
+
 const styles = StyleSheet.create({
+  clip: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
   canvas: { backgroundColor: colors.tile, overflow: 'hidden' },
 });

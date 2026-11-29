@@ -84,3 +84,9 @@ export function shopPhotosLeft(status: AccountStatus | null = useAccount.getStat
   if (!plan || plan.limits.shopPhotos === 'all') return Number.POSITIVE_INFINITY;
   return Math.max(0, plan.limits.shopPhotos - (quotaOf('shopPhotos', status)?.used ?? 0));
 }
+
+/** „Look des Tages“ (oberster Vorschlag automatisch angezogen): ab Plus bzw. im Prototyp ohne Backend. */
+export function dailyLookIncluded(status: AccountStatus | null = useAccount.getState().status): boolean {
+  const plan = currentPlan(status);
+  return !plan || plan.id !== 'free';
+}
