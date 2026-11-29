@@ -82,7 +82,7 @@ export const PLANS: Record<PlanId, Plan> = {
       newItems: { count: 150, lifetime: false },
       newItemsYearly: 600,
       shopPhotos: 'all',
-      tryOns: { count: 80, lifetime: false },
+      tryOns: { count: 60, lifetime: false },
       avatars: { count: 5, lifetime: false },
     },
   },
