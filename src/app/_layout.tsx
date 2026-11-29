@@ -13,6 +13,7 @@ import { WARDROBE_TYPES } from '@/domain/types';
 import { loadDemoWardrobe } from '@/services/demo';
 import { isStudioAvailable } from '@/services/studio';
 import { resumeStudioQueue } from '@/services/studio/queue';
+import { initAccount } from '@/store/account';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, FONT_ASSETS } from '@/theme';
@@ -41,6 +42,11 @@ export default function RootLayout() {
       if (!useWardrobe.getState().profile.wardrobeType) useWardrobe.getState().setProfile({ wardrobeType });
       void loadDemoWardrobe();
     }
+  }, [hydrated]);
+
+  // Konto (Backend): anlegen bzw. prüfen, Schrank abgleichen, Abo-Stand laden.
+  useEffect(() => {
+    if (hydrated) void initAccount(useWardrobe.getState().garments.map((g) => g.id));
   }, [hydrated]);
 
   // Unterbrochene Shop-Foto-Aufträge fortsetzen, sobald Daten und Schlüssel geladen sind.

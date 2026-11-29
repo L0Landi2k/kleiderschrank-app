@@ -1,0 +1,21 @@
+# Backend der Kleiderschrank-App (Cloudflare Worker + D1 + R2).
+# Deploy läuft über GitHub Actions (.github/workflows/server.yml).
+# Geheimnisse (nie hier eintragen): ANTHROPIC_API_KEY, GEMINI_API_KEY, REVENUECAT_WEBHOOK_AUTH
+#   npx wrangler secret put ANTHROPIC_API_KEY
+name = "kleiderschrank-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kleiderschrank"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "BACKUP"
+bucket_name = "kleiderschrank-backup"

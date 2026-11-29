@@ -9,7 +9,10 @@ import type { ColorName } from '@/domain/types';
 import { describeAiError, getAiClient } from '@/services/ai/client';
 import { needsStudio } from '@/services/studio';
 import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
-import { AI_MODELS, AI_PROXY_URL, isAiConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
+import { AccountSection } from '@/components/account/AccountSection';
+import { PlanSection } from '@/components/account/PlanSection';
+import { isBackendMode } from '@/services/backend/api';
+import { AI_MODELS, isAiConfigured, isStudioConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -36,7 +39,16 @@ export function ProfileScreen() {
           </Txt>
         </View>
         <WardrobeTypeSection />
-        <AiSection />
+        <Section title="Abo">
+          <PlanSection />
+        </Section>
+        {isBackendMode() ? (
+          <Section title="Konto">
+            <AccountSection />
+          </Section>
+        ) : (
+          <AiSection />
+        )}
         <StudioSection />
         <StyleSection />
         <DataSection />
@@ -103,7 +115,7 @@ function AiSection() {
     setTest({ status: 'running' });
     try {
       if (dirty) await useSettings.getState().setApiKey(input).then(() => setInput(''));
-      const client = getAiClient();
+      const client = await getAiClient('garment-analysis');
       await client.messages.create({
         model: useSettings.getState().model,
         max_tokens: 16,
@@ -121,10 +133,7 @@ function AiSection() {
         Die Foto-Erkennung (Art, Farben, Passform, Marke) nutzt Claude von Anthropic. Dein API-Schlüssel wird nur auf diesem Gerät gespeichert.
       </Txt>
 
-      {AI_PROXY_URL ? (
-        <StatusLine ok text="Über Server verbunden" />
-      ) : (
-        <>
+      <>
           <StatusLine
             ok={configured}
             text={configured ? `Konfiguriert · Schlüssel endet auf …${apiKey.slice(-4)}` : 'Nicht konfiguriert'}
@@ -172,8 +181,7 @@ function AiSection() {
               />
             ) : null}
           </View>
-        </>
-      )}
+      </>
 
       <Button
         testID="api-test"
@@ -223,7 +231,8 @@ function StudioSection() {
   const perImage = quality === 'best' ? 0.13 : quality === 'auto' ? 0.04 : 0.03;
   const [input, setInput] = useState('');
   const [visible, setVisible] = useState(false);
-  const configured = !!geminiKey;
+  const backend = isBackendMode();
+  const configured = isStudioConfigured({ geminiKey });
   const dirty = input.trim().length > 0 && input.trim() !== geminiKey;
 
   const saveKey = async () => {
@@ -234,6 +243,12 @@ function StudioSection() {
 
   return (
     <Section title="Shop-Fotos">
+      {backend ? (
+        <Txt variant="small" muted>
+          Macht aus deinen Fotos einheitliche Katalogbilder: gebügelt, wie auf einer unsichtbaren Puppe, im gleichen Stil.
+        </Txt>
+      ) : (
+        <>
       <Txt variant="small" muted>
         Macht aus deinen Fotos einheitliche Katalogbilder: gebügelt, wie auf einer unsichtbaren Puppe, im gleichen Stil. Dafür wird das Bild an
         Google Gemini geschickt. Schlüssel gibt es unter aistudio.google.com/apikey (Abrechnung muss aktiviert sein). Er wird nur auf diesem Gerät
@@ -285,6 +300,8 @@ function StudioSection() {
           />
         ) : null}
       </View>
+        </>
+      )}
       {configured ? (
         <>
           <ToggleRow
@@ -334,6 +351,7 @@ function StudioSection() {
           ) : null}
         </>
       ) : null}
+      {backend ? null : (
       <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
         <Txt variant="label" muted>
           Qualität
@@ -349,6 +367,7 @@ function StudioSection() {
           />
         ))}
       </View>
+      )}
     </Section>
   );
 }

@@ -16,6 +16,7 @@ npx jest                # Unit-Tests (Domänenlogik)
 npx expo start          # Dev-Server (Expo Go)
 npx expo export -p web  # Web-Build (für schnelle Sichtprüfung)
 npm run build:bgworker  # Freisteller-Worker neu bauen (nach Änderungen in tools/bgworker)
+cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 ```
 
 ## Architektur
@@ -28,6 +29,11 @@ npm run build:bgworker  # Freisteller-Worker neu bauen (nach Änderungen in tool
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.
+- `src/domain/plans.ts` – Abo-Stufen, Preise und Kontingente; einzige Quelle für App **und** Server.
+- `server/` – Backend (Cloudflare Worker + D1 + R2): anonyme Konten, KI-Proxy mit Kontingenten, RevenueCat-Webhook,
+  Cloud-Sicherung. Tests: `cd server && npm test`. Deploy über `.github/workflows/server.yml`.
+  Die App nutzt es, sobald `EXPO_PUBLIC_API_URL` gesetzt ist (`src/services/backend`, `src/store/account.ts`);
+  neue KI-Aufrufe brauchen eine Art (`x-ks-kind`) und ggf. die Teil-ID (`x-ks-ref`), sonst lehnt der Server ab.
 
 ## Regeln
 

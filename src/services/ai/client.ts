@@ -1,6 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-import { AI_PROXY_URL, useSettings } from '@/store/settings';
+import type { UsageKind } from '@/domain/costs';
+import { BACKEND_URL, BackendError, getToken, isBackendMode } from '@/services/backend/api';
+import { useSettings } from '@/store/settings';
 
 export class AiNotConfiguredError extends Error {
   constructor() {
@@ -10,15 +12,25 @@ export class AiNotConfiguredError extends Error {
 }
 
 /**
- * Liefert einen Anthropic-Client. Mit Proxy geht der Verkehr über den eigenen
- * Server (Schlüssel bleibt dort); sonst wird der lokal hinterlegte Schlüssel
- * verwendet.
+ * Liefert einen Anthropic-Client. Mit Backend geht der Verkehr über den eigenen
+ * Server (Schlüssel bleibt dort, Kontingent wird dort gezählt); sonst wird der
+ * lokal hinterlegte Schlüssel verwendet.
+ *
+ * `kind`/`ref`: Art des Aufrufs und Teil-ID – der Server ordnet damit das Kontingent zu.
  */
-export function getAiClient(): Anthropic {
-  const { apiKey } = useSettings.getState();
-  if (AI_PROXY_URL) {
-    return new Anthropic({ baseURL: AI_PROXY_URL, apiKey: 'proxy', dangerouslyAllowBrowser: true, maxRetries: 1 });
+export async function getAiClient(kind: UsageKind, ref?: string): Promise<Anthropic> {
+  if (isBackendMode()) {
+    const token = await getToken();
+    return new Anthropic({
+      baseURL: `${BACKEND_URL}/v1/anthropic`,
+      apiKey: token,
+      defaultHeaders: { authorization: `Bearer ${token}`, 'x-ks-kind': kind, ...(ref ? { 'x-ks-ref': ref } : {}) },
+      dangerouslyAllowBrowser: true,
+      maxRetries: 1,
+      timeout: 90_000,
+    });
   }
+  const { apiKey } = useSettings.getState();
   if (!apiKey) throw new AiNotConfiguredError();
   // „dangerouslyAllowBrowser“: Die App läuft clientseitig; der Schlüssel
   // gehört der Nutzerin selbst (Prototyp-Modus) und liegt im Geräte-Keystore.
@@ -33,10 +45,21 @@ export function getAiClient(): Anthropic {
   });
 }
 
+/** Meldung aus der Fehlerantwort des eigenen Servers (z. B. Kontingent aufgebraucht). */
+function serverMessage(error: InstanceType<typeof Anthropic.APIError>): string | undefined {
+  const body = error.error as { error?: { message?: string } } | undefined;
+  return body?.error?.message;
+}
+
 /** Übersetzt SDK-Fehler in verständliche deutsche Meldungen. */
 export function describeAiError(error: unknown): string {
-  if (error instanceof AiNotConfiguredError) return error.message;
-  if (error instanceof Anthropic.AuthenticationError) return 'Der API-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.';
+  if (error instanceof AiNotConfiguredError || error instanceof BackendError) return error.message;
+  if (isBackendMode() && error instanceof Anthropic.APIError && (error.status === 402 || error.status === 409 || error.status === 429)) {
+    return serverMessage(error) ?? 'Kontingent aufgebraucht.';
+  }
+  if (error instanceof Anthropic.AuthenticationError) {
+    return isBackendMode() ? 'Anmeldung abgelaufen. Bitte die App neu starten.' : 'Der API-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.';
+  }
   if (error instanceof Anthropic.PermissionDeniedError) return 'Der API-Schlüssel hat keine Berechtigung für dieses Modell.';
   if (error instanceof Anthropic.RateLimitError) return 'Zu viele Anfragen. Bitte kurz warten und erneut versuchen.';
   if (error instanceof Anthropic.APIConnectionTimeoutError) return 'Die KI-Analyse hat zu lange gedauert. Bitte erneut versuchen.';

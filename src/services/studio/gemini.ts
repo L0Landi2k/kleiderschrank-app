@@ -1,4 +1,5 @@
 import type { GeminiUsage, UsageKind } from '@/domain/costs';
+import { BACKEND_URL, getToken, isBackendMode } from '@/services/backend/api';
 import { useSettings } from '@/store/settings';
 import { recordImageUsage } from '@/store/usage';
 
@@ -14,14 +15,32 @@ import { StudioError, type StudioInput, type StudioProvider, type TryOnInput } f
  * ein eigener Dienst. Der Schlüssel liegt im Geräte-Keystore (settings.ts).
  */
 
-const API = 'https://generativelanguage.googleapis.com/v1beta';
+const GOOGLE_API = 'https://generativelanguage.googleapis.com/v1beta';
+
+/**
+ * Zugang: mit Backend über den eigenen Server (Schlüssel und Kontingent dort),
+ * sonst direkt mit dem eigenen Google-Schlüssel.
+ */
+async function access(usage?: { kind: UsageKind; ref?: string }): Promise<{ api: string; key: string; headers: Record<string, string> }> {
+  if (isBackendMode()) {
+    const token = await getToken();
+    const headers: Record<string, string> = { authorization: `Bearer ${token}` };
+    if (usage) headers['x-ks-kind'] = usage.kind;
+    if (usage?.ref) headers['x-ks-ref'] = usage.ref;
+    return { api: `${BACKEND_URL}/v1/gemini/v1beta`, key: 'backend', headers };
+  }
+  const { geminiKey } = useSettings.getState();
+  if (!geminiKey) throw new StudioError('Für Shop-Fotos fehlt der Google-Schlüssel (Profil → Shop-Fotos).');
+  return { api: GOOGLE_API, key: geminiKey, headers: { 'x-goog-api-key': geminiKey } };
+}
 
 let modelCache: { key: string; models: string[] } | null = null;
 
 /** Verfügbare Bildmodelle des Schlüssels (Namen ändern sich häufig, daher dynamisch). */
-async function listImageModels(key: string): Promise<string[]> {
+async function listImageModels(): Promise<string[]> {
+  const { api, key, headers } = await access();
   if (modelCache?.key === key) return modelCache.models;
-  const res = await fetch(`${API}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
+  const res = await fetch(`${api}/models?pageSize=200`, { headers });
   if (!res.ok) throw await toError(res);
   const json = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
   const models = (json.models ?? [])
@@ -33,11 +52,16 @@ async function listImageModels(key: string): Promise<string[]> {
 
 async function toError(res: Response): Promise<StudioError> {
   let detail = '';
+  let serverError: { message?: string; type?: string } | undefined;
   try {
-    detail = ((await res.json()) as { error?: { message?: string } }).error?.message ?? '';
+    const body = (await res.json()) as { type?: string; error?: { message?: string; type?: string } };
+    detail = body.error?.message ?? '';
+    if (body.type === 'error') serverError = body.error;
   } catch {
     // Antwort ohne JSON
   }
+  // Antwort des eigenen Servers (Kontingent, Anmeldung): Meldung direkt anzeigen.
+  if (isBackendMode() && serverError?.message && res.status !== 500) return new StudioError(serverError.message, res.status);
   if (res.status === 400 && /api key/i.test(detail)) return new StudioError('Der Google-Schlüssel ist ungültig. Bitte im Profil prüfen.', 400);
   if (res.status === 401 || res.status === 403) return new StudioError('Der Google-Schlüssel ist ungültig oder hat keinen Zugriff auf die Bildmodelle.', res.status);
   if (res.status === 402) return new StudioError('Das Google-Guthaben ist aufgebraucht. Bitte in AI Studio (ai.studio/projects) aufladen.', 402);
@@ -56,19 +80,18 @@ async function callImageModel(
   /** Art des Aufrufs und Bezug (ID des Teils) für das Kosten-Protokoll. */
   usage: { kind: UsageKind; ref?: string },
 ): Promise<{ dataUri: string; model: string }> {
-  const { geminiKey } = useSettings.getState();
-  if (!geminiKey) throw new StudioError('Für Shop-Fotos fehlt der Google-Schlüssel (Profil → Shop-Fotos).');
-  const model = pickModel(await listImageModels(geminiKey), quality);
+  const { api, headers } = await access(usage);
+  const model = pickModel(await listImageModels(), quality);
   if (!model) throw new StudioError('Mit diesem Google-Schlüssel ist kein Bildmodell verfügbar.');
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120_000);
   let res: Response;
   try {
-    res = await fetch(`${API}/models/${model}:generateContent`, {
+    res = await fetch(`${api}/models/${model}:generateContent`, {
       method: 'POST',
       signal: controller.signal,
-      headers: { 'x-goog-api-key': geminiKey, 'content-type': 'application/json' },
+      headers: { ...headers, 'content-type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts }],
         generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:4' } },
@@ -124,7 +147,7 @@ function avatar(photo: InlineImage): Promise<{ dataUri: string; model: string }>
 export const geminiProvider: StudioProvider = {
   id: 'gemini',
   label: 'Google Gemini',
-  isConfigured: () => !!useSettings.getState().geminiKey,
+  isConfigured: () => isBackendMode() || !!useSettings.getState().geminiKey,
   generate,
   tryOn,
   avatar,

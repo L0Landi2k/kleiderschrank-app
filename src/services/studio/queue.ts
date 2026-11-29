@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { useWardrobe } from '@/store/wardrobe';
 
 import { createStudioImage } from './index';
-import { describeStudioError } from './types';
+import { describeStudioError, StudioError } from './types';
 
 /**
  * Hintergrund-Warteschlange für Shop-Fotos (neue Teile automatisch, „Alle
@@ -69,7 +69,7 @@ async function run(): Promise<void> {
         useStudioQueue.setState((s) => ({ failed: s.failed + 1, lastError: message }));
         // Bei Schlüssel- oder Guthabenproblemen nicht weiter Anfragen verschwenden;
         // die Aufträge bleiben vermerkt und laufen beim nächsten Start weiter.
-        if (/Schlüssel|Guthaben/.test(message)) {
+        if (/Schlüssel|Guthaben/.test(message) || (e instanceof StudioError && e.status === 402)) {
           useStudioQueue.setState({ pending: [] });
         } else {
           useWardrobe.getState().updateGarment(next, { studioPending: undefined, studioError: message });

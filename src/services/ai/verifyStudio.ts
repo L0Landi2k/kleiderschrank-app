@@ -35,7 +35,7 @@ type Img = { base64: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp
 
 /** `ref`: ID des Teils, nur für das Kosten-Protokoll. */
 export async function verifyStudioImage(original: Img, studio: Img, ref?: string): Promise<StudioCheck> {
-  const client = getAiClient();
+  const client = await getAiClient('studio-check', ref);
   const { model } = useSettings.getState();
   const response = await client.messages.parse({
     model,

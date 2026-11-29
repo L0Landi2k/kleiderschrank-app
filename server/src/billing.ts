@@ -1,0 +1,79 @@
+import { PLANS, productToPlan } from '../../src/domain/plans';
+
+import { HttpError, json, readJson, safeEqual, type Env } from './http';
+
+/**
+ * Abo-Status aus RevenueCat. RevenueCat wickelt die Käufe in App Store und
+ * Play Store ab und meldet jede Änderung per Webhook. Die App meldet sich bei
+ * RevenueCat mit der Konto-ID dieses Servers an (app_user_id = users.id).
+ *
+ * Einrichtung: In RevenueCat unter Integrations → Webhooks die URL
+ * https://<worker>/v1/webhooks/revenuecat und einen Authorization-Wert
+ * eintragen; denselben Wert als Secret REVENUECAT_WEBHOOK_AUTH setzen.
+ */
+
+interface RevenueCatEvent {
+  type?: string;
+  app_user_id?: string;
+  original_app_user_id?: string;
+  aliases?: string[];
+  product_id?: string;
+  new_product_id?: string;
+  expiration_at_ms?: number | null;
+  event_timestamp_ms?: number;
+}
+
+/** Ereignisse, nach denen das Abo aktiv ist (Stufe und Ablaufdatum übernehmen). */
+const ACTIVE_EVENTS = new Set(['INITIAL_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION', 'NON_RENEWING_PURCHASE', 'SUBSCRIPTION_EXTENDED', 'TEMPORARY_ENTITLEMENT_GRANT']);
+
+export async function revenueCatWebhook(request: Request, env: Env): Promise<Response> {
+  const expected = env.REVENUECAT_WEBHOOK_AUTH;
+  const given = request.headers.get('authorization') ?? '';
+  if (!expected || !safeEqual(given, expected)) throw new HttpError(401, 'authentication_error', 'Nicht erlaubt.');
+  const { body } = await readJson<{ event?: RevenueCatEvent }>(request, 100_000);
+  const event = body.event;
+  if (!event?.type) throw new HttpError(400, 'invalid_request_error', 'Ereignis fehlt.');
+
+  const ids = [event.app_user_id, event.original_app_user_id, ...(event.aliases ?? [])].filter((id): id is string => !!id && id.startsWith('u_'));
+  if (!ids.length) return json(200, { ignored: 'unknown user' });
+  const userId = ids[0];
+  const at = event.event_timestamp_ms ?? Date.now();
+
+  if (ACTIVE_EVENTS.has(event.type)) {
+    // Bei einem Stufenwechsel gilt das neue Produkt.
+    const product = productToPlan(event.type === 'PRODUCT_CHANGE' ? (event.new_product_id ?? event.product_id) : event.product_id);
+    if (!product) return json(200, { ignored: 'unknown product' });
+    await env.DB.prepare(
+      `UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ?
+       WHERE id = ? AND (plan_updated_at IS NULL OR plan_updated_at <= ?)`,
+    )
+      .bind(product.plan, product.period, event.expiration_at_ms ?? null, at, userId, at)
+      .run();
+  } else if (event.type === 'EXPIRATION') {
+    await env.DB.prepare(
+      `UPDATE users SET plan = 'free', billing_period = NULL, plan_expires_at = NULL, plan_updated_at = ?
+       WHERE id = ? AND (plan_updated_at IS NULL OR plan_updated_at <= ?)`,
+    )
+      .bind(at, userId, at)
+      .run();
+  }
+  // CANCELLATION, BILLING_ISSUE u. a.: Abo läuft bis zum Ablaufdatum weiter, nichts zu tun.
+  return json(200, { ok: true });
+}
+
+/**
+ * POST /v1/admin/plan {userId, plan, period?, expiresAt?} – Stufe von Hand setzen
+ * (Tester, Kulanz). Geschützt durch das Secret ADMIN_TOKEN.
+ */
+export async function adminSetPlan(request: Request, env: Env): Promise<Response> {
+  const given = request.headers.get('authorization') ?? '';
+  if (!env.ADMIN_TOKEN || !safeEqual(given, `Bearer ${env.ADMIN_TOKEN}`)) throw new HttpError(401, 'authentication_error', 'Nicht erlaubt.');
+  const { body } = await readJson<{ userId?: string; plan?: string; period?: string; expiresAt?: number | null }>(request, 2000);
+  if (!body.userId || !body.plan || !(body.plan in PLANS)) throw new HttpError(400, 'invalid_request_error', 'userId und plan nötig.');
+  const period = body.plan === 'free' ? null : body.period === 'month' ? 'month' : 'year';
+  const res = await env.DB.prepare('UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ? WHERE id = ?')
+    .bind(body.plan, period, body.expiresAt ?? null, Date.now(), body.userId)
+    .run();
+  if (!(res.meta.changes ?? 0)) throw new HttpError(404, 'not_found_error', 'Konto unbekannt.');
+  return json(200, { ok: true });
+}
