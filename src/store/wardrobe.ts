@@ -14,6 +14,7 @@ import {
   type StylePrefs,
   type WearEntry,
 } from '@/domain/types';
+import { releaseGarmentSlot } from '@/store/account';
 import { deleteImage, rebaseImageUri } from '@/services/storage/images';
 import { kvStorage } from '@/services/storage/kv';
 
@@ -82,6 +83,7 @@ export const useWardrobe = create<WardrobeState>()(
         const g = get().garments.find((x) => x.id === id);
         if (g) {
           for (const uri of imageFiles(g)) void deleteImage(uri);
+          releaseGarmentSlot(g.id);
         }
         set((s) => ({
           garments: s.garments.filter((x) => x.id !== id),

@@ -22,7 +22,7 @@ const SYSTEM = `Du bestimmst Körper-Ankerpunkte in einem Ganzkörperfoto, damit
 
 /** Schätzt Ankerpunkte im Mannequin-Foto. Liefert null, wenn keine Person erkennbar ist. */
 export async function analyzeBody(base64: string, mediaType: 'image/jpeg' | 'image/png' = 'image/jpeg'): Promise<BodyAnchors | null> {
-  const client = getAiClient();
+  const client = await getAiClient('body-anchors');
   const { model } = useSettings.getState();
   const response = await client.messages.parse({
     model,

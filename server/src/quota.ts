@@ -1,0 +1,181 @@
+import type { UsageKind } from '../../src/domain/costs';
+import {
+  BODY_ANCHORS_PER_AVATAR,
+  PER_ITEM_CAPS,
+  PLANS,
+  newItemsLimit,
+  nextResetAt,
+  periodKey,
+  type QuotaKey,
+  type QuotaStatus,
+} from '../../src/domain/plans';
+
+import type { User } from './auth';
+import { HttpError, json, readJson, type Env } from './http';
+
+/**
+ * Kontingente serverseitig durchsetzen. Jeder KI-Aufruf reserviert vorab;
+ * scheitert der Aufruf beim Anbieter, wird die Reservierung zurückgegeben.
+ */
+
+const QUOTA_MESSAGES: Record<QuotaKey, string> = {
+  items: 'Dein Kleiderschrank ist voll. Mit einem größeren Abo passen mehr Teile hinein.',
+  newItems: 'Du hast diesen Monat schon sehr viele Teile aufgenommen. Ab dem Monatsersten geht es weiter.',
+  shopPhotos: 'Deine kostenlosen Shop-Fotos sind aufgebraucht. Mit Plus bekommt jedes Teil ein Shop-Foto.',
+  tryOns: 'Deine Anproben für diesen Zeitraum sind aufgebraucht.',
+  avatars: 'Das persönliche Modell wurde zu oft neu erzeugt. Bitte später erneut versuchen.',
+};
+
+export function quotaError(key: QuotaKey, user: User): HttpError {
+  return new HttpError(402, 'quota_exceeded', QUOTA_MESSAGES[key], { quota: key, plan: user.plan });
+}
+
+/** Zähler um eins erhöhen, sofern das Limit noch nicht erreicht ist. */
+async function increment(env: Env, userId: string, key: string, period: string, limit: number): Promise<boolean> {
+  if (limit <= 0) return false;
+  const res = await env.DB.prepare(
+    `INSERT INTO counters (user_id, key, period, count) VALUES (?1, ?2, ?3, 1)
+     ON CONFLICT (user_id, key, period) DO UPDATE SET count = count + 1 WHERE count < ?4`,
+  )
+    .bind(userId, key, period, limit)
+    .run();
+  return (res.meta.changes ?? 0) > 0;
+}
+
+async function decrement(env: Env, userId: string, key: string, period: string): Promise<void> {
+  await env.DB.prepare('UPDATE counters SET count = count - 1 WHERE user_id = ? AND key = ? AND period = ? AND count > 0')
+    .bind(userId, key, period)
+    .run();
+}
+
+async function counter(env: Env, userId: string, key: string, period: string): Promise<number> {
+  const row = await env.DB.prepare('SELECT count FROM counters WHERE user_id = ? AND key = ? AND period = ?').bind(userId, key, period).first<{ count: number }>();
+  return row?.count ?? 0;
+}
+
+const periodOf = (lifetime: boolean) => (lifetime ? 'lifetime' : periodKey());
+
+interface GarmentRow {
+  id: string;
+  deleted_at: number | null;
+  shop: number;
+}
+
+async function activeItems(env: Env, userId: string): Promise<number> {
+  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM garments WHERE user_id = ? AND deleted_at IS NULL').bind(userId).first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+/** Teil kennen oder neu anmelden (prüft Schrankgröße und Neuaufnahmen). */
+async function ensureGarment(env: Env, user: User, ref: string | null): Promise<GarmentRow> {
+  if (!ref || !/^[\w-]{4,64}$/.test(ref)) throw new HttpError(400, 'invalid_request_error', 'Teil-ID fehlt.');
+  const existing = await env.DB.prepare('SELECT id, deleted_at, shop FROM garments WHERE user_id = ? AND id = ?').bind(user.id, ref).first<GarmentRow>();
+  const plan = PLANS[user.plan];
+  if (existing) {
+    if (existing.deleted_at) {
+      // Freigegeben, aber in der App doch noch da (z. B. Entwurf während eines Abgleichs): wieder aufnehmen.
+      if ((await activeItems(env, user.id)) >= plan.limits.maxItems) throw quotaError('items', user);
+      await env.DB.prepare('UPDATE garments SET deleted_at = NULL WHERE user_id = ? AND id = ?').bind(user.id, ref).run();
+    }
+    return existing;
+  }
+  if ((await activeItems(env, user.id)) >= plan.limits.maxItems) throw quotaError('items', user);
+  if (!(await increment(env, user.id, 'newItems', periodOf(plan.limits.newItems.lifetime), newItemsLimit(plan, user.billingPeriod)))) {
+    throw quotaError('newItems', user);
+  }
+  await env.DB.prepare('INSERT OR IGNORE INTO garments (user_id, id, created_at) VALUES (?, ?, ?)').bind(user.id, ref, Date.now()).run();
+  return { id: ref, deleted_at: null, shop: 0 };
+}
+
+type ItemColumn = 'analyses' | 'photos' | 'checks';
+
+async function bumpItem(env: Env, user: User, ref: string, column: ItemColumn, cap: number): Promise<() => Promise<void>> {
+  const res = await env.DB.prepare(`UPDATE garments SET ${column} = ${column} + 1 WHERE user_id = ? AND id = ? AND ${column} < ?`).bind(user.id, ref, cap).run();
+  if (!(res.meta.changes ?? 0)) throw new HttpError(429, 'rate_limit_error', 'Für dieses Teil wurde schon sehr oft neu erzeugt.');
+  return async () => {
+    await env.DB.prepare(`UPDATE garments SET ${column} = ${column} - 1 WHERE user_id = ? AND id = ? AND ${column} > 0`).bind(user.id, ref).run();
+  };
+}
+
+async function bumpCounter(env: Env, user: User, key: string, quota: QuotaKey, limit: number, lifetime: boolean): Promise<() => Promise<void>> {
+  const period = periodOf(lifetime);
+  if (!(await increment(env, user.id, key, period, limit))) throw quotaError(quota, user);
+  return () => decrement(env, user.id, key, period);
+}
+
+/** Kontingent für einen KI-Aufruf reservieren. Liefert eine Funktion zum Zurückgeben. */
+export async function reserve(env: Env, user: User, kind: UsageKind, ref: string | null): Promise<() => Promise<void>> {
+  const limits = PLANS[user.plan].limits;
+  switch (kind) {
+    case 'garment-analysis': {
+      await ensureGarment(env, user, ref);
+      return bumpItem(env, user, ref!, 'analyses', PER_ITEM_CAPS.analyses);
+    }
+    case 'shop-photo': {
+      const garment = await ensureGarment(env, user, ref);
+      if (!garment.shop && limits.shopPhotos !== 'all') {
+        if (!(await increment(env, user.id, 'shopPhotos', 'lifetime', limits.shopPhotos))) throw quotaError('shopPhotos', user);
+      }
+      if (!garment.shop) await env.DB.prepare('UPDATE garments SET shop = 1 WHERE user_id = ? AND id = ?').bind(user.id, ref).run();
+      return bumpItem(env, user, ref!, 'photos', PER_ITEM_CAPS.shopPhotos);
+    }
+    case 'studio-check': {
+      const garment = await ensureGarment(env, user, ref);
+      if (!garment.shop) throw new HttpError(400, 'invalid_request_error', 'Prüfung nur für Shop-Fotos.');
+      return bumpItem(env, user, ref!, 'checks', PER_ITEM_CAPS.checks);
+    }
+    case 'try-on':
+      return bumpCounter(env, user, 'tryOns', 'tryOns', limits.tryOns.count, limits.tryOns.lifetime);
+    case 'avatar':
+      return bumpCounter(env, user, 'avatars', 'avatars', limits.avatars.count, limits.avatars.lifetime);
+    case 'body-anchors':
+      return bumpCounter(env, user, 'bodyAnchors', 'avatars', (limits.avatars.count + 1) * BODY_ANCHORS_PER_AVATAR, limits.avatars.lifetime);
+    default:
+      throw new HttpError(400, 'invalid_request_error', 'Unbekannte Art des KI-Aufrufs.');
+  }
+}
+
+/** Verbrauch und Limits für die Anzeige in der App. */
+export async function quotaStatus(env: Env, user: User): Promise<{ quotas: QuotaStatus[]; resetAt: number }> {
+  const plan = PLANS[user.plan];
+  const l = plan.limits;
+  const [items, newItems, shopPhotos, tryOns, avatars] = await Promise.all([
+    activeItems(env, user.id),
+    counter(env, user.id, 'newItems', periodOf(l.newItems.lifetime)),
+    counter(env, user.id, 'shopPhotos', 'lifetime'),
+    counter(env, user.id, 'tryOns', periodOf(l.tryOns.lifetime)),
+    counter(env, user.id, 'avatars', periodOf(l.avatars.lifetime)),
+  ]);
+  const quotas: QuotaStatus[] = [
+    { key: 'items', used: items, limit: l.maxItems, lifetime: true },
+    { key: 'newItems', used: newItems, limit: newItemsLimit(plan, user.billingPeriod), lifetime: l.newItems.lifetime },
+    { key: 'shopPhotos', used: shopPhotos, limit: l.shopPhotos === 'all' ? null : l.shopPhotos, lifetime: true },
+    { key: 'tryOns', used: tryOns, limit: l.tryOns.count, lifetime: l.tryOns.lifetime },
+    { key: 'avatars', used: avatars, limit: l.avatars.count, lifetime: l.avatars.lifetime },
+  ];
+  return { quotas, resetAt: nextResetAt() };
+}
+
+/** DELETE /v1/garments/:id – Teil aus dem Schrank entfernt, Platz wird frei. */
+export async function deleteGarment(env: Env, user: User, id: string): Promise<Response> {
+  await env.DB.prepare('UPDATE garments SET deleted_at = ? WHERE user_id = ? AND id = ? AND deleted_at IS NULL').bind(Date.now(), user.id, id).run();
+  return json(200, { ok: true });
+}
+
+/**
+ * POST /v1/garments/sync {ids} – die App meldet ihren aktuellen Schrank.
+ * Angemeldete Teile, die es in der App nicht (mehr) gibt (verworfene Entwürfe,
+ * gelöschte Teile), geben ihren Platz frei.
+ */
+export async function syncGarments(request: Request, env: Env, user: User): Promise<Response> {
+  const { body } = await readJson<{ ids?: unknown }>(request, 200_000);
+  if (!Array.isArray(body.ids) || body.ids.some((id) => typeof id !== 'string')) throw new HttpError(400, 'invalid_request_error', 'ids fehlt.');
+  const keep = new Set(body.ids as string[]);
+  const { results } = await env.DB.prepare('SELECT id FROM garments WHERE user_id = ? AND deleted_at IS NULL').bind(user.id).all<{ id: string }>();
+  const gone = results.filter((r) => !keep.has(r.id)).map((r) => r.id);
+  const now = Date.now();
+  if (gone.length) {
+    await env.DB.batch(gone.map((id) => env.DB.prepare('UPDATE garments SET deleted_at = ? WHERE user_id = ? AND id = ?').bind(now, user.id, id)));
+  }
+  return json(200, { released: gone.length });
+}

@@ -1,0 +1,124 @@
+import type { Plan, PlanId, BillingPeriod, QuotaStatus } from '@/domain/plans';
+import { getSecret, setSecret } from '@/services/storage/secret';
+
+/**
+ * Verbindung zum eigenen Backend (`/server`, Cloudflare Worker).
+ *
+ * Ist EXPO_PUBLIC_API_URL gesetzt, laufen alle KI-Aufrufe über den Server:
+ * Die Anbieter-Schlüssel liegen nur dort, Kontingente werden dort gezählt.
+ * Ohne URL arbeitet die App wie bisher mit eigenen Schlüsseln (Prototyp).
+ */
+export const BACKEND_URL: string = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
+
+export function isBackendMode(): boolean {
+  return !!BACKEND_URL;
+}
+
+const KEY_TOKEN = 'backend_token';
+
+let tokenPromise: Promise<string> | null = null;
+
+async function createAccount(): Promise<string> {
+  const res = await fetch(`${BACKEND_URL}/v1/auth/anonymous`, { method: 'POST' });
+  if (!res.ok) throw new BackendError(`Konto konnte nicht angelegt werden (${res.status}).`, res.status);
+  const { token } = (await res.json()) as { token: string };
+  await setSecret(KEY_TOKEN, token);
+  return token;
+}
+
+/** Token des Kontos; legt beim ersten Mal ein anonymes Konto an. */
+export function getToken(): Promise<string> {
+  tokenPromise ??= (async () => (await getSecret(KEY_TOKEN).catch(() => null)) || createAccount())();
+  // Fehlschlag nicht zwischenspeichern, damit der nächste Versuch neu anfängt.
+  tokenPromise.catch(() => (tokenPromise = null));
+  return tokenPromise;
+}
+
+/** Token verwerfen (z. B. nach 401 oder Kontolöschung); das nächste getToken legt neu an. */
+export async function resetToken(token?: string): Promise<void> {
+  tokenPromise = null;
+  if (token) await setSecret(KEY_TOKEN, token);
+  else await setSecret(KEY_TOKEN, '');
+}
+
+export class BackendError extends Error {
+  constructor(
+    message: string,
+    public status?: number,
+    /** Bei 402: welches Kontingent aufgebraucht ist. */
+    public quota?: string,
+  ) {
+    super(message);
+    this.name = 'BackendError';
+  }
+}
+
+/** Fehlermeldung aus einer Server-Antwort (Format wie bei der Anthropic-API). */
+export async function errorFrom(res: Response): Promise<BackendError> {
+  let message = `Serverfehler (${res.status}).`;
+  let quota: string | undefined;
+  try {
+    const body = (await res.json()) as { error?: { message?: string; quota?: string } };
+    if (body.error?.message) message = body.error.message;
+    quota = body.error?.quota;
+  } catch {
+    // keine JSON-Antwort
+  }
+  return new BackendError(message, res.status, quota);
+}
+
+/** Authentifizierter Aufruf; bei abgelaufener Anmeldung wird einmal ein neues Konto angelegt. */
+export async function apiFetch(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
+  const token = await getToken();
+  let res: Response;
+  try {
+    res = await fetch(`${BACKEND_URL}${path}`, { ...init, headers: { ...(init.headers as Record<string, string>), authorization: `Bearer ${token}` } });
+  } catch {
+    throw new BackendError('Keine Verbindung zum Server. Bitte Internet prüfen.');
+  }
+  if (res.status === 401 && retry) {
+    await resetToken();
+    return apiFetch(path, init, false);
+  }
+  return res;
+}
+
+async function apiJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await apiFetch(path, init);
+  if (!res.ok) throw await errorFrom(res);
+  return (await res.json()) as T;
+}
+
+export interface AccountStatus {
+  user: { id: string; plan: PlanId; billingPeriod: BillingPeriod | null; planExpiresAt: number | null; createdAt: number };
+  plan: Plan;
+  quotas: QuotaStatus[];
+  resetAt: number;
+}
+
+export const fetchAccount = () => apiJson<AccountStatus>('/v1/me');
+
+export const syncGarments = (ids: string[]) =>
+  apiJson<{ released: number }>('/v1/garments/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids }) });
+
+export const releaseGarment = (id: string) => apiJson<{ ok: boolean }>(`/v1/garments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export const createRecoveryCode = () => apiJson<{ code: string }>('/v1/auth/recovery-code', { method: 'POST' });
+
+/** Konto mit Wiederherstellungscode auf dieses Gerät holen. */
+export async function recoverAccount(code: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${BACKEND_URL}/v1/auth/recover`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
+  } catch {
+    throw new BackendError('Keine Verbindung zum Server. Bitte Internet prüfen.');
+  }
+  if (!res.ok) throw await errorFrom(res);
+  const { token } = (await res.json()) as { token: string };
+  await resetToken(token);
+}
+
+export async function deleteAccount(): Promise<void> {
+  await apiJson<{ deleted: boolean }>('/v1/me', { method: 'DELETE' });
+  await resetToken();
+}

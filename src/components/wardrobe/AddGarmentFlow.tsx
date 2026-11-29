@@ -8,6 +8,7 @@ import { prewarmRemover } from '@/services/background/remover';
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields, type PipelineStage } from '@/services/garmentPipeline';
 import { isStudioAvailable } from '@/services/studio';
 import { enqueueStudio } from '@/services/studio/queue';
+import { canAddGarment, currentPlan, releaseGarmentSlot, shopPhotosLeft, useAccount } from '@/store/account';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
@@ -23,6 +24,12 @@ type Phase =
   | { kind: 'error'; message: string };
 
 const MAX_BATCH = 20;
+
+/** Freie Plätze im Schrank laut Abo-Stufe (ohne Backend unbegrenzt). */
+function currentRoom(own: number): number {
+  const plan = currentPlan();
+  return plan ? Math.max(0, plan.limits.maxItems - own) : Number.POSITIVE_INFINITY;
+}
 
 /** Ablauf „Teil hinzufügen“: Foto wählen → verarbeiten → prüfen (für eine Warteschlange von Fotos). */
 export function AddGarmentFlow() {
@@ -73,7 +80,15 @@ export function AddGarmentFlow() {
   };
 
   const start = (assets: ImagePicker.ImagePickerAsset[]) => {
-    const list = assets.slice(0, MAX_BATCH);
+    // Schrankgröße der Abo-Stufe: nur so viele Fotos verarbeiten, wie noch Platz ist.
+    const own = useWardrobe.getState().garments.filter((g) => !g.demo).length;
+    const room = canAddGarment(own);
+    if (!room.ok) {
+      setPhase({ kind: 'pick', message: `Dein Kleiderschrank ist voll (${room.limit} Teile). Mit einem größeren Abo passen mehr Teile hinein (Profil → Abo).` });
+      return;
+    }
+    const free = currentRoom(own);
+    const list = assets.slice(0, Math.min(MAX_BATCH, free));
     setQueue(list);
     setIndex(0);
     setSavedCount(0);
@@ -146,7 +161,8 @@ export function AddGarmentFlow() {
       const garment = await draftToGarment(phase.draft, fields);
       addGarment(garment);
       // Shop-Foto im Hintergrund erzeugen; das Original bleibt wählbar.
-      if (useSettings.getState().studioAuto && isStudioAvailable()) enqueueStudio([garment.id]);
+      if (useSettings.getState().studioAuto && isStudioAvailable() && shopPhotosLeft() > 0) enqueueStudio([garment.id]);
+      void useAccount.getState().refresh();
       const saved = savedCount + 1;
       setSavedCount(saved);
       advance(saved);
@@ -226,7 +242,10 @@ export function AddGarmentFlow() {
           fields={phase.fields}
           onChange={(fields) => setPhase((p) => (p.kind === 'review' ? { ...p, fields } : p))}
           onSave={save}
-          onDiscard={() => advance(savedCount)}
+          onDiscard={() => {
+            releaseGarmentSlot(phase.draft.id);
+            advance(savedCount);
+          }}
           saving={saving}
           error={saveError}
           isLast={index + 1 >= queue.length}

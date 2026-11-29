@@ -1,0 +1,71 @@
+/** Gemeinsame HTTP-Hilfen des Workers. */
+
+export interface Env {
+  DB: D1Database;
+  BACKUP: R2Bucket;
+  ANTHROPIC_API_KEY: string;
+  GEMINI_API_KEY: string;
+  /** Erwarteter Authorization-Header des RevenueCat-Webhooks. */
+  REVENUECAT_WEBHOOK_AUTH?: string;
+  /** Für Support/Test: Stufe einer Nutzerin von Hand setzen (POST /v1/admin/plan). */
+  ADMIN_TOKEN?: string;
+  ANTHROPIC_BASE_URL: string;
+  GEMINI_BASE_URL: string;
+}
+
+export const CORS: Record<string, string> = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'access-control-allow-headers': '*',
+  'access-control-max-age': '86400',
+};
+
+export function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...CORS, ...headers } });
+}
+
+/** Fehler, den die App anzeigen kann. Format angelehnt an die Anthropic-API, damit das SDK ihn versteht. */
+export class HttpError extends Error {
+  constructor(
+    public status: number,
+    public type: string,
+    message: string,
+    public extra: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}
+
+export function errorResponse(e: HttpError): Response {
+  return json(e.status, { type: 'error', error: { type: e.type, message: e.message, ...e.extra } });
+}
+
+export async function readJson<T>(request: Request, maxBytes: number): Promise<{ raw: string; body: T }> {
+  const raw = await request.text();
+  if (raw.length > maxBytes) throw new HttpError(413, 'request_too_large', 'Anfrage zu groß.');
+  try {
+    return { raw, body: JSON.parse(raw) as T };
+  } catch {
+    throw new HttpError(400, 'invalid_request_error', 'Ungültiges JSON.');
+  }
+}
+
+export function randomToken(prefix: string, bytes = 32): string {
+  const buf = crypto.getRandomValues(new Uint8Array(bytes));
+  let s = '';
+  for (const b of buf) s += String.fromCharCode(b);
+  return prefix + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Konstantzeit-Vergleich für Geheimnisse. */
+export function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}

@@ -1,0 +1,125 @@
+name: Server (Backend)
+
+# Testet den Worker bei jeder Änderung und deployt ihn auf Cloudflare, sobald die
+# Secrets CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID im Repo hinterlegt sind.
+# Datenbank (D1) und Speicher (R2) werden beim ersten Lauf automatisch angelegt.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'src/domain/plans.ts'
+      - 'src/domain/costs.ts'
+      - '.github/workflows/server.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'src/domain/plans.ts'
+      - 'src/domain/costs.ts'
+  workflow_dispatch:
+    inputs:
+      grant_user:
+        description: 'Optional: Konto-ID (u_…), deren Stufe gesetzt wird (z. B. Tester)'
+        required: false
+      grant_plan:
+        description: 'Stufe für grant_user: free, plus oder premium'
+        required: false
+        default: premium
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Typprüfung
+        run: npx --yes -p typescript@6.0.3 tsc -p .
+      - name: Integrationstests (Worker lokal)
+        run: npm test
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: server-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cloudflare-Zugang vorhanden?
+        id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Secrets CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID fehlen – Deploy übersprungen." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.gate.outputs.ok == 'true'
+        run: npm ci
+      - name: Datenbank und Speicher anlegen (falls neu)
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          db_id() { npx wrangler d1 list --json | jq -r '.[] | select(.name=="kleiderschrank") | .uuid'; }
+          ID=$(db_id)
+          if [ -z "$ID" ]; then npx wrangler d1 create kleiderschrank; ID=$(db_id); fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
+          npx wrangler r2 bucket list | grep -q 'kleiderschrank-backup' || npx wrangler r2 bucket create kleiderschrank-backup
+          npx wrangler d1 migrations apply kleiderschrank --remote
+      - name: Deploy
+        if: steps.gate.outputs.ok == 'true'
+        id: deploy
+        run: |
+          npx wrangler deploy | tee deploy.log
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Backend läuft unter: $URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Secrets übertragen
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REVENUECAT_WEBHOOK_AUTH: ${{ secrets.REVENUECAT_WEBHOOK_AUTH }}
+        run: |
+          # Admin-Token wird aus dem Cloudflare-Token abgeleitet und nirgends gespeichert.
+          ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          node -e '
+            const s = { ADMIN_TOKEN: process.argv[1] };
+            for (const k of ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "REVENUECAT_WEBHOOK_AUTH"]) if (process.env[k]) s[k] = process.env[k];
+            require("fs").writeFileSync("secrets.json", JSON.stringify(s));
+          ' "$ADMIN_TOKEN"
+          npx wrangler secret bulk secrets.json
+          rm secrets.json
+      - name: Erreichbarkeit prüfen
+        if: steps.gate.outputs.ok == 'true' && steps.deploy.outputs.url != ''
+        run: curl -fsS --retry 5 --retry-delay 3 "${{ steps.deploy.outputs.url }}/v1/health"
+      - name: Stufe für Konto setzen
+        if: steps.gate.outputs.ok == 'true' && github.event.inputs.grant_user != ''
+        env:
+          GRANT_USER: ${{ github.event.inputs.grant_user }}
+          GRANT_PLAN: ${{ github.event.inputs.grant_plan }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          jq -n --arg u "$GRANT_USER" --arg p "$GRANT_PLAN" '{userId: $u, plan: $p}' > grant.json
+          curl -fsS -X POST "$URL/v1/admin/plan" -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' --data @grant.json

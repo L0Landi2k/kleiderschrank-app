@@ -11,10 +11,12 @@ export interface AnalyzeInput {
   /** JPEG als Base64 ohne Data-URI-Präfix. */
   base64: string;
   mediaType?: 'image/jpeg' | 'image/png' | 'image/webp';
+  /** ID, unter der das Teil später gespeichert wird (Kontingent auf dem Server). */
+  ref: string;
 }
 
 export async function analyzeGarment(input: AnalyzeInput): Promise<GarmentAnalysis> {
-  const client = getAiClient();
+  const client = await getAiClient('garment-analysis', input.ref);
   const { model } = useSettings.getState();
   const response = await client.messages.parse({
     model,
@@ -31,7 +33,7 @@ export async function analyzeGarment(input: AnalyzeInput): Promise<GarmentAnalys
       },
     ],
   });
-  recordClaudeUsage('garment-analysis', model, response.usage);
+  recordClaudeUsage('garment-analysis', model, response.usage, input.ref);
   if (response.stop_reason === 'refusal') throw new Error('Die KI konnte dieses Bild nicht analysieren.');
   if (!response.parsed_output) throw new Error('Die KI hat keine auswertbare Antwort geliefert.');
   return response.parsed_output;

@@ -1,16 +1,16 @@
 import { create } from 'zustand';
 
+import { isBackendMode } from '@/services/backend/api';
 import { getSecret, setSecret } from '@/services/storage/secret';
 
 /**
  * KI-Zugang. Zwei Betriebsarten:
- *  1. Proxy (Produktion): EXPO_PUBLIC_AI_PROXY_URL zeigt auf den eigenen Server
- *     (siehe /server). Der Anthropic-Schlüssel liegt nur dort.
+ *  1. Backend (Produktion): EXPO_PUBLIC_API_URL zeigt auf den eigenen Server
+ *     (siehe /server und services/backend). Die Schlüssel liegen nur dort.
  *  2. Eigener Schlüssel (Prototyp): Der Schlüssel wird in den Einstellungen
  *     eingegeben und im Keystore des Geräts abgelegt. Er steht weder im Repo
  *     noch im App-Paket.
  */
-export const AI_PROXY_URL: string = process.env.EXPO_PUBLIC_AI_PROXY_URL ?? '';
 /** Nur für lokale Entwicklung (.env.local, nicht eingecheckt). */
 const DEV_KEY: string = process.env.EXPO_PUBLIC_ANTHROPIC_API_KEY ?? '';
 
@@ -78,7 +78,8 @@ export const useSettings = create<SettingsState>((set) => ({
       apiKey: key || DEV_KEY,
       model: AI_MODELS.some((m) => m.id === model) ? (model as AiModelId) : DEFAULT_MODEL,
       geminiKey: gemini || DEV_GEMINI_KEY,
-      studioQuality: quality === 'best' || quality === 'fast' ? quality : 'auto',
+      // Mit Backend entscheidet die App die Qualität (Kosten sind im Abo eingepreist).
+      studioQuality: !isBackendMode() && (quality === 'best' || quality === 'fast') ? quality : 'auto',
       studioAuto: auto !== 'off',
     });
   },
@@ -108,10 +109,10 @@ export const useSettings = create<SettingsState>((set) => ({
 
 /** true, wenn Shop-Fotos erzeugt werden können. */
 export function isStudioConfigured(state: Pick<SettingsState, 'geminiKey'> = useSettings.getState()): boolean {
-  return !!state.geminiKey;
+  return isBackendMode() || !!state.geminiKey;
 }
 
 /** true, wenn KI-Aufrufe möglich sind (Proxy konfiguriert oder Schlüssel vorhanden). */
 export function isAiConfigured(state: Pick<SettingsState, 'apiKey'> = useSettings.getState()): boolean {
-  return !!AI_PROXY_URL || !!state.apiKey;
+  return isBackendMode() || !!state.apiKey;
 }

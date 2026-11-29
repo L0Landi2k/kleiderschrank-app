@@ -18,6 +18,8 @@ import { isAiConfigured } from '@/store/settings';
 export type PipelineStage = 'prepare' | 'analyze' | 'done';
 
 export interface GarmentDraft {
+  /** ID, unter der das Teil gespeichert wird (steht schon bei der Analyse fest, für das Kontingent). */
+  id: string;
   /** Freigestelltes PNG (Data-URI) – oder das verkleinerte Original, falls Freistellen scheiterte. */
   imageDataUri: string;
   aspect: number;
@@ -125,9 +127,10 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
   const photo = await normalizePhoto(sourceUri, options.width, options.height);
 
   options.onStage?.('analyze');
+  const id = newId('g_');
   const aiConfigured = isAiConfigured();
   const [aiResult, cutResult] = await Promise.allSettled([
-    aiConfigured ? analyzeGarment({ base64: photo.base64 }) : Promise.reject(new Error('KI nicht eingerichtet')),
+    aiConfigured ? analyzeGarment({ base64: photo.base64, ref: id }) : Promise.reject(new Error('KI nicht eingerichtet')),
     removeBackground(photo.dataUri),
   ]);
 
@@ -156,6 +159,7 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
 
   options.onStage?.('done');
   return {
+    id,
     imageDataUri: cutout?.png ?? photo.dataUri,
     aspect: cutout ? cutout.width / Math.max(1, cutout.height) : photo.aspect,
     originalDataUri: photo.dataUri,
@@ -168,7 +172,7 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
 
 /** Speichert die Bilder dauerhaft und baut den fertigen Kleiderschrank-Eintrag. */
 export async function draftToGarment(draft: GarmentDraft, fields: GarmentFields): Promise<Garment> {
-  const id = newId('g_');
+  const id = draft.id;
   const imageUri = await saveImage(`${id}${draft.cutoutOk ? '.png' : '.jpg'}`, draft.imageDataUri);
   const originalUri = draft.cutoutOk ? await saveImage(`${id}_o.jpg`, draft.originalDataUri).catch(() => undefined) : undefined;
   return {

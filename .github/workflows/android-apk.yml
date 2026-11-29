@@ -21,6 +21,8 @@ jobs:
       cancel-in-progress: false
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # Adresse des eigenen Backends (Repo-Variable API_URL). Leer = Prototyp mit eigenen Schlüsseln.
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,6 +56,8 @@ jobs:
       cancel-in-progress: false
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # Adresse des eigenen Backends (Repo-Variable API_URL). Leer = Prototyp mit eigenen Schlüsseln.
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
     steps:
       - uses: actions/checkout@v4
 
