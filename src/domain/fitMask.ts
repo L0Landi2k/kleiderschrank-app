@@ -12,6 +12,11 @@ import type { Category } from './types';
 export interface FitMaskResult {
   /** Deckkraft 0..255 je Pixel (Größe w×h). */
   alpha: Uint8ClampedArray;
+  /**
+   * 1 = Schatten auf der Basiskleidung bzw. Haut (kein Stoff des Teils): wird als schwarze,
+   * halbtransparente Abdunklung übernommen statt mit der Farbe der Basiskleidung.
+   */
+  shade: Uint8Array;
   /** Eng umschließender Rahmen in Pixeln [x0, y0, x1, y1) – leer, wenn nichts gefunden wurde. */
   box: [number, number, number, number] | null;
   /** Anteil des Teils an der Körperfläche (Plausibilität). */
@@ -32,6 +37,20 @@ const REGION: Record<Category, [number, number]> = {
 const DIFF_THRESHOLD = 30;
 /** Abstand zur Hintergrundfarbe, ab dem ein Pixel zur Person gehört. */
 const PERSON_THRESHOLD = 16;
+/** Basiskleidung/Haut im angezogenen Bild: höchstens diese Abweichung der Chromatizität vom Basisbild. */
+const SHADE_CHROMA = 0.05;
+/** Eindeutiger Stoff: Chromatizität weicht mindestens so stark vom Basisbild ab (für die Palette). */
+const SURE_CHROMA = 0.08;
+/** … und höchstens so viel heller (heller = durchsichtig, nur dunkler wird als Schatten übernommen). */
+const SHADE_MAX = 1.15;
+/** Schatten nicht dunkler als dieser Faktor (sonst ist es Stoff, z. B. ein schwarzes Teil). */
+const SHADE_MIN = 0.3;
+/** Sind mehr Pixel „Schatten“ als dieser Anteil, hat das Teil die Farbe der Basiskleidung: keine Schattenerkennung. */
+const SHADE_MAX_SHARE = 0.35;
+/** Spielraum (Grad) um den Farbton von Haut/Basiskleidung. */
+const SKIN_HUE_MARGIN = 4;
+/** Hautton mindestens so hell wie die Basis (relativ): ganz durchsichtig statt leichter Schatten. */
+const SKIN_CLEAR = 0.85;
 
 type Rgba = Uint8ClampedArray | Uint8Array;
 
@@ -227,6 +246,14 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
     if (!mask[i] && ring[i] && person[i] && dressedBg[i] <= PERSON_THRESHOLD) mask[i] = 1;
   }
 
+  // Heller Saum außen: Randpixel außerhalb des Körpers, die fast Hintergrundfarbe haben.
+  {
+    const inner = morph(mask, w, h, 1, false);
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] && !inner[i] && !person[i] && dressedBg[i] <= PERSON_THRESHOLD * 3) mask[i] = 0;
+    }
+  }
+
   let count = 0;
   let personCount = 0;
   let bx0 = w;
@@ -246,19 +273,224 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
     }
   }
 
-  // Weiche Kante (1 px Übergang).
+  // Schatten und unveränderte Basiskleidung innerhalb der Maske (z. B. unter der Jacke, am Saum):
+  // Dort hat das angezogene Bild dieselbe Farbe wie das Basisbild, nur dunkler. Übernommen würde
+  // sonst beige Basiskleidung über dem darunterliegenden Teil. Stattdessen nur die Abdunklung.
+  const shade = new Uint8Array(w * h);
+  const shadeAlpha = new Uint8ClampedArray(w * h);
+  let shadeCount = 0;
+  // Farbpalette des Teils aus eindeutigen Pixeln (anderer Farbton als die Basiskleidung).
+  // Ein dunkles Oliv kann wie beschattetes Beige aussehen; liegt die Farbe in der Palette, ist es Stoff.
+  const bin = (i: number) => ((D[i * 3] >> 4) << 8) | ((D[i * 3 + 1] >> 4) << 4) | (D[i * 3 + 2] >> 4);
+  // Farben der Basiskleidung und Haut im Basisbild (Haare, Haut, Unterwäsche).
+  const binB = (i: number) => ((B[i * 3] >> 4) << 8) | ((B[i * 3 + 1] >> 4) << 4) | (B[i * 3 + 2] >> 4);
+  const baseHist = new Uint32Array(4096);
+  let personPixels = 0;
+  for (let i = 0; i < person.length; i++) {
+    if (!person[i]) continue;
+    baseHist[binB(i)]++;
+    personPixels++;
+  }
+  const basePalette = new Uint8Array(4096);
+  for (let c = 0; c < 4096; c++) if (baseHist[c] > Math.max(3, personPixels * 0.002)) basePalette[c] = 1;
+  // Farbtöne (Chromatizität, 0,01-Raster) der Basiskleidung und Haut, unabhängig von der Helligkeit:
+  // erkennt auch beschattete Basiskleidung an verschobener Stelle.
+  const chromaBin = (img: Float32Array, i: number) => {
+    const sum = img[i * 3] + img[i * 3 + 1] + img[i * 3 + 2] + 6;
+    const r = Math.min(99, Math.floor(((img[i * 3] + 2) / sum) * 100));
+    const g = Math.min(99, Math.floor(((img[i * 3 + 1] + 2) / sum) * 100));
+    return r * 100 + g;
+  };
+  const chromaHist = new Uint32Array(10000);
+  for (let i = 0; i < person.length; i++) if (person[i] && baseBg[i] > PERSON_THRESHOLD * 2) chromaHist[chromaBin(B, i)]++;
+  const baseChroma = new Uint8Array(10000);
+  for (let c = 0; c < 10000; c++) if (chromaHist[c] > Math.max(3, personPixels * 0.001)) baseChroma[c] = 1;
+  const baseLike = (i: number) => {
+    const c = chromaBin(D, i);
+    const r = Math.floor(c / 100);
+    const g = c % 100;
+    for (let dr = -2; dr <= 2; dr++)
+      for (let dg = -2; dg <= 2; dg++) {
+        const rr = r + dr;
+        const gg = g + dg;
+        if (rr >= 0 && rr < 100 && gg >= 0 && gg < 100 && baseChroma[rr * 100 + gg]) return true;
+      }
+    return false;
+  };
+  // Hautton/Basiskleidung über den Farbton (Hue): Beschattete Haut wird dunkler und gesättigter,
+  // behält aber ihren orangen Farbton. Oliv, Grau oder Blau liegen außerhalb.
+  const hueSat = (img: Rgba | Float32Array, i: number): [number, number] => {
+    const r = img[i * 3];
+    const g = img[i * 3 + 1];
+    const b = img[i * 3 + 2];
+    const mx = Math.max(r, g, b);
+    const mn = Math.min(r, g, b);
+    const c = mx - mn;
+    if (c < 1 || mx < 1) return [-1, 0];
+    let hue: number;
+    if (mx === r) hue = ((g - b) / c) * 60;
+    else if (mx === g) hue = ((b - r) / c) * 60 + 120;
+    else hue = ((r - g) / c) * 60 + 240;
+    if (hue < 0) hue += 360;
+    return [hue, c / mx];
+  };
+  const hueHist = new Uint32Array(360);
+  let hueCount = 0;
+  for (let i = 0; i < person.length; i++) {
+    if (!person[i] || baseBg[i] <= PERSON_THRESHOLD * 2) continue;
+    const [hue, sat] = hueSat(B, i);
+    if (hue < 0 || sat < 0.12) continue;
+    hueHist[Math.floor(hue) % 360]++;
+    hueCount++;
+  }
+  // Kern des Hauttons: 10.–90. Perzentil (Haare, Lippen und Ausreißer fallen heraus).
+  let hueLo = 0;
+  let hueHi = -1;
+  if (hueCount > 50) {
+    let acc = 0;
+    hueLo = -1;
+    for (let hh = 0; hh < 360; hh++) {
+      acc += hueHist[hh];
+      if (hueLo < 0 && acc >= hueCount * 0.1) hueLo = hh;
+      if (acc >= hueCount * 0.9) {
+        hueHi = hh + 1;
+        break;
+      }
+    }
+    hueLo -= SKIN_HUE_MARGIN;
+    hueHi += SKIN_HUE_MARGIN;
+  }
+  let lumSum = 0;
+  let lumN = 0;
+  for (let i = 0; i < person.length; i++) {
+    if (!person[i] || baseBg[i] <= PERSON_THRESHOLD * 2) continue;
+    lumSum += B[i * 3] + B[i * 3 + 1] + B[i * 3 + 2] + 6;
+    lumN++;
+  }
+  const baseLum = lumN ? lumSum / lumN : 1;
+  const skinTone = (i: number) => {
+    const [hue, sat] = hueSat(D, i);
+    return hue >= hueLo && hue <= hueHi && sat >= 0.12 && sat <= 0.85;
+  };
+  const personWide = morph(person, w, h, 6 * scale, true);
+  const hist = new Uint32Array(4096);
+  let sure = 0;
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    const sb = B[i * 3] + B[i * 3 + 1] + B[i * 3 + 2] + 6;
+    const sd = D[i * 3] + D[i * 3 + 1] + D[i * 3 + 2] + 6;
+    const dr = (D[i * 3] + 2) / sd - (B[i * 3] + 2) / sb;
+    const dg = (D[i * 3 + 1] + 2) / sd - (B[i * 3 + 1] + 2) / sb;
+    // Eindeutig Stoff: deutlich außerhalb des Körpers (dort gab es keine Basiskleidung), ganz anderer
+    // Farbton oder sehr dunkel. Knapp neben dem Körper nicht: Konturen verschieben sich leicht.
+    const outsideBody = !personWide[i] && dressedBg[i] > PERSON_THRESHOLD;
+    // Hauttöne kommen nie in die Palette: Ein Teil in Hautfarbe (Camel, Beige) erkennt der Anteil-Check.
+    if (!skinTone(i) && (outsideBody || Math.hypot(dr, dg) > SURE_CHROMA || sd / sb < SHADE_MIN)) {
+      hist[bin(i)]++;
+      sure++;
+    }
+  }
+  const palette = new Uint8Array(4096);
+  for (let c = 0; c < 4096; c++) if (hist[c] > Math.max(3, sure * 0.002)) palette[c] = 1;
+  const inPal = (pal: Uint8Array, i: number) => {
+    const r = D[i * 3] >> 4;
+    const g = D[i * 3 + 1] >> 4;
+    const b = D[i * 3 + 2] >> 4;
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dg = -1; dg <= 1; dg++)
+        for (let db = -1; db <= 1; db++) {
+          const rr = r + dr;
+          const gg = g + dg;
+          const bb = b + db;
+          if (rr >= 0 && rr < 16 && gg >= 0 && gg < 16 && bb >= 0 && bb < 16 && pal[(rr << 8) | (gg << 4) | bb]) return true;
+        }
+    return false;
+  };
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i] || dressedBg[i] <= PERSON_THRESHOLD) continue;
+    // Hauttöne sind nie in der Palette (siehe oben); benachbarte Stofftöne zählen hier nicht.
+    const skin = skinTone(i);
+    if (!skin && inPal(palette, i)) continue;
+    // Haut und Basiskleidung sind warm (rot > blau); neutrale Grau-/Schwarztöne sind Stoff oder Hintergrund.
+    if ((D[i * 3] - D[i * 3 + 2]) / (D[i * 3] + D[i * 3 + 1] + D[i * 3 + 2] + 6) < 0.05) continue;
+    // Näher am Hintergrund als am Basisbild: freigelegter (beschatteter) Hintergrund, bleibt deckend.
+    // Nicht bei Hauttönen: Der Hintergrund ist neutral, ein grauer Hintergrund liegt aber nah an Beige.
+    if (!skin && dressedBg[i] < Math.hypot(D[i * 3] - B[i * 3], D[i * 3 + 1] - B[i * 3 + 1], D[i * 3 + 2] - B[i * 3 + 2])) continue;
+    const sb = B[i * 3] + B[i * 3 + 1] + B[i * 3 + 2] + 6;
+    const sd = D[i * 3] + D[i * 3 + 1] + D[i * 3 + 2] + 6;
+    const k = sd / sb;
+    const dr = (D[i * 3] + 2) / sd - (B[i * 3] + 2) / sb;
+    const dg = (D[i * 3 + 1] + 2) / sd - (B[i * 3 + 1] + 2) / sb;
+    if (person[i] && k >= SHADE_MIN && k <= SHADE_MAX && Math.hypot(dr, dg) <= SHADE_CHROMA) {
+      // Gleicher Farbton wie im Basisbild, nur dunkler: Schatten auf der Basiskleidung.
+      shadeAlpha[i] = Math.round(Math.max(0, Math.min(1, 1 - k)) * 255);
+    } else if (personWide[i] && skin) {
+      // Hautton an verschobener Stelle oder im tiefen Schatten (Innenseite offener Jacken, Saum):
+      // nur die Abdunklung gegenüber der Basiskleidung bleibt, helle Stellen werden durchsichtig.
+      const kk = sd / (person[i] ? sb : baseLum);
+      shadeAlpha[i] = kk >= SKIN_CLEAR ? 0 : Math.round(Math.max(0, Math.min(1, 1 - kk)) * 255);
+    } else if (sd > 120 && dressedBg[i] > PERSON_THRESHOLD * 3 && (inPal(basePalette, i) || (k <= 1.05 && baseLike(i)))) {
+      // Haut oder Basiskleidung an verschobener Stelle (Körper sitzt minimal anders): durchsichtig.
+      shadeAlpha[i] = 0;
+    } else {
+      continue;
+    }
+    shade[i] = 1;
+    shadeCount++;
+  }
+  // Basiskleidung schaut nur an Öffnungen heraus (offene Jacke, Saum): Schattenflächen mitten im
+  // Stoff (Reißverschluss, Glanzlicht) sind Teil des Kleidungsstücks.
+  if (shadeCount) {
+    const outside = morph(mask, w, h, 2 * scale, false);
+    const labels = new Int32Array(w * h);
+    const stack: number[] = [];
+    let id = 0;
+    for (let i = 0; i < shade.length; i++) {
+      if (!shade[i] || labels[i]) continue;
+      id++;
+      const members: number[] = [];
+      let open = false;
+      labels[i] = id;
+      stack.push(i);
+      while (stack.length) {
+        const p = stack.pop()!;
+        members.push(p);
+        if (!outside[p]) open = true;
+        const x = p % w;
+        for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) {
+          if (q >= 0 && q < shade.length && shade[q] && !labels[q]) {
+            labels[q] = id;
+            stack.push(q);
+          }
+        }
+      }
+      if (!open) {
+        for (const p of members) shade[p] = 0;
+        shadeCount -= members.length;
+      }
+    }
+  }
+  // Teil in Farbe der Basiskleidung (z. B. beiger Mantel): Stoff nicht für Schatten halten.
+  const useShade = !(count && shadeCount > count * SHADE_MAX_SHARE);
+  if (!useShade) shade.fill(0);
+
   const alpha = new Uint8ClampedArray(w * h);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       if (!mask[i]) continue;
-      const edge =
-        (x > 0 && !mask[i - 1]) || (x < w - 1 && !mask[i + 1]) || (y > 0 && !mask[i - w]) || (y < h - 1 && !mask[i + w]);
-      alpha[i] = edge ? 140 : 255;
+      if (useShade && shade[i]) {
+        alpha[i] = shadeAlpha[i];
+        continue;
+      }
+      // Keine weiche Kante: Die Randpixel des angezogenen Bilds sind schon gegen den Hintergrund geglättet,
+      // halbtransparent ergäben sie einen hellen Saum.
+      alpha[i] = 255;
     }
   }
   return {
     alpha,
+    shade,
     box: count ? [bx0, by0, bx1 + 1, by1 + 1] : null,
     coverage: personCount ? count / personCount : 0,
   };
