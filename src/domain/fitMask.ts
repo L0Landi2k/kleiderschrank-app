@@ -325,6 +325,14 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
     if (!mask[i] && ring[i] && person[i] && dressedBg[i] <= PERSON_THRESHOLD) mask[i] = 1;
   }
 
+  // Heller Saum außen: Randpixel außerhalb des Körpers, die fast Hintergrundfarbe haben.
+  {
+    const inner = morph(mask, w, h, 1, false);
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] && !inner[i] && !person[i] && dressedBg[i] <= PERSON_THRESHOLD * 3) mask[i] = 0;
+    }
+  }
+
   let count = 0;
   let personCount = 0;
   let bx0 = w;

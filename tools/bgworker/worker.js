@@ -269,7 +269,11 @@ async function fitImage(msg) {
   const result = fitMask(base, dressed.data, w, h, msg.category, matte);
   if (!result.box) throw new Error('Das Teil wurde im Bild nicht gefunden');
   const [x0, y0, x1, y1] = result.box;
-  for (let i = 0; i < result.alpha.length; i++) dressed.data[i * 4 + 3] = result.alpha[i];
+  for (let i = 0; i < result.alpha.length; i++) {
+    // Schatten auf der Basiskleidung: nur Abdunklung übernehmen, nicht deren Farbe.
+    if (result.shade[i]) dressed.data[i * 4] = dressed.data[i * 4 + 1] = dressed.data[i * 4 + 2] = 0;
+    dressed.data[i * 4 + 3] = result.alpha[i];
+  }
   dctx.putImageData(dressed, 0, 0);
   const out = canvas(x1 - x0, y1 - y0);
   out.getContext('2d').drawImage(dc, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
