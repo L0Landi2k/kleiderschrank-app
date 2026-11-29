@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { useWardrobe } from '@/store/wardrobe';
 
+import { enqueueFit } from './fit';
 import { createStudioImage } from './index';
 import { describeStudioError, StudioError } from './types';
 
@@ -64,6 +65,8 @@ async function run(): Promise<void> {
       try {
         await createStudioImage(garment);
         useStudioQueue.setState((s) => ({ done: s.done + 1 }));
+        // Mit dem Shop-Foto als Ausgangsbild ans Studio-Modell anpassen.
+        enqueueFit([next]);
       } catch (e) {
         const message = describeStudioError(e);
         useStudioQueue.setState((s) => ({ failed: s.failed + 1, lastError: message }));
@@ -73,6 +76,7 @@ async function run(): Promise<void> {
           useStudioQueue.setState({ pending: [] });
         } else {
           useWardrobe.getState().updateGarment(next, { studioPending: undefined, studioError: message });
+          enqueueFit([next]);
         }
       }
     }

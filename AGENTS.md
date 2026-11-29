@@ -26,6 +26,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - `src/store/` – Zustand-Stores: `wardrobe.ts` (Teile, Outfits, Trage-Log, Stilprofil; persistiert), `settings.ts` (KI-Zugang).
 - `src/services/` – Seiteneffekte: `ai/` (Claude-Aufrufe), `background/` (Freistellen per WebView-Worker),
   `storage/` (Dateien, Key-Value, Keystore), `garmentPipeline.ts` (Foto → Entwurf → Teil).
+- Outfit-Studio: Jedes Teil wird einmal per Bild-KI dem Studio-Modell angezogen (`src/services/studio/fit.ts`, Warteschlange)
+  und im Worker freigestellt (`src/domain/fitMask.ts`: Unterschied zum Basisbild). Ebenen liegen deckungsgleich auf dem
+  Basisbild (`assets/studio/`, bzw. persönliches Modell) und werden in `FittedCanvas` kombiniert. Neues Basisbild = neu anpassen.
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.

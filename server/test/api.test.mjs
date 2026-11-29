@@ -162,6 +162,17 @@ test('Gratis: 3 Shop-Fotos, Pro-Modell nur für Shop-Fotos, Anproben einmalig 3'
   assert.equal((await claude(token, 'studio-check', 'g_s1')).status, 200);
 });
 
+test('Anpassen ans Studio-Modell zählt zum Teil, nicht zu den Anproben; Obergrenze je Teil', async () => {
+  mockMode = 'ok';
+  const { token } = await newAccount();
+  assert.equal((await gemini(token, 'garment-fit')).status, 400); // Teil-ID fehlt
+  for (let i = 0; i < 6; i++) assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 200);
+  assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 429);
+  assert.equal((await gemini(token, 'garment-fit', 'g_fit1', 'gemini-3-pro-image')).status, 400);
+  assert.equal((await quota(token, 'items')).used, 1);
+  assert.equal((await quota(token, 'tryOns')).used, 0);
+});
+
 test('Fehler beim Anbieter oder kein Bild: Kontingent wird zurückgegeben', async () => {
   const { token } = await newAccount();
   mockMode = 'fail';

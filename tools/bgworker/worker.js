@@ -2,6 +2,7 @@
 // Lädt onnxruntime-web (WASM) + U²-Net-p, segmentiert das Kleidungsstück und
 // liefert ein eng beschnittenes, transparentes PNG plus dominante Farben.
 import * as ort from 'onnxruntime-web/wasm';
+import { fitMask } from '../../src/domain/fitMask.ts';
 
 const SIZE = 320;
 const MEAN = [0.485, 0.456, 0.406];
@@ -239,6 +240,31 @@ async function processImage(msg) {
   post({ type: 'result', id: msg.id, png: outc.toDataURL('image/png'), width: tw, height: th, colors, coverage });
 }
 
+// Angepasstes Teil: Unterschied zwischen Basisbild und „angezogenem“ Bild freistellen.
+// Braucht kein ML-Modell, nur Canvas. Liefert ein eng beschnittenes PNG und die Lage im Basisbild.
+async function fitImage(msg) {
+  const [baseImg, dressedImg] = await withTimeout(Promise.all([loadImage(msg.base), loadImage(msg.dressed)]), 20000, 'Bilder laden');
+  const w = baseImg.naturalWidth;
+  const h = baseImg.naturalHeight;
+  const bc = canvas(w, h);
+  const bctx = bc.getContext('2d', { willReadFrequently: true });
+  bctx.drawImage(baseImg, 0, 0, w, h);
+  const dc = canvas(w, h);
+  const dctx = dc.getContext('2d', { willReadFrequently: true });
+  // Das angezogene Bild hat dieselbe Bildaufteilung; bei abweichender Auflösung wird es eingepasst.
+  dctx.drawImage(dressedImg, 0, 0, w, h);
+  const base = bctx.getImageData(0, 0, w, h).data;
+  const dressed = dctx.getImageData(0, 0, w, h);
+  const result = fitMask(base, dressed.data, w, h, msg.category);
+  if (!result.box) throw new Error('Das Teil wurde im Bild nicht gefunden');
+  const [x0, y0, x1, y1] = result.box;
+  for (let i = 0; i < result.alpha.length; i++) dressed.data[i * 4 + 3] = result.alpha[i];
+  dctx.putImageData(dressed, 0, 0);
+  const out = canvas(x1 - x0, y1 - y0);
+  out.getContext('2d').drawImage(dc, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
+  post({ type: 'fit-result', id: msg.id, png: out.toDataURL('image/png'), box: [x0 / w, y0 / h, x1 / w, y1 / h], coverage: result.coverage });
+}
+
 function onMessage(ev) {
   let msg = ev.data;
   if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch { return; } }
@@ -250,6 +276,10 @@ function onMessage(ev) {
     if (seenJobs.has(msg.id)) return;
     seenJobs.add(msg.id);
     processImage(msg).catch((e) => post({ type: 'error', id: msg.id, message: String((e && e.message) || e) }));
+  } else if (msg.type === 'fit') {
+    if (seenJobs.has(msg.id)) return;
+    seenJobs.add(msg.id);
+    fitImage(msg).catch((e) => post({ type: 'error', id: msg.id, message: String((e && e.message) || e) }));
   }
 }
 window.addEventListener('error', (e) => post({ type: 'log', message: 'error: ' + (e && e.message) }));

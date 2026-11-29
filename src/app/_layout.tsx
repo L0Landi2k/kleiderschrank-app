@@ -12,6 +12,7 @@ import { BackgroundRemoverHost } from '@/services/background/BackgroundRemoverHo
 import { WARDROBE_TYPES } from '@/domain/types';
 import { loadDemoWardrobe } from '@/services/demo';
 import { isStudioAvailable } from '@/services/studio';
+import { resumeFits } from '@/services/studio/fit';
 import { resumeStudioQueue } from '@/services/studio/queue';
 import { initAccount } from '@/store/account';
 import { useSettings } from '@/store/settings';
@@ -51,7 +52,11 @@ export default function RootLayout() {
 
   // Unterbrochene Shop-Foto-Aufträge fortsetzen, sobald Daten und Schlüssel geladen sind.
   useEffect(() => {
-    if (hydrated && settingsLoaded && isStudioAvailable()) resumeStudioQueue();
+    if (hydrated && settingsLoaded && isStudioAvailable()) {
+      resumeStudioQueue();
+      // Teile ohne Ebene fürs Studio-Modell im Hintergrund anpassen.
+      resumeFits();
+    }
   }, [hydrated, settingsLoaded]);
 
   useEffect(() => {

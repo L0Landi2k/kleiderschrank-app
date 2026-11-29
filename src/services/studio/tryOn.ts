@@ -29,6 +29,11 @@ const CATEGORY_EN: Record<Category, string> = {
 /** Reihenfolge im Prompt: von außen nach innen, Schuhe und Accessoires zuletzt. */
 const ORDER: Category[] = ['outerwear', 'dresses', 'tops', 'bottoms', 'shoes', 'accessories'];
 
+/** Kurze englische Beschreibung eines Teils für Bild-Prompts. */
+export function garmentLabel(g: Pick<Garment, 'category' | 'subcategory' | 'name' | 'colors'>): string {
+  return `${CATEGORY_EN[g.category]}: ${g.subcategory || g.name} (${g.colors.map((c) => c.name).join(', ')})`;
+}
+
 export function tryOnKey(garmentIds: string[], bodyUri?: string): string {
   return `${[...garmentIds].sort().join('+')}|${bodyUri ?? 'model'}`;
 }
@@ -75,7 +80,7 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
     const items = await Promise.all(
       sorted.map(async (g) => ({
         ...(await shrinkForUpload(g.imageUri, ITEM_SIDE)),
-        label: `${CATEGORY_EN[g.category]}: ${g.subcategory || g.name} (${g.colors.map((c) => c.name).join(', ')})`,
+        label: garmentLabel(g),
       })),
     );
     // Persönliches Modell (neutrale Pose, Basiskleidung) bevorzugt, sonst das Studio-Foto.

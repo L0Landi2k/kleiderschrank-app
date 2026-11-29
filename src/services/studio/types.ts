@@ -18,6 +18,22 @@ export interface StudioProvider {
   tryOn: (input: TryOnInput) => Promise<{ dataUri: string; model: string }>;
   /** Persönliches Modell aus einem eigenen Foto (gleiche Person, neutrale Pose). */
   avatar: (photo: { base64: string; mime: string }) => Promise<{ dataUri: string; model: string }>;
+  /** Studio-Modell mit genau diesem einen Teil angezogen, sonst unverändert (gleiche Bildaufteilung). */
+  fit: (input: FitInput) => Promise<{ dataUri: string; model: string }>;
+}
+
+export interface FitInput {
+  /** Basisbild: Studio-Modell in Basiskleidung. */
+  base: { base64: string; mime: string };
+  /** Bild des Teils (Shop-Foto oder Freisteller). */
+  item: { base64: string; mime: string };
+  /** Seitenverhältnis des Basisbilds (Breite/Höhe). */
+  aspect: number;
+  category: Category;
+  /** Kurze englische Beschreibung, z. B. „white t-shirt“. */
+  label: string;
+  /** ID des Teils (Kontingent, Kosten-Protokoll). */
+  ref: string;
 }
 
 export interface TryOnInput {
