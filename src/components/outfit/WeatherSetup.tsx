@@ -62,9 +62,10 @@ export function WeatherSetup() {
     <Screen>
       <View style={styles.topBar}>
         <IconButton testID="weather-back" icon="chevron-back" size={26} label="Zurück" onPress={back} style={styles.iconBtn} />
-        <Txt variant="headline" style={{ flex: 1 }} numberOfLines={1}>
+        <Txt variant="label" style={styles.title} numberOfLines={1}>
           Wetter
         </Txt>
+        <View style={styles.iconBtn} />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="weather-scroll">
         <Txt variant="small" muted>
@@ -171,28 +172,31 @@ export function WeatherSetup() {
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, minHeight: 52, gap: spacing.xs },
+  // Kopfzeile wie im Anlass-Editor: Zurück links, Titel in Versalien mittig.
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, minHeight: 52 },
+  title: { flex: 1, textAlign: 'center' },
   iconBtn: { width: 44, height: 44 },
   content: {
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.xxl * 2,
     gap: spacing.md,
     width: '100%',
     maxWidth: MAX_CONTENT_WIDTH,
     alignSelf: 'center',
   },
-  current: { flexDirection: 'row', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
+  current: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   currentIcon: {
     width: 40,
     height: 40,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.highlightBg,
+    backgroundColor: colors.bg,
   },
   removeRow: { flexDirection: 'row', marginTop: spacing.sm },
   today: { marginTop: spacing.xs, fontWeight: '600' },
-  section: { paddingHorizontal: 0, marginTop: spacing.sm },
+  section: { paddingHorizontal: 0, paddingTop: spacing.md, paddingBottom: 0 },
   message: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   results: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   result: {

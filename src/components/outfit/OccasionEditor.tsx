@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Chip, EmptyState, IconButton, Screen, ToggleRow, Txt, type IconName } from '@/components/ui';
+import { Button, Chip, Divider, EmptyState, IconButton, Screen, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { confirmAction } from '@/components/wardrobe/confirm';
 import { ChipGroup, Field, Segmented, TextField } from '@/components/wardrobe/fields';
 import { FORMALITY_LABEL } from '@/components/wardrobe/GarmentForm';
@@ -163,7 +163,7 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
                 {fitting.length === 1 ? '1 Teil passt' : `${fitting.length} Teile passen`}
                 {excludedCount ? ` · ${excludedCount} ausgeschlossen` : ''}
               </Txt>
-              <Button testID="occasion-save" label="Speichern" onPress={save} disabled={!canSave} />
+              <Button testID="occasion-save" label="Speichern" onPress={save} disabled={!canSave} style={styles.save} />
             </View>
           </View>
         }>
@@ -255,6 +255,7 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
           />
         </Field>
 
+        <Divider />
         <ToggleRow
           testID="occasion-formal"
           label="Strenge Farbregeln"
@@ -286,4 +287,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  save: { flex: 1.5 },
 });

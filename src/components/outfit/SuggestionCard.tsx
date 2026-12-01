@@ -1,24 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Badge, Button, Chip, IconButton, Txt } from '@/components/ui';
-import type { Category, DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
+import type { DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
 import { dailyLookIncluded } from '@/store/account';
 import { colors, radius, spacing } from '@/theme';
 
 import { OutfitCollage } from './OutfitCollage';
+import { PieceStrip } from './PieceStrip';
 import { TRY_ON_SETUP_HINT, TryOnPanel, useTryOnShown } from './TryOnPanel';
-
-/** Einzahl-Bezeichnungen für die Teileliste einer Karte. */
-const PIECE_LABEL: Record<Category, string> = {
-  tops: 'Oberteil',
-  bottoms: 'Unterteil',
-  dresses: 'Kleid',
-  outerwear: 'Jacke',
-  shoes: 'Schuhe',
-  bags: 'Tasche',
-  accessories: 'Accessoire',
-};
 
 export const DISLIKE_REASONS: { reason: DislikeReason; label: string }[] = [
   { reason: 'colors', label: 'Farben passen nicht' },
@@ -73,23 +63,36 @@ export function SuggestionCard({
   const { width } = useWindowDimensions();
   // Ohne Anprobe (kein Schlüssel, kein fertiges Bild) bekommt die Collage die volle Breite.
   const tryOn = useTryOnShown(garments);
+  const splitAspect = width > 600 ? 1.6 : tryOn ? 1.15 : 1.3;
+  // Höchstens zwei Begründungen, ruhig als ein Absatz.
+  const reasons = suggestion.reasons.slice(0, 2).join(' · ');
   return (
     <View testID={`suggestion-card-${index}`} style={styles.card}>
       {/* Links die Einzelteile, rechts das Outfit angezogen (virtuelle Anprobe). */}
-      <View style={[styles.split, { aspectRatio: width > 600 ? 1.5 : tryOn ? 1.2 : 1.35 }]}>
-        <OutfitCollage garments={garments} onPressGarment={onPressGarment} aspect={null} style={styles.half} testID={`collage-${index}`} />
+      <View style={[styles.split, { aspectRatio: splitAspect }]}>
+        <OutfitCollage
+          garments={garments}
+          onPressGarment={onPressGarment}
+          aspect={null}
+          layoutAspect={tryOn ? splitAspect / 2 : splitAspect}
+          style={styles.half}
+          testID={`collage-${index}`}
+        />
         {tryOn ? (
           <TryOnPanel garments={garments} testID={`tryon-${index}`} style={styles.half} autoStart={index === 0 && dailyLookIncluded()} />
         ) : null}
+        {/* Merken wie im Shop: Lesezeichen schwebt oben rechts über dem Bild. */}
+        <IconButton
+          testID={`save-${index}`}
+          icon={saved ? 'bookmark' : 'bookmark-outline'}
+          size={20}
+          label={saved ? 'Gespeichertes Outfit entfernen' : 'Outfit speichern'}
+          active={saved}
+          floating
+          onPress={onSave}
+          style={styles.save}
+        />
       </View>
-      {!tryOn && tryOnHint ? (
-        <View style={styles.hint} testID="tryon-hint">
-          <Ionicons name="body-outline" size={13} color={colors.textFaint} />
-          <Txt variant="caption" style={{ flex: 1, color: colors.textFaint }}>
-            {TRY_ON_SETUP_HINT}
-          </Txt>
-        </View>
-      ) : null}
 
       <View style={styles.body}>
         <View style={styles.titleRow}>
@@ -98,44 +101,29 @@ export function SuggestionCard({
           </Txt>
           <Badge tone="highlight" icon="sparkles" label={`${suggestion.score} % Match`} />
         </View>
-
-        {suggestion.reasons.length ? (
-          <View style={styles.reasons}>
-            {suggestion.reasons.map((r) => (
-              <View key={r} style={styles.reasonRow}>
-                <Ionicons name="checkmark" size={14} color={colors.highlight} />
-                <Txt variant="small" muted style={{ flex: 1 }}>
-                  {r}
-                </Txt>
-              </View>
-            ))}
-          </View>
+        {reasons ? (
+          <Txt variant="small" muted numberOfLines={2} style={styles.reasons}>
+            {reasons}
+          </Txt>
         ) : null}
 
-        <View style={styles.pieces}>
-          {garments.map((g) => (
-            <Pressable
-              key={g.id}
-              testID={`piece-${index}-${g.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={`${g.name} öffnen`}
-              onPress={() => onPressGarment(g)}
-              style={({ pressed }) => [styles.piece, pressed && { opacity: 0.6 }]}>
-              <Txt variant="label" muted style={styles.pieceCat} numberOfLines={1}>
-                {PIECE_LABEL[g.category]}
-              </Txt>
-              <Txt variant="small" style={{ flex: 1 }} numberOfLines={1}>
-                {g.name}
-              </Txt>
-              <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
-            </Pressable>
-          ))}
-        </View>
+        <PieceStrip garments={garments} onPressGarment={onPressGarment} testIDFor={(g) => `piece-${index}-${g.id}`} style={styles.pieces} />
 
         <View style={styles.actions}>
+          <Button
+            testID={`worn-${index}`}
+            label={worn ? 'Getragen' : 'Heute getragen'}
+            icon={worn ? 'checkmark-circle' : undefined}
+            variant={worn ? 'secondary' : 'primary'}
+            disabled={worn}
+            small
+            onPress={onWorn}
+            style={[styles.worn, worn ? { opacity: 1 } : undefined]}
+          />
           <IconButton
             testID={`like-${index}`}
             icon={liked ? 'thumbs-up' : 'thumbs-up-outline'}
+            size={20}
             label={liked ? 'Gefällt mir (gespeichert)' : 'Gefällt mir'}
             active={liked}
             filled
@@ -144,36 +132,29 @@ export function SuggestionCard({
           <IconButton
             testID={`dislike-${index}`}
             icon={dislikeOpen ? 'thumbs-down' : 'thumbs-down-outline'}
+            size={20}
             label="Gefällt mir nicht"
             active={dislikeOpen}
             filled
             onPress={onToggleDislike}
           />
           <IconButton
-            testID={`save-${index}`}
-            icon={saved ? 'bookmark' : 'bookmark-outline'}
-            label={saved ? 'Gespeichertes Outfit entfernen' : 'Outfit speichern'}
-            active={saved}
-            filled
-            onPress={onSave}
-          />
-          <IconButton
             testID={`plan-${index}`}
             icon={planned ? 'calendar' : 'calendar-outline'}
+            size={20}
             label={planned ? 'Plan für morgen entfernen' : 'Für morgen planen'}
             active={planned}
             filled
             onPress={onPlan}
           />
-          <View style={{ flex: 1 }} />
-          <Button testID={`studio-${index}`} label="Im Studio" icon="body-outline" variant="outline" small onPress={onStudio} />
+          <IconButton testID={`studio-${index}`} icon="body-outline" size={20} label="Im Studio" filled onPress={onStudio} />
         </View>
 
         {planned ? (
-          <View style={styles.plannedNote} testID={`planned-note-${index}`}>
-            <Ionicons name="calendar-outline" size={14} color={colors.highlight} />
-            <Txt variant="small" style={{ flex: 1, color: colors.highlight }}>
-              Für morgen geplant. Es wartet morgen oben auf „Heute“.
+          <View style={styles.note} testID={`planned-note-${index}`}>
+            <Ionicons name="calendar-outline" size={13} color={colors.highlight} />
+            <Txt variant="caption" style={{ flex: 1, color: colors.highlight }} numberOfLines={1}>
+              Für morgen geplant – wartet morgen oben auf „Heute“.
             </Txt>
           </View>
         ) : null}
@@ -194,15 +175,14 @@ export function SuggestionCard({
           </View>
         ) : null}
 
-        <Button
-          testID={`worn-${index}`}
-          label={worn ? 'Als getragen eingetragen' : 'Heute getragen'}
-          icon={worn ? 'checkmark-circle' : 'checkmark'}
-          variant={worn ? 'secondary' : 'primary'}
-          disabled={worn}
-          onPress={onWorn}
-          style={worn ? { opacity: 1 } : undefined}
-        />
+        {!tryOn && tryOnHint ? (
+          <View style={styles.note} testID="tryon-hint">
+            <Ionicons name="body-outline" size={13} color={colors.textFaint} />
+            <Txt variant="caption" style={{ flex: 1, color: colors.textFaint }}>
+              {TRY_ON_SETUP_HINT}
+            </Txt>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -216,24 +196,16 @@ const styles = StyleSheet.create({
   },
   split: { flexDirection: 'row', gap: 3, borderRadius: radius.md, overflow: 'hidden' },
   half: { flex: 1, width: 'auto', height: '100%' },
-  body: { paddingTop: spacing.lg, gap: spacing.md },
+  save: { position: 'absolute', top: spacing.sm, right: spacing.sm },
+  body: { paddingTop: spacing.md, gap: spacing.md },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  reasons: { gap: 4 },
-  reasonRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  pieces: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  piece: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  pieceCat: { width: 92 },
-  hint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingTop: spacing.sm },
-  plannedNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dislikeBox: { gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
+  reasons: { marginTop: -spacing.sm },
+  pieces: { marginTop: spacing.xxs },
+  // Hauptaktion füllt die Zeile, die vier Icon-Knöpfe sind gleich groß.
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  worn: { flex: 1, minWidth: 0, paddingHorizontal: spacing.sm, marginRight: spacing.xs },
+  note: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: -spacing.xs },
+  dislikeBox: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong },
   reasonChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });
 
