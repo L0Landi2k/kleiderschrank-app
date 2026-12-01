@@ -12,6 +12,8 @@ import { useReminders } from '@/store/reminders';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, GUTTER, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
 
+import { LimitNotice } from '@/components/account/LimitNotice';
+
 import { CategoryTabs } from './CategoryTabs';
 import { EmptyWardrobe } from './EmptyWardrobe';
 import { SearchField } from './fields';
@@ -119,6 +121,7 @@ export function WardrobeScreen() {
           />
         </View>
       ) : null}
+      <LimitNotice />
       <View style={styles.searchWrap}>
         <SearchField testID="search-input" value={filter.query} onChangeText={(query) => update({ query })} placeholder="Suchen: Name, Marke, Art, Tag" />
       </View>

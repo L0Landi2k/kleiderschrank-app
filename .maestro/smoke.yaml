@@ -35,6 +35,16 @@ appId: app.kleiderschrank.mobile
 - waitForAnimationToEnd
 - takeScreenshot: 05-tagebuch
 - tapOn: 'Profil'
+# Technik-Gruppe: offen, solange kein KI-Schlüssel gesetzt ist; sonst hier aufklappen.
+- scrollUntilVisible:
+    element:
+      id: 'tech-toggle'
+    direction: DOWN
+    speed: 80
+    timeout: 120000
+- tapOn:
+    text: 'Prototyp und Technik aufklappen'
+    optional: true
 - scrollUntilVisible:
     element:
       id: 'diag-cutout'
