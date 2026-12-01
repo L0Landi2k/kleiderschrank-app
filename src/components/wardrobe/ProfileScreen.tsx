@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -15,6 +16,7 @@ import { SummaryCard } from '@/components/account/SummaryCard';
 import { isBackendMode } from '@/services/backend/api';
 import { AI_MODELS, isAiConfigured, isStudioConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
+import { useWeather } from '@/store/weather';
 import { colors, radius, spacing } from '@/theme';
 
 import { confirmAction } from './confirm';
@@ -68,6 +70,7 @@ export function ProfileScreen() {
         <Section title="Rotation">
           <RotationSection />
         </Section>
+        <WeatherSection />
         <StyleSection />
         {backend ? (
           <>
@@ -95,6 +98,27 @@ export function ProfileScreen() {
         <AboutSection />
       </KeyboardScroll>
     </Screen>
+  );
+}
+
+/** Ort für das Wetter in den Vorschlägen (Einrichtung auf eigener Seite). */
+function WeatherSection() {
+  const router = useRouter();
+  const city = useWeather((s) => s.city);
+  return (
+    <Section title="Wetter">
+      <Txt variant="small" muted>
+        {city ? `Deine Vorschläge richten sich nach dem Wetter in ${city.name}.` : 'Lege deinen Ort fest, dann passen die Outfit-Vorschläge zum Wetter des Tages.'}
+      </Txt>
+      <Button
+        testID="profile-weather"
+        small
+        variant="secondary"
+        icon="partly-sunny-outline"
+        label={city ? 'Ort ändern' : 'Ort festlegen'}
+        onPress={() => router.push('/weather' as never)}
+      />
+    </Section>
   );
 }
 
