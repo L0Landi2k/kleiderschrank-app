@@ -38,15 +38,6 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   nur Zustand, Markenstufe und Neupreis. Kein eigener KI-Aufruf, keine Abfrage beim Nutzer.
 - Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte
   Apps haben das native Modul nicht und bekommen den Code trotzdem per Update).
-- Anlässe: eingebaute und eigene laufen als `OccasionRule` durch dieselbe Engine (`src/domain/occasions.ts`): Formalität,
-  eingeschlossene Anlässe, Ausschlüsse/Wünsche als Begriffe, Taschengröße. Nie direkt `OCCASION_INFO[id]` mit gespeicherten
-  Kennungen indizieren, sondern `resolveOccasion`/`useOccasions` nutzen.
-- Rotation (`src/domain/rotation.ts`): Ladenhüter-Timer, Archiv (`archivedAt`, wiederherstellbar). Schrank, Vorschläge und Studio
-  arbeiten mit `useActiveGarments()`; nur Tagebuch, Detail und `/shelf` sehen Aussortiertes.
-- Wertschätzung (`src/domain/resale.ts`): Preis wird gerechnet (Neupreis × Zustand × Markenstufe), die KI liefert beim Erkennen
-  nur Zustand, Markenstufe und Neupreis. Kein eigener KI-Aufruf, keine Abfrage beim Nutzer.
-- Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte
-  Apps haben das native Modul nicht und bekommen den Code trotzdem per Update).
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.
