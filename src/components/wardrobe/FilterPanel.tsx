@@ -6,49 +6,30 @@ import { Chip, ColorDot, TextLink, Txt } from '@/components/ui';
 import { COLOR_INFO } from '@/domain/catalog';
 import type { ColorName } from '@/domain/types';
 import { useOccasions } from '@/store/wardrobe';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, sizes, spacing } from '@/theme';
 
 import { SORT_OPTIONS, type WardrobeFilter } from './useWardrobeFilter';
 
-/** Leiste „Filter | Sortieren“ mit aufklappbarem Bereich. */
-export function FilterBar({
-  filter,
-  activeCount,
-  open,
-  onToggle,
-  resultCount,
-  total,
-}: {
-  filter: WardrobeFilter;
-  activeCount: number;
-  open: boolean;
-  onToggle: () => void;
-  resultCount: number;
-  total: number;
-}) {
-  const sortLabel = SORT_OPTIONS.find((s) => s.value === filter.sort)?.label ?? '';
+/** Runder Filter-Knopf neben der Suche; die Zahl zeigt aktive Filter. Öffnet Filter und Sortierung. */
+export function FilterButton({ activeCount, open, onToggle }: { activeCount: number; open: boolean; onToggle: () => void }) {
+  const dark = open || activeCount > 0;
   return (
-    <View style={styles.bar}>
-      <Txt variant="caption" testID="result-count">
-        {resultCount === total ? (total === 1 ? '1 Teil' : `${total} Teile`) : `${resultCount} von ${total}`}
-      </Txt>
-      <Pressable
-        testID="filter-toggle"
-        accessibilityRole="button"
-        accessibilityLabel={open ? 'Filter schließen' : 'Filter und Sortierung öffnen'}
-        accessibilityState={{ expanded: open }}
-        onPress={onToggle}
-        hitSlop={4}
-        style={({ pressed }) => [styles.toggle, (open || activeCount > 0) && styles.toggleActive, pressed && { opacity: 0.75 }]}>
-        <Ionicons name={open ? 'close' : 'options-outline'} size={16} color={open || activeCount ? colors.onAccent : colors.text} />
-        <Txt variant="small" style={[styles.toggleText, (open || activeCount > 0) && { color: colors.onAccent }]}>
-          {activeCount ? `Filter · ${activeCount}` : 'Filter'}
-        </Txt>
-        <Txt variant="caption" numberOfLines={1} style={[{ flexShrink: 1 }, (open || activeCount > 0) && { color: colors.textFaint }]}>
-          {sortLabel}
-        </Txt>
-      </Pressable>
-    </View>
+    <Pressable
+      testID="filter-toggle"
+      accessibilityRole="button"
+      accessibilityLabel={open ? 'Filter schließen' : activeCount ? `Filter und Sortierung öffnen, ${activeCount} aktiv` : 'Filter und Sortierung öffnen'}
+      accessibilityState={{ expanded: open }}
+      onPress={onToggle}
+      style={({ pressed }) => [styles.toggle, dark && styles.toggleActive, pressed && { opacity: 0.75 }]}>
+      <Ionicons name={open ? 'close' : 'options-outline'} size={20} color={dark ? colors.onAccent : colors.text} />
+      {activeCount && !open ? (
+        <View style={styles.count} pointerEvents="none">
+          <Txt variant="caption" style={styles.countText}>
+            {activeCount}
+          </Txt>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -134,30 +115,34 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    minHeight: 52,
-  },
   toggle: {
-    flexDirection: 'row',
+    width: sizes.icon,
+    height: sizes.icon,
     alignItems: 'center',
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: spacing.md,
+    justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    flexShrink: 1,
   },
   toggleActive: { backgroundColor: colors.accent },
-  toggleText: { fontWeight: '600' },
+  count: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.highlight,
+    borderWidth: 1.5,
+    borderColor: colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countText: { color: colors.onAccent, fontSize: 10, lineHeight: 12, fontWeight: '700' },
   panel: {
     gap: spacing.lg,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.md,
     paddingBottom: spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,

@@ -1,19 +1,20 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { GarmentImage } from '@/components/GarmentImage';
 import { openTab } from '@/components/nav';
-import { Button, Chip, ColorDot, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
+import { Button, ColorDot, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO, FIT_LABEL, formatPrice, isoDate, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
 import { bagSizeOf } from '@/domain/outfitEngine';
 import { matchesOccasion } from '@/domain/occasions';
 import { idleDays, idleText } from '@/domain/rotation';
-import type { Garment } from '@/domain/types';
+import { SEASONS, type Garment } from '@/domain/types';
 import type { GarmentFields } from '@/services/garmentPipeline';
 import { useReminders } from '@/store/reminders';
 import { useGarment, useOccasions, useWardrobe } from '@/store/wardrobe';
-import { colors, radius, spacing } from '@/theme';
+import { colors, GUTTER, radius, sizes, spacing } from '@/theme';
 
 import { confirmAction } from './confirm';
 import { FORMALITY_LABEL, GarmentForm } from './GarmentForm';
@@ -21,10 +22,20 @@ import { KeyboardScroll } from './KeyboardScroll';
 import { ResaleCard } from './ResaleCard';
 import { StudioPhotoSection } from './StudioPhotoSection';
 
-function formatDate(iso: string | undefined): string {
+function formatDate(iso: string | undefined, short = false): string {
   if (!iso) return '';
   const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString('de-DE', { day: 'numeric', month: short ? 'short' : 'long', year: 'numeric' });
+}
+
+/** „Ganzjährig“ oder die Jahreszeiten in fester Reihenfolge. */
+function seasonText(seasons: Garment['seasons']): string {
+  if (SEASONS.every((s) => seasons.includes(s))) return 'Ganzjährig';
+  return SEASONS.filter((s) => seasons.includes(s))
+    .map((s) => SEASON_LABEL[s])
+    .join(', ');
 }
 
 function fieldsOf(g: Garment): GarmentFields {
@@ -82,7 +93,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
     };
     return (
       <Screen edges={['top', 'bottom', 'left', 'right']}>
-        <View style={styles.topBar}>
+        <View style={[styles.topBar, styles.topBarRule]}>
           <IconButton testID="edit-cancel" icon="close" size={26} label="Bearbeiten abbrechen" onPress={() => setEditing(null)} style={styles.iconBtn} />
           <Txt variant="label" style={{ flex: 1, textAlign: 'center' }}>
             Bearbeiten
@@ -126,14 +137,8 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const fitting = occasions.filter((o) => matchesOccasion(garment, o));
 
   const costPerWear = garment.price != null && garment.wearCount > 0 ? garment.price / garment.wearCount : undefined;
-  const details: string[] = [
-    PATTERN_LABEL[garment.pattern],
-    `Passform ${FIT_LABEL[garment.fit]}`,
-    ...(garment.material ? [garment.material] : []),
-    ...(garment.size ? [`Größe ${garment.size}`] : []),
-    ...(garment.category === 'bags' ? [`Tasche: ${BAG_SIZE_LABEL[bagSizeOf(garment)]}`] : []),
-    ...garment.seasons.map((s) => SEASON_LABEL[s]),
-  ];
+  const seasons = seasonText(garment.seasons);
+  const subline = [garment.subcategory, garment.brand ? CATEGORY_LABEL[garment.category] : ''].filter(Boolean).join(' · ');
 
   return (
     <Screen>
@@ -149,7 +154,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
       )}
       <ScrollView contentContainerStyle={styles.content}>
         {garment.needsReview ? (
-          <View testID="review-notice">
+          <View testID="review-notice" style={styles.reviewNotice}>
             <Notice
               tone="info"
               icon="sparkles-outline"
@@ -195,6 +200,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           />
         ) : null}
 
+        {/* Produktkopf: Marke bzw. Kategorie, Name, Art, Preis. */}
         <View style={styles.info}>
           <Txt variant="label" muted>
             {garment.brand || CATEGORY_LABEL[garment.category]}
@@ -202,69 +208,33 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           <Txt variant="headline" testID="garment-name">
             {garment.name}
           </Txt>
-          <Txt variant="caption">
-            {[garment.subcategory, garment.brand ? CATEGORY_LABEL[garment.category] : ''].filter(Boolean).join(' · ')}
-          </Txt>
-          {garment.price != null ? (
-            <Txt variant="body" style={styles.price}>
-              {formatPrice(garment.price)}
-            </Txt>
+          {subline || garment.price != null ? (
+            <View style={styles.subRow}>
+              <Txt variant="small" muted style={{ flex: 1 }} numberOfLines={1}>
+                {subline}
+              </Txt>
+              {garment.price != null ? (
+                <Txt variant="title" style={styles.price}>
+                  {formatPrice(garment.price)}
+                </Txt>
+              ) : null}
+            </View>
           ) : null}
         </View>
 
-        <Section title="Farben">
-          <View style={styles.colors}>
-            {garment.colors.map((c, i) => (
-              <View key={`${c.name}-${i}`} style={styles.colorItem}>
-                <ColorDot hex={c.hex} size={18} />
-                <Txt variant="small">{COLOR_INFO[c.name]?.label ?? c.name}</Txt>
-              </View>
-            ))}
-          </View>
-        </Section>
-
-        <Section title="Details">
-          <View style={styles.chips}>
-            {details.map((d) => (
-              <Chip key={d} label={d} />
-            ))}
-          </View>
-        </Section>
-
-        <Section title="Anlässe">
-          <View style={styles.chips}>
-            {fitting.map((o) => (
-              <Chip key={o.id} icon={o.icon as IconName} label={o.label} />
-            ))}
-            <Chip label={`Formalität ${garment.formality}/5 · ${FORMALITY_LABEL[garment.formality] ?? ''}`} />
-          </View>
-        </Section>
-
-        {garment.styleTags.length ? (
-          <Section title="Stil">
-            <View style={styles.chips}>
-              {garment.styleTags.map((t) => (
-                <Chip key={t} label={t} />
-              ))}
-            </View>
-          </Section>
-        ) : null}
-
-        <View style={styles.stats}>
-          <Stat label="Getragen" value={`${garment.wearCount}×`} />
-          <Stat label="Zuletzt" value={garment.lastWornAt ? formatDate(garment.lastWornAt) : 'noch nie'} />
-          {garment.price != null ? <Stat label="Kosten pro Tragen" value={costPerWear != null ? formatPrice(costPerWear) : '–'} /> : null}
+        <View style={styles.figures}>
+          <Figure label="Getragen" value={`${garment.wearCount}×`} />
+          <View style={styles.figureRule} />
+          <Figure label="Zuletzt" value={garment.lastWornAt ? formatDate(garment.lastWornAt, true) : 'noch nie'} />
+          {garment.price != null ? (
+            <>
+              <View style={styles.figureRule} />
+              <Figure label="Pro Tragen" value={costPerWear != null ? formatPrice(costPerWear) : '–'} />
+            </>
+          ) : null}
         </View>
 
-        {garment.notes ? (
-          <Section title="Notizen">
-            <Txt variant="small">{garment.notes}</Txt>
-          </Section>
-        ) : null}
-
-        <ResaleCard garment={garment} />
-
-        <View style={styles.actions}>
+        <View style={styles.primaryActions}>
           {archived ? (
             <Button testID="garment-restore" label="Zurück in den Schrank" icon="arrow-undo-outline" onPress={restore} />
           ) : (
@@ -277,20 +247,71 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
               />
               <Button
                 testID="garment-studio"
-                variant="secondary"
+                variant="outline"
                 label="Im Studio kombinieren"
                 icon="body-outline"
                 onPress={() => openTab('/(tabs)/studio', { garments: garment.id })}
               />
             </>
           )}
-          <Button testID="garment-edit" variant="secondary" label="Bearbeiten" icon="create-outline" onPress={() => setEditing(fieldsOf(garment))} />
-          {archived ? null : (
-            <Button testID="garment-archive" variant="secondary" label="Aussortieren" icon="archive-outline" onPress={archive} />
-          )}
-          <Button testID="garment-delete" variant="danger" label="Endgültig löschen" icon="trash-outline" onPress={remove} />
         </View>
-        <Txt variant="caption" center>
+
+        <Section title="Details">
+          <View style={styles.specs}>
+            <Spec label="Farbe">
+              <View style={styles.colorValue}>
+                {garment.colors.map((c, i) => (
+                  <View key={`${c.name}-${i}`} style={styles.colorItem}>
+                    <ColorDot hex={c.hex} size={12} />
+                    <Txt variant="small">{COLOR_INFO[c.name]?.label ?? c.name}</Txt>
+                  </View>
+                ))}
+              </View>
+            </Spec>
+            <Spec label="Muster" value={PATTERN_LABEL[garment.pattern]} />
+            <Spec label="Passform" value={FIT_LABEL[garment.fit]} />
+            {garment.material ? <Spec label="Material" value={garment.material} /> : null}
+            {garment.size ? <Spec label="Größe" value={garment.size} /> : null}
+            {garment.category === 'bags' ? <Spec label="Taschengröße" value={BAG_SIZE_LABEL[bagSizeOf(garment)]} /> : null}
+            {seasons ? <Spec label="Saison" value={seasons} /> : null}
+            <Spec label="Formalität" value={`${garment.formality} von 5 · ${FORMALITY_LABEL[garment.formality] ?? ''}`} />
+          </View>
+        </Section>
+
+        {fitting.length || garment.styleTags.length ? (
+          <Section title="Anlässe und Stil">
+            <View style={styles.tags}>
+              {fitting.map((o) => (
+                <Tag key={o.id} icon={o.icon as IconName} label={o.label} />
+              ))}
+              {garment.styleTags.map((t) => (
+                <Tag key={t} label={t} outline />
+              ))}
+            </View>
+          </Section>
+        ) : null}
+
+        {garment.notes ? (
+          <Section title="Notizen">
+            <Txt variant="small">{garment.notes}</Txt>
+          </Section>
+        ) : null}
+
+        <ResaleCard garment={garment} />
+
+        <View style={styles.quiet}>
+          <QuietAction testID="garment-edit" icon="create-outline" label="Bearbeiten" onPress={() => setEditing(fieldsOf(garment))} />
+          {archived ? null : <QuietAction testID="garment-archive" icon="archive-outline" label="Aussortieren" onPress={archive} />}
+          <QuietAction
+            testID="garment-delete"
+            icon="trash-outline"
+            label="Löschen"
+            accessibilityLabel="Endgültig löschen"
+            color={colors.dislike}
+            onPress={remove}
+          />
+        </View>
+        <Txt variant="caption" center style={styles.added}>
           Hinzugefügt am {formatDate(isoDate(new Date(garment.createdAt)))}
         </Txt>
       </ScrollView>
@@ -307,39 +328,152 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+/** Zeile der Produktangaben: Bezeichnung links, Wert rechts, Haarlinie darunter. */
+function Spec({ label, value, children }: { label: string; value?: string; children?: ReactNode }) {
   return (
-    <View style={styles.stat}>
-      <Txt variant="caption">{label}</Txt>
-      <Txt variant="body" style={{ fontWeight: '600' }} numberOfLines={2}>
+    <View style={styles.spec}>
+      <Txt variant="small" muted style={styles.specLabel}>
+        {label}
+      </Txt>
+      <View style={styles.specValue}>
+        {children ?? (
+          <Txt variant="small" style={styles.specText}>
+            {value}
+          </Txt>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** Kennzahl: Wert in Serifenschrift, Bezeichnung klein darunter. */
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.figure}>
+      <Txt variant="headline" style={styles.figureValue} numberOfLines={1}>
         {value}
+      </Txt>
+      <Txt variant="caption" numberOfLines={1}>
+        {label}
       </Txt>
     </View>
   );
 }
 
+/** Nicht antippbares Etikett (Anlass, Stil). */
+function Tag({ label, icon, outline }: { label: string; icon?: IconName; outline?: boolean }) {
+  return (
+    <View style={[styles.tag, outline && styles.tagOutline]}>
+      {icon ? <Ionicons name={icon} size={13} color={colors.text} /> : null}
+      <Txt variant="small" numberOfLines={1}>
+        {label}
+      </Txt>
+    </View>
+  );
+}
+
+/** Leise Nebenaktion: Symbol + Text, ohne Fläche. */
+function QuietAction({
+  testID,
+  icon,
+  label,
+  accessibilityLabel,
+  color = colors.text,
+  onPress,
+}: {
+  testID: string;
+  icon: IconName;
+  label: string;
+  accessibilityLabel?: string;
+  color?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.quietAction, pressed && { backgroundColor: colors.surface }]}>
+      <Ionicons name={icon} size={17} color={color} />
+      <Txt variant="small" style={[styles.quietText, { color }]} numberOfLines={1}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, minHeight: 52 },
+  topBarRule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   iconBtn: { width: 44, height: 44 },
   content: { paddingBottom: spacing.xxl * 2, gap: spacing.xl },
+  reviewNotice: { paddingTop: spacing.xs },
   imageWrap: { width: '100%', maxWidth: 520, alignSelf: 'center' },
-  info: { paddingHorizontal: spacing.lg, gap: spacing.xs },
-  banner: { marginHorizontal: spacing.lg },
-  price: { marginTop: spacing.xs, fontWeight: '600', fontSize: 17 },
-  section: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  colors: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
-  colorItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  stats: {
+  info: { paddingHorizontal: GUTTER, gap: spacing.xs, marginTop: -spacing.xs },
+  subRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
+  banner: { marginHorizontal: GUTTER },
+  price: { fontWeight: '600' },
+  figures: {
     flexDirection: 'row',
-    marginHorizontal: spacing.lg,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    marginHorizontal: GUTTER,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
-  stat: { flex: 1, gap: 2, paddingVertical: spacing.md, paddingRight: spacing.sm },
+  figure: { flex: 1, alignItems: 'center', gap: spacing.xxs, paddingHorizontal: spacing.xs },
+  figureValue: { fontSize: 20, lineHeight: 26 },
+  figureRule: { width: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xs },
+  primaryActions: { paddingHorizontal: GUTTER, gap: spacing.sm },
+  section: { paddingHorizontal: GUTTER, gap: spacing.sm },
+  specs: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  spec: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    minHeight: sizes.icon,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  specLabel: { width: 96 },
+  specValue: { flex: 1, alignItems: 'flex-end' },
+  specText: { textAlign: 'right' },
+  colorValue: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: spacing.md, rowGap: spacing.xs },
+  colorItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tag: {
+    minHeight: 30,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 1,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  tagOutline: { backgroundColor: colors.bg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong },
   reviewActions: { flexDirection: 'row', gap: spacing.lg },
-  actions: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  quiet: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginHorizontal: GUTTER,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  quietAction: {
+    flex: 1,
+    minHeight: sizes.icon,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  quietText: { fontWeight: '600' },
+  added: { color: colors.textFaint, marginTop: -spacing.md },
   editContent: { padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
   editThumb: { width: 120, alignSelf: 'center', borderRadius: radius.sm, overflow: 'hidden' },
   footer: {

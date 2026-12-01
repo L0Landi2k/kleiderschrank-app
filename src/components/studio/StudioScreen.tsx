@@ -14,7 +14,7 @@ import { isStudioAvailable } from '@/services/studio';
 import { enqueueFit, hasFit, isFitQueued, resumeFits, retryFit, studioBase, useFitQueue } from '@/services/studio/fit';
 import { useSettings } from '@/store/settings';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
-import { colors, radius, shadow, spacing } from '@/theme';
+import { colors, radius, shadow, sizes, spacing } from '@/theme';
 
 import { CategoryTray } from './CategoryTray';
 import { tick } from './haptics';
@@ -497,8 +497,8 @@ export function StudioScreen() {
               />
             </>
           ) : (
-            <Txt variant="caption" numberOfLines={1} style={styles.statusText}>
-              {activeList.length ? 'Direkt am Körper wischen: Oberteil, Hose oder Schuhe wechseln' : ' '}
+            <Txt variant="caption" numberOfLines={2} style={styles.statusText}>
+              {activeList.length ? 'Am Körper wischen, um Teile zu wechseln' : ' '}
             </Txt>
           )}
         </View>
@@ -526,27 +526,31 @@ export function StudioScreen() {
           }}
         />
 
+        {/* Eine Hauptaktion (schwarz), zwei Nebenaktionen mit Rand; deaktiviert klar grau statt verblasst. */}
         <View style={styles.actions}>
-          <Button
+          <ActionPill
             label="Speichern"
-            variant="secondary"
-            small
             testID="studio-save"
             disabled={wornIds.length === 0}
             onPress={save}
             style={styles.action}
           />
-          <Button
+          <ActionPill
             label={dressed ? 'Ebenen' : 'Anprobe'}
             icon={dressed ? 'layers-outline' : 'sparkles-outline'}
-            variant="secondary"
-            small
             testID="studio-tryon-toggle"
             disabled={wornIds.length === 0 || !studioAvailable || !!failed}
             onPress={() => setPhotoLook((v) => !v)}
             style={styles.action}
           />
-          <Button label="Heute getragen" small testID="studio-worn" disabled={wornIds.length === 0} onPress={worn} style={styles.actionWide} />
+          <ActionPill
+            primary
+            label="Heute getragen"
+            testID="studio-worn"
+            disabled={wornIds.length === 0}
+            onPress={worn}
+            style={styles.actionWide}
+          />
         </View>
 
         {dragGarment ? (
@@ -616,6 +620,48 @@ function Pill({
       style={({ pressed }) => [styles.pill, selected && styles.pillSelected, pressed && { opacity: 0.7 }, style]}>
       <Ionicons name={icon} size={15} color={fg} />
       <Txt variant="small" style={{ color: fg, fontWeight: '600' }}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/** Aktionsknopf unter dem Studio: primär schwarz, sonst mit Rand; deaktiviert ruhig grau. */
+function ActionPill({
+  label,
+  icon,
+  primary,
+  disabled,
+  onPress,
+  testID,
+  style,
+}: {
+  label: string;
+  icon?: IconName;
+  primary?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  testID: string;
+  style?: object;
+}) {
+  const fg = disabled ? colors.textFaint : primary ? colors.onAccent : colors.text;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.actionPill,
+        primary ? styles.actionPrimary : styles.actionSecondary,
+        disabled && styles.actionDisabled,
+        pressed && (primary ? { opacity: 0.85 } : { backgroundColor: colors.surface }),
+        style,
+      ]}>
+      {icon ? <Ionicons name={icon} size={16} color={fg} /> : null}
+      <Txt variant="button" numberOfLines={1} style={[styles.actionText, { color: fg }]}>
         {label}
       </Txt>
     </Pressable>
@@ -733,11 +779,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
   },
-  action: { flex: 1, paddingHorizontal: spacing.xs },
-  actionWide: { flex: 1.4, paddingHorizontal: spacing.xs },
+  action: { flex: 1 },
+  actionWide: { flex: 1.45 },
+  actionPill: {
+    minHeight: sizes.icon,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
+  actionPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
+  actionSecondary: { backgroundColor: colors.bg, borderColor: colors.borderStrong },
+  actionDisabled: { backgroundColor: colors.surface, borderColor: colors.surface },
+  actionText: { fontSize: 14 },
   ghost: { position: 'absolute', left: 0, top: 0, width: GHOST.width, height: GHOST.height, opacity: 0.92 },
   ghostImage: { width: '100%', height: '100%' },
 });

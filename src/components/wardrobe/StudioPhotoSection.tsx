@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -60,9 +61,12 @@ export function StudioPhotoSection({ garment }: { garment: Garment }) {
       ) : available ? (
         <Button testID="studio-generate" variant="secondary" small icon="sparkles-outline" label="Shop-Foto erzeugen" loading={busy} onPress={generate} />
       ) : (
-        <Txt variant="caption" center>
-          Tipp: Mit einem Google-Schlüssel (Profil → Shop-Fotos) wird aus deinem Foto ein gebügeltes Katalogbild.
-        </Txt>
+        <View style={styles.tip}>
+          <Ionicons name="sparkles-outline" size={12} color={colors.textFaint} />
+          <Txt variant="caption" style={styles.tipText}>
+            Katalogbild per KI: Google-Schlüssel im Profil hinterlegen
+          </Txt>
+        </View>
       )}
       {garment.studio && showing === 'studio' && garment.studio.score ? (
         <Txt testID="studio-score" variant="caption" center>
@@ -93,4 +97,7 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap', justifyContent: 'center' },
   chip: { minHeight: 44 },
+  // Dezenter Hinweis direkt unter dem Bild, wie eine Bildunterschrift.
+  tip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: -spacing.md },
+  tipText: { color: colors.textFaint, flexShrink: 1 },
 });
