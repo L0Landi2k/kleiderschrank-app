@@ -1,21 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
 import { HabitCard } from '@/components/outfit/HabitCard';
+import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { ReminderOffer } from '@/components/outfit/ReminderOffer';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
+import { WeatherRow } from '@/components/outfit/WeatherRow';
 import { Button, Chip, EmptyState, Header, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { wearStreak } from '@/domain/habit';
 import { missingForOutfits, outfitKey, suggestOutfits } from '@/domain/outfitEngine';
-import { resolveOccasion } from '@/domain/occasions';
-import { staleGarments } from '@/domain/rotation';
+import { occasionLabel, resolveOccasion } from '@/domain/occasions';
+import { planFor, validPlanFor } from '@/domain/planning';
+import { addDays, staleGarments } from '@/domain/rotation';
+import { weatherAdvice } from '@/domain/weather';
 import type { DislikeReason, Garment, OccasionId, OutfitSuggestion } from '@/domain/types';
 import { useReminders } from '@/store/reminders';
 import { useActiveGarments, useOccasions, useWardrobe } from '@/store/wardrobe';
+import { useDayWeather, useWeather } from '@/store/weather';
 import { colors, spacing } from '@/theme';
 
 interface Batch {
@@ -39,9 +44,25 @@ export default function TodayScreen() {
   const logWear = useWardrobe((s) => s.logWear);
   const saveOutfit = useWardrobe((s) => s.saveOutfit);
   const removeOutfit = useWardrobe((s) => s.removeOutfit);
+  const planned = useWardrobe((s) => s.planned);
+  const planOutfit = useWardrobe((s) => s.planOutfit);
+  const removePlan = useWardrobe((s) => s.removePlan);
 
   const now = new Date();
   const today = isoDate(now);
+  const tomorrow = addDays(today, 1);
+
+  // Wetter: nur mit festgelegtem Ort; Abruf höchstens alle drei Stunden, nie blockierend.
+  const city = useWeather((s) => s.city);
+  const weatherStatus = useWeather((s) => s.status);
+  const setupDismissed = useWeather((s) => s.setupDismissed);
+  const dismissSetup = useWeather((s) => s.dismissSetup);
+  const todayWeather = useDayWeather(today);
+  const advice = todayWeather ? weatherAdvice(todayWeather) : undefined;
+  const cityKey = city ? `${city.lat},${city.lon}` : '';
+  useFocusEffect(() => {
+    if (cityKey) void useWeather.getState().refreshWeather();
+  });
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   const [occasion, setOccasion] = useState<OccasionId>(() => defaultOccasion(now));
@@ -66,7 +87,8 @@ export default function TodayScreen() {
   // jeder Bewertung, damit Karten nicht unter dem Finger umsortiert werden.
   const stale = staleGarments(pool, { today, staleDays, lastSuggested });
   const ruleSig = rule.custom ? JSON.stringify(rule) : rule.id;
-  const sig = `${ruleSig}|${seed}|${wardrobeType ?? ''}|${anchor?.id ?? ''}|${pool.map((g) => g.id).join(',')}`;
+  const weatherSig = advice ? `${advice.season}/${advice.outer}/${advice.rain ? 1 : 0}` : '';
+  const sig = `${ruleSig}|${seed}|${wardrobeType ?? ''}|${anchor?.id ?? ''}|${weatherSig}|${pool.map((g) => g.id).join(',')}`;
   if (hydrated && !missing && batch.sig !== sig) {
     const base = {
       occasion: rule,
@@ -77,6 +99,7 @@ export default function TodayScreen() {
       bagMode: wardrobeType === 'men' ? ('optional' as const) : ('preferred' as const),
       lastSuggested,
       rescueIds: anchor ? [] : stale.slice(0, 12).map((s) => s.garment.id),
+      weather: advice && { season: advice.season, outer: advice.outer, rain: advice.rain },
     };
     let list = suggestOutfits(pool, prefs, { ...base, excludeKeys: [...shownBefore, ...disliked] });
     if (list.length < 3 && shownBefore.length) {
@@ -97,6 +120,11 @@ export default function TodayScreen() {
   const visible = batch.list.filter((s) => !disliked.includes(s.key) && s.garmentIds.every((id) => byId.has(id)));
   const wornToday = new Set(wearLog.filter((w) => w.date === today).map((w) => outfitKey(w.garmentIds)));
   const savedByKey = new Map(outfits.map((o) => [outfitKey(o.garmentIds), o.id]));
+  // Geplant: heute (nur gültige Pläne) und morgen (für den Kalender-Knopf auf den Karten).
+  const todayPlan = validPlanFor(planned, today, allGarments);
+  const todayPlanItems = todayPlan ? todayPlan.garmentIds.map((id) => byId.get(id)!) : [];
+  const tomorrowPlan = planFor(planned, tomorrow);
+  const tomorrowKey = tomorrowPlan ? outfitKey(tomorrowPlan.garmentIds) : '';
 
   const chooseOccasion = (o: OccasionId) => {
     setOccasion(o);
@@ -130,6 +158,20 @@ export default function TodayScreen() {
     if (wornToday.has(s.key)) return;
     logWear({ garmentIds: s.garmentIds, occasion });
     recordFeedback({ garmentIds: s.garmentIds, verdict: 'worn', occasion });
+  };
+
+  const wearPlan = () => {
+    if (!todayPlan) return;
+    if (!wornToday.has(outfitKey(todayPlan.garmentIds))) {
+      logWear({ garmentIds: todayPlan.garmentIds, occasion: todayPlan.occasion });
+      recordFeedback({ garmentIds: todayPlan.garmentIds, verdict: 'worn', occasion: todayPlan.occasion });
+    }
+    removePlan(todayPlan.id);
+  };
+
+  const togglePlan = (s: OutfitSuggestion) => {
+    if (tomorrowPlan && tomorrowKey === s.key) removePlan(tomorrowPlan.id);
+    else planOutfit({ date: tomorrow, garmentIds: s.garmentIds, occasion });
   };
 
   const toggleSave = (s: OutfitSuggestion) => {
@@ -192,6 +234,28 @@ export default function TodayScreen() {
   } else {
     content = (
       <ScrollView ref={scrollRef} contentContainerStyle={styles.list} testID="suggestion-list">
+        <View style={styles.weather}>
+          <WeatherRow
+            city={city}
+            day={todayWeather}
+            status={weatherStatus}
+            dismissed={setupDismissed}
+            onOpen={() => router.push('/weather' as never)}
+            onDismiss={dismissSetup}
+          />
+        </View>
+        {todayPlan ? (
+          <PlannedCard
+            testID="planned-today"
+            title="Für heute geplant"
+            subtitle={occasionLabel(todayPlan.occasion, customOccasions) || undefined}
+            garments={todayPlanItems}
+            onPressGarment={openGarment}
+            primary={{ testID: 'planned-wear', label: 'Heute getragen', onPress: wearPlan }}
+            secondary={{ testID: 'planned-drop', label: 'Doch etwas anderes', onPress: () => removePlan(todayPlan.id) }}
+            style={styles.planned}
+          />
+        ) : null}
         <View style={styles.habit}>
           <HabitCard streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
           <ReminderOffer show={wearLog.length > 0} />
@@ -243,13 +307,16 @@ export default function TodayScreen() {
               liked={liked.includes(s.key)}
               worn={wornToday.has(s.key)}
               saved={savedByKey.has(s.key)}
+              planned={tomorrowKey === s.key}
               dislikeOpen={dislikeOpen === s.key}
+              tryOnHint={i === 0}
               onPressGarment={openGarment}
               onLike={() => like(s)}
               onToggleDislike={() => setDislikeOpen((k) => (k === s.key ? null : s.key))}
               onDislike={(r) => dislike(s, r)}
               onWorn={() => wear(s)}
               onSave={() => toggleSave(s)}
+              onPlan={() => togglePlan(s)}
               onStudio={() => openStudio(s)}
             />
           ))
@@ -294,5 +361,7 @@ const styles = StyleSheet.create({
   },
   footer: { paddingHorizontal: spacing.lg },
   habit: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  weather: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  planned: { marginHorizontal: spacing.lg, marginBottom: spacing.md },
   notice: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
 });

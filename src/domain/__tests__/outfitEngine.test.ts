@@ -243,6 +243,114 @@ describe('suggestOutfits', () => {
   });
 });
 
+describe('suggestOutfits mit Wetter', () => {
+  const WINTER_DAY = '2026-12-01';
+  const SUMMER_DAY = '2026-07-10';
+  /** Ganzjahres-Schrank: drei Oberteile, drei Hosen, zwei Jacken, zwei Paar Schuhe. */
+  function allYear(): Garment[] {
+    return [
+      g({ id: 'top1', category: 'tops' }, 'white'),
+      g({ id: 'top2', category: 'tops' }, 'cream'),
+      g({ id: 'top3', category: 'tops' }, 'lightblue'),
+      g({ id: 'bot1', category: 'bottoms' }, 'navy'),
+      g({ id: 'bot2', category: 'bottoms' }, 'beige'),
+      g({ id: 'bot3', category: 'bottoms' }, 'denim'),
+      g({ id: 'coat1', category: 'outerwear' }, 'camel'),
+      g({ id: 'coat2', category: 'outerwear' }, 'navy'),
+      g({ id: 'boots', category: 'shoes', subcategory: 'Stiefeletten' }, 'brown'),
+      g({ id: 'sneak', category: 'shoes', subcategory: 'Sneaker' }, 'white'),
+    ];
+  }
+  const hasCoat = (ids: string[]) => ids.some((id) => id.startsWith('coat'));
+
+  it('warmer Wintertag: keine Pflicht-Jacke', () => {
+    const wardrobe = allYear();
+    const plain = suggestOutfits(wardrobe, EMPTY_PREFS, { occasion: 'business_casual', today: WINTER_DAY });
+    expect(plain.length).toBeGreaterThan(0);
+    expect(plain.every((s) => hasCoat(s.garmentIds))).toBe(true);
+    const warm = suggestOutfits(wardrobe, EMPTY_PREFS, {
+      occasion: 'business_casual',
+      today: WINTER_DAY,
+      weather: { season: 'summer', outer: 'none' },
+    });
+    expect(warm).toHaveLength(plain.length);
+    expect(warm.some((s) => hasCoat(s.garmentIds))).toBe(false);
+  });
+
+  it('kalter Sommertag: Jacke Pflicht, wenn vorhanden', () => {
+    const wardrobe = allYear();
+    const plain = suggestOutfits(wardrobe, EMPTY_PREFS, { occasion: 'casual', today: SUMMER_DAY });
+    expect(plain.some((s) => hasCoat(s.garmentIds))).toBe(false);
+    const cold = suggestOutfits(wardrobe, EMPTY_PREFS, {
+      occasion: 'casual',
+      today: SUMMER_DAY,
+      weather: { season: 'winter', outer: 'required' },
+    });
+    expect(cold.length).toBeGreaterThan(0);
+    expect(cold.every((s) => hasCoat(s.garmentIds))).toBe(true);
+  });
+
+  it('ein Anker-Teil aus „Jacken“ bleibt Pflicht, auch wenn das Wetter keine Jacke braucht', () => {
+    const res = suggestOutfits(allYear(), EMPTY_PREFS, {
+      occasion: 'casual',
+      today: SUMMER_DAY,
+      anchorGarmentId: 'coat1',
+      weather: { season: 'summer', outer: 'none' },
+    });
+    expect(res.length).toBeGreaterThan(0);
+    for (const s of res) expect(s.garmentIds).toContain('coat1');
+  });
+
+  it('nutzt die Wetter-Jahreszeit statt der Kalender-Jahreszeit', () => {
+    const wardrobe = [
+      ...allYear(),
+      g({ id: 'linen', category: 'tops', seasons: ['summer'] }, 'white'),
+      g({ id: 'knit', category: 'tops', seasons: ['winter'] }, 'grey'),
+    ];
+    const warm = suggestOutfits(wardrobe, EMPTY_PREFS, {
+      occasion: 'casual',
+      today: WINTER_DAY,
+      count: 12,
+      weather: { season: 'summer', outer: 'none' },
+    });
+    const ids = warm.flatMap((s) => s.garmentIds);
+    expect(ids).toContain('linen');
+    expect(ids).not.toContain('knit');
+  });
+
+  it('Rückfall: passt kaum etwas zum Wetter, nie weniger Vorschläge als ohne Wetter', () => {
+    const summerOnly = (x: Garment): Garment => ({ ...x, seasons: ['summer'] });
+    const wardrobe = [
+      ...allYear().map(summerOnly),
+      g({ id: 'wtop', category: 'tops', seasons: ['winter'] }, 'grey'),
+      g({ id: 'wbot', category: 'bottoms', seasons: ['winter'] }, 'black'),
+    ];
+    const opts = { occasion: 'casual' as const, today: SUMMER_DAY };
+    const plain = suggestOutfits(wardrobe, EMPTY_PREFS, opts);
+    const cold = suggestOutfits(wardrobe, EMPTY_PREFS, { ...opts, weather: { season: 'winter', outer: 'required' } });
+    expect(plain).toHaveLength(6);
+    expect(cold.length).toBeGreaterThanOrEqual(plain.length);
+    expect(new Set(cold.map((s) => s.key)).size).toBe(cold.length);
+    // Das, was zum Wetter passt, steht vorn.
+    expect(cold[0].garmentIds).toEqual(expect.arrayContaining(['wtop', 'wbot']));
+  });
+
+  it('Regen: offene Schuhe nur, wenn nichts anderes da ist', () => {
+    const wardrobe = [...allYear().filter((x) => x.id !== 'sneak'), g({ id: 'sandal', category: 'shoes', subcategory: 'Sandalen', favorite: true }, 'white')];
+    const opts = { occasion: 'casual' as const, today: SUMMER_DAY, seed: 4 };
+    const dry = suggestOutfits(wardrobe, EMPTY_PREFS, { ...opts, weather: { season: 'summer', outer: 'none' } });
+    expect(dry.some((s) => s.garmentIds.includes('sandal'))).toBe(true);
+    const wet = suggestOutfits(wardrobe, EMPTY_PREFS, { ...opts, weather: { season: 'summer', outer: 'none', rain: true } });
+    expect(wet.length).toBe(dry.length);
+    expect(wet.some((s) => s.garmentIds.includes('sandal'))).toBe(false);
+    // Nur Sandalen im Schrank: trotzdem Vorschläge (weicher Abzug, kein Filter).
+    const onlySandals = wardrobe.filter((x) => x.id !== 'boots');
+    const res = suggestOutfits(onlySandals, EMPTY_PREFS, { ...opts, weather: { season: 'summer', outer: 'none', rain: true } });
+    expect(res.length).toBeGreaterThan(0);
+    expect(res.every((s) => s.garmentIds.includes('sandal'))).toBe(true);
+  });
+});
+
 describe('applyFeedback', () => {
   const wardrobe = demoWardrobe();
   const byId = new Map(wardrobe.map((x) => [x.id, x]));

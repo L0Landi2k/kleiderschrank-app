@@ -258,6 +258,16 @@ export interface WearEntry {
   occasion?: OccasionId;
 }
 
+/** Vorausgeplantes Outfit für einen Tag (höchstens eines je Tag). */
+export interface PlannedOutfit {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  garmentIds: string[];
+  occasion?: OccasionId;
+  createdAt: number;
+}
+
 export type FeedbackVerdict = 'like' | 'dislike' | 'worn';
 export type DislikeReason = 'colors' | 'style' | 'occasion' | 'other';
 
