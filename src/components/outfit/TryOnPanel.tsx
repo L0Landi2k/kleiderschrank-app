@@ -14,6 +14,24 @@ import { colors, spacing } from '@/theme';
 import { TryOnProgress } from './TryOnProgress';
 
 /**
+ * true, wenn die Anprobe-Kachel etwas zu bieten hat: Anprobe eingerichtet, ein fertiges Bild im
+ * Zwischenspeicher oder eine laufende Erzeugung. Sonst bleibt nur der Platzhalter-Hinweis.
+ */
+export function useTryOnShown(garments: Garment[]): boolean {
+  useSettings((s) => s.geminiKey);
+  const bodyUri = useWardrobe((s) => s.profile.mannequinUri);
+  const key = tryOnKey(
+    garments.map((g) => g.id),
+    bodyUri,
+  );
+  const cached = useTryOn((s) => !!s.results[key] || !!s.running[key]);
+  return cached || isStudioAvailable();
+}
+
+/** Hinweis, wenn die Anprobe nicht eingerichtet ist (einmal klein unter der ersten Karte). */
+export const TRY_ON_SETUP_HINT = 'Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen';
+
+/**
  * Virtuelle Anprobe als Kachel: zeigt das getragene Outfit oder einen Knopf
  * zum Erzeugen. Jede Erzeugung verbraucht eine Anprobe; fertige Bilder bleiben
  * zwischengespeichert und kosten beim erneuten Ansehen nichts.
@@ -160,7 +178,7 @@ export function TryOnPanel({
             <Ionicons name="body-outline" size={22} color={colors.textMuted} />
           </View>
           <Txt variant="caption" center>
-            Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen
+            {TRY_ON_SETUP_HINT}
           </Txt>
         </View>
       )}

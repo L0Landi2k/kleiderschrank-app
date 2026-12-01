@@ -1,6 +1,19 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { DEFAULT_ECONOMICS, PLANS, nextResetAt, periodKey, planEconomics, planFeatures, productToPlan, yearlyPerMonth, yearlySavingPercent } from '../plans';
+import {
+  DEFAULT_ECONOMICS,
+  PLANS,
+  limitState,
+  nextResetAt,
+  periodKey,
+  planEconomics,
+  planFeatures,
+  planRank,
+  productToPlan,
+  recommendedPlan,
+  yearlyPerMonth,
+  yearlySavingPercent,
+} from '../plans';
 
 describe('Abo-Stufen', () => {
   it('Jahresabo deckt die KI-Kosten auch bei voller Ausnutzung (15 % Store-Gebühr)', () => {
@@ -33,13 +46,35 @@ describe('Abo-Stufen', () => {
     expect(yearlyPerMonth(PLANS.plus)).toBe('4,16 €');
     expect(yearlySavingPercent(PLANS.plus)).toBe(30);
     expect(yearlyPerMonth(PLANS.free)).toBeNull();
-    expect(planFeatures(PLANS.free)[0]).toBe('15 Teile im Kleiderschrank');
-    expect(planFeatures(PLANS.plus)).toContain('40 Anproben pro Monat');
+    expect(planFeatures(PLANS.free)[0]).toBe('Platz für 15 Teile');
+    expect(planFeatures(PLANS.plus)).toContain('40 Anproben im Studio pro Monat');
+    expect(planFeatures(PLANS.free)).toContain('3 Anproben im Studio zum Ausprobieren');
   });
 
   it('Monatszeitraum und nächster Monatserster (UTC)', () => {
     const at = Date.UTC(2026, 11, 31, 23, 0);
     expect(periodKey(at)).toBe('2026-12');
     expect(new Date(nextResetAt(at)).toISOString()).toBe('2027-01-01T00:00:00.000Z');
+  });
+
+  it('Füllstand: fast voll ab 80 %, voll am Limit', () => {
+    expect(limitState(0, 120)).toBe('ok');
+    expect(limitState(95, 120)).toBe('ok');
+    expect(limitState(96, 120)).toBe('near');
+    expect(limitState(119, 120)).toBe('near');
+    expect(limitState(120, 120)).toBe('full');
+    expect(limitState(130, 120)).toBe('full');
+    expect(limitState(0, 0)).toBe('full');
+  });
+
+  it('empfiehlt die kleinste bezahlte Stufe mit Luft', () => {
+    expect(recommendedPlan(0)).toBe('plus');
+    expect(recommendedPlan(15)).toBe('plus');
+    expect(recommendedPlan(31)).toBe('plus');
+    expect(recommendedPlan(95)).toBe('plus');
+    expect(recommendedPlan(96)).toBe('premium');
+    expect(recommendedPlan(400)).toBe('premium');
+    expect(planRank('free')).toBeLessThan(planRank('plus'));
+    expect(planRank('plus')).toBeLessThan(planRank('premium'));
   });
 });

@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, ColorDot, RadioRow, Screen, StatusLine, ToggleRow, Txt } from '@/components/ui';
+import { Button, Card, ColorDot, Notice, RadioRow, Screen, StatusLine, ToggleRow, Txt } from '@/components/ui';
 import { COLOR_INFO, formatPrice } from '@/domain/catalog';
 import type { ColorName } from '@/domain/types';
 import { describeAiError, getAiClient } from '@/services/ai/client';
@@ -11,9 +12,11 @@ import { needsStudio } from '@/services/studio';
 import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
 import { AccountSection } from '@/components/account/AccountSection';
 import { PlanSection } from '@/components/account/PlanSection';
+import { SummaryCard } from '@/components/account/SummaryCard';
 import { isBackendMode } from '@/services/backend/api';
 import { AI_MODELS, isAiConfigured, isStudioConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
+import { useWeather } from '@/store/weather';
 import { colors, radius, spacing } from '@/theme';
 
 import { confirmAction } from './confirm';
@@ -30,17 +33,35 @@ import { WardrobeTypeChooser } from './WardrobeTypeChooser';
 type TestState = { status: 'idle' } | { status: 'running' } | { status: 'ok'; text: string } | { status: 'error'; text: string };
 
 export function ProfileScreen() {
+  const backend = isBackendMode();
+  const aiConfigured = isAiConfigured({ apiKey: useSettings((s) => s.apiKey) });
+  const settingsLoaded = useSettings((s) => s.loaded);
+  const needsKey = !backend && settingsLoaded && !aiConfigured;
   return (
     <Screen background={colors.canvas}>
       <KeyboardScroll contentContainerStyle={styles.content} testID="profile-scroll">
         <View style={styles.header}>
           <Txt variant="display">Profil</Txt>
           <Txt variant="caption" style={{ marginTop: spacing.xxs }}>
-            Einstellungen, Stilprofil und Daten
+            Dein Schrank, dein Abo und dein Stil
           </Txt>
+        </View>
+        {needsKey ? (
+          <View style={styles.notice}>
+            <Notice
+              icon="key-outline"
+              text="Für die Foto-Erkennung fehlt noch ein API-Schlüssel. Du trägst ihn ganz unten unter „Prototyp und Technik“ ein."
+            />
+          </View>
+        ) : null}
+        <View style={styles.section}>
+          <SummaryCard showValue={false} />
         </View>
         <Section title="Schrankwert">
           <ValueSection />
+        </Section>
+        <Section title="Abo">
+          <PlanSection />
         </Section>
         <WardrobeTypeSection />
         <Section title="Eigene Anlässe">
@@ -49,28 +70,88 @@ export function ProfileScreen() {
         <Section title="Rotation">
           <RotationSection />
         </Section>
-        <Section title="Abo">
-          <PlanSection />
-        </Section>
-        {isBackendMode() ? (
-          <Section title="Konto">
-            <AccountSection />
-          </Section>
-        ) : (
-          <AiSection />
-        )}
-        <StudioSection />
+        <WeatherSection />
         <StyleSection />
-        <DataSection />
-        <Section title="Kosten">
-          <CostSection />
-        </Section>
-        <Section title="Diagnose">
-          <DiagnosticsSection />
-        </Section>
+        {backend ? (
+          <>
+            <StudioSection />
+            <Section title="Konto">
+              <AccountSection />
+            </Section>
+          </>
+        ) : null}
+        <TechGroup autoOpen={needsKey}>
+          {backend ? null : (
+            <>
+              <AiSection />
+              <StudioSection />
+            </>
+          )}
+          <Section title="Kosten">
+            <CostSection />
+          </Section>
+          <Section title="Diagnose">
+            <DiagnosticsSection />
+          </Section>
+          <DataSection />
+        </TechGroup>
         <AboutSection />
       </KeyboardScroll>
     </Screen>
+  );
+}
+
+/** Ort für das Wetter in den Vorschlägen (Einrichtung auf eigener Seite). */
+function WeatherSection() {
+  const router = useRouter();
+  const city = useWeather((s) => s.city);
+  return (
+    <Section title="Wetter">
+      <Txt variant="small" muted>
+        {city ? `Deine Vorschläge richten sich nach dem Wetter in ${city.name}.` : 'Lege deinen Ort fest, dann passen die Outfit-Vorschläge zum Wetter des Tages.'}
+      </Txt>
+      <Button
+        testID="profile-weather"
+        small
+        variant="secondary"
+        icon="partly-sunny-outline"
+        label={city ? 'Ort ändern' : 'Ort festlegen'}
+        onPress={() => router.push('/weather' as never)}
+      />
+    </Section>
+  );
+}
+
+/**
+ * Alles Technische (Schlüssel, Kosten, Diagnose, Daten) in einer zugeklappten Gruppe.
+ * Fehlt im Prototyp der KI-Schlüssel, ist sie offen – der Hinweis im Schrank führt hierher.
+ * Einmal automatisch geöffnet, bleibt sie offen (sonst klappt sie nach dem Speichern weg).
+ */
+function TechGroup({ autoOpen, children }: { autoOpen: boolean; children: ReactNode }) {
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const [wasAutoOpen, setWasAutoOpen] = useState(autoOpen);
+  if (autoOpen && !wasAutoOpen) setWasAutoOpen(true);
+  const open = chosen ?? (autoOpen || wasAutoOpen);
+  return (
+    <>
+      <View style={styles.section}>
+        <Pressable
+          testID="tech-toggle"
+          accessibilityRole="button"
+          accessibilityLabel={open ? 'Prototyp und Technik zuklappen' : 'Prototyp und Technik aufklappen'}
+          accessibilityState={{ expanded: open }}
+          onPress={() => setChosen(!open)}
+          style={({ pressed }) => [styles.techToggle, pressed && { backgroundColor: colors.surfacePressed }]}>
+          <Ionicons name="construct-outline" size={20} color={colors.textMuted} />
+          <View style={{ flex: 1 }}>
+            <Txt variant="title">Prototyp und Technik</Txt>
+            <Txt variant="caption">Schlüssel, Kosten, Diagnose und Daten</Txt>
+          </View>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
+        </Pressable>
+      </View>
+      {open ? children : null}
+    </>
   );
 }
 
@@ -499,6 +580,19 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, minHeight: 72 },
   section: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.sm },
   sectionTitle: { paddingHorizontal: spacing.xs, color: colors.textMuted },
+  notice: { paddingTop: spacing.sm },
+  techToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderStyle: 'dashed',
+  },
   row: { flexDirection: 'row', gap: spacing.sm },
   pair: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   pairDots: { flexDirection: 'row', width: 40 },

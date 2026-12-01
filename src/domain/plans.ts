@@ -209,13 +209,45 @@ export function planEconomics(plan: Plan, e: PlanEconomicsInput = DEFAULT_ECONOM
   };
 }
 
-/** Leistungen einer Stufe als kurze Zeilen für die Abo-Übersicht. */
+/** Leistungen einer Stufe als kurze Zeilen für die Abo-Übersicht (als Nutzen formuliert). */
 export function planFeatures(plan: Plan): string[] {
   const l = plan.limits;
   return [
-    `${l.maxItems} Teile im Kleiderschrank`,
-    l.shopPhotos === 'all' ? 'Shop-Foto für jedes Teil' : `${l.shopPhotos} Shop-Fotos zum Ausprobieren`,
-    l.tryOns.lifetime ? `${l.tryOns.count} Anproben zum Ausprobieren` : `${l.tryOns.count} Anproben pro Monat`,
-    'Outfit-Vorschläge und Tagebuch unbegrenzt',
+    `Platz für ${l.maxItems} Teile`,
+    l.shopPhotos === 'all' ? 'Jedes Teil als einheitliches Shop-Foto' : `${l.shopPhotos} Shop-Fotos zum Ausprobieren`,
+    l.tryOns.lifetime ? `${l.tryOns.count} Anproben im Studio zum Ausprobieren` : `${l.tryOns.count} Anproben im Studio pro Monat`,
+    'Outfit-Vorschläge und Tagebuch ohne Grenze',
   ];
+}
+
+/** Ab diesem Anteil gilt ein Kontingent als „fast voll“. */
+export const NEAR_LIMIT_SHARE = 0.8;
+
+export type LimitState = 'ok' | 'near' | 'full';
+
+/** Füllstand eines Kontingents: „fast voll“ ab 80 %, „voll“ wenn nichts mehr hineinpasst. */
+export function limitState(used: number, limit: number): LimitState {
+  if (used >= limit) return 'full';
+  if (used >= limit * NEAR_LIMIT_SHARE) return 'near';
+  return 'ok';
+}
+
+/**
+ * Empfohlene Stufe für eine Schrankgröße.
+ *
+ * Kostenlos wird nie empfohlen: 15 Teile reichen zum Kennenlernen, aber für keinen ganzen
+ * Kleiderschrank – wer gerade anfängt, wächst also sicher darüber hinaus. Empfohlen wird die
+ * kleinste bezahlte Stufe, bei der der Schrank noch nicht „fast voll“ ist (unter 80 %, siehe
+ * `limitState`), damit Luft für neue Teile bleibt:
+ *   bis 95 Teile → Plus (120), ab 96 Teilen → Premium (250).
+ * Passt keine Stufe mit Luft, ist es die größte.
+ */
+export function recommendedPlan(itemCount: number): PlanId {
+  const paid = PLAN_IDS.filter((id) => PLANS[id].priceMonthEur != null);
+  return paid.find((id) => limitState(itemCount, PLANS[id].limits.maxItems) === 'ok') ?? paid[paid.length - 1];
+}
+
+/** Reihenfolge der Stufen (0 = kostenlos), z. B. um nie unter der aktuellen Stufe zu empfehlen. */
+export function planRank(id: PlanId): number {
+  return PLAN_IDS.indexOf(id);
 }

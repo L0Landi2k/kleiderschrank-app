@@ -1,0 +1,41 @@
+import { useRouter } from 'expo-router';
+import { View } from 'react-native';
+
+import { Notice, TextLink } from '@/components/ui';
+import { limitState } from '@/domain/plans';
+import { colors } from '@/theme';
+
+import { useItemUsage } from './usage';
+
+/**
+ * Hinweis, wenn der Schrank fast oder ganz voll ist (nur mit Backend; im Prototyp gibt es
+ * keine Limits). Liest die Stores selbst und braucht keine Props.
+ */
+export function LimitNotice() {
+  const router = useRouter();
+  const usage = useItemUsage();
+  if (!usage || usage.limit == null) return null;
+  const state = limitState(usage.used, usage.limit);
+  if (state === 'ok') return null;
+  const text =
+    state === 'near'
+      ? `Dein Schrank ist fast voll: ${usage.used} von ${usage.limit} Teilen.`
+      : `Dein Schrank ist voll (${usage.limit} Teile). Mit dem nächsten Abo passen mehr hinein.`;
+  return (
+    <View testID="limit-notice">
+      <Notice
+        icon={state === 'full' ? 'file-tray-full-outline' : 'file-tray-stacked-outline'}
+        text={text}
+        action={
+          <TextLink
+            testID="limit-notice-plans"
+            accessibilityLabel="Abo ansehen, mehr Platz im Schrank"
+            label="Mehr Platz"
+            color={colors.warningText}
+            onPress={() => router.push('/plans' as never)}
+          />
+        }
+      />
+    </View>
+  );
+}

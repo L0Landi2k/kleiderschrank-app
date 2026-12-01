@@ -56,6 +56,13 @@ export interface SuggestOptions {
   anchorGarmentId?: string;
   /** Startwert für reproduzierbare Variation. */
   seed?: number;
+  /**
+   * Wetter des Tages (siehe `weatherAdvice` in `weather.ts`): ersetzt die Kalender-Jahreszeit im
+   * Jahreszeit-Filter und die Jacken-Regel. Ein Anker-Teil aus „Jacken“ bleibt Pflicht.
+   * Bei Regen rutschen offene Schuhe nach hinten. Reicht der Bestand für das Wetter nicht,
+   * füllen Vorschläge ohne Wetter auf.
+   */
+  weather?: { season: Season; outer: OuterMode; rain?: boolean };
 }
 
 export interface OutfitScore {
@@ -680,13 +687,26 @@ function garmentPreScore(
   return s;
 }
 
-type OuterMode = 'required' | 'optional' | 'none';
+export type OuterMode = 'required' | 'optional' | 'none';
 function outerwearMode(season: Season, rule: OccasionRule): OuterMode {
   if (rule.relaxed) return season === 'winter' ? 'optional' : 'none';
   if (season === 'autumn' || season === 'winter') return 'required';
   if (rule.id === 'business' || rule.id === 'business_casual' || rule.includes.includes('business') || season === 'spring') return 'optional';
   return 'none';
 }
+
+/**
+ * Jacken-Regel bei bekanntem Wetter. Gemütliche/sportliche Anlässe (Zuhause, Sport) machen aus
+ * „Pflicht“ nur „optional“ – dort entscheidet die Bewertung.
+ */
+function weatherOuterMode(outer: OuterMode, rule: OccasionRule): OuterMode {
+  return rule.relaxed && outer === 'required' ? 'optional' : outer;
+}
+
+/** Offene Schuhe, die bei Regen unpraktisch sind (Begriffe wie bei Anlass-Ausschlüssen). */
+const RAIN_UNSUITABLE_SHOES = ['sandalen', 'espadrille', 'pantolette', 'mule', 'peeptoe', 'peep-toe', 'slingback'];
+/** Abzug in der Schuhauswahl bei Regen: weich, offene Schuhe kommen nur, wenn nichts anderes da ist. */
+const RAIN_SHOE_PENALTY = 12;
 
 interface Candidate {
   items: Garment[];
@@ -696,6 +716,17 @@ interface Candidate {
 }
 
 export function suggestOutfits(garments: Garment[], prefs: StylePrefs, opts: SuggestOptions): OutfitSuggestion[] {
+  const list = buildSuggestions(garments, prefs, opts);
+  const count = opts.count ?? 6;
+  if (!opts.weather || list.length >= count) return list;
+  // Rückfall: Passt zu wenig zum Wetter, mit Vorschlägen ohne Wetter auffüllen – nie weniger
+  // Vorschläge als ohne Wetter. Die wetterpassenden bleiben vorn.
+  const plain = buildSuggestions(garments, prefs, { ...opts, weather: undefined });
+  const keys = new Set(list.map((s) => s.key));
+  return [...list, ...plain.filter((s) => !keys.has(s.key))].slice(0, Math.max(count, list.length));
+}
+
+function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestOptions): OutfitSuggestion[] {
   const count = opts.count ?? 6;
   // Aussortierte Teile sind aus der Rotation.
   garments = garments.filter((g) => !g.archivedAt);
@@ -703,7 +734,8 @@ export function suggestOutfits(garments: Garment[], prefs: StylePrefs, opts: Sug
   const occasion = toRule(opts.occasion, opts.customOccasions);
   const bagMode = opts.bagMode ?? 'preferred';
   const today = opts.today ?? isoDate();
-  const season = opts.season ?? seasonOf(parseIso(today));
+  const season = opts.weather?.season ?? opts.season ?? seasonOf(parseIso(today));
+  const rainy = !!opts.weather?.rain;
   const exclude = new Set(opts.excludeKeys ?? []);
   const rand = prng((opts.seed ?? 1) * 2654435761);
   const range = targetRange(occasion, prefs);
@@ -764,7 +796,12 @@ export function suggestOutfits(garments: Garment[], prefs: StylePrefs, opts: Sug
     .slice(0, BASE_POOL);
 
   const allPools = pools;
-  const oMode = anchor?.category === 'outerwear' ? 'required' : outerwearMode(season, occasion);
+  const oMode =
+    anchor?.category === 'outerwear'
+      ? 'required'
+      : opts.weather
+        ? weatherOuterMode(opts.weather.outer, occasion)
+        : outerwearMode(season, occasion);
   const forceAccessory = anchor?.category === 'accessories';
   const forceBag = anchor?.category === 'bags';
   const candidates: Candidate[] = [];
@@ -795,10 +832,14 @@ export function suggestOutfits(garments: Garment[], prefs: StylePrefs, opts: Sug
       if (pools.shoes.length) {
         let sBest: Garment[] | undefined;
         let sScore: OutfitScore | undefined;
+        let sPenalty = 0;
         for (const s of pools.shoes) {
           const it = [...base, s];
           const r = scoreOutfit(it, occasion, prefs, today);
-          if (!sScore || r.score + (jitter.get(s.id) ?? 0) > sScore.score) {
+          // Regen: offene Schuhe nur, wenn nichts anderes passt (ohne Regen ist der Abzug 0).
+          const penalty = rainy && matchesAnyTerm(s, RAIN_UNSUITABLE_SHOES) ? RAIN_SHOE_PENALTY : 0;
+          if (!sScore || r.score + (jitter.get(s.id) ?? 0) - penalty > sScore.score - sPenalty) {
+            sPenalty = penalty;
             sBest = it;
             sScore = r;
           }

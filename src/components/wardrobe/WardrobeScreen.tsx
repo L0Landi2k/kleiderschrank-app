@@ -12,10 +12,14 @@ import { useReminders } from '@/store/reminders';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, GUTTER, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
 
+import { LimitNotice } from '@/components/account/LimitNotice';
+
 import { CategoryTabs } from './CategoryTabs';
 import { EmptyWardrobe } from './EmptyWardrobe';
 import { SearchField } from './fields';
 import { FilterBar, FilterPanel } from './FilterPanel';
+import { QuickImportStatus } from './QuickImportStatus';
+import { SetupCard } from './SetupCard';
 import { applyFilter, presentColors, useWardrobeFilter } from './useWardrobeFilter';
 
 const COLUMN_GAP = spacing.md;
@@ -53,6 +57,8 @@ export function WardrobeScreen() {
   const staleCount = staleGarments(garments, { staleDays, lastSuggested }).length;
   const colorsPresent = presentColors(garments);
   const add = () => router.push('/add');
+  // Aufbau-Karte nur in der ungefilterten Ansicht, damit sie Suchergebnisse nicht nach unten schiebt.
+  const unfiltered = !filter.query.trim() && filter.category === 'all' && activeCount === 0;
 
   const aiNotice =
     settingsLoaded && !isAiConfigured({ apiKey }) ? (
@@ -88,6 +94,7 @@ export function WardrobeScreen() {
       <Screen>
         <TopBar count={0} onAdd={add} onShelf={archivedCount ? () => router.push('/shelf') : undefined} />
         {aiNotice}
+        <QuickImportStatus />
         <EmptyWardrobe onAdd={add} />
       </Screen>
     );
@@ -114,6 +121,7 @@ export function WardrobeScreen() {
           />
         </View>
       ) : null}
+      <LimitNotice />
       <View style={styles.searchWrap}>
         <SearchField testID="search-input" value={filter.query} onChangeText={(query) => update({ query })} placeholder="Suchen: Name, Marke, Art, Tag" />
       </View>
@@ -122,6 +130,7 @@ export function WardrobeScreen() {
       {filterOpen ? (
         <FilterPanel filter={filter} update={update} colorsPresent={colorsPresent} activeCount={activeCount} reset={reset} />
       ) : null}
+      <QuickImportStatus />
 
       <FlatList
         key={`cols-${columns}`}
@@ -136,6 +145,7 @@ export function WardrobeScreen() {
         keyboardDismissMode="on-drag"
         initialNumToRender={8}
         windowSize={7}
+        ListHeaderComponent={unfiltered ? <SetupCard garments={garments} onAdd={add} /> : undefined}
         renderItem={({ item }: { item: Garment }) => (
           <View style={{ width: itemWidth }}>
             <ProductCard

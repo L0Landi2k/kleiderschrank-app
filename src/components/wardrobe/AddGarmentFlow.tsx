@@ -5,6 +5,7 @@ import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
 import { prewarmRemover } from '@/services/background/remover';
+import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImport';
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields, type PipelineStage } from '@/services/garmentPipeline';
 import { isStudioAvailable } from '@/services/studio';
 import { enqueueStudio } from '@/services/studio/queue';
@@ -13,17 +14,22 @@ import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
 
+import { ImportChoiceStep } from './ImportChoiceStep';
 import { PhotoSourceStep } from './PhotoSourceStep';
 import { ProcessingStep } from './ProcessingStep';
 import { ReviewStep } from './ReviewStep';
 
 type Phase =
-  | { kind: 'pick'; message?: string; canOpenSettings?: boolean }
+  | { kind: 'pick'; message?: string; canOpenSettings?: boolean; limitReached?: boolean }
+  | { kind: 'choose'; assets: ImagePicker.ImagePickerAsset[] }
   | { kind: 'processing'; stage: PipelineStage }
   | { kind: 'review'; draft: GarmentDraft; fields: GarmentFields }
   | { kind: 'error'; message: string };
 
+/** Höchstzahl Fotos, die einzeln geprüft werden. */
 const MAX_BATCH = 20;
+/** Höchstzahl Fotos aus der Galerie (Schnell-Import). */
+const MAX_LIBRARY = 30;
 
 /** Freie Plätze im Schrank laut Abo-Stufe (ohne Backend unbegrenzt). */
 function currentRoom(own: number): number {
@@ -79,14 +85,23 @@ export function AddGarmentFlow() {
     }
   };
 
-  const start = (assets: ImagePicker.ImagePickerAsset[]) => {
-    // Schrankgröße der Abo-Stufe: nur so viele Fotos verarbeiten, wie noch Platz ist.
+  /** Eigene Teile (ohne Demo); zeigt bei vollem Schrank den Hinweis und liefert dann null. */
+  const ownIfRoom = (): number | null => {
     const own = useWardrobe.getState().garments.filter((g) => !g.demo).length;
     const room = canAddGarment(own);
-    if (!room.ok) {
-      setPhase({ kind: 'pick', message: `Dein Kleiderschrank ist voll (${room.limit} Teile). Mit einem größeren Abo passen mehr Teile hinein (Profil → Abo).` });
-      return;
-    }
+    if (room.ok) return own;
+    setPhase({
+      kind: 'pick',
+      message: `Dein Kleiderschrank ist voll (${room.limit} Teile). Mit einem größeren Abo passen mehr Teile hinein.`,
+      limitReached: true,
+    });
+    return null;
+  };
+
+  const start = (assets: ImagePicker.ImagePickerAsset[]) => {
+    // Schrankgröße der Abo-Stufe: nur so viele Fotos verarbeiten, wie noch Platz ist.
+    const own = ownIfRoom();
+    if (own == null) return;
     const free = currentRoom(own);
     const list = assets.slice(0, Math.min(MAX_BATCH, free));
     setQueue(list);
@@ -115,11 +130,15 @@ export function AddGarmentFlow() {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsMultipleSelection: true,
-        selectionLimit: MAX_BATCH,
+        selectionLimit: isQuickImportAvailable() ? MAX_LIBRARY : MAX_BATCH,
         orderedSelection: true,
         quality: 0.9,
       });
-      if (!result.canceled && result.assets.length) start(result.assets);
+      if (result.canceled || !result.assets.length) return;
+      // Mehrere Fotos: Schnell-Import anbieten, sofern die KI die Angaben erkennen kann.
+      if (result.assets.length >= 2 && isQuickImportAvailable()) {
+        if (ownIfRoom() != null) setPhase({ kind: 'choose', assets: result.assets.slice(0, MAX_LIBRARY) });
+      } else start(result.assets);
     } catch (e) {
       setPhase({ kind: 'pick', message: `Die Galerie konnte nicht geöffnet werden. ${e instanceof Error ? e.message : ''}`.trim() });
     } finally {
@@ -173,6 +192,12 @@ export function AddGarmentFlow() {
     }
   };
 
+  /** Schnell-Import: im Hintergrund verarbeiten und den Dialog schließen. */
+  const startQuick = (assets: ImagePicker.ImagePickerAsset[]) => {
+    enqueueQuickImport(assets.map((a) => ({ uri: a.uri, width: a.width || undefined, height: a.height || undefined })));
+    close();
+  };
+
   const cancelProcessing = () => {
     runRef.current++;
     setQueue([]);
@@ -180,7 +205,7 @@ export function AddGarmentFlow() {
   };
 
   const current = queue[index];
-  const counter = queue.length > 1 && phase.kind !== 'pick' ? `Teil ${index + 1} von ${queue.length}` : '';
+  const counter = queue.length > 1 && phase.kind !== 'pick' && phase.kind !== 'choose' ? `Teil ${index + 1} von ${queue.length}` : '';
 
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
@@ -205,10 +230,21 @@ export function AddGarmentFlow() {
           message={phase.message}
           busy={picking}
           messageAction={
-            phase.canOpenSettings && Platform.OS !== 'web' ? (
+            phase.limitReached ? (
+              <Button testID="limit-open-plans" variant="secondary" small label="Abo-Stufen ansehen" onPress={() => router.push('/plans' as never)} />
+            ) : phase.canOpenSettings && Platform.OS !== 'web' ? (
               <Button testID="open-settings" variant="secondary" small label="Einstellungen öffnen" onPress={() => void Linking.openSettings()} />
             ) : null
           }
+        />
+      ) : null}
+
+      {phase.kind === 'choose' ? (
+        <ImportChoiceStep
+          count={phase.assets.length}
+          reviewLimit={MAX_BATCH}
+          onQuick={() => startQuick(phase.assets)}
+          onReview={() => start(phase.assets)}
         />
       ) : null}
 

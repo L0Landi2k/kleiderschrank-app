@@ -7,7 +7,7 @@ import { dailyLookIncluded } from '@/store/account';
 import { colors, radius, spacing } from '@/theme';
 
 import { OutfitCollage } from './OutfitCollage';
-import { TryOnPanel } from './TryOnPanel';
+import { TRY_ON_SETUP_HINT, TryOnPanel, useTryOnShown } from './TryOnPanel';
 
 /** Einzahl-Bezeichnungen für die Teileliste einer Karte. */
 const PIECE_LABEL: Record<Category, string> = {
@@ -35,13 +35,16 @@ export function SuggestionCard({
   liked,
   worn,
   saved,
+  planned,
   dislikeOpen,
+  tryOnHint,
   onPressGarment,
   onLike,
   onToggleDislike,
   onDislike,
   onWorn,
   onSave,
+  onPlan,
   onStudio,
 }: {
   suggestion: OutfitSuggestion;
@@ -51,24 +54,42 @@ export function SuggestionCard({
   liked: boolean;
   worn: boolean;
   saved: boolean;
+  /** Dieses Outfit ist für morgen geplant. */
+  planned: boolean;
   dislikeOpen: boolean;
+  /** Ohne eingerichtete Anprobe: Hinweis klein unter der Collage (nur bei einer Karte). */
+  tryOnHint?: boolean;
   onPressGarment: (g: Garment) => void;
   onLike: () => void;
   onToggleDislike: () => void;
   onDislike: (reason: DislikeReason) => void;
   onWorn: () => void;
   onSave: () => void;
+  /** Für morgen planen bzw. den Plan wieder entfernen. */
+  onPlan: () => void;
   onStudio: () => void;
 }) {
   // Auf breiten Fenstern (Tablet/Web) flacher, damit die Collage nicht den Bildschirm füllt.
   const { width } = useWindowDimensions();
+  // Ohne Anprobe (kein Schlüssel, kein fertiges Bild) bekommt die Collage die volle Breite.
+  const tryOn = useTryOnShown(garments);
   return (
     <View testID={`suggestion-card-${index}`} style={styles.card}>
       {/* Links die Einzelteile, rechts das Outfit angezogen (virtuelle Anprobe). */}
-      <View style={[styles.split, { aspectRatio: width > 600 ? 1.5 : 1.2 }]}>
-        <OutfitCollage garments={garments} onPressGarment={onPressGarment} aspect={null} style={styles.half} />
-        <TryOnPanel garments={garments} testID={`tryon-${index}`} style={styles.half} autoStart={index === 0 && dailyLookIncluded()} />
+      <View style={[styles.split, { aspectRatio: width > 600 ? 1.5 : tryOn ? 1.2 : 1.35 }]}>
+        <OutfitCollage garments={garments} onPressGarment={onPressGarment} aspect={null} style={styles.half} testID={`collage-${index}`} />
+        {tryOn ? (
+          <TryOnPanel garments={garments} testID={`tryon-${index}`} style={styles.half} autoStart={index === 0 && dailyLookIncluded()} />
+        ) : null}
       </View>
+      {!tryOn && tryOnHint ? (
+        <View style={styles.hint} testID="tryon-hint">
+          <Ionicons name="body-outline" size={13} color={colors.textFaint} />
+          <Txt variant="caption" style={{ flex: 1, color: colors.textFaint }}>
+            {TRY_ON_SETUP_HINT}
+          </Txt>
+        </View>
+      ) : null}
 
       <View style={styles.body}>
         <View style={styles.titleRow}>
@@ -136,9 +157,26 @@ export function SuggestionCard({
             filled
             onPress={onSave}
           />
+          <IconButton
+            testID={`plan-${index}`}
+            icon={planned ? 'calendar' : 'calendar-outline'}
+            label={planned ? 'Plan für morgen entfernen' : 'Für morgen planen'}
+            active={planned}
+            filled
+            onPress={onPlan}
+          />
           <View style={{ flex: 1 }} />
           <Button testID={`studio-${index}`} label="Im Studio" icon="body-outline" variant="outline" small onPress={onStudio} />
         </View>
+
+        {planned ? (
+          <View style={styles.plannedNote} testID={`planned-note-${index}`}>
+            <Ionicons name="calendar-outline" size={14} color={colors.highlight} />
+            <Txt variant="small" style={{ flex: 1, color: colors.highlight }}>
+              Für morgen geplant. Es wartet morgen oben auf „Heute“.
+            </Txt>
+          </View>
+        ) : null}
 
         {dislikeOpen ? (
           <View style={styles.dislikeBox} testID={`dislike-reasons-${index}`}>
@@ -192,6 +230,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   pieceCat: { width: 92 },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingTop: spacing.sm },
+  plannedNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dislikeBox: { gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
   reasonChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

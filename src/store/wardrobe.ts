@@ -5,6 +5,7 @@ import { isoDate } from '@/domain/catalog';
 import { newId } from '@/domain/id';
 import { applyFeedback, bagSizeOf } from '@/domain/outfitEngine';
 import { allOccasions, type OccasionRule } from '@/domain/occasions';
+import { dropGarmentsFromPlans, upsertPlan } from '@/domain/planning';
 import { activeGarments, addDays, KEEP_DAYS } from '@/domain/rotation';
 import {
   EMPTY_PREFS,
@@ -14,6 +15,7 @@ import {
   type OccasionId,
   type Outfit,
   type OutfitFeedback,
+  type PlannedOutfit,
   type Profile,
   type StylePrefs,
   type WearEntry,
@@ -33,6 +35,8 @@ interface WardrobeData {
   customOccasions: CustomOccasion[];
   /** Letzter Tag (YYYY-MM-DD), an dem ein Teil in einem Vorschlag vorkam. */
   lastSuggested: Record<string, string>;
+  /** Vorausgeplante Outfits (höchstens eines je Tag). */
+  planned: PlannedOutfit[];
 }
 
 /** Arten, die als Tasche gelten (für Teile, die vor der Kategorie „Taschen“ als Accessoire angelegt wurden). */
@@ -67,6 +71,10 @@ interface WardrobeState extends WardrobeData {
   logWear: (entry: { garmentIds: string[]; outfitId?: string; occasion?: OccasionId; date?: string }) => void;
   removeWear: (id: string) => void;
 
+  /** Plant ein Outfit für einen Tag; ein vorhandener Plan für denselben Tag wird ersetzt. */
+  planOutfit: (plan: { date: string; garmentIds: string[]; occasion?: OccasionId }) => PlannedOutfit;
+  removePlan: (id: string) => void;
+
   /** Bewertung eines Vorschlags; passt das gelernte Stilprofil an. */
   recordFeedback: (feedback: Omit<OutfitFeedback, 'at'>) => void;
 
@@ -84,6 +92,7 @@ const EMPTY: WardrobeData = {
   profile: {},
   customOccasions: [],
   lastSuggested: {},
+  planned: [],
 };
 
 /** Alle Bilddateien eines Teils (ohne Duplikate). */
@@ -115,6 +124,7 @@ export const useWardrobe = create<WardrobeState>()(
           outfits: s.outfits
             .map((o) => ({ ...o, garmentIds: o.garmentIds.filter((x) => x !== id) }))
             .filter((o) => o.garmentIds.length > 0),
+          planned: dropGarmentsFromPlans(s.planned, new Set([id])),
         }));
       },
 
@@ -210,6 +220,14 @@ export const useWardrobe = create<WardrobeState>()(
         });
       },
 
+      planOutfit: ({ date, garmentIds, occasion }) => {
+        const plan: PlannedOutfit = { id: newId('p_'), date, garmentIds, occasion, createdAt: Date.now() };
+        set((s) => ({ planned: upsertPlan(s.planned, plan, isoDate()) }));
+        return plan;
+      },
+
+      removePlan: (id) => set((s) => ({ planned: s.planned.filter((p) => p.id !== id) })),
+
       recordFeedback: (input) => {
         const feedback: OutfitFeedback = { ...input, at: Date.now() };
         set((s) => ({
@@ -232,6 +250,7 @@ export const useWardrobe = create<WardrobeState>()(
           wearLog: s.wearLog
             .map((w) => ({ ...w, garmentIds: w.garmentIds.filter((id) => !demoIds.has(id)) }))
             .filter((w) => w.garmentIds.length > 0),
+          planned: dropGarmentsFromPlans(s.planned, demoIds),
         }));
       },
 
@@ -246,7 +265,7 @@ export const useWardrobe = create<WardrobeState>()(
       name: 'wardrobe-v1',
       version: 1,
       storage: createJSONStorage(() => kvStorage),
-      partialize: ({ garments, outfits, wearLog, feedback, prefs, profile, customOccasions, lastSuggested }) => ({
+      partialize: ({ garments, outfits, wearLog, feedback, prefs, profile, customOccasions, lastSuggested, planned }) => ({
         garments,
         outfits,
         wearLog,
@@ -255,12 +274,14 @@ export const useWardrobe = create<WardrobeState>()(
         profile,
         customOccasions,
         lastSuggested,
+        planned,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
           // Pfade nach App-Update auf den aktuellen Dokumentenordner umbiegen.
           state.customOccasions ??= [];
           state.lastSuggested ??= {};
+          state.planned ??= [];
           state.garments = state.garments.map((g) => ({
             ...g,
             // Taschen lagen früher bei den Accessoires.
