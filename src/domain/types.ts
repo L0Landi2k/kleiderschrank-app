@@ -3,7 +3,7 @@
  * arbeiten ausschließlich mit diesen Typen.
  */
 
-export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'accessories'] as const;
+export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'bags', 'accessories'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export const COLOR_NAMES = [
@@ -55,6 +55,49 @@ export const OCCASIONS = [
   'lounge',
 ] as const;
 export type Occasion = (typeof OCCASIONS)[number];
+
+/** Kennung eines selbst angelegten Anlasses. */
+export type CustomOccasionId = `custom_${string}`;
+/** Eingebauter oder eigener Anlass. Überall, wo ein Anlass gespeichert wird, steht diese Kennung. */
+export type OccasionId = Occasion | CustomOccasionId;
+
+/** Zustand eines Teils für die Wertschätzung (von der KI aus dem Foto geschätzt, nie abgefragt). */
+export const CONDITIONS = ['like_new', 'very_good', 'good', 'worn'] as const;
+export type Condition = (typeof CONDITIONS)[number];
+
+/** Preisklasse der Marke – bestimmt, wie viel ein Teil gebraucht noch wert ist. */
+export const BRAND_TIERS = ['luxury', 'premium', 'mid', 'fast_fashion', 'unknown'] as const;
+export type BrandTier = (typeof BRAND_TIERS)[number];
+
+/** Taschengrößen, von der Clutch bis zum Shopper. */
+export const BAG_SIZES = ['mini', 'small', 'medium', 'large'] as const;
+export type BagSize = (typeof BAG_SIZES)[number];
+
+/**
+ * Selbst angelegter Anlass („Brunch mit der Familie“, „Sport“). Trägt dieselben Angaben wie die
+ * eingebauten Anlässe (siehe `OccasionRule` in `occasions.ts`) und läuft durch dieselbe Engine.
+ */
+export interface CustomOccasion {
+  id: CustomOccasionId;
+  createdAt: number;
+  label: string;
+  /** Kurzbeschreibung unter der Auswahl. */
+  hint?: string;
+  /** Ionicons-Name. */
+  icon: string;
+  /** Erwünschter Formalitätsbereich (1–5). */
+  formality: [number, number];
+  /** Strenge Farbregeln wie bei Business und Festlich. */
+  formal?: boolean;
+  /** Eingebaute Anlässe, deren Teile automatisch auch hier passen. */
+  includes: Occasion[];
+  /** Ausschlüsse: Begriffe, die in Art, Name, Kategorie oder Stil-Tags nicht vorkommen dürfen. */
+  excludeTerms: string[];
+  /** Wünsche: Teile mit diesen Begriffen werden bevorzugt. */
+  preferTerms: string[];
+  /** Passende Taschengrößen; leer = egal. */
+  bagSizes?: BagSize[];
+}
 
 /** Für wen der Schrank gedacht ist; steuert Vorschläge, Reiter und Demo-Daten. */
 export const WARDROBE_TYPES = ['women', 'men', 'individual'] as const;
@@ -143,11 +186,26 @@ export interface Garment {
   gender?: GarmentGender;
   material?: string;
   seasons: Season[];
-  occasions: Occasion[];
+  /** Eingebaute und eigene Anlässe, zu denen das Teil passt. */
+  occasions: OccasionId[];
   /** 1 = sehr lässig … 5 = sehr formell. */
   formality: number;
   /** Freie Stil-Tags, klein geschrieben: „minimalistisch“, „sportlich“ … */
   styleTags: string[];
+  /** Nur Taschen: Größe, steuert die Auswahl je Anlass. */
+  bagSize?: BagSize;
+  /** Konfektions- oder Schuhgröße, frei: „M“, „38“, „W32/L32“. */
+  size?: string;
+  /** Zustand laut KI-Analyse des Fotos oder Korrektur der Nutzerin; fehlt bei älteren Teilen. */
+  condition?: Condition;
+  /** Sichtbare Mängel laut KI („leichtes Pilling“). */
+  conditionNotes?: string;
+  /** Preisklasse der Marke laut KI. */
+  brandTier?: BrandTier;
+  /** Von der KI geschätzter Neupreis in Euro (nur bei sicher erkannter Marke). */
+  estNewPrice?: number;
+  /** Erzielter Verkaufspreis in Euro, wenn das aussortierte Teil verkauft wurde. */
+  soldPrice?: number;
   /** Kaufpreis in Euro (optional). */
   price?: number;
   purchaseDate?: string;
@@ -158,6 +216,13 @@ export interface Garment {
   lastWornAt?: string;
   /** true, wenn das Teil aus dem Demo-Kleiderschrank stammt. */
   demo?: boolean;
+  /**
+   * Aussortiert (Zeitstempel): bleibt gespeichert und wiederherstellbar, taucht aber weder im
+   * Schrank noch in Vorschlägen oder im Studio auf.
+   */
+  archivedAt?: number;
+  /** „Behalten“ in der Ladenhüter-Liste: bis zu diesem Tag (YYYY-MM-DD) nicht erneut erinnern. */
+  keepUntil?: string;
 }
 
 /** Position eines Teils auf dem Mannequin, normiert auf die Canvas (0..1). */
@@ -175,7 +240,7 @@ export interface Outfit {
   name?: string;
   /** Höchstens ein Teil je Kategorie, Accessoires dürfen mehrere sein. */
   garmentIds: string[];
-  occasion?: Occasion;
+  occasion?: OccasionId;
   source: 'manual' | 'suggestion';
   /** Individuelle Platzierungen aus dem Outfit-Studio. */
   placements?: Record<string, Placement>;
@@ -188,7 +253,7 @@ export interface WearEntry {
   date: string;
   garmentIds: string[];
   outfitId?: string;
-  occasion?: Occasion;
+  occasion?: OccasionId;
 }
 
 export type FeedbackVerdict = 'like' | 'dislike' | 'worn';
@@ -199,7 +264,7 @@ export interface OutfitFeedback {
   garmentIds: string[];
   verdict: FeedbackVerdict;
   reason?: DislikeReason;
-  occasion?: Occasion;
+  occasion?: OccasionId;
 }
 
 /**
@@ -212,7 +277,7 @@ export interface StylePrefs {
   colorPair: Record<string, number>;
   styleTag: Record<string, number>;
   /** Je Anlass: Verschiebung der gewünschten Formalität (−1 lässiger … +1 schicker). */
-  formalityBias: Partial<Record<Occasion, number>>;
+  formalityBias: Partial<Record<OccasionId, number>>;
   feedbackCount: number;
 }
 
@@ -257,7 +322,7 @@ export interface OutfitSuggestion {
   /** Stabiler Schlüssel: sortierte Garment-IDs mit „+“ verbunden. */
   key: string;
   garmentIds: string[];
-  occasion: Occasion;
+  occasion: OccasionId;
   /** 0..100 */
   score: number;
   /** Kurze deutsche Begründungen, z. B. „Navy und Beige: klassische Kombination“. */

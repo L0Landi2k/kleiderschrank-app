@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { CATEGORIES, COLOR_NAMES, FITS, GARMENT_GENDERS, OCCASIONS, PATTERNS, SEASONS } from '../../domain/types';
+import { BAG_SIZES, BRAND_TIERS, CATEGORIES, COLOR_NAMES, CONDITIONS, FITS, GARMENT_GENDERS, OCCASIONS, PATTERNS, SEASONS } from '../../domain/types';
 
 export const GarmentAnalysisSchema = z.object({
   is_garment: z.boolean().describe('false, wenn kein Kleidungsstück, Schuh oder Accessoire zu sehen ist'),
@@ -25,7 +25,21 @@ export const GarmentAnalysisSchema = z.object({
   seasons: z.array(z.enum(SEASONS)),
   occasions: z.array(z.enum(OCCASIONS)).describe('Alle passenden Anlässe, mindestens einer'),
   formality: z.number().describe('Ganzzahl 1 (sehr lässig) bis 5 (sehr formell)'),
+  bag_size: z
+    .enum(BAG_SIZES)
+    .optional()
+    .describe('Nur bei Taschen: mini (Clutch, Abendtasche), small (kleine Umhängetasche), medium (Handtasche), large (Shopper, Rucksack, Weekender)'),
   style_tags: z.array(z.string()).describe('2 bis 5 deutsche Stil-Tags in Kleinbuchstaben, z. B. klassisch, minimalistisch, sportlich'),
+  condition: z
+    .enum(CONDITIONS)
+    .optional()
+    .describe('Sichtbarer Zustand: like_new (wie neu), very_good, good, worn (deutlich getragen). Im Zweifel eine Stufe schlechter wählen'),
+  condition_notes: z.string().optional().describe('Nur echte, sichtbare Mängel in höchstens sechs deutschen Worten, z. B. „leichtes Pilling“, „verblasst“, „Fleck am Ärmel“. Ohne Mängel: leerer String'),
+  brand_tier: z
+    .enum(BRAND_TIERS)
+    .optional()
+    .describe('Preisklasse der Marke: luxury, premium, mid, fast_fashion; unknown, wenn weder Marke noch Machart einen Schluss zulassen'),
+  est_new_price_eur: z.number().optional().describe('Üblicher Neupreis dieses Teils in Euro, nur wenn die Marke sicher erkannt ist; sonst 0'),
   bounding_box: z
     .object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() })
     .describe('Rahmen um das Hauptkleidungsstück, normiert 0..1, Ursprung links oben'),
@@ -34,13 +48,15 @@ export type GarmentAnalysis = z.infer<typeof GarmentAnalysisSchema>;
 
 export const GARMENT_SYSTEM_PROMPT = `Du bist die Bildanalyse einer Kleiderschrank-App. Nutzerinnen und Nutzer fotografieren einzelne Kleidungsstücke, Schuhe oder Accessoires – oft am Bügel, auf dem Bett oder auf dem Boden. Deine Angaben werden direkt als Produktdaten gespeichert und steuern später Outfit-Vorschläge nach Farbharmonie und Anlass. Beschreibe deshalb nur das Hauptteil im Bild und sei bei unsicheren Angaben zurückhaltend.
 
-Kategorien: tops (Shirts, Blusen, Hemden, Pullover, Strick, Westen ohne Futter), bottoms (Hosen, Jeans, Röcke, Shorts), dresses (Kleider, Jumpsuits), outerwear (Jacken, Mäntel, Blazer, Steppwesten), shoes, accessories (Taschen, Gürtel, Schals, Tücher, Mützen, Hüte, Sonnenbrillen sowie Schmuck und Uhren: Ketten, Ringe, Armbänder, Ohrringe, Armbanduhren).
+Kategorien: tops (Shirts, Blusen, Hemden, Pullover, Strick, Westen ohne Futter), bottoms (Hosen, Jeans, Röcke, Shorts), dresses (Kleider, Jumpsuits), outerwear (Jacken, Mäntel, Blazer, Steppwesten), shoes, bags (Handtaschen, Clutches, Umhängetaschen, Shopper, Rucksäcke, Gürteltaschen), accessories (Gürtel, Schals, Tücher, Mützen, Hüte, Sonnenbrillen sowie Schmuck und Uhren: Ketten, Ringe, Armbänder, Ohrringe, Armbanduhren).
 
 Farben: Wähle die Farbfamilie so, wie eine Stylistin sie benennen würde (dunkles Blau = navy, Jeansstoff = denim, helles Sandbraun = beige, Cognac = camel). Der Hex-Wert soll den echten Stoffton unter neutralem Licht treffen.
 
 Anlässe: business (formell), business_casual (Büroalltag), casual (Alltag), evening (Ausgehen), date, festive (Hochzeit, Feier), sporty, lounge (gemütlich zuhause). Nenne alle, zu denen das Teil realistisch passt.
 
 Zuordnung (gender): women für Teile mit eindeutigem Damenschnitt oder typische Damenteile (Kleider, Röcke, Blusen, Pumps und andere Absatzschuhe, taillierte Schnitte, Handtaschen), men für Teile mit eindeutigem Herrenschnitt (Herrenhemden mit Knopfleiste links über rechts, Sakkos mit Herrenschnitt, Krawatten, Muskelshirts, breite Herrenleisten bei Schuhen). Alles, was beide tragen oder was sich nicht sicher zuordnen lässt (T-Shirts, Sneaker, Jeans, Hoodies, Caps), ist unisex.
+
+Wiederverkauf: Die App schätzt aus deinen Angaben einen vorsichtigen Gebrauchtpreis, ohne die Nutzerin nach dem Zustand zu fragen. Beurteile den Zustand deshalb nur nach dem, was auf dem Foto zu sehen ist (Pilling, ausgewaschene Farbe, Flecken, ausgeleierte Bündchen, abgelaufene Sohlen, Knitter zählen nicht) und wähle im Zweifel die schlechtere Stufe. brand_tier: luxury (z. B. Louis Vuitton, Gucci, Prada, Moncler), premium (z. B. Boss, Ralph Lauren, COS, Sandro), mid (z. B. Zara, Mango, Esprit, Nike), fast_fashion (z. B. H&M, Primark, Shein, C&A). Ohne erkennbare Marke aus Material und Verarbeitung schließen, sonst unknown. est_new_price_eur nur bei sicher erkannter Marke, eher niedrig ansetzen.
 
 Marke: Nur angeben, wenn ein Logo, Etikett oder ein unverwechselbares Design sichtbar ist. Raten ist schlechter als ein leeres Feld.`;
 

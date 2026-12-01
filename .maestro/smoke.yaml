@@ -18,7 +18,7 @@ appId: app.kleiderschrank.mobile
 - tapOn:
     id: 'load-demo'
 - extendedWaitUntil:
-    visible: '31 Teile'
+    visible: '34 Teile'
     timeout: 120000
 - takeScreenshot: 02-schrank
 - tapOn: 'Heute'

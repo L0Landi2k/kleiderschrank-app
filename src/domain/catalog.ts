@@ -1,4 +1,4 @@
-import type { Category, ColorName, Fit, GarmentGender, Occasion, Pattern, Season, WardrobeType } from './types';
+import type { BagSize, Category, ColorName, Fit, GarmentGender, Occasion, Pattern, Season, WardrobeType } from './types';
 
 /** Deutsche Anzeigenamen und Stammdaten. Einzige Quelle für UI-Labels der Domäne. */
 
@@ -8,6 +8,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   dresses: 'Kleider',
   outerwear: 'Jacken & Mäntel',
   shoes: 'Schuhe',
+  bags: 'Taschen',
   accessories: 'Accessoires',
 };
 
@@ -17,11 +18,27 @@ export const CATEGORY_LABEL_SHORT: Record<Category, string> = {
   dresses: 'Kleider',
   outerwear: 'Jacken',
   shoes: 'Schuhe',
+  bags: 'Taschen',
   accessories: 'Accessoires',
 };
 
+export const BAG_SIZE_LABEL: Record<BagSize, string> = {
+  mini: 'Mini',
+  small: 'Klein',
+  medium: 'Mittel',
+  large: 'Groß',
+};
+
+/** Beispiele je Größe, für die Auswahl im Formular. */
+export const BAG_SIZE_HINT: Record<BagSize, string> = {
+  mini: 'Clutch, Abendtasche',
+  small: 'Umhängetasche',
+  medium: 'Handtasche',
+  large: 'Shopper, Rucksack',
+};
+
 /** Zeichenreihenfolge auf dem Mannequin (zuerst = unten). */
-export const LAYER_ORDER: Category[] = ['shoes', 'bottoms', 'dresses', 'tops', 'outerwear', 'accessories'];
+export const LAYER_ORDER: Category[] = ['shoes', 'bottoms', 'dresses', 'tops', 'outerwear', 'accessories', 'bags'];
 
 export interface ColorInfo {
   label: string;

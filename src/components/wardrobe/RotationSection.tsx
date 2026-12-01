@@ -1,0 +1,220 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Button, RadioRow, ToggleRow, Txt, type IconName } from '@/components/ui';
+import { formatPrice } from '@/domain/catalog';
+import { formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
+import { activeGarments, archivedGarments, STALE_DAY_OPTIONS, staleGarments } from '@/domain/rotation';
+import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
+import { useReminders } from '@/store/reminders';
+import { useWardrobe } from '@/store/wardrobe';
+import { colors, radius, spacing } from '@/theme';
+
+const DAILY_HOURS = [6, 7, 8, 9] as const;
+
+/** Profil: Schrankwert aus den Wertschätzungen aller Teile. */
+export function ValueSection() {
+  const router = useRouter();
+  const garments = useWardrobe((s) => s.garments);
+  const active = activeGarments(garments);
+  const archived = archivedGarments(garments);
+  const value = wardrobeValue(active);
+  const sold = soldTotal(archived);
+  const unsold = archived.filter((g) => g.soldPrice == null);
+  const withPrice = active.filter((g) => g.price != null && g.price > 0);
+  const paid = withPrice.reduce((sum, g) => sum + (g.price ?? 0), 0);
+  if (!active.length && !archived.length) {
+    return (
+      <Txt variant="small" muted>
+        Sobald Teile im Schrank sind, siehst du hier, was dein Kleiderschrank aus zweiter Hand ungefähr wert ist.
+      </Txt>
+    );
+  }
+  return (
+    <>
+      <View>
+        <Txt variant="display" testID="wardrobe-value">
+          {formatRange(value)}
+        </Txt>
+        <Txt variant="caption">
+          Geschätzter Wiederverkaufswert von {active.length === 1 ? '1 Teil' : `${active.length} Teilen`}, vorsichtig gerechnet aus Marke, Art und Zustand.
+        </Txt>
+      </View>
+      <View style={styles.stats}>
+        {withPrice.length ? <Stat label={`Bezahlt (${withPrice.length} Teile mit Preis)`} value={formatPrice(paid)} /> : null}
+        {unsold.length ? <Stat label="Aussortiert, noch zu verkaufen" value={formatRange(wardrobeValue(unsold))} /> : null}
+        {sold.count ? <Stat label="Schon verkauft" value={formatPrice(sold.sum)} /> : null}
+      </View>
+      {archived.length ? (
+        <Button testID="value-open-archived" small variant="secondary" label="Aussortiertes verkaufen" icon="pricetag-outline" onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })} />
+      ) : null}
+    </>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.stat}>
+      <Txt variant="caption">{label}</Txt>
+      <Txt variant="body" style={{ fontWeight: '600' }}>
+        {value}
+      </Txt>
+    </View>
+  );
+}
+
+/** Profil: Ladenhüter-Timer und Benachrichtigungen. */
+export function RotationSection() {
+  const router = useRouter();
+  const garments = useWardrobe((s) => s.garments);
+  const lastSuggested = useWardrobe((s) => s.lastSuggested);
+  const { staleDays, staleNotify, dailyNotify, dailyHour, set } = useReminders();
+  const available = remindersAvailable();
+  const stale = staleGarments(garments, { staleDays, lastSuggested }).length;
+  const archived = archivedGarments(garments).length;
+
+  const update = (patch: Parameters<typeof set>[0]) => {
+    set(patch);
+    void syncReminders();
+  };
+
+  /** Einschalten fragt bei Bedarf die Erlaubnis ab; ohne Erlaubnis bleibt der Schalter aus. */
+  const toggle = async (key: 'staleNotify' | 'dailyNotify', on: boolean) => {
+    if (on && !(await requestReminderPermission())) {
+      set({ asked: true, [key]: false });
+      return;
+    }
+    update({ asked: true, [key]: on });
+  };
+
+  return (
+    <>
+      <Txt variant="small" muted>
+        Teile, die lange ungetragen bleiben, landen in der Ladenhüter-Liste und werden wieder häufiger vorgeschlagen. Dort kannst du sie behalten oder
+        aussortieren.
+      </Txt>
+      <LinkRow testID="profile-open-shelf" icon="time-outline" label="Ladenhüter" value={stale ? String(stale) : 'keine'} onPress={() => router.push('/shelf')} />
+      <LinkRow
+        testID="profile-open-archived"
+        icon="archive-outline"
+        label="Aussortiert"
+        value={archived ? String(archived) : 'nichts'}
+        onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })}
+      />
+
+      <Txt variant="label" style={styles.sub}>
+        Ladenhüter ab
+      </Txt>
+      {STALE_DAY_OPTIONS.map((d) => (
+        <RadioRow
+          key={d}
+          testID={`stale-days-${d}`}
+          label={d === 60 ? '2 Monaten ohne Tragen' : d === 90 ? '3 Monaten ohne Tragen' : '6 Monaten ohne Tragen'}
+          selected={staleDays === d}
+          onPress={() => update({ staleDays: d })}
+        />
+      ))}
+
+      <Txt variant="label" style={styles.sub}>
+        Benachrichtigungen
+      </Txt>
+      {available ? (
+        <>
+          <ToggleRow
+            testID="notify-stale"
+            label="Lange nicht getragen"
+            hint="Höchstens einmal pro Woche, mit „Outfit damit“ und „Aussortieren“"
+            value={staleNotify}
+            onChange={(on) => void toggle('staleNotify', on)}
+          />
+          <ToggleRow
+            testID="notify-daily"
+            label="Outfit des Tages"
+            hint={`Jeden Morgen um ${dailyHour}:15 Uhr`}
+            value={dailyNotify}
+            onChange={(on) => void toggle('dailyNotify', on)}
+          />
+          {dailyNotify ? (
+            <View style={styles.hours}>
+              {DAILY_HOURS.map((h) => (
+                <Pressable
+                  key={h}
+                  testID={`notify-hour-${h}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${h}:15 Uhr`}
+                  accessibilityState={{ selected: dailyHour === h }}
+                  onPress={() => update({ dailyHour: h })}
+                  style={[styles.hour, dailyHour === h && styles.hourActive]}>
+                  <Txt variant="small" style={{ color: dailyHour === h ? colors.onAccent : colors.text, fontWeight: '600' }}>
+                    {h}:15
+                  </Txt>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </>
+      ) : (
+        <Txt variant="small" muted testID="notify-unavailable">
+          Benachrichtigungen brauchen die aktuelle App-Version auf dem Handy. Die Ladenhüter-Liste funktioniert auch ohne.
+        </Txt>
+      )}
+    </>
+  );
+}
+
+/** Profil: eigene Anlässe verwalten. */
+export function OccasionsSection() {
+  const router = useRouter();
+  const occasions = useWardrobe((s) => s.customOccasions);
+  return (
+    <>
+      <Txt variant="small" muted>
+        Lege Anlässe an, die zu deinem Alltag passen, etwa „Brunch mit der Familie“ oder „Sport“. Sie funktionieren wie Business oder Casual, mit eigenen
+        Regeln und Ausschlüssen.
+      </Txt>
+      {occasions.map((o) => (
+        <LinkRow
+          key={o.id}
+          testID={`profile-occasion-${o.id}`}
+          icon={o.icon as IconName}
+          label={o.label}
+          value={o.excludeTerms.length ? `ohne ${o.excludeTerms.slice(0, 2).join(', ')}${o.excludeTerms.length > 2 ? ' …' : ''}` : ''}
+          onPress={() => router.push(`/occasion/${o.id}`)}
+        />
+      ))}
+      <Button testID="profile-occasion-add" small variant="secondary" label="Anlass anlegen" icon="add" onPress={() => router.push('/occasion/new')} />
+    </>
+  );
+}
+
+function LinkRow({ icon, label, value, onPress, testID }: { icon: IconName; label: string; value?: string; onPress: () => void; testID: string }) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+      <Ionicons name={icon} size={20} color={colors.text} />
+      <Txt variant="body" style={{ flexShrink: 0 }}>
+        {label}
+      </Txt>
+      <Txt variant="caption" numberOfLines={1} style={styles.linkValue}>
+        {value}
+      </Txt>
+      <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  stats: { gap: spacing.sm },
+  stat: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md },
+  sub: { marginTop: spacing.sm },
+  link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  linkValue: { flex: 1, textAlign: 'right' },
+  hours: { flexDirection: 'row', gap: spacing.sm },
+  hour: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.surface },
+  hourActive: { backgroundColor: colors.accent },
+});

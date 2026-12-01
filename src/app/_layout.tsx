@@ -13,6 +13,7 @@ import { WARDROBE_TYPES } from '@/domain/types';
 import { loadDemoWardrobe } from '@/services/demo';
 import { isStudioAvailable } from '@/services/studio';
 import { resumeFits } from '@/services/studio/fit';
+import { initReminders, syncReminders } from '@/services/reminders';
 import { resumeStudioQueue } from '@/services/studio/queue';
 import { initAccount } from '@/store/account';
 import { useSettings } from '@/store/settings';
@@ -59,6 +60,24 @@ export default function RootLayout() {
     }
   }, [hydrated, settingsLoaded]);
 
+  // Benachrichtigungen: Antippen auswerten und die geplanten Meldungen an den Schrank anpassen.
+  useEffect(() => {
+    if (!hydrated) return;
+    initReminders();
+    void syncReminders();
+    // Nach Änderungen am Schrank neu planen (gebündelt, da z. B. „Getragen“ mehrere Teile ändert).
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = useWardrobe.subscribe((state, prev) => {
+      if (state.garments === prev.garments) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => void syncReminders(), 3000);
+    });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [hydrated]);
+
   useEffect(() => {
     // Der Startbildschirm bleibt stehen, bis feststeht, ob direkt eine neuere Version geladen wird.
     if (hydrated && settingsLoaded && fontsReady && update.startupDone) SplashScreen.hideAsync().catch(() => undefined);
@@ -72,6 +91,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="add" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="garment/[id]" />
+          <Stack.Screen name="shelf" />
+          <Stack.Screen name="occasion/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
         <BackgroundRemoverHost />
         <UpdateBanner visible={update.ready} onApply={update.apply} />

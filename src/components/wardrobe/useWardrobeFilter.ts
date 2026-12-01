@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
 import { CATEGORY_LABEL, COLOR_INFO } from '@/domain/catalog';
-import { CATEGORIES, COLOR_NAMES, type Category, type ColorName, type Garment, type Occasion } from '@/domain/types';
+import { isExcluded, matchesOccasion, resolveOccasion } from '@/domain/occasions';
+import { CATEGORIES, COLOR_NAMES, type Category, type ColorName, type CustomOccasion, type Garment, type OccasionId } from '@/domain/types';
 
 export type SortKey = 'newest' | 'mostWorn' | 'longestUnworn';
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
@@ -14,7 +15,7 @@ export interface WardrobeFilter {
   query: string;
   category: Category | 'all';
   color: ColorName | null;
-  occasion: Occasion | null;
+  occasion: OccasionId | null;
   favorites: boolean;
   sort: SortKey;
 }
@@ -47,13 +48,15 @@ function compare(sort: SortKey) {
 }
 
 /** Reine Filterlogik für die Kleiderschrank-Ansicht. */
-export function applyFilter(garments: Garment[], f: WardrobeFilter) {
+export function applyFilter(garments: Garment[], f: WardrobeFilter, customOccasions: readonly CustomOccasion[] = []) {
   const words = normalize(f.query.trim()).split(/\s+/).filter(Boolean);
+  // Derselbe Maßstab wie in den Vorschlägen: getaggt (auch über eingeschlossene Anlässe) und nicht ausgeschlossen.
+  const rule = f.occasion ? resolveOccasion(f.occasion, customOccasions) : null;
   const base = garments.filter(
     (g) =>
       matchesQuery(g, words) &&
       (!f.color || g.colors.some((c) => c.name === f.color)) &&
-      (!f.occasion || g.occasions.includes(f.occasion)) &&
+      (!rule || (matchesOccasion(g, rule) && !isExcluded(g, rule))) &&
       (!f.favorites || g.favorite),
   );
   const counts = { all: base.length } as Record<Category | 'all', number>;

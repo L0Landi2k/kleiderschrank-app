@@ -133,11 +133,12 @@ export function defaultPlacement(
       top = sole - heightOf(width);
       break;
     }
+    case 'bags':
     case 'accessories':
     default: {
       const head = Math.max(0.03, anchors.waistY - anchors.shoulderY);
       const centerAt = (y: number) => y - heightOf(width) / 2;
-      switch (accessorySpot(hint)) {
+      switch (category === 'bags' ? 'bag' : accessorySpot(hint)) {
         case 'face':
           width = sw * 0.42;
           top = centerAt(anchors.shoulderY - head * 0.62);
@@ -373,7 +374,7 @@ export function shuffleFill(
       }
     }
   }
-  for (const c of ['shoes', 'outerwear', 'accessories'] as const) {
+  for (const c of ['shoes', 'outerwear', 'bags', 'accessories'] as const) {
     const g = next[c] ? undefined : pick(c);
     if (g) next = applySelection(next, g);
   }

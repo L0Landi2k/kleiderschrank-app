@@ -23,6 +23,7 @@ import { TextField } from './fields';
 import { KeyboardScroll } from './KeyboardScroll';
 import { currentUpdate } from '@/services/updates';
 
+import { OccasionsSection, RotationSection, ValueSection } from './RotationSection';
 import { useDemoLoader } from './useDemoLoader';
 import { WardrobeTypeChooser } from './WardrobeTypeChooser';
 
@@ -38,7 +39,16 @@ export function ProfileScreen() {
             Einstellungen, Stilprofil und Daten
           </Txt>
         </View>
+        <Section title="Schrankwert">
+          <ValueSection />
+        </Section>
         <WardrobeTypeSection />
+        <Section title="Eigene Anlässe">
+          <OccasionsSection />
+        </Section>
+        <Section title="Rotation">
+          <RotationSection />
+        </Section>
         <Section title="Abo">
           <PlanSection />
         </Section>

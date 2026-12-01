@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Chip, ColorDot, TextLink, Txt } from '@/components/ui';
-import { COLOR_INFO, OCCASION_INFO } from '@/domain/catalog';
-import { OCCASIONS, type ColorName } from '@/domain/types';
+import { COLOR_INFO } from '@/domain/catalog';
+import type { ColorName } from '@/domain/types';
+import { useOccasions } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
 import { SORT_OPTIONS, type WardrobeFilter } from './useWardrobeFilter';
@@ -64,6 +65,7 @@ export function FilterPanel({
   activeCount: number;
   reset: () => void;
 }) {
+  const occasions = useOccasions();
   return (
     <View style={styles.panel} testID="filter-panel">
       <Group label="Sortieren">
@@ -91,13 +93,13 @@ export function FilterPanel({
       ) : null}
 
       <Group label="Anlass">
-        {OCCASIONS.map((o) => (
+        {occasions.map((o) => (
           <Chip
-            key={o}
-            testID={`filter-occasion-${o}`}
-            label={OCCASION_INFO[o].label}
-            selected={filter.occasion === o}
-            onPress={() => update({ occasion: filter.occasion === o ? null : o })}
+            key={o.id}
+            testID={`filter-occasion-${o.id}`}
+            label={o.label}
+            selected={filter.occasion === o.id}
+            onPress={() => update({ occasion: filter.occasion === o.id ? null : o.id })}
           />
         ))}
       </Group>

@@ -4,24 +4,31 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { router } from 'expo-router';
 
 import { GarmentImage } from '@/components/GarmentImage';
+import { HabitCard } from '@/components/outfit/HabitCard';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { MONTHS_DE, WEEKDAYS_SHORT_MON, daysBetweenIso, formatLongDate, parseIsoDate } from '@/components/outfit/dates';
 import { Divider, EmptyState, Header, IconButton, Screen, SectionTitle, Txt } from '@/components/ui';
-import { OCCASION_INFO, formatPrice, isoDate } from '@/domain/catalog';
+import { formatPrice, isoDate } from '@/domain/catalog';
+import { USAGE_DAYS, recentCombos, wardrobeInsights, wearStreak } from '@/domain/habit';
+import { occasionLabel } from '@/domain/occasions';
+import { staleGarments } from '@/domain/rotation';
 import type { Garment, Outfit, WearEntry } from '@/domain/types';
+import { useReminders } from '@/store/reminders';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
-const LONG_UNWORN_DAYS = 60;
-const MAIN_ORDER = ['dresses', 'tops', 'outerwear', 'bottoms', 'shoes', 'accessories'];
+const MAIN_ORDER = ['dresses', 'tops', 'outerwear', 'bottoms', 'shoes', 'bags', 'accessories'];
 
 export default function DiaryScreen() {
   const hydrated = useWardrobe((s) => s.hydrated);
   const garments = useWardrobe((s) => s.garments);
   const wearLog = useWardrobe((s) => s.wearLog);
   const outfits = useWardrobe((s) => s.outfits);
+  const customOccasions = useWardrobe((s) => s.customOccasions);
   const removeWear = useWardrobe((s) => s.removeWear);
   const removeOutfit = useWardrobe((s) => s.removeOutfit);
+  const logWear = useWardrobe((s) => s.logWear);
+  const staleDays = useReminders((s) => s.staleDays);
 
   const now = new Date();
   const today = isoDate(now);
@@ -62,9 +69,20 @@ export default function DiaryScreen() {
     .sort((a, b) => b.wearCount - a.wearCount)
     .slice(0, 5);
   const costPerWear = topWorn.filter((g) => g.price != null && g.price > 0);
-  const longUnworn = garments
-    .filter((g) => !g.lastWornAt || daysBetweenIso(g.lastWornAt, today) >= LONG_UNWORN_DAYS)
-    .sort((a, b) => (a.lastWornAt ?? '').localeCompare(b.lastWornAt ?? ''));
+  // Dieselbe Regel wie in der Ladenhüter-Liste (Jahreszeit, „Behalten“, eingestellte Frist).
+  const longUnworn = staleGarments(garments, { today, staleDays });
+  const streak = wearStreak(wearLog, today);
+  const insights = wardrobeInsights(garments, wearLog, today);
+
+  // Nachtragen: gespeicherte Outfits und zuletzt Getragenes zur Auswahl für einen vergessenen Tag.
+  const combos: { key: string; items: Garment[]; occasion?: WearEntry['occasion']; outfitId?: string }[] = [];
+  for (const c of [...outfits.map((o) => ({ garmentIds: o.garmentIds, occasion: o.occasion, outfitId: o.id })), ...recentCombos(wearLog).map((c) => ({ ...c, outfitId: undefined }))]) {
+    const items = resolve(c.garmentIds).filter((g) => !g.archivedAt);
+    const key = items.map((g) => g.id).sort().join('|');
+    if (items.length < 2 || combos.some((x) => x.key === key)) continue;
+    combos.push({ key, items, occasion: c.occasion, outfitId: c.outfitId });
+  }
+  const canBackfill = selected <= today && selectedEntries.length === 0 && combos.length > 0;
 
   const openGarment = (g: Garment) => router.push(`/garment/${g.id}` as never);
   const openOutfit = (o: Outfit) =>
@@ -137,7 +155,9 @@ export default function DiaryScreen() {
           <Txt muted style={styles.pad}>
             {selected === today
               ? 'Heute noch nichts eingetragen. Tippe unter „Heute“ bei einem Vorschlag auf „Heute getragen“.'
-              : 'An diesem Tag ist nichts eingetragen.'}
+              : selected > today
+                ? 'Dieser Tag liegt noch vor dir.'
+                : 'An diesem Tag ist nichts eingetragen.'}
           </Txt>
         ) : (
           selectedEntries.map((w) => {
@@ -150,7 +170,7 @@ export default function DiaryScreen() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <View style={styles.entryHead}>
                     <Txt variant="label" style={{ flex: 1 }} numberOfLines={1}>
-                      {w.occasion ? OCCASION_INFO[w.occasion].label : 'Outfit'}
+                      {occasionLabel(w.occasion, customOccasions) || 'Outfit'}
                     </Txt>
                     <IconButton
                       testID={`wear-delete-${w.id}`}
@@ -179,10 +199,68 @@ export default function DiaryScreen() {
           })
         )}
 
+        {canBackfill ? (
+          <>
+            <Txt variant="caption" style={[styles.pad, styles.backfillHint]}>
+              {selected === today ? 'Oder direkt hier eintragen:' : 'Vergessen? Tippe auf das Outfit, das du getragen hast:'}
+            </Txt>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tileRow}>
+              {combos.slice(0, 10).map((c, i) => (
+                <Pressable
+                  key={c.key}
+                  testID={`backfill-${i}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Als getragen eintragen: ${c.items.map((g) => g.name).join(', ')}`}
+                  onPress={() => logWear({ garmentIds: c.items.map((g) => g.id), occasion: c.occasion, outfitId: c.outfitId, date: selected })}
+                  style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}>
+                  <OutfitCollage garments={c.items} aspect={3 / 4} style={styles.savedCollage} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        ) : null}
+
         <Divider style={styles.divider} />
 
+        {/* Serie und Auswertung */}
+        <SectionTitle>Deine Serie</SectionTitle>
+        <View style={styles.pad}>
+          <HabitCard streak={streak} testID="diary-habit" />
+        </View>
+
+        <SectionTitle>Dein Schrank in Zahlen</SectionTitle>
+        {insights.total > 0 ? (
+          <View style={[styles.pad, styles.usage]} testID="usage-card">
+            <View style={styles.usageHead}>
+              <Txt variant="headline">{Math.round(insights.usage * 100)} %</Txt>
+              <Txt variant="small" muted style={{ flex: 1 }}>
+                deines Schranks hast du in den letzten {USAGE_DAYS} Tagen getragen ({insights.usedRecently} von {insights.total} Teilen).
+              </Txt>
+            </View>
+            <View style={styles.bar}>
+              <View style={[styles.barFill, { width: `${Math.round(insights.usage * 100)}%` }]} />
+            </View>
+            {insights.total < insights.sizeGoal ? (
+              <Txt variant="caption">
+                {insights.total} von {insights.sizeGoal} Teilen erfasst. Je vollständiger dein Schrank, desto treffender und abwechslungsreicher die Vorschläge.
+              </Txt>
+            ) : null}
+          </View>
+        ) : null}
+        <View style={styles.statRow}>
+          <Stat value={streak.daysLogged} label="Tage eingetragen" />
+          <Stat value={insights.neverWorn} label="Noch nie getragen" />
+          {insights.costPerWear != null ? (
+            <Stat value={formatPrice(insights.costPerWear)} label="Ø Kosten pro Tragen" />
+          ) : insights.topColor ? (
+            <Stat value={insights.topColor.label} label="Meistgetragene Farbe" />
+          ) : (
+            <Stat value={insights.wears} label="Einsätze gesamt" />
+          )}
+        </View>
+
         {/* Statistik */}
-        <SectionTitle>Statistik</SectionTitle>
+        <SectionTitle>{MONTHS_DE[month.m]}</SectionTitle>
         <View style={styles.statRow}>
           <Stat value={monthEntries.length} label={`Outfits im ${MONTHS_DE[month.m]}`} />
           <Stat value={new Set(monthEntries.flatMap((w) => w.garmentIds)).size} label="Verschiedene Teile" />
@@ -226,11 +304,11 @@ export default function DiaryScreen() {
         <SectionTitle>Lange nicht getragen</SectionTitle>
         {longUnworn.length === 0 ? (
           <Txt muted style={styles.pad}>
-            Alles im Einsatz – kein Teil liegt länger als {LONG_UNWORN_DAYS} Tage im Schrank.
+            Alles im Einsatz – kein Teil liegt länger als {staleDays} Tage im Schrank.
           </Txt>
         ) : (
           <TileRow
-            garments={longUnworn.slice(0, 12)}
+            garments={longUnworn.slice(0, 12).map((s) => s.garment)}
             caption={(g) => (g.lastWornAt ? `Vor ${daysBetweenIso(g.lastWornAt, today)} Tagen` : 'Noch nie getragen')}
             onPress={openGarment}
             prefix="unworn"
@@ -265,7 +343,7 @@ export default function DiaryScreen() {
                         {o.name ?? 'Outfit'}
                       </Txt>
                       <Txt variant="caption" numberOfLines={1}>
-                        {o.occasion ? OCCASION_INFO[o.occasion].label : `${items.length} Teile`}
+                        {occasionLabel(o.occasion, customOccasions) || `${items.length} Teile`}
                       </Txt>
                     </View>
                     <IconButton
@@ -294,10 +372,12 @@ function mainGarment(items: Garment[]): Garment | undefined {
   return [...items].sort((a, b) => MAIN_ORDER.indexOf(a.category) - MAIN_ORDER.indexOf(b.category))[0];
 }
 
-function Stat({ value, label }: { value: number; label: string }) {
+function Stat({ value, label }: { value: number | string; label: string }) {
   return (
     <View style={styles.stat}>
-      <Txt variant="headline">{value}</Txt>
+      <Txt variant="headline" numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Txt>
       <Txt variant="caption" numberOfLines={2}>
         {label}
       </Txt>
@@ -379,6 +459,11 @@ const styles = StyleSheet.create({
   entryPiece: { minHeight: 26, justifyContent: 'center' },
   statRow: { flexDirection: 'row', paddingHorizontal: spacing.lg, gap: spacing.sm },
   stat: { flex: 1, gap: 2, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md },
+  backfillHint: { paddingTop: spacing.sm, paddingBottom: spacing.sm },
+  usage: { gap: spacing.sm, paddingBottom: spacing.md },
+  usageHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  bar: { height: 6, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: radius.pill, backgroundColor: colors.highlight },
   tileRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   tile: { width: 112 },
   tileImage: { borderRadius: radius.xs },

@@ -3,11 +3,15 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isoDate } from '@/domain/catalog';
 import { newId } from '@/domain/id';
-import { applyFeedback } from '@/domain/outfitEngine';
+import { applyFeedback, bagSizeOf } from '@/domain/outfitEngine';
+import { allOccasions, type OccasionRule } from '@/domain/occasions';
+import { activeGarments, addDays, KEEP_DAYS } from '@/domain/rotation';
 import {
   EMPTY_PREFS,
+  type CustomOccasion,
+  type CustomOccasionId,
   type Garment,
-  type Occasion,
+  type OccasionId,
   type Outfit,
   type OutfitFeedback,
   type Profile,
@@ -25,7 +29,14 @@ interface WardrobeData {
   feedback: OutfitFeedback[];
   prefs: StylePrefs;
   profile: Profile;
+  /** Selbst angelegte Anlässe. */
+  customOccasions: CustomOccasion[];
+  /** Letzter Tag (YYYY-MM-DD), an dem ein Teil in einem Vorschlag vorkam. */
+  lastSuggested: Record<string, string>;
 }
+
+/** Arten, die als Tasche gelten (für Teile, die vor der Kategorie „Taschen“ als Accessoire angelegt wurden). */
+const BAG_HINT = /tasche|clutch|shopper|rucksack|\bbag\b|tote|beutel|weekender|pochette/i;
 
 interface WardrobeState extends WardrobeData {
   /** true, sobald der gespeicherte Zustand geladen ist. */
@@ -36,13 +47,24 @@ interface WardrobeState extends WardrobeData {
   updateGarment: (id: string, patch: Partial<Garment>) => void;
   removeGarment: (id: string) => void;
   toggleFavorite: (id: string) => void;
+  /** Aussortieren: Teil verschwindet aus Schrank, Vorschlägen und Studio, bleibt aber wiederherstellbar. */
+  archiveGarment: (id: string) => void;
+  restoreGarment: (id: string) => void;
+  /** „Behalten“: Ladenhüter-Erinnerung für dieses Teil eine Weile aussetzen. */
+  keepGarment: (id: string) => void;
+  /** Merkt, welche Teile heute vorgeschlagen wurden (für „lange nicht vorgeschlagen“). */
+  markSuggested: (garmentIds: string[], day?: string) => void;
+
+  /** Legt einen eigenen Anlass an oder aktualisiert ihn. */
+  saveOccasion: (occasion: Omit<CustomOccasion, 'id' | 'createdAt'> & { id?: CustomOccasionId }) => CustomOccasion;
+  removeOccasion: (id: CustomOccasionId) => void;
 
   /** Legt ein Outfit an (oder aktualisiert es, wenn die id existiert). */
   saveOutfit: (outfit: Omit<Outfit, 'id' | 'createdAt'> & { id?: string }) => Outfit;
   removeOutfit: (id: string) => void;
 
   /** „Heute getragen“: schreibt das Trage-Log und zählt die Teile hoch. */
-  logWear: (entry: { garmentIds: string[]; outfitId?: string; occasion?: Occasion; date?: string }) => void;
+  logWear: (entry: { garmentIds: string[]; outfitId?: string; occasion?: OccasionId; date?: string }) => void;
   removeWear: (id: string) => void;
 
   /** Bewertung eines Vorschlags; passt das gelernte Stilprofil an. */
@@ -60,6 +82,8 @@ const EMPTY: WardrobeData = {
   feedback: [],
   prefs: EMPTY_PREFS,
   profile: {},
+  customOccasions: [],
+  lastSuggested: {},
 };
 
 /** Alle Bilddateien eines Teils (ohne Duplikate). */
@@ -87,6 +111,7 @@ export const useWardrobe = create<WardrobeState>()(
         }
         set((s) => ({
           garments: s.garments.filter((x) => x.id !== id),
+          lastSuggested: Object.fromEntries(Object.entries(s.lastSuggested).filter(([k]) => k !== id)),
           outfits: s.outfits
             .map((o) => ({ ...o, garmentIds: o.garmentIds.filter((x) => x !== id) }))
             .filter((o) => o.garmentIds.length > 0),
@@ -95,6 +120,47 @@ export const useWardrobe = create<WardrobeState>()(
 
       toggleFavorite: (id) =>
         set((s) => ({ garments: s.garments.map((g) => (g.id === id ? { ...g, favorite: !g.favorite } : g)) })),
+
+      archiveGarment: (id) =>
+        set((s) => ({ garments: s.garments.map((g) => (g.id === id ? { ...g, archivedAt: Date.now(), keepUntil: undefined } : g)) })),
+
+      restoreGarment: (id) =>
+        set((s) => ({
+          garments: s.garments.map((g) =>
+            // Frisch zurückgeholt: nicht sofort wieder als Ladenhüter melden.
+            g.id === id ? { ...g, archivedAt: undefined, keepUntil: addDays(isoDate(), KEEP_DAYS) } : g,
+          ),
+        })),
+
+      keepGarment: (id) =>
+        set((s) => ({ garments: s.garments.map((g) => (g.id === id ? { ...g, keepUntil: addDays(isoDate(), KEEP_DAYS) } : g)) })),
+
+      markSuggested: (garmentIds, day) => {
+        const d = day ?? isoDate();
+        const current = get().lastSuggested;
+        if (garmentIds.every((id) => current[id] === d)) return;
+        const next = { ...current };
+        for (const id of garmentIds) next[id] = d;
+        set({ lastSuggested: next });
+      },
+
+      saveOccasion: (input) => {
+        const existing = input.id ? get().customOccasions.find((o) => o.id === input.id) : undefined;
+        const occasion: CustomOccasion = existing
+          ? { ...existing, ...input, id: existing.id, createdAt: existing.createdAt }
+          : { ...input, id: `custom_${newId('')}`, createdAt: Date.now() };
+        set((s) => ({
+          customOccasions: existing ? s.customOccasions.map((o) => (o.id === occasion.id ? occasion : o)) : [...s.customOccasions, occasion],
+        }));
+        return occasion;
+      },
+
+      removeOccasion: (id) =>
+        set((s) => ({
+          customOccasions: s.customOccasions.filter((o) => o.id !== id),
+          // Tags an Teilen entfernen; Outfits und Tagebuch behalten die Kennung (wird leer angezeigt).
+          garments: s.garments.map((g) => (g.occasions.includes(id) ? { ...g, occasions: g.occasions.filter((o) => o !== id) } : g)),
+        })),
 
       saveOutfit: (input) => {
         const existing = input.id ? get().outfits.find((o) => o.id === input.id) : undefined;
@@ -148,7 +214,7 @@ export const useWardrobe = create<WardrobeState>()(
         const feedback: OutfitFeedback = { ...input, at: Date.now() };
         set((s) => ({
           feedback: [feedback, ...s.feedback].slice(0, 500),
-          prefs: applyFeedback(s.prefs, feedback, s.garments),
+          prefs: applyFeedback(s.prefs, feedback, s.garments, s.customOccasions),
         }));
       },
 
@@ -180,19 +246,27 @@ export const useWardrobe = create<WardrobeState>()(
       name: 'wardrobe-v1',
       version: 1,
       storage: createJSONStorage(() => kvStorage),
-      partialize: ({ garments, outfits, wearLog, feedback, prefs, profile }) => ({
+      partialize: ({ garments, outfits, wearLog, feedback, prefs, profile, customOccasions, lastSuggested }) => ({
         garments,
         outfits,
         wearLog,
         feedback,
         prefs,
         profile,
+        customOccasions,
+        lastSuggested,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
           // Pfade nach App-Update auf den aktuellen Dokumentenordner umbiegen.
+          state.customOccasions ??= [];
+          state.lastSuggested ??= {};
           state.garments = state.garments.map((g) => ({
             ...g,
+            // Taschen lagen früher bei den Accessoires.
+            ...(g.category === 'accessories' && BAG_HINT.test(`${g.subcategory} ${g.name}`)
+              ? { category: 'bags' as const, bagSize: g.bagSize ?? bagSizeOf(g) }
+              : null),
             imageUri: rebaseImageUri(g.imageUri) ?? g.imageUri,
             originalUri: rebaseImageUri(g.originalUri),
             cutout: g.cutout && { ...g.cutout, uri: rebaseImageUri(g.cutout.uri) ?? g.cutout.uri },
@@ -212,6 +286,18 @@ export const useWardrobe = create<WardrobeState>()(
 
 /** Bequemer Zugriff außerhalb von React (Services, Tests). */
 export const wardrobe = () => useWardrobe.getState();
+
+/** Teile im Schrank, ohne Aussortiertes – Grundlage für Schrank, Vorschläge und Studio. */
+export function useActiveGarments(): Garment[] {
+  const garments = useWardrobe((s) => s.garments);
+  return activeGarments(garments);
+}
+
+/** Alle wählbaren Anlässe (eigene zuerst) als einheitliche Regeln. */
+export function useOccasions(): OccasionRule[] {
+  const customs = useWardrobe((s) => s.customOccasions);
+  return allOccasions(customs);
+}
 
 export function useGarment(id: string | undefined): Garment | undefined {
   return useWardrobe((s) => (id ? s.garments.find((g) => g.id === id) : undefined));

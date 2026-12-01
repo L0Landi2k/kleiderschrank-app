@@ -1,0 +1,138 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Linking from 'expo-linking';
+import { useState } from 'react';
+import { Platform, Share, StyleSheet, View } from 'react-native';
+
+import { Button, Card, Chip, Txt } from '@/components/ui';
+import { formatPrice } from '@/domain/catalog';
+import { BRAND_TIER_LABEL, CONDITION_LABEL, estimateResale, formatRange, listingText } from '@/domain/resale';
+import type { Garment } from '@/domain/types';
+import { useWardrobe } from '@/store/wardrobe';
+import { colors, radius, spacing } from '@/theme';
+
+import { parsePrice } from './GarmentForm';
+import { TextField } from './fields';
+
+/** Seiten, auf denen man eine Anzeige aufgibt. */
+const PLATFORMS = [
+  { id: 'vinted', label: 'Vinted', url: 'https://www.vinted.de/items/new' },
+  { id: 'ebay', label: 'eBay', url: 'https://www.ebay.de/sl/sell' },
+  { id: 'kleinanzeigen', label: 'Kleinanzeigen', url: 'https://www.kleinanzeigen.de/p-anzeige-aufgeben-schritt2.html' },
+] as const;
+
+const BASIS_TEXT = {
+  purchase: 'Grundlage: dein Kaufpreis',
+  ai: 'Grundlage: üblicher Neupreis der Marke',
+  table: 'Grundlage: typischer Neupreis für diese Art',
+} as const;
+
+/**
+ * Wertschätzung eines Teils. Im Schrank eine kompakte Zeile („Wert ca. 10–16 €“);
+ * bei aussortierten Teilen zusätzlich die Verkaufshilfe mit fertigem Anzeigentext.
+ */
+export function ResaleCard({ garment }: { garment: Garment }) {
+  const estimate = estimateResale(garment);
+  const archived = !!garment.archivedAt;
+  const [copied, setCopied] = useState(false);
+  const [soldText, setSoldText] = useState('');
+  const listing = listingText(garment);
+
+  const share = async () => {
+    const message = `${listing.title}\n\n${listing.body}\n\nPreis: ${listing.price} €`;
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(message);
+      } else {
+        await Share.share({ message, title: listing.title });
+      }
+      setCopied(true);
+    } catch {
+      // Abgebrochen: nichts zu tun.
+    }
+  };
+
+  const sold = parsePrice(soldText);
+  const saveSold = () => {
+    if (sold == null) return;
+    useWardrobe.getState().updateGarment(garment.id, { soldPrice: sold });
+    setSoldText('');
+  };
+
+  return (
+    <Card soft style={styles.card} testID="resale-card">
+      <View style={styles.head}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt variant="label" muted>
+            {archived ? 'Verkaufshilfe' : 'Geschätzter Wert'}
+          </Txt>
+          <Txt variant="headline" testID="resale-range">
+            {formatRange(estimate)}
+          </Txt>
+        </View>
+        <Ionicons name="pricetag-outline" size={22} color={colors.highlight} />
+      </View>
+      <Txt variant="caption">
+        {[`Zustand ${CONDITION_LABEL[estimate.condition]}`, BRAND_TIER_LABEL[estimate.tier], BASIS_TEXT[estimate.basis]].join(' · ')}. Vorsichtige Schätzung für
+        den Verkauf aus zweiter Hand, keine Garantie.
+      </Txt>
+      {garment.conditionNotes ? <Txt variant="caption">Aufgefallen: {garment.conditionNotes}</Txt> : null}
+
+      {archived ? (
+        garment.soldPrice != null ? (
+          <View style={styles.soldRow}>
+            <Ionicons name="checkmark-circle" size={18} color={colors.like} />
+            <Txt variant="small" style={{ flex: 1 }} testID="resale-sold">
+              Verkauft für {formatPrice(garment.soldPrice)}
+            </Txt>
+            <Chip testID="resale-sold-undo" label="Ändern" onPress={() => useWardrobe.getState().updateGarment(garment.id, { soldPrice: undefined })} />
+          </View>
+        ) : (
+          <>
+            <View style={styles.listing}>
+              <Txt variant="small" style={{ fontWeight: '600' }}>
+                {listing.title}
+              </Txt>
+              <Txt variant="small" muted>
+                {listing.body}
+              </Txt>
+              <Txt variant="small" style={{ fontWeight: '600' }}>
+                Preisvorschlag: {listing.price} €
+              </Txt>
+            </View>
+            <Button
+              testID="resale-share"
+              small
+              label={copied ? (Platform.OS === 'web' ? 'Anzeigentext kopiert' : 'Anzeigentext geteilt') : Platform.OS === 'web' ? 'Anzeigentext kopieren' : 'Anzeigentext teilen oder kopieren'}
+              icon={copied ? 'checkmark' : 'copy-outline'}
+              onPress={share}
+            />
+            <View style={styles.platforms}>
+              {PLATFORMS.map((p) => (
+                <Chip key={p.id} testID={`resale-open-${p.id}`} icon="open-outline" label={p.label} onPress={() => void Linking.openURL(p.url).catch(() => undefined)} />
+              ))}
+            </View>
+            <TextField
+              testID="resale-sold-input"
+              accessibilityLabel="Verkauft für, Betrag in Euro"
+              value={soldText}
+              onChangeText={setSoldText}
+              onSubmitEditing={saveSold}
+              placeholder="Verkauft? Erlös eintragen, z. B. 13"
+              keyboardType="decimal-pad"
+              returnKeyType="done"
+              right={sold != null ? <Chip testID="resale-sold-save" label="Speichern" selected onPress={saveSold} /> : <Txt muted>€</Txt>}
+            />
+          </>
+        )
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { marginHorizontal: spacing.lg, gap: spacing.sm },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  listing: { gap: spacing.xs, padding: spacing.md, backgroundColor: colors.bg, borderRadius: radius.md },
+  platforms: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  soldRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+});

@@ -3,16 +3,22 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { GarmentImage } from '@/components/GarmentImage';
-import { Button, Chip, ColorDot, EmptyState, IconButton, Screen, Txt, type IconName } from '@/components/ui';
-import { CATEGORY_LABEL, COLOR_INFO, FIT_LABEL, formatPrice, isoDate, OCCASION_INFO, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
+import { openTab } from '@/components/nav';
+import { Button, Chip, ColorDot, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
+import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO, FIT_LABEL, formatPrice, isoDate, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
+import { bagSizeOf } from '@/domain/outfitEngine';
+import { matchesOccasion } from '@/domain/occasions';
+import { idleDays, idleText } from '@/domain/rotation';
 import type { Garment } from '@/domain/types';
 import type { GarmentFields } from '@/services/garmentPipeline';
-import { useGarment, useWardrobe } from '@/store/wardrobe';
+import { useReminders } from '@/store/reminders';
+import { useGarment, useOccasions, useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
 import { confirmAction } from './confirm';
 import { FORMALITY_LABEL, GarmentForm } from './GarmentForm';
 import { KeyboardScroll } from './KeyboardScroll';
+import { ResaleCard } from './ResaleCard';
 import { StudioPhotoSection } from './StudioPhotoSection';
 
 function formatDate(iso: string | undefined): string {
@@ -22,8 +28,8 @@ function formatDate(iso: string | undefined): string {
 }
 
 function fieldsOf(g: Garment): GarmentFields {
-  const { category, subcategory, name, brand, colors: c, pattern, fit, material, seasons, occasions, formality, styleTags, price, notes } = g;
-  return { category, subcategory, name, brand, colors: c, pattern, fit, material, seasons, occasions, formality, styleTags, price, notes };
+  const { category, subcategory, name, brand, colors: c, pattern, fit, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, notes } = g;
+  return { category, subcategory, name, brand, colors: c, pattern, fit, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, notes };
 }
 
 export function GarmentDetail({ id }: { id: string | undefined }) {
@@ -31,6 +37,8 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const garment = useGarment(id);
   const hydrated = useWardrobe((s) => s.hydrated);
   const [editing, setEditing] = useState<GarmentFields | null>(null);
+  const occasions = useOccasions();
+  const staleDays = useReminders((s) => s.staleDays);
 
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -106,11 +114,22 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
     back();
   };
 
+  const archived = !!garment.archivedAt;
+  const archive = () => {
+    useWardrobe.getState().archiveGarment(garment.id);
+  };
+  const restore = () => useWardrobe.getState().restoreGarment(garment.id);
+  const idle = idleDays(garment, isoDate());
+  const stale = !archived && idle >= staleDays;
+  const fitting = occasions.filter((o) => matchesOccasion(garment, o));
+
   const costPerWear = garment.price != null && garment.wearCount > 0 ? garment.price / garment.wearCount : undefined;
   const details: string[] = [
     PATTERN_LABEL[garment.pattern],
     `Passform ${FIT_LABEL[garment.fit]}`,
     ...(garment.material ? [garment.material] : []),
+    ...(garment.size ? [`Größe ${garment.size}`] : []),
+    ...(garment.category === 'bags' ? [`Tasche: ${BAG_SIZE_LABEL[bagSizeOf(garment)]}`] : []),
     ...garment.seasons.map((s) => SEASON_LABEL[s]),
   ];
 
@@ -130,7 +149,23 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         <View style={styles.imageWrap}>
           <GarmentImage garment={garment} />
         </View>
-        <StudioPhotoSection garment={garment} />
+        {archived ? null : <StudioPhotoSection garment={garment} />}
+        {archived ? (
+          <Notice
+            tone="info"
+            icon="archive-outline"
+            text="Aussortiert: Dieses Teil kommt in keinem Vorschlag mehr vor."
+            style={styles.banner}
+            action={<TextLink testID="garment-restore-link" label="Zurückholen" onPress={restore} />}
+          />
+        ) : stale ? (
+          <Notice
+            tone="info"
+            icon="time-outline"
+            text={garment.lastWornAt ? `Ladenhüter: ${idleText(idle)} nicht getragen.` : `Ladenhüter: ${idleText(idle)} im Schrank und noch nie getragen.`}
+            style={styles.banner}
+          />
+        ) : null}
 
         <View style={styles.info}>
           <Txt variant="label" muted>
@@ -170,8 +205,8 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
 
         <Section title="Anlässe">
           <View style={styles.chips}>
-            {garment.occasions.map((o) => (
-              <Chip key={o} icon={OCCASION_INFO[o].icon as IconName} label={OCCASION_INFO[o].label} />
+            {fitting.map((o) => (
+              <Chip key={o.id} icon={o.icon as IconName} label={o.label} />
             ))}
             <Chip label={`Formalität ${garment.formality}/5 · ${FORMALITY_LABEL[garment.formality] ?? ''}`} />
           </View>
@@ -199,15 +234,33 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           </Section>
         ) : null}
 
+        <ResaleCard garment={garment} />
+
         <View style={styles.actions}>
-          <Button
-            testID="garment-studio"
-            label="Im Studio kombinieren"
-            icon="body-outline"
-            onPress={() => router.push({ pathname: '/(tabs)/studio', params: { garments: garment.id } })}
-          />
+          {archived ? (
+            <Button testID="garment-restore" label="Zurück in den Schrank" icon="arrow-undo-outline" onPress={restore} />
+          ) : (
+            <>
+              <Button
+                testID="garment-outfit"
+                label="Outfit mit diesem Teil"
+                icon="sparkles-outline"
+                onPress={() => openTab('/(tabs)/today', { anchor: garment.id })}
+              />
+              <Button
+                testID="garment-studio"
+                variant="secondary"
+                label="Im Studio kombinieren"
+                icon="body-outline"
+                onPress={() => openTab('/(tabs)/studio', { garments: garment.id })}
+              />
+            </>
+          )}
           <Button testID="garment-edit" variant="secondary" label="Bearbeiten" icon="create-outline" onPress={() => setEditing(fieldsOf(garment))} />
-          <Button testID="garment-delete" variant="danger" label="Löschen" icon="trash-outline" onPress={remove} />
+          {archived ? null : (
+            <Button testID="garment-archive" variant="secondary" label="Aussortieren" icon="archive-outline" onPress={archive} />
+          )}
+          <Button testID="garment-delete" variant="danger" label="Endgültig löschen" icon="trash-outline" onPress={remove} />
         </View>
         <Txt variant="caption" center>
           Hinzugefügt am {formatDate(isoDate(new Date(garment.createdAt)))}
@@ -243,6 +296,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl * 2, gap: spacing.xl },
   imageWrap: { width: '100%', maxWidth: 520, alignSelf: 'center' },
   info: { paddingHorizontal: spacing.lg, gap: spacing.xs },
+  banner: { marginHorizontal: spacing.lg },
   price: { marginTop: spacing.xs, fontWeight: '600', fontSize: 17 },
   section: { paddingHorizontal: spacing.lg, gap: spacing.md },
   colors: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },

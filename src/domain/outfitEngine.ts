@@ -1,10 +1,13 @@
-import { COLOR_INFO, OCCASION_INFO, isoDate, seasonOf } from './catalog';
+import { COLOR_INFO, isoDate, seasonOf } from './catalog';
 import { hexToHsl, pairKey } from './color';
+import { isExcluded, matchesAnyTerm, matchesOccasion, resolveOccasion, type OccasionRule } from './occasions';
 import type {
+  BagSize,
   Category,
   ColorName,
+  CustomOccasion,
   Garment,
-  Occasion,
+  OccasionId,
   OutfitFeedback,
   OutfitSuggestion,
   Pattern,
@@ -19,8 +22,8 @@ import type {
  *  1. Kandidaten je Kategorie nach Jahreszeit und Anlass filtern (mit Lockerung, wenn zu wenige).
  *  2. Jedes Teil einzeln vorbewerten und je Kategorie nur die besten behalten (Deckel gegen
  *     kombinatorische Explosion bei 200–300 Teilen).
- *  3. Basis bilden (Oberteil + Unterteil oder Kleid), die besten Basen mit Schuhen, Jacke
- *     und höchstens einem Accessoire ergänzen.
+ *  3. Basis bilden (Oberteil + Unterteil oder Kleid), die besten Basen mit Schuhen, Jacke,
+ *     Tasche und höchstens einem Accessoire ergänzen.
  *  4. Gierige Auswahl mit Abzug für wiederholte Hauptteile → abwechslungsreiche Liste.
  *
  * Alle Farbregeln stehen gesammelt im Abschnitt „FARBREGELN“ und sind bewusst als
@@ -28,7 +31,19 @@ import type {
  */
 
 export interface SuggestOptions {
-  occasion: Occasion;
+  /** Eingebauter oder eigener Anlass; eigene brauchen `customOccasions` (oder direkt die Regel). */
+  occasion: OccasionId | OccasionRule;
+  /** Eigene Anlässe der Nutzerin, zum Auflösen der Kennung. */
+  customOccasions?: readonly CustomOccasion[];
+  /**
+   * Taschen: „preferred“ ergänzt jedes Outfit um die beste passende Tasche (Damen),
+   * „optional“ nur, wenn sie zum Anlass getaggt ist und das Outfit besser macht.
+   */
+  bagMode?: 'preferred' | 'optional' | 'none';
+  /** Letzter Tag (YYYY-MM-DD), an dem ein Teil vorgeschlagen wurde – lange nicht Gezeigtes rückt nach. */
+  lastSuggested?: Readonly<Record<string, string>>;
+  /** Ladenhüter: mindestens ein Vorschlag soll eines dieser Teile enthalten, wenn es passt. */
+  rescueIds?: readonly string[];
   /** Anzahl gewünschter Vorschläge (Standard 6). */
   count?: number;
   /** Jahreszeit; Standard: aktuelle. */
@@ -236,7 +251,6 @@ export function colorPairScore(a: ColorName, b: ColorName, context?: { formal?: 
 export const PREF_LIMIT = 3;
 const BIAS_LIMIT = 1;
 
-const FORMAL_OCCASIONS: Occasion[] = ['business', 'festive', 'evening'];
 const CORE: Category[] = ['tops', 'bottoms', 'dresses', 'outerwear'];
 /** Gewicht eines Teils in der Farbbewertung. */
 const CATEGORY_COLOR_WEIGHT: Record<Category, number> = {
@@ -245,8 +259,32 @@ const CATEGORY_COLOR_WEIGHT: Record<Category, number> = {
   dresses: 1,
   outerwear: 0.85,
   shoes: 0.6,
+  bags: 0.5,
   accessories: 0.45,
 };
+
+/** Tasche und Accessoire: Beiwerk, zählt nicht für Ton-in-Ton, Muster und Formalitäts-Stimmigkeit. */
+const isExtra = (g: Garment) => g.category === 'accessories' || g.category === 'bags';
+
+const toRule = (occasion: OccasionId | OccasionRule, customs?: readonly CustomOccasion[]): OccasionRule =>
+  typeof occasion === 'string' ? resolveOccasion(occasion, customs) : occasion;
+
+/** Größe einer Tasche: Angabe am Teil, sonst Schätzung aus der Art. */
+export function bagSizeOf(g: Pick<Garment, 'bagSize' | 'subcategory' | 'name'>): BagSize {
+  if (g.bagSize) return g.bagSize;
+  const t = `${g.subcategory} ${g.name}`.toLowerCase();
+  if (/clutch|abendtasche|minibag|mini bag|micro|pochette|handytasche/.test(t)) return 'mini';
+  if (/shopper|tote|rucksack|weekender|reisetasche|sporttasche|aktentasche|laptop|beutel|korbtasche|strandtasche/.test(t)) return 'large';
+  if (/umhänge|crossbody|schultertasche|gürteltasche|bauchtasche|baguette|saddle/.test(t)) return 'small';
+  return 'medium';
+}
+
+const BAG_SIZE_INDEX: Record<BagSize, number> = { mini: 0, small: 1, medium: 2, large: 3 };
+/** Abstand der Taschengröße zu den für den Anlass passenden Größen (0 = passt). */
+function bagSizeDistance(size: BagSize, rule: OccasionRule): number {
+  if (!rule.bagSizes.length) return 0;
+  return Math.min(...rule.bagSizes.map((s) => Math.abs(BAG_SIZE_INDEX[s] - BAG_SIZE_INDEX[size])));
+}
 
 const DAY_MS = 86_400_000;
 function daysBetween(fromIso: string, toIso: string): number {
@@ -266,9 +304,9 @@ function weightedColors(g: Garment): { name: ColorName; w: number }[] {
 }
 const mainColor = (g: Garment): ColorName | undefined => g.colors[0]?.name;
 
-function targetRange(occasion: Occasion, prefs: StylePrefs): [number, number] {
-  const [lo, hi] = OCCASION_INFO[occasion].formality;
-  const bias = prefs.formalityBias[occasion] ?? 0;
+function targetRange(rule: OccasionRule, prefs: StylePrefs): [number, number] {
+  const [lo, hi] = rule.formality;
+  const bias = prefs.formalityBias[rule.id] ?? 0;
   return [lo + bias, hi + bias];
 }
 
@@ -285,10 +323,11 @@ interface Reason {
  * Bewertet ein konkretes Outfit (0..100) und liefert Titel und Begründungen.
  * `today` (YYYY-MM-DD) steuert die Frische-Logik; Standard: heute.
  */
-export function scoreOutfit(items: Garment[], occasion: Occasion, prefs: StylePrefs, today?: string): OutfitScore {
+export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRule, prefs: StylePrefs, today?: string): OutfitScore {
   const day = today ?? isoDate();
-  const formal = FORMAL_OCCASIONS.includes(occasion);
-  const occLabel = OCCASION_INFO[occasion].label;
+  const rule = toRule(occasion);
+  const formal = rule.formal;
+  const occLabel = rule.label;
   const reasons: Reason[] = [];
   let pts = 74;
 
@@ -353,7 +392,7 @@ export function scoreOutfit(items: Garment[], occasion: Occasion, prefs: StylePr
   if (accents.size > 2) pts -= 8 * (accents.size - 2);
 
   // ── 3. Ton in Ton ─────────────────────────────────────────────────────
-  const tonalItems = items.filter((g) => g.category !== 'accessories');
+  const tonalItems = items.filter((g) => !isExtra(g));
   const tonalMains = tonalItems.map(mainColor).filter((c): c is ColorName => !!c);
   let tonal: (typeof TONE_GROUPS)[number] | undefined;
   if (tonalMains.length >= 2) {
@@ -367,11 +406,11 @@ export function scoreOutfit(items: Garment[], occasion: Occasion, prefs: StylePr
   }
 
   // ── 4. Muster: höchstens ein stark gemustertes Teil ───────────────────
-  const patterned = items.filter((g) => g.category !== 'accessories' && STRONG_PATTERNS.includes(g.pattern));
+  const patterned = items.filter((g) => !isExtra(g) && STRONG_PATTERNS.includes(g.pattern));
   if (patterned.length > 1) {
     pts -= 12 * (patterned.length - 1);
   } else if (patterned.length === 1) {
-    const others = items.filter((g) => g !== patterned[0] && g.category !== 'accessories');
+    const others = items.filter((g) => g !== patterned[0] && !isExtra(g));
     const calm = others.every((g) => g.pattern === 'solid' && (!mainColor(g) || isNeutral(mainColor(g)!)));
     if (calm) {
       pts += 3;
@@ -393,19 +432,65 @@ export function scoreOutfit(items: Garment[], occasion: Occasion, prefs: StylePr
     }
   }
 
+  // ── 5b. Tasche: Farbe (zu den Schuhen, zum Outfit oder als einziger Akzent) und Größe ──
+  const bag = items.find((g) => g.category === 'bags');
+  const bagColor = bag && mainColor(bag);
+  if (bag) {
+    const shoes = items.find((g) => g.category === 'shoes');
+    const shoeColor = shoes && mainColor(shoes);
+    const otherAccents = new Set<ColorName>();
+    for (const g of items) {
+      if (g === bag) continue;
+      const mc = mainColor(g);
+      if (mc && !isNeutral(mc)) otherAccents.add(mc);
+    }
+    if (bagColor && shoeColor && bagColor === shoeColor) {
+      pts += 3;
+      reasons.push({ text: 'Tasche passend zu den Schuhen', priority: 6.2 });
+    } else if (bagColor && coreColors.has(bagColor)) {
+      pts += 2;
+      reasons.push({ text: `Tasche greift ${COLOR_INFO[bagColor].label} wieder auf`, priority: isNeutral(bagColor) ? 3.2 : 6.1 });
+    } else if (bagColor && isNeutral(bagColor)) {
+      pts += 1;
+    } else if (bagColor && otherAccents.size === 0) {
+      pts += 1.5;
+      reasons.push({ text: `Tasche in ${COLOR_INFO[bagColor].label} als Farbakzent`, priority: 5.8 });
+    } else if (bagColor) {
+      pts -= 3;
+    }
+    const sizeOff = bagSizeDistance(bagSizeOf(bag), rule);
+    if (sizeOff === 0 && rule.bagSizes.length) {
+      pts += 1.5;
+      reasons.push({ text: `Taschengröße passt zu ${occLabel}`, priority: 3.5 });
+    } else {
+      pts -= sizeOff * 3;
+    }
+  }
+
   // ── 6. Formalität: Stimmigkeit und Anlass ─────────────────────────────
-  const formalItems = items.filter((g) => g.category !== 'accessories');
-  const fs = formalItems.map((g) => g.formality);
+  const formalItems = items.filter((g) => !isExtra(g));
+  const fs = (formalItems.length ? formalItems : items).map((g) => g.formality);
   const spread = Math.max(...fs) - Math.min(...fs);
   if (spread > 1) pts -= 5 * (spread - 1);
   const coreF = coreItems.length ? coreItems.map((g) => g.formality) : fs;
   const meanF = coreF.reduce((a, b) => a + b, 0) / coreF.length;
-  const dist = distanceToRange(meanF, targetRange(occasion, prefs));
+  const dist = distanceToRange(meanF, targetRange(rule, prefs));
   pts -= dist * 7;
 
-  // ── 7. Anlass-Tags der Teile ──────────────────────────────────────────
-  const mismatches = formalItems.filter((g) => !g.occasions.includes(occasion)).length;
+  // ── 7. Anlass: Tags der Teile, Ausschlüsse und Wünsche ────────────────
+  const mismatches = formalItems.filter((g) => !matchesOccasion(g, rule)).length;
   pts -= mismatches * 3;
+  // Ausgeschlossene Teile („keine Jogginghose“) kommen in Vorschlägen gar nicht vor; hier
+  // zählt der Abzug für frei zusammengestellte Outfits.
+  const excluded = rule.excludeTerms.length ? items.filter((g) => isExcluded(g, rule)).length : 0;
+  pts -= excluded * 25;
+  if (rule.preferTerms.length) {
+    const wanted = formalItems.filter((g) => matchesAnyTerm(g, rule.preferTerms)).length;
+    if (wanted) {
+      pts += Math.min(5, wanted * 2.5);
+      reasons.push({ text: `Wie für ${occLabel} gewünscht`, priority: 7.5 });
+    }
+  }
   if (mismatches === 0 && dist < 0.5) {
     pts += 3;
     reasons.push({ text: `Passt zu ${occLabel}`, priority: 7 });
@@ -418,8 +503,9 @@ export function scoreOutfit(items: Garment[], occasion: Occasion, prefs: StylePr
   for (const g of items) {
     if (g.lastWornAt) {
       const d = daysBetween(g.lastWornAt, day);
-      if (d <= 1) pts -= g.category === 'accessories' || g.category === 'shoes' ? 2 : 14;
-      else if (d <= 3) pts -= g.category === 'accessories' || g.category === 'shoes' ? 1 : 7;
+      const minor = isExtra(g) || g.category === 'shoes';
+      if (d <= 1) pts -= minor ? 2 : 14;
+      else if (d <= 3) pts -= minor ? 1 : 7;
       else if (d >= 30 && CORE.includes(g.category)) {
         pts += 1.5;
         longUnworn = true;
@@ -516,14 +602,14 @@ function prng(seed: number): () => number {
 }
 
 /** Kandidaten-Deckel je Kategorie. */
-const CAP: Record<Category, number> = { tops: 14, bottoms: 14, dresses: 12, outerwear: 5, shoes: 8, accessories: 5 };
+const CAP: Record<Category, number> = { tops: 14, bottoms: 14, dresses: 12, outerwear: 5, shoes: 8, bags: 6, accessories: 5 };
 /** Mindestanzahl, unter der der Anlass-Filter gelockert wird. */
-const MIN_CANDIDATES: Record<Category, number> = { tops: 3, bottoms: 3, dresses: 2, outerwear: 1, shoes: 2, accessories: 1 };
+const MIN_CANDIDATES: Record<Category, number> = { tops: 3, bottoms: 3, dresses: 2, outerwear: 1, shoes: 2, bags: 1, accessories: 1 };
 /** Anzahl Basen (Oberteil+Unterteil / Kleid), die vollständig ausgebaut werden. */
 const BASE_POOL = 60;
 
 function emptyBuckets(): Record<Category, Garment[]> {
-  return { tops: [], bottoms: [], dresses: [], outerwear: [], shoes: [], accessories: [] };
+  return { tops: [], bottoms: [], dresses: [], outerwear: [], shoes: [], bags: [], accessories: [] };
 }
 
 function bucketize(garments: Garment[]): Record<Category, Garment[]> {
@@ -540,31 +626,51 @@ function canFormBase(b: Record<Category, Garment[]>): boolean {
 function filterByOccasion(
   list: Garment[],
   cat: Category,
-  occasion: Occasion,
+  rule: OccasionRule,
   range: [number, number],
 ): Garment[] {
-  const strict = list.filter((g) => g.occasions.includes(occasion));
+  // Ausschlüsse des Anlasses gelten hart, auch wenn dadurch wenig übrig bleibt.
+  if (rule.excludeTerms.length) list = list.filter((g) => !isExcluded(g, rule));
+  const strict = list.filter((g) => matchesOccasion(g, rule));
   if (strict.length >= MIN_CANDIDATES[cat]) return strict;
-  const relaxed = list.filter((g) => !g.occasions.includes(occasion) && distanceToRange(g.formality, range) <= 1);
+  const relaxed = list.filter((g) => !matchesOccasion(g, rule) && distanceToRange(g.formality, range) <= 1);
   const out = [...strict, ...relaxed];
   if (cat === 'accessories') return strict; // Accessoires nur, wenn sie zum Anlass getaggt sind
+  if (cat === 'bags') return rule.relaxed ? strict : out;
   if (out.length >= MIN_CANDIDATES[cat] || cat === 'outerwear') return out;
   // Letzte Stufe: alles, was es gibt (die Bewertung bestraft unpassende Teile).
   return list;
 }
 
 /** Einzelbewertung eines Teils für die Vorauswahl je Kategorie. */
-function garmentPreScore(g: Garment, occasion: Occasion, range: [number, number], prefs: StylePrefs, today: string): number {
+function garmentPreScore(
+  g: Garment,
+  rule: OccasionRule,
+  range: [number, number],
+  prefs: StylePrefs,
+  today: string,
+  lastSuggested?: Readonly<Record<string, string>>,
+): number {
   let s = 0;
-  if (g.occasions.includes(occasion)) s += 3;
+  if (matchesOccasion(g, rule)) s += 3;
+  if (rule.preferTerms.length && matchesAnyTerm(g, rule.preferTerms)) s += 2;
   s -= distanceToRange(g.formality, range) * 2.5;
   if (g.lastWornAt) {
     const d = daysBetween(g.lastWornAt, today);
     if (d <= 1) s -= 6;
     else if (d <= 3) s -= 3;
+    else if (d >= 120) s += 1.5;
+    else if (d >= 60) s += 1;
     else if (d >= 30) s += 0.5;
   } else {
     s += 0.3;
+  }
+  // Rotation: Teile, die lange in keinem Vorschlag waren, rücken nach vorn.
+  if (lastSuggested) {
+    const shown = lastSuggested[g.id];
+    const d = shown ? daysBetween(shown, today) : 999;
+    if (d >= 28) s += 1.2;
+    else if (d >= 14) s += 0.6;
   }
   if (g.favorite) s += 1;
   s += (prefs.garment[g.id] ?? 0) * 1.2;
@@ -575,10 +681,10 @@ function garmentPreScore(g: Garment, occasion: Occasion, range: [number, number]
 }
 
 type OuterMode = 'required' | 'optional' | 'none';
-function outerwearMode(season: Season, occasion: Occasion): OuterMode {
-  if (occasion === 'lounge' || occasion === 'sporty') return season === 'winter' ? 'optional' : 'none';
+function outerwearMode(season: Season, rule: OccasionRule): OuterMode {
+  if (rule.relaxed) return season === 'winter' ? 'optional' : 'none';
   if (season === 'autumn' || season === 'winter') return 'required';
-  if (occasion === 'business' || occasion === 'business_casual' || season === 'spring') return 'optional';
+  if (rule.id === 'business' || rule.id === 'business_casual' || rule.includes.includes('business') || season === 'spring') return 'optional';
   return 'none';
 }
 
@@ -591,8 +697,11 @@ interface Candidate {
 
 export function suggestOutfits(garments: Garment[], prefs: StylePrefs, opts: SuggestOptions): OutfitSuggestion[] {
   const count = opts.count ?? 6;
+  // Aussortierte Teile sind aus der Rotation.
+  garments = garments.filter((g) => !g.archivedAt);
   if (count <= 0 || !garments.length) return [];
-  const occasion = opts.occasion;
+  const occasion = toRule(opts.occasion, opts.customOccasions);
+  const bagMode = opts.bagMode ?? 'preferred';
   const today = opts.today ?? isoDate();
   const season = opts.season ?? seasonOf(parseIso(today));
   const exclude = new Set(opts.excludeKeys ?? []);
@@ -618,7 +727,7 @@ export function suggestOutfits(garments: Garment[], prefs: StylePrefs, opts: Sug
     const scored = filtered.map((g) => {
       const j = rand();
       jitter.set(g.id, j);
-      return { g, s: garmentPreScore(g, occasion, range, prefs, today) + j * 1.5 };
+      return { g, s: garmentPreScore(g, occasion, range, prefs, today, opts.lastSuggested) + j * 1.5 };
     });
     scored.sort((a, b) => b.s - a.s);
     pools[cat] = scored.slice(0, CAP[cat]).map((x) => x.g);
@@ -654,65 +763,113 @@ export function suggestOutfits(garments: Garment[], prefs: StylePrefs, opts: Sug
     .sort((a, b) => b.s - a.s)
     .slice(0, BASE_POOL);
 
+  const allPools = pools;
   const oMode = anchor?.category === 'outerwear' ? 'required' : outerwearMode(season, occasion);
   const forceAccessory = anchor?.category === 'accessories';
+  const forceBag = anchor?.category === 'bags';
   const candidates: Candidate[] = [];
 
-  for (const { items: base } of rankedBases) {
-    // Schuhe: Pflicht, wenn vorhanden.
-    let best = base;
-    let bestScore = scoreOutfit(base, occasion, prefs, today);
-    if (pools.shoes.length) {
-      let sBest: Garment[] | undefined;
-      let sScore: OutfitScore | undefined;
-      for (const s of pools.shoes) {
-        const it = [...base, s];
-        const r = scoreOutfit(it, occasion, prefs, today);
-        if (!sScore || r.score + (jitter.get(s.id) ?? 0) > sScore.score) {
-          sBest = it;
-          sScore = r;
+  // Gibt es weniger Basen als gewünschte Vorschläge (ein einziges Kleid, „Outfit mit diesem Teil“),
+  // entstehen weitere Runden mit anderen Schuhen, Jacken und Taschen.
+  const rounds = rankedBases.length >= count ? 1 : Math.min(count, Math.ceil(count / rankedBases.length) + 1);
+  const usedExtras = new Map<Garment[], Set<string>>();
+  const fresh = (list: Garment[], banned: Set<string>) => {
+    const rest = list.filter((x) => !banned.has(x.id) || x.id === anchor?.id);
+    return rest.length ? rest : list;
+  };
+  const builtKeys = new Set<string>();
+
+  for (let round = 0; round < rounds; round++) {
+    for (const { items: base } of rankedBases) {
+      const banned = usedExtras.get(base) ?? new Set<string>();
+      usedExtras.set(base, banned);
+      const pools = {
+        ...allPools,
+        shoes: fresh(allPools.shoes, banned),
+        outerwear: fresh(allPools.outerwear, banned),
+        bags: fresh(allPools.bags, banned),
+      };
+      // Schuhe: Pflicht, wenn vorhanden.
+      let best = base;
+      let bestScore = scoreOutfit(base, occasion, prefs, today);
+      if (pools.shoes.length) {
+        let sBest: Garment[] | undefined;
+        let sScore: OutfitScore | undefined;
+        for (const s of pools.shoes) {
+          const it = [...base, s];
+          const r = scoreOutfit(it, occasion, prefs, today);
+          if (!sScore || r.score + (jitter.get(s.id) ?? 0) > sScore.score) {
+            sBest = it;
+            sScore = r;
+          }
+        }
+        best = sBest!;
+        bestScore = sScore!;
+      }
+      // Jacke/Mantel je nach Saison und Anlass.
+      if (oMode !== 'none' && pools.outerwear.length) {
+        let oBest: Garment[] | undefined;
+        let oScore: OutfitScore | undefined;
+        for (const o of pools.outerwear) {
+          const it = [...best, o];
+          const r = scoreOutfit(it, occasion, prefs, today);
+          if (!oScore || r.score > oScore.score) {
+            oBest = it;
+            oScore = r;
+          }
+        }
+        if (oBest && oScore && (oMode === 'required' || oScore.score >= bestScore.score - 1)) {
+          best = oBest;
+          bestScore = oScore;
         }
       }
-      best = sBest!;
-      bestScore = sScore!;
-    }
-    // Jacke/Mantel je nach Saison und Anlass.
-    if (oMode !== 'none' && pools.outerwear.length) {
-      let oBest: Garment[] | undefined;
-      let oScore: OutfitScore | undefined;
-      for (const o of pools.outerwear) {
-        const it = [...best, o];
-        const r = scoreOutfit(it, occasion, prefs, today);
-        if (!oScore || r.score > oScore.score) {
-          oBest = it;
-          oScore = r;
+      // Tasche: farblich und in der Größe passend zum Anlass.
+      if (pools.bags.length && (bagMode !== 'none' || forceBag)) {
+        let gBest: Garment[] | undefined;
+        let gScore: OutfitScore | undefined;
+        let gRank = -Infinity;
+        for (const g of pools.bags) {
+          const it = [...best, g];
+          const r = scoreOutfit(it, occasion, prefs, today);
+          const rank = r.score + (jitter.get(g.id) ?? 0);
+          if (rank > gRank) {
+            gBest = it;
+            gScore = r;
+            gRank = rank;
+          }
+        }
+        const tagged = gBest ? matchesOccasion(gBest[gBest.length - 1], occasion) : false;
+        const take =
+          forceBag ||
+          (bagMode === 'preferred' ? gScore!.score >= bestScore.score - 4 : tagged && gScore!.score > bestScore.score);
+        if (gBest && gScore && take) {
+          best = gBest;
+          bestScore = gScore;
         }
       }
-      if (oBest && oScore && (oMode === 'required' || oScore.score >= bestScore.score - 1)) {
-        best = oBest;
-        bestScore = oScore;
-      }
-    }
-    // Höchstens ein Accessoire, nur wenn es nicht schadet.
-    if (pools.accessories.length) {
-      let aBest: Garment[] | undefined;
-      let aScore: OutfitScore | undefined;
-      for (const a of pools.accessories) {
-        const it = [...best, a];
-        const r = scoreOutfit(it, occasion, prefs, today);
-        if (!aScore || r.score > aScore.score) {
-          aBest = it;
-          aScore = r;
+      // Höchstens ein Accessoire, nur wenn es nicht schadet.
+      if (pools.accessories.length) {
+        let aBest: Garment[] | undefined;
+        let aScore: OutfitScore | undefined;
+        for (const a of pools.accessories) {
+          const it = [...best, a];
+          const r = scoreOutfit(it, occasion, prefs, today);
+          if (!aScore || r.score > aScore.score) {
+            aBest = it;
+            aScore = r;
+          }
+        }
+        if (aBest && aScore && (forceAccessory || aScore.score > bestScore.score + 1)) {
+          best = aBest;
+          bestScore = aScore;
         }
       }
-      if (aBest && aScore && (forceAccessory || aScore.score > bestScore.score + 1)) {
-        best = aBest;
-        bestScore = aScore;
-      }
+      const key = outfitKey(best.map((g) => g.id));
+      for (const x of best) if (x.category === 'shoes' || x.category === 'outerwear' || x.category === 'bags') banned.add(x.id);
+      if (exclude.has(key) || builtKeys.has(key)) continue;
+      builtKeys.add(key);
+      candidates.push({ items: best, key, result: bestScore, rank: bestScore.score + rand() * 3 });
     }
-    const key = outfitKey(best.map((g) => g.id));
-    if (exclude.has(key)) continue;
-    candidates.push({ items: best, key, result: bestScore, rank: bestScore.score + rand() * 3 });
   }
 
   // 4. Gierige, abwechslungsreiche Auswahl.
@@ -755,19 +912,39 @@ export function suggestOutfits(garments: Garment[], prefs: StylePrefs, opts: Sug
     for (const g of c.items) used.set(g.id, (used.get(g.id) ?? 0) + 1);
   }
 
+  // 5. Ladenhüter zurück in die Rotation: Enthält kein Vorschlag eines der lange nicht
+  //    getragenen Teile, ersetzt der beste passende Kandidat den schwächsten Vorschlag.
+  const rescue = new Set(opts.rescueIds ?? []);
+  const rescued = new Set<string>();
+  const hasRescue = (c: Candidate) => c.items.some((g) => rescue.has(g.id));
+  if (rescue.size && chosen.length) {
+    const present = chosen.find(hasRescue);
+    if (present) rescued.add(present.key);
+    else if (chosen.length >= 3) {
+      const weakest = chosen.reduce((a, b) => (b.result.score < a.result.score ? b : a));
+      const pick = candidates
+        .filter((c) => !seen.has(c.key) && hasRescue(c) && c.result.score >= weakest.result.score - 8)
+        .sort((a, b) => b.result.score - a.result.score)[0];
+      if (pick) {
+        chosen[chosen.indexOf(weakest)] = pick;
+        rescued.add(pick.key);
+      }
+    }
+  }
+
   return chosen
     .map((c) => ({
       key: c.key,
       garmentIds: sortForDisplay(c.items).map((g) => g.id),
-      occasion,
+      occasion: occasion.id,
       score: c.result.score,
-      reasons: c.result.reasons,
+      reasons: rescued.has(c.key) ? ['Holt einen Ladenhüter zurück', ...c.result.reasons].slice(0, 3) : c.result.reasons,
       title: c.result.title,
     }))
     .sort((a, b) => b.score - a.score);
 }
 
-const DISPLAY_ORDER: Category[] = ['outerwear', 'tops', 'dresses', 'bottoms', 'shoes', 'accessories'];
+const DISPLAY_ORDER: Category[] = ['outerwear', 'tops', 'dresses', 'bottoms', 'shoes', 'bags', 'accessories'];
 function sortForDisplay(items: Garment[]): Garment[] {
   return [...items].sort((a, b) => DISPLAY_ORDER.indexOf(a.category) - DISPLAY_ORDER.indexOf(b.category));
 }
@@ -806,7 +983,12 @@ function bump(map: Record<string, number>, keys: Iterable<string>, delta: number
 }
 
 /** Wendet eine Bewertung auf das Stilprofil an und liefert ein NEUES Profil. */
-export function applyFeedback(prefs: StylePrefs, feedback: OutfitFeedback, garments: Garment[]): StylePrefs {
+export function applyFeedback(
+  prefs: StylePrefs,
+  feedback: OutfitFeedback,
+  garments: Garment[],
+  customOccasions: readonly CustomOccasion[] = [],
+): StylePrefs {
   const byId = new Map(garments.map((g) => [g.id, g]));
   const items = feedback.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g);
   const delta =
@@ -816,9 +998,9 @@ export function applyFeedback(prefs: StylePrefs, feedback: OutfitFeedback, garme
   let formalityBias = prefs.formalityBias;
   if (feedback.verdict === 'dislike' && feedback.reason === 'occasion' && feedback.occasion && items.length) {
     const occ = feedback.occasion;
-    const core = items.filter((g) => g.category !== 'accessories');
+    const core = items.filter((g) => !isExtra(g));
     const mean = core.reduce((a, g) => a + g.formality, 0) / (core.length || 1);
-    const [lo, hi] = OCCASION_INFO[occ].formality;
+    const [lo, hi] = resolveOccasion(occ, customOccasions).formality;
     const mid = (lo + hi) / 2;
     // Zu schick → lässiger wünschen, zu lässig → schicker wünschen.
     const step = mean >= hi ? -BIAS_STEP : mean <= lo ? BIAS_STEP : mean > mid ? -BIAS_STEP / 2 : BIAS_STEP / 2;

@@ -1,15 +1,21 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
+import { HabitCard } from '@/components/outfit/HabitCard';
+import { ReminderOffer } from '@/components/outfit/ReminderOffer';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
-import { Button, Chip, EmptyState, Header, Screen, Txt, type IconName } from '@/components/ui';
-import { OCCASION_INFO, isoDate } from '@/domain/catalog';
+import { Button, Chip, EmptyState, Header, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
+import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
+import { wearStreak } from '@/domain/habit';
 import { missingForOutfits, outfitKey, suggestOutfits } from '@/domain/outfitEngine';
-import { OCCASIONS, type DislikeReason, type Garment, type Occasion, type OutfitSuggestion } from '@/domain/types';
-import { useWardrobe } from '@/store/wardrobe';
+import { resolveOccasion } from '@/domain/occasions';
+import { staleGarments } from '@/domain/rotation';
+import type { DislikeReason, Garment, OccasionId, OutfitSuggestion } from '@/domain/types';
+import { useReminders } from '@/store/reminders';
+import { useActiveGarments, useOccasions, useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
 
 interface Batch {
@@ -19,7 +25,12 @@ interface Batch {
 
 export default function TodayScreen() {
   const hydrated = useWardrobe((s) => s.hydrated);
-  const garments = useWardrobe((s) => s.garments);
+  const garments = useActiveGarments();
+  const allGarments = useWardrobe((s) => s.garments);
+  const customOccasions = useWardrobe((s) => s.customOccasions);
+  const occasions = useOccasions();
+  const lastSuggested = useWardrobe((s) => s.lastSuggested);
+  const staleDays = useReminders((s) => s.staleDays);
   const prefs = useWardrobe((s) => s.prefs);
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const wearLog = useWardrobe((s) => s.wearLog);
@@ -33,7 +44,13 @@ export default function TodayScreen() {
   const today = isoDate(now);
   const scrollRef = useRef<ScrollViewInstance>(null);
 
-  const [occasion, setOccasion] = useState<Occasion>(() => defaultOccasion(now));
+  const [occasion, setOccasion] = useState<OccasionId>(() => defaultOccasion(now));
+  const rule = resolveOccasion(occasion, customOccasions);
+
+  // „Outfit mit diesem Teil“: aus dem Teil-Detail, der Ladenhüter-Liste oder einer Benachrichtigung.
+  const params = useLocalSearchParams<{ anchor?: string }>();
+  const anchor = typeof params.anchor === 'string' ? garments.find((g) => g.id === params.anchor) : undefined;
+  const clearAnchor = () => router.setParams({ anchor: undefined });
   const [seed, setSeed] = useState(1);
   /** Schlüssel früherer Runden – bei „Neue Vorschläge“ ausgeschlossen. */
   const [shownBefore, setShownBefore] = useState<string[]>([]);
@@ -47,27 +64,41 @@ export default function TodayScreen() {
   const missing = missingForOutfits(pool);
   // Neu berechnen nur bei Anlass-/Seed-Wechsel oder geändertem Bestand – nicht nach
   // jeder Bewertung, damit Karten nicht unter dem Finger umsortiert werden.
-  const sig = `${occasion}|${seed}|${wardrobeType ?? ''}|${pool.map((g) => g.id).join(',')}`;
+  const stale = staleGarments(pool, { today, staleDays, lastSuggested });
+  const ruleSig = rule.custom ? JSON.stringify(rule) : rule.id;
+  const sig = `${ruleSig}|${seed}|${wardrobeType ?? ''}|${anchor?.id ?? ''}|${pool.map((g) => g.id).join(',')}`;
   if (hydrated && !missing && batch.sig !== sig) {
-    let list = suggestOutfits(pool, prefs, {
-      occasion,
+    const base = {
+      occasion: rule,
       seed,
       today,
-      excludeKeys: [...shownBefore, ...disliked],
-    });
+      anchorGarmentId: anchor?.id,
+      // Damen und Individuell: Tasche gehört zum Outfit. Herren: nur, wenn sie zum Anlass getaggt ist.
+      bagMode: wardrobeType === 'men' ? ('optional' as const) : ('preferred' as const),
+      lastSuggested,
+      rescueIds: anchor ? [] : stale.slice(0, 12).map((s) => s.garment.id),
+    };
+    let list = suggestOutfits(pool, prefs, { ...base, excludeKeys: [...shownBefore, ...disliked] });
     if (list.length < 3 && shownBefore.length) {
       // Alles schon gezeigt: wieder von vorn, nur Abgelehntes bleibt ausgeschlossen.
-      list = suggestOutfits(pool, prefs, { occasion, seed, today, excludeKeys: disliked });
+      list = suggestOutfits(pool, prefs, { ...base, excludeKeys: disliked });
     }
     setBatch({ sig, list });
   }
 
-  const byId = new Map(garments.map((g) => [g.id, g]));
+  // Merken, was heute gezeigt wurde – Grundlage für „lange nicht vorgeschlagen“.
+  const markSuggested = useWardrobe((s) => s.markSuggested);
+  useEffect(() => {
+    const ids = [...new Set(batch.list.flatMap((s) => s.garmentIds))];
+    if (ids.length) markSuggested(ids, today);
+  }, [batch, markSuggested, today]);
+
+  const byId = new Map(allGarments.map((g) => [g.id, g]));
   const visible = batch.list.filter((s) => !disliked.includes(s.key) && s.garmentIds.every((id) => byId.has(id)));
   const wornToday = new Set(wearLog.filter((w) => w.date === today).map((w) => outfitKey(w.garmentIds)));
   const savedByKey = new Map(outfits.map((o) => [outfitKey(o.garmentIds), o.id]));
 
-  const chooseOccasion = (o: Occasion) => {
+  const chooseOccasion = (o: OccasionId) => {
     setOccasion(o);
     setShownBefore([]);
     setDislikeOpen(null);
@@ -116,16 +147,22 @@ export default function TodayScreen() {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.chips}
       style={styles.chipsScroll}>
-      {OCCASIONS.map((o) => (
+      {occasions.map((o) => (
         <Chip
-          key={o}
-          testID={`occasion-chip-${o}`}
-          label={OCCASION_INFO[o].label}
-          icon={OCCASION_INFO[o].icon as IconName}
-          selected={o === occasion}
-          onPress={() => chooseOccasion(o)}
+          key={o.id}
+          testID={`occasion-chip-${o.id}`}
+          label={o.label}
+          icon={o.icon as IconName}
+          selected={o.id === occasion}
+          onPress={() => chooseOccasion(o.id)}
         />
       ))}
+      <Chip
+        testID="occasion-add"
+        label="Eigener Anlass"
+        icon="add"
+        onPress={() => router.push('/occasion/new' as never)}
+      />
     </ScrollView>
   );
 
@@ -155,17 +192,46 @@ export default function TodayScreen() {
   } else {
     content = (
       <ScrollView ref={scrollRef} contentContainerStyle={styles.list} testID="suggestion-list">
-        <View style={styles.intro}>
-          <Txt variant="label">{visible.length ? `${visible.length} Vorschläge` : 'Vorschläge'}</Txt>
-          <Txt variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {OCCASION_INFO[occasion].hint}
-          </Txt>
+        <View style={styles.habit}>
+          <HabitCard streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
+          <ReminderOffer show={wearLog.length > 0} />
         </View>
+        <View style={styles.intro}>
+          <Txt variant="label">{visible.length === 1 ? '1 Vorschlag' : visible.length ? `${visible.length} Vorschläge` : 'Vorschläge'}</Txt>
+          {rule.custom ? (
+            <TextLink testID="occasion-edit" label="Anlass bearbeiten" onPress={() => router.push(`/occasion/${rule.id}` as never)} />
+          ) : (
+            <Txt variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {rule.hint}
+            </Txt>
+          )}
+        </View>
+        {anchor ? (
+          <Notice
+            tone="info"
+            icon="shirt-outline"
+            text={`Outfits mit: ${anchor.name}`}
+            style={styles.notice}
+            action={<TextLink testID="anchor-clear" label="Alle zeigen" onPress={clearAnchor} />}
+          />
+        ) : stale.length ? (
+          <Notice
+            tone="info"
+            icon="time-outline"
+            text={stale.length === 1 ? '1 Teil wartet schon lange auf seinen Einsatz.' : `${stale.length} Teile warten schon lange auf ihren Einsatz.`}
+            style={styles.notice}
+            action={<TextLink testID="open-shelf" label="Ansehen" onPress={() => router.push('/shelf' as never)} />}
+          />
+        ) : null}
         {visible.length === 0 ? (
           <EmptyState
             icon="sparkles-outline"
             title="Keine Vorschläge mehr"
-            text="Für diesen Anlass gibt es gerade keine weiteren Kombinationen. Hol dir neue Vorschläge oder wähle einen anderen Anlass."
+            text={
+              anchor
+                ? 'Für dieses Teil findet sich bei diesem Anlass gerade keine Kombination. Probiere einen anderen Anlass.'
+                : 'Für diesen Anlass gibt es gerade keine weiteren Kombinationen. Hol dir neue Vorschläge oder wähle einen anderen Anlass.'
+            }
           />
         ) : (
           visible.map((s, i) => (
@@ -227,4 +293,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   footer: { paddingHorizontal: spacing.lg },
+  habit: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  notice: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
 });

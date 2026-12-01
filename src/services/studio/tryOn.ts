@@ -23,11 +23,12 @@ const CATEGORY_EN: Record<Category, string> = {
   dresses: 'dress',
   outerwear: 'outer layer',
   shoes: 'shoes',
+  bags: 'bag',
   accessories: 'accessory',
 };
 
 /** Reihenfolge im Prompt: von außen nach innen, Schuhe und Accessoires zuletzt. */
-const ORDER: Category[] = ['outerwear', 'dresses', 'tops', 'bottoms', 'shoes', 'accessories'];
+const ORDER: Category[] = ['outerwear', 'dresses', 'tops', 'bottoms', 'shoes', 'bags', 'accessories'];
 
 /** Kurze englische Beschreibung eines Teils für Bild-Prompts. */
 export function garmentLabel(g: Pick<Garment, 'category' | 'subcategory' | 'name' | 'colors'>): string {

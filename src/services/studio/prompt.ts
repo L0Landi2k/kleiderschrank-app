@@ -11,6 +11,11 @@ function itemPhrase(category: Category, subcategory: string): { kind: string; po
         kind: sub ? `pair of shoes (${sub})` : 'pair of shoes',
         pose: 'Show the pair side by side in a clean three-quarter side view, as on a shoe retailer product page, shoes look new and clean.',
       };
+    case 'bags':
+      return {
+        kind: sub ? `bag (${sub})` : 'bag',
+        pose: 'Show the bag standing upright, neatly filled out with natural volume, in a straight front view with handles or strap arranged tidily, as on a retailer product page.',
+      };
     case 'accessories':
       return {
         kind: sub ? `fashion accessory (${sub})` : 'fashion accessory',
@@ -112,6 +117,7 @@ export function buildFitPrompt(category: Category, label: string): string {
     dresses: 'Worn naturally and well fitted, full length as designed.',
     outerwear: 'Worn open over the basewear, sleeves on the arms, full length as designed.',
     shoes: 'Shoes on her feet as a pair, seen straight from the front from the same camera angle as the photo, toes pointing at the camera, regardless of the angle in image 2.',
+    bags: 'Carried naturally: a handbag or clutch held in one hand at her side, a shoulder or crossbody bag hanging from the shoulder at hip height, a backpack on the back with both straps visible. The arms and hands stay in the same position as far as possible.',
     accessories: 'Worn or carried naturally where it belongs.',
   };
   return [
@@ -142,6 +148,7 @@ const MATTE_WHAT: Record<Category, string> = {
   dresses: 'a dress',
   outerwear: 'an outer layer (jacket or coat)',
   shoes: 'a pair of shoes',
+  bags: 'a bag',
   accessories: 'an accessory',
 };
 
@@ -151,5 +158,6 @@ const MATTE_SHORT: Record<Category, string> = {
   dresses: 'dress',
   outerwear: 'jacket or coat',
   shoes: 'shoes (both)',
+  bags: 'bag including its handles and straps',
   accessories: 'accessory',
 };
