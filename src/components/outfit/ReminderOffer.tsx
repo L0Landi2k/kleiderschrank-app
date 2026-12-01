@@ -37,6 +37,6 @@ export function ReminderOffer({ show }: { show: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  box: { gap: spacing.sm, padding: spacing.md, marginTop: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.highlightBg },
-  row: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+  box: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.highlightBg },
+  row: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap', marginTop: spacing.xs },
 });

@@ -34,7 +34,9 @@ export function WeatherRow({
           accessibilityLabel="Ort festlegen, dann passen die Vorschläge zum Wetter"
           onPress={onOpen}
           style={({ pressed }) => [styles.inviteText, pressed && { opacity: 0.6 }]}>
-          <Ionicons name="partly-sunny-outline" size={18} color={colors.highlight} />
+          <View style={styles.icon}>
+            <Ionicons name="partly-sunny-outline" size={18} color={colors.highlight} />
+          </View>
           <Txt variant="small" style={{ flex: 1 }}>
             <Txt variant="small" style={styles.inviteLink}>
               Ort festlegen
@@ -59,11 +61,11 @@ export function WeatherRow({
       <View style={styles.icon}>
         <Ionicons
           name={(day ? weatherIcon(day.code) : status === 'error' ? 'cloud-offline-outline' : 'cloud-outline') as IconName}
-          size={20}
+          size={18}
           color={colors.highlight}
         />
       </View>
-      <View style={{ flex: 1, gap: 1 }}>
+      <View style={styles.text}>
         <Txt variant="small" numberOfLines={1} testID="weather-summary">
           <Txt variant="small" style={styles.city}>
             {city.name}
@@ -81,17 +83,17 @@ export function WeatherRow({
   );
 }
 
+// Gleiche Fläche wie die Serie-Karte darunter (HabitCard kompakt): weich gefüllt, große Rundung.
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 52,
+    minHeight: 56,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
   },
   icon: {
     width: 36,
@@ -99,10 +101,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.highlightBg,
+    backgroundColor: colors.bg,
   },
+  text: { flex: 1, gap: 1 },
   city: { fontWeight: '600' },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  inviteText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  invite: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
+  inviteText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56 },
   inviteLink: { fontWeight: '600', textDecorationLine: 'underline' },
 });
