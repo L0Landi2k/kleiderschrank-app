@@ -1,0 +1,42 @@
+import { StyleSheet, View } from 'react-native';
+
+import { Button, Txt } from '@/components/ui';
+import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
+import { useReminders } from '@/store/reminders';
+import { colors, radius, spacing } from '@/theme';
+
+/**
+ * Einmaliges Angebot, Erinnerungen einzuschalten – erst nachdem das erste Outfit eingetragen ist,
+ * also in dem Moment, in dem der Nutzen klar ist. Danach nur noch über das Profil.
+ */
+export function ReminderOffer({ show }: { show: boolean }) {
+  const asked = useReminders((s) => s.asked);
+  const dailyHour = useReminders((s) => s.dailyHour);
+  const set = useReminders((s) => s.set);
+  if (!show || asked || !remindersAvailable()) return null;
+
+  const enable = async () => {
+    const granted = await requestReminderPermission();
+    set({ asked: true, dailyNotify: granted, staleNotify: granted });
+    void syncReminders();
+  };
+
+  return (
+    <View style={styles.box} testID="reminder-offer">
+      <Txt variant="title">Morgens ans Outfit erinnern?</Txt>
+      <Txt variant="small" muted>
+        Jeden Morgen um {dailyHour}:15 Uhr liegen deine Vorschläge bereit, und du erfährst, wenn Teile lange ungetragen bleiben. Uhrzeit und Umfang änderst du
+        jederzeit im Profil.
+      </Txt>
+      <View style={styles.row}>
+        <Button testID="reminder-offer-yes" small label="Einschalten" icon="notifications-outline" onPress={() => void enable()} />
+        <Button testID="reminder-offer-no" small variant="ghost" label="Nicht jetzt" onPress={() => set({ asked: true })} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { gap: spacing.sm, padding: spacing.md, marginTop: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.highlightBg },
+  row: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+});

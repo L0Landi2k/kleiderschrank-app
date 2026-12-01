@@ -111,6 +111,7 @@ export const useWardrobe = create<WardrobeState>()(
         }
         set((s) => ({
           garments: s.garments.filter((x) => x.id !== id),
+          lastSuggested: Object.fromEntries(Object.entries(s.lastSuggested).filter(([k]) => k !== id)),
           outfits: s.outfits
             .map((o) => ({ ...o, garmentIds: o.garmentIds.filter((x) => x !== id) }))
             .filter((o) => o.garmentIds.length > 0),

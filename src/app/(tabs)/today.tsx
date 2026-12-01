@@ -3,10 +3,13 @@ import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstanc
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
+import { HabitCard } from '@/components/outfit/HabitCard';
+import { ReminderOffer } from '@/components/outfit/ReminderOffer';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
 import { Button, Chip, EmptyState, Header, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
+import { wearStreak } from '@/domain/habit';
 import { missingForOutfits, outfitKey, suggestOutfits } from '@/domain/outfitEngine';
 import { resolveOccasion } from '@/domain/occasions';
 import { staleGarments } from '@/domain/rotation';
@@ -189,6 +192,10 @@ export default function TodayScreen() {
   } else {
     content = (
       <ScrollView ref={scrollRef} contentContainerStyle={styles.list} testID="suggestion-list">
+        <View style={styles.habit}>
+          <HabitCard streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
+          <ReminderOffer show={wearLog.length > 0} />
+        </View>
         <View style={styles.intro}>
           <Txt variant="label">{visible.length === 1 ? '1 Vorschlag' : visible.length ? `${visible.length} Vorschläge` : 'Vorschläge'}</Txt>
           {rule.custom ? (
@@ -286,5 +293,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   footer: { paddingHorizontal: spacing.lg },
+  habit: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   notice: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
 });
