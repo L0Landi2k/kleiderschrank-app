@@ -1,0 +1,249 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Badge, Button, Card, IconButton, Screen, Txt } from '@/components/ui';
+import {
+  PLAN_IDS,
+  PLANS,
+  formatEur,
+  planFeatures,
+  planRank,
+  recommendedPlan,
+  yearlyPerMonth,
+  yearlySavingPercent,
+  type BillingPeriod,
+  type Plan,
+  type PlanId,
+  type QuotaStatus,
+} from '@/domain/plans';
+import { isBackendMode } from '@/services/backend/api';
+import { useAccount } from '@/store/account';
+import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
+
+import { OfflineLine, QuotaBar } from './QuotaBar';
+import { SummaryCard } from './SummaryCard';
+import { useItemUsage, useWardrobeSummary } from './usage';
+
+/**
+ * Abo-Seite: was die Nutzerin aufgebaut hat, die drei Stufen mit Empfehlung und (mit Backend)
+ * der Verbrauch. Der Kauf selbst kommt mit dem Store-Start (RevenueCat); bis dahin ist der
+ * Button deaktiviert und ein gemeinsamer Hinweis erklärt, warum.
+ */
+export function PlansScreen() {
+  const router = useRouter();
+  const status = useAccount((s) => s.status);
+  const error = useAccount((s) => s.error);
+  const backend = isBackendMode();
+  const summary = useWardrobeSummary();
+  const items = useItemUsage();
+  const [period, setPeriod] = useState<BillingPeriod>('year');
+
+  const currentId: PlanId | null = backend ? (status?.user.plan ?? 'free') : null;
+  // Empfehlung nach Schrankgröße: mit Backend die angerechneten eigenen Teile, im Prototyp der sichtbare Schrank.
+  const count = items ? items.used : summary.items;
+  const suggested = recommendedPlan(count);
+  const recommended = currentId && planRank(currentId) > planRank(suggested) ? currentId : suggested;
+  const reason = recommendReason(recommended, count);
+  const quotas: QuotaStatus[] = [
+    ...(items ? [items] : []),
+    ...(status?.quotas ?? []).filter((q) => q.limit != null && (q.key === 'tryOns' || q.key === 'shopPhotos')),
+  ];
+  const maxSaving = Math.max(...PLAN_IDS.map((id) => yearlySavingPercent(PLANS[id]) ?? 0));
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/profile' as never));
+
+  return (
+    <Screen background={colors.canvas}>
+      <View style={styles.topBar}>
+        <IconButton testID="plans-back" icon="chevron-back" size={26} label="Zurück" onPress={back} style={styles.iconBtn} />
+        <Txt variant="title" style={{ flex: 1 }} numberOfLines={1}>
+          Abo
+        </Txt>
+      </View>
+      <ScrollView contentContainerStyle={styles.content} testID="plans-scroll">
+        <View style={styles.intro}>
+          <Txt variant="display">Dein ganzer Kleiderschrank. Jeden Tag das passende Outfit.</Txt>
+          <Txt muted>Mit einem Abo passt alles hinein, was du besitzt: als einheitliche Shop-Fotos, zum Anprobieren im Studio und mit Vorschlägen, die deinen Stil lernen.</Txt>
+        </View>
+
+        {summary.items > 0 ? (
+          <View style={styles.block}>
+            <Txt variant="label" style={styles.blockTitle}>
+              Das hast du dir aufgebaut
+            </Txt>
+            <SummaryCard hideWhenEmpty title="Dein Schrank" />
+          </View>
+        ) : null}
+
+        {backend ? (
+          <View style={styles.block} testID="plans-usage">
+            <Txt variant="label" style={styles.blockTitle}>
+              Dein Abo: {PLANS[currentId ?? 'free'].label}
+            </Txt>
+            <Card>
+              {quotas.map((q) => (
+                <QuotaBar key={q.key} quota={q} />
+              ))}
+              {status && quotas.some((q) => !q.lifetime && q.key !== 'items') ? (
+                <Txt variant="caption">Anproben und Shop-Fotos füllen sich am {new Date(status.resetAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} wieder auf.</Txt>
+              ) : null}
+              {error ? <OfflineLine /> : null}
+            </Card>
+          </View>
+        ) : null}
+
+        <View style={styles.block}>
+          <View style={styles.toggle} accessibilityRole="radiogroup">
+            <PeriodOption testID="billing-year" label="Jährlich" selected={period === 'year'} onPress={() => setPeriod('year')} saving={maxSaving} />
+            <PeriodOption testID="billing-month" label="Monatlich" selected={period === 'month'} onPress={() => setPeriod('month')} />
+          </View>
+        </View>
+
+        <View style={[styles.block, { gap: spacing.md }]}>
+          {PLAN_IDS.map((id) => (
+            <PlanCard key={id} plan={PLANS[id]} period={period} current={id === currentId} recommended={id === recommended && id !== currentId} reason={reason} />
+          ))}
+          <View style={styles.storeNote} testID="plans-store-note">
+            <Ionicons name="time-outline" size={18} color={colors.highlight} />
+            <Txt variant="small" style={{ flex: 1 }}>
+              {backend
+                ? 'Das Abo startet mit der Veröffentlichung im App Store und bei Google Play.'
+                : 'Das Abo startet mit der Veröffentlichung im App Store und bei Google Play. Bis dahin nutzt du alles kostenlos.'}
+            </Txt>
+          </View>
+        </View>
+
+        <View style={[styles.block, styles.footer]}>
+          <FooterLine icon="shield-checkmark-outline" text="Wird ein Limit erreicht oder endet ein Abo, geht nichts verloren: Alle Teile bleiben, nur neue kommen erst mit dem nächsten Abo dazu." />
+          <FooterLine icon="refresh-outline" text="Jederzeit kündbar über den App Store bzw. Google Play." />
+          <Txt variant="caption" style={{ paddingLeft: spacing.xl + spacing.xs }}>
+            Preise inkl. MwSt. Maßgeblich ist der Preis im Store.
+          </Txt>
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+/** Ein Satz, warum diese Stufe passt. */
+function recommendReason(id: PlanId, count: number): string {
+  const max = PLANS[id].limits.maxItems;
+  if (count === 0) return `Mit ${PLANS[id].label} passt dein ganzer Schrank hinein: Platz für ${max} Teile.`;
+  const teile = count === 1 ? '1 Teil' : `${count} Teile`;
+  return `Dein Schrank hat ${teile}. Mit ${PLANS[id].label} ist Platz für ${max}, also genug Luft für alles, was noch dazukommt.`;
+}
+
+function PeriodOption({ label, selected, onPress, saving, testID }: { label: string; selected: boolean; onPress: () => void; saving?: number; testID: string }) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityLabel={saving ? `${label}, bis zu ${saving} % günstiger` : label}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={[styles.option, selected && styles.optionOn]}>
+      <Txt variant="button" style={{ color: selected ? colors.onAccent : colors.text }}>
+        {label}
+      </Txt>
+      {saving ? <Badge label={`bis ${saving} % günstiger`} tone="highlight" style={selected ? styles.badgeOnDark : undefined} /> : null}
+    </Pressable>
+  );
+}
+
+function PlanCard({ plan, period, current, recommended, reason }: { plan: Plan; period: BillingPeriod; current: boolean; recommended: boolean; reason: string }) {
+  const saving = yearlySavingPercent(plan);
+  const paid = plan.priceMonthEur != null && plan.priceYearEur != null;
+  const price = !paid ? '0 €' : period === 'year' ? (yearlyPerMonth(plan) ?? '') : formatEur(plan.priceMonthEur ?? 0);
+  const priceNote = !paid
+    ? 'Dauerhaft kostenlos'
+    : period === 'year'
+      ? `${formatEur(plan.priceYearEur ?? 0)} im Jahr${saving ? ` · ${saving} % günstiger als monatlich` : ''}`
+      : 'Monatlich kündbar';
+  return (
+    <View style={[styles.card, recommended && styles.cardRecommended, current && styles.cardCurrent]} testID={`plan-card-${plan.id}`}>
+      {recommended || current ? (
+        <View style={styles.badges}>
+          {recommended ? <Badge label="Empfohlen für dich" tone="highlight" icon="star" testID="plan-recommended" /> : null}
+          {current ? <Badge label="Aktuell" tone="dark" testID="plan-current-badge" /> : null}
+        </View>
+      ) : null}
+      <View style={styles.cardHead}>
+        <View style={{ flex: 1 }}>
+          <Txt variant="headline">{plan.label}</Txt>
+          <Txt variant="small" muted>
+            {plan.tagline}
+          </Txt>
+        </View>
+        <View style={styles.price}>
+          <Txt variant="headline" testID={`plan-price-${plan.id}`}>
+            {price}
+          </Txt>
+          {paid ? <Txt variant="caption">im Monat</Txt> : null}
+        </View>
+      </View>
+      <Txt variant="caption">{priceNote}</Txt>
+      {recommended ? (
+        <Txt variant="small" style={{ color: colors.highlight }} testID="plan-recommend-reason">
+          {reason}
+        </Txt>
+      ) : null}
+      <View style={{ gap: spacing.xs }}>
+        {planFeatures(plan).map((f) => (
+          <View key={f} style={styles.feature}>
+            <Ionicons name="checkmark" size={16} color={colors.like} style={{ marginTop: 1 }} />
+            <Txt variant="small" style={{ flex: 1 }}>
+              {f}
+            </Txt>
+          </View>
+        ))}
+      </View>
+      {paid && !current ? (
+        <Button testID={`plan-buy-${plan.id}`} small variant={recommended ? 'primary' : 'outline'} label="Bald verfügbar" disabled />
+      ) : null}
+    </View>
+  );
+}
+
+function FooterLine({ icon, text }: { icon: 'shield-checkmark-outline' | 'refresh-outline'; text: string }) {
+  return (
+    <View style={styles.feature}>
+      <Ionicons name={icon} size={18} color={colors.textMuted} />
+      <Txt variant="small" muted style={{ flex: 1 }}>
+        {text}
+      </Txt>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, minHeight: 52, gap: spacing.xs },
+  iconBtn: { width: 44, height: 44 },
+  content: { paddingBottom: spacing.xxl * 2, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  intro: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
+  block: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.sm },
+  blockTitle: { paddingHorizontal: spacing.xs, color: colors.textMuted },
+  toggle: { flexDirection: 'row', backgroundColor: colors.surfacePressed, borderRadius: radius.lg, padding: spacing.xs, gap: spacing.xs },
+  option: {
+    flex: 1,
+    minHeight: 56,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  optionOn: { backgroundColor: colors.accent },
+  badgeOnDark: { backgroundColor: colors.highlightBg },
+  card: { backgroundColor: colors.bg, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, borderWidth: 1, borderColor: colors.bg },
+  cardRecommended: { borderColor: colors.highlight, borderWidth: 1.5 },
+  cardCurrent: { borderColor: colors.accent },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  price: { alignItems: 'flex-end' },
+  feature: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  storeNote: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', backgroundColor: colors.highlightBg, borderRadius: radius.md, padding: spacing.md },
+  footer: { gap: spacing.sm },
+});
