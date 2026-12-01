@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, Txt, type IconName } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { useWardrobe } from '@/store/wardrobe';
 
@@ -10,9 +10,9 @@ import { useDemoLoader } from './useDemoLoader';
 import { WardrobeTypeChooser } from './WardrobeTypeChooser';
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'camera-outline', title: 'Fotografieren', text: 'Ein Teil pro Foto – am Bügel oder glatt hingelegt.' },
-  { icon: 'cut-outline', title: 'Automatisch erkennen & freistellen', text: 'Wir stellen es frei und erkennen Art, Farbe, Passform und Anlässe.' },
-  { icon: 'layers-outline', title: 'Outfits kombinieren', text: 'Dein Schrank wie ein Shop – und Outfit-Ideen für jeden Tag.' },
+  { icon: 'camera-outline', title: 'Teile fotografieren', text: 'Ein Teil pro Foto. Aus der Galerie gehen auch viele auf einmal.' },
+  { icon: 'sparkles-outline', title: 'Wir erledigen den Rest', text: 'Freistellen, Art, Farbe und Anlässe erkennen: Dein Schrank sieht aus wie ein Shop.' },
+  { icon: 'layers-outline', title: 'Jeden Morgen gut angezogen', text: 'Passende Outfits aus deinen eigenen Sachen, für jeden Anlass und jedes Wetter.' },
 ];
 
 export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
@@ -20,21 +20,21 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const setProfile = useWardrobe((s) => s.setProfile);
 
-  // Erster Schritt: Für wen ist der Schrank? Danach erst Fotos oder Demo.
+  // Erster Schritt: Nutzen versprechen, dann wählen, für wen der Schrank ist. Danach erst Fotos oder Demo.
   if (!wardrobeType) {
     return (
       <ScrollView contentContainerStyle={styles.content}>
-        <Txt variant="label" muted>
+        <Txt variant="label" style={styles.kicker}>
           Willkommen
         </Txt>
         <Txt variant="display" style={styles.title}>
-          Für wen ist dieser Kleiderschrank?
+          Dein Kleiderschrank, immer dabei
         </Txt>
-        <Txt muted>
-          Danach richten sich die Outfit-Vorschläge. In den Schrank legen kannst du trotzdem alles, und die Auswahl lässt sich im Profil jederzeit ändern.
-        </Txt>
-        <View style={styles.actions}>
+        <Txt muted>Jeden Morgen passende Outfits aus deinen eigenen Sachen. Und nichts hängt mehr vergessen im Schrank.</Txt>
+        <View style={styles.chooser}>
+          <Txt variant="label">Für wen ist dein Schrank?</Txt>
           <WardrobeTypeChooser value={undefined} onChange={(type) => setProfile({ wardrobeType: type })} />
+          <Txt variant="caption">Danach richten sich die Vorschläge. Du kannst es im Profil jederzeit ändern.</Txt>
         </View>
       </ScrollView>
     );
@@ -42,13 +42,13 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Txt variant="label" muted>
-        Willkommen
+      <Txt variant="label" style={styles.kicker}>
+        Los geht’s
       </Txt>
       <Txt variant="display" style={styles.title}>
-        Dein Kleiderschrank ist noch leer
+        Bring deinen Schrank aufs Handy
       </Txt>
-      <Txt muted>In drei Schritten zu deinem digitalen Schrank:</Txt>
+      <Txt muted>So kommst du zu deinen ersten Outfits:</Txt>
       <View style={styles.steps}>
         {STEPS.map((s, i) => (
           <View key={s.title} style={styles.step}>
@@ -69,6 +69,12 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
           </View>
         ))}
       </View>
+      <View style={styles.goal}>
+        <Ionicons name="flag-outline" size={18} color={colors.highlight} />
+        <Txt variant="small" style={styles.goalText}>
+          Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.
+        </Txt>
+      </View>
       <View style={styles.actions}>
         <Button testID="add-first" label="Erstes Teil hinzufügen" icon="add" onPress={onAdd} />
         <Button testID="load-demo" variant="secondary" label={demo.label} loading={false} disabled={demo.loading} onPress={demo.load} />
@@ -84,8 +90,10 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
 
 const styles = StyleSheet.create({
   content: { padding: spacing.xl, gap: spacing.md, maxWidth: 520, width: '100%', alignSelf: 'center' },
+  kicker: { color: colors.highlight },
   title: { marginTop: spacing.xs },
-  steps: { marginTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  chooser: { gap: spacing.sm, marginTop: spacing.md },
+  steps: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   step: {
     flexDirection: 'row',
     gap: spacing.lg,
@@ -95,5 +103,14 @@ const styles = StyleSheet.create({
   },
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   num: { width: 22, paddingTop: 4, color: colors.highlight },
-  actions: { gap: spacing.md, marginTop: spacing.lg },
+  goal: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.highlightBg,
+  },
+  goalText: { flex: 1, color: colors.text },
+  actions: { gap: spacing.md, marginTop: spacing.sm },
 });

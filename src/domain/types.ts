@@ -223,6 +223,8 @@ export interface Garment {
   archivedAt?: number;
   /** „Behalten“ in der Ladenhüter-Liste: bis zu diesem Tag (YYYY-MM-DD) nicht erneut erinnern. */
   keepUntil?: string;
+  /** true, wenn das Teil per Schnell-Import ungeprüft angelegt wurde (Angaben stammen allein von der KI). */
+  needsReview?: boolean;
 }
 
 /** Position eines Teils auf dem Mannequin, normiert auf die Canvas (0..1). */
