@@ -7,19 +7,21 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { MONTHS_DE, WEEKDAYS_SHORT_MON, daysBetweenIso, formatLongDate, parseIsoDate } from '@/components/outfit/dates';
 import { Divider, EmptyState, Header, IconButton, Screen, SectionTitle, Txt } from '@/components/ui';
-import { OCCASION_INFO, formatPrice, isoDate } from '@/domain/catalog';
+import { formatPrice, isoDate } from '@/domain/catalog';
+import { occasionLabel } from '@/domain/occasions';
 import type { Garment, Outfit, WearEntry } from '@/domain/types';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
 const LONG_UNWORN_DAYS = 60;
-const MAIN_ORDER = ['dresses', 'tops', 'outerwear', 'bottoms', 'shoes', 'accessories'];
+const MAIN_ORDER = ['dresses', 'tops', 'outerwear', 'bottoms', 'shoes', 'bags', 'accessories'];
 
 export default function DiaryScreen() {
   const hydrated = useWardrobe((s) => s.hydrated);
   const garments = useWardrobe((s) => s.garments);
   const wearLog = useWardrobe((s) => s.wearLog);
   const outfits = useWardrobe((s) => s.outfits);
+  const customOccasions = useWardrobe((s) => s.customOccasions);
   const removeWear = useWardrobe((s) => s.removeWear);
   const removeOutfit = useWardrobe((s) => s.removeOutfit);
 
@@ -63,6 +65,7 @@ export default function DiaryScreen() {
     .slice(0, 5);
   const costPerWear = topWorn.filter((g) => g.price != null && g.price > 0);
   const longUnworn = garments
+    .filter((g) => !g.archivedAt)
     .filter((g) => !g.lastWornAt || daysBetweenIso(g.lastWornAt, today) >= LONG_UNWORN_DAYS)
     .sort((a, b) => (a.lastWornAt ?? '').localeCompare(b.lastWornAt ?? ''));
 
@@ -150,7 +153,7 @@ export default function DiaryScreen() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <View style={styles.entryHead}>
                     <Txt variant="label" style={{ flex: 1 }} numberOfLines={1}>
-                      {w.occasion ? OCCASION_INFO[w.occasion].label : 'Outfit'}
+                      {occasionLabel(w.occasion, customOccasions) || 'Outfit'}
                     </Txt>
                     <IconButton
                       testID={`wear-delete-${w.id}`}
@@ -265,7 +268,7 @@ export default function DiaryScreen() {
                         {o.name ?? 'Outfit'}
                       </Txt>
                       <Txt variant="caption" numberOfLines={1}>
-                        {o.occasion ? OCCASION_INFO[o.occasion].label : `${items.length} Teile`}
+                        {occasionLabel(o.occasion, customOccasions) || `${items.length} Teile`}
                       </Txt>
                     </View>
                     <IconButton

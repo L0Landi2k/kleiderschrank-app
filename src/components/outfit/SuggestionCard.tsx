@@ -16,6 +16,7 @@ const PIECE_LABEL: Record<Category, string> = {
   dresses: 'Kleid',
   outerwear: 'Jacke',
   shoes: 'Schuhe',
+  bags: 'Tasche',
   accessories: 'Accessoire',
 };
 

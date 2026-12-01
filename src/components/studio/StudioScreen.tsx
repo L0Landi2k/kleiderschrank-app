@@ -13,7 +13,7 @@ import { CATEGORIES, type Category, type Garment } from '@/domain/types';
 import { isStudioAvailable } from '@/services/studio';
 import { enqueueFit, hasFit, isFitQueued, resumeFits, retryFit, studioBase, useFitQueue } from '@/services/studio/fit';
 import { useSettings } from '@/store/settings';
-import { useWardrobe } from '@/store/wardrobe';
+import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, radius, shadow, spacing } from '@/theme';
 
 import { CategoryTray } from './CategoryTray';
@@ -43,7 +43,7 @@ const GHOST = { width: 84, height: 112 } as const;
 
 export function StudioScreen() {
   const hydrated = useWardrobe((s) => s.hydrated);
-  const garments = useWardrobe((s) => s.garments);
+  const garments = useActiveGarments();
   const profile = useWardrobe((s) => s.profile);
 
   const selection = useStudio((s) => s.selection);

@@ -7,8 +7,10 @@ import { ProductCard } from '@/components/ProductCard';
 import { Button, EmptyState, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
 import { isAiConfigured, useSettings } from '@/store/settings';
-import { useWardrobe } from '@/store/wardrobe';
-import { colors, GUTTER, MAX_CONTENT_WIDTH, shadow, spacing } from '@/theme';
+import { staleGarments } from '@/domain/rotation';
+import { useReminders } from '@/store/reminders';
+import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
+import { colors, GUTTER, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
 
 import { CategoryTabs } from './CategoryTabs';
 import { EmptyWardrobe } from './EmptyWardrobe';
@@ -21,7 +23,11 @@ const FAB_SIZE = 56;
 
 export function WardrobeScreen() {
   const router = useRouter();
-  const garments = useWardrobe((s) => s.garments);
+  const garments = useActiveGarments();
+  const archivedCount = useWardrobe((s) => s.garments.length) - garments.length;
+  const customOccasions = useWardrobe((s) => s.customOccasions);
+  const lastSuggested = useWardrobe((s) => s.lastSuggested);
+  const staleDays = useReminders((s) => s.staleDays);
   const hydrated = useWardrobe((s) => s.hydrated);
   const toggleFavorite = useWardrobe((s) => s.toggleFavorite);
   const apiKey = useSettings((s) => s.apiKey);
@@ -43,7 +49,8 @@ export function WardrobeScreen() {
   const columns = contentWidth >= 600 ? 3 : 2;
   const itemWidth = Math.floor((contentWidth - GUTTER * 2 - COLUMN_GAP * (columns - 1)) / columns);
 
-  const { items, counts } = applyFilter(garments, filter);
+  const { items, counts } = applyFilter(garments, filter, customOccasions);
+  const staleCount = staleGarments(garments, { staleDays, lastSuggested }).length;
   const colorsPresent = presentColors(garments);
   const add = () => router.push('/add');
 
@@ -79,7 +86,7 @@ export function WardrobeScreen() {
   if (garments.length === 0) {
     return (
       <Screen>
-        <TopBar count={0} onAdd={add} />
+        <TopBar count={0} onAdd={add} onShelf={archivedCount ? () => router.push('/shelf') : undefined} />
         {aiNotice}
         <EmptyWardrobe onAdd={add} />
       </Screen>
@@ -88,7 +95,7 @@ export function WardrobeScreen() {
 
   return (
     <Screen>
-      <TopBar count={garments.length} onAdd={add} />
+      <TopBar count={garments.length} onAdd={add} onShelf={() => router.push('/shelf')} shelfBadge={staleCount} />
       {aiNotice}
       {!wardrobeType ? (
         <View style={{ marginBottom: spacing.sm }}>
@@ -171,7 +178,7 @@ export function WardrobeScreen() {
   );
 }
 
-function TopBar({ count, onAdd }: { count: number; onAdd: () => void }) {
+function TopBar({ count, onAdd, onShelf, shelfBadge = 0 }: { count: number; onAdd: () => void; onShelf?: () => void; shelfBadge?: number }) {
   return (
     <View style={styles.topBar}>
       <View style={{ flex: 1 }}>
@@ -182,6 +189,25 @@ function TopBar({ count, onAdd }: { count: number; onAdd: () => void }) {
           {count === 1 ? '1 Teil' : `${count} Teile`}
         </Txt>
       </View>
+      {onShelf ? (
+        <View>
+          <IconButton
+            testID="open-shelf"
+            icon="time-outline"
+            size={22}
+            label={shelfBadge ? `Ladenhüter und Aussortiertes, ${shelfBadge} Teile lange nicht getragen` : 'Ladenhüter und Aussortiertes'}
+            filled
+            onPress={onShelf}
+          />
+          {shelfBadge ? (
+            <View style={styles.badge} pointerEvents="none">
+              <Txt variant="caption" style={styles.badgeText}>
+                {shelfBadge > 99 ? '99+' : shelfBadge}
+              </Txt>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
       <IconButton testID="add-header" icon="add" size={24} label="Teil hinzufügen" filled onPress={onAdd} />
     </View>
   );
@@ -198,6 +224,19 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     minHeight: 72,
   },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.highlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: colors.onAccent, fontSize: 11, lineHeight: 14, fontWeight: '700' },
   searchWrap: { paddingHorizontal: GUTTER, paddingBottom: spacing.xs },
   grid: {
     paddingHorizontal: GUTTER,

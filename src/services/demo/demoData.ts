@@ -5,7 +5,7 @@ import type { Garment } from '@/domain/types';
 
 export type DemoItem = Pick<
   Garment,
-  'aspect' | 'category' | 'subcategory' | 'name' | 'colors' | 'pattern' | 'fit' | 'material' | 'seasons' | 'occasions' | 'formality' | 'styleTags' | 'price'
+  'aspect' | 'category' | 'subcategory' | 'name' | 'colors' | 'pattern' | 'fit' | 'material' | 'seasons' | 'occasions' | 'formality' | 'styleTags' | 'price' | 'bagSize'
 > & { key: string };
 
 export const DEMO_IMAGES: Record<string, number> = {
@@ -40,6 +40,9 @@ export const DEMO_IMAGES: Record<string, number> = {
   d29: require('../../../assets/demo/d29.png'),
   d30: require('../../../assets/demo/d30.png'),
   d31: require('../../../assets/demo/d31.png'),
+  d32: require('../../../assets/demo/d32.png'),
+  d33: require('../../../assets/demo/d33.png'),
+  d34: require('../../../assets/demo/d34.png'),
 };
 
 export const DEMO_ITEMS: DemoItem[] = [
@@ -1205,5 +1208,119 @@ export const DEMO_ITEMS: DemoItem[] = [
       "sportlich"
     ],
     "price": 14.99
+  },
+  {
+    "key": "d32",
+    "aspect": 0.912,
+    "category": "bags",
+    "subcategory": "Handtasche",
+    "name": "Cognacfarbene Leder-Handtasche",
+    "colors": [
+      {
+        "name": "camel",
+        "hex": "#A4552B",
+        "share": 1
+      }
+    ],
+    "pattern": "solid",
+    "fit": "regular",
+    "material": "Leder",
+    "seasons": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter"
+    ],
+    "occasions": [
+      "business",
+      "business_casual",
+      "casual",
+      "date"
+    ],
+    "formality": 4,
+    "styleTags": [
+      "klassisch",
+      "elegant"
+    ],
+    "bagSize": "medium"
+  },
+  {
+    "key": "d33",
+    "aspect": 1.38,
+    "category": "bags",
+    "subcategory": "Clutch",
+    "name": "Schwarze Clutch mit Goldkette",
+    "colors": [
+      {
+        "name": "black",
+        "hex": "#17171A",
+        "share": 0.95
+      },
+      {
+        "name": "gold",
+        "hex": "#C8A951",
+        "share": 0.05
+      }
+    ],
+    "pattern": "solid",
+    "fit": "regular",
+    "material": "Leder",
+    "seasons": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter"
+    ],
+    "occasions": [
+      "evening",
+      "festive",
+      "date"
+    ],
+    "formality": 5,
+    "styleTags": [
+      "elegant",
+      "minimalistisch"
+    ],
+    "bagSize": "mini"
+  },
+  {
+    "key": "d34",
+    "aspect": 0.852,
+    "category": "bags",
+    "subcategory": "Shopper",
+    "name": "Beiger Canvas-Shopper",
+    "colors": [
+      {
+        "name": "beige",
+        "hex": "#E3D7BF",
+        "share": 0.85
+      },
+      {
+        "name": "camel",
+        "hex": "#A4552B",
+        "share": 0.15
+      }
+    ],
+    "pattern": "solid",
+    "fit": "regular",
+    "material": "Canvas, Leder",
+    "seasons": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter"
+    ],
+    "occasions": [
+      "casual",
+      "business_casual",
+      "sporty",
+      "lounge"
+    ],
+    "formality": 2,
+    "styleTags": [
+      "lässig",
+      "praktisch"
+    ],
+    "bagSize": "large"
   }
 ];

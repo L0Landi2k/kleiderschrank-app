@@ -3,9 +3,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Chip, Txt } from '@/components/ui';
-import { CATEGORY_LABEL, FIT_LABEL, GENDER_LABEL, OCCASION_INFO, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
+import { BAG_SIZE_HINT, BAG_SIZE_LABEL, CATEGORY_LABEL, FIT_LABEL, GENDER_LABEL, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
+import { bagSizeOf } from '@/domain/outfitEngine';
+import { CONDITION_LABEL, conditionOf } from '@/domain/resale';
 import { garmentGender } from '@/domain/gender';
-import { CATEGORIES, FITS, GARMENT_GENDERS, OCCASIONS, PATTERNS, SEASONS } from '@/domain/types';
+import { BAG_SIZES, CATEGORIES, CONDITIONS, FITS, GARMENT_GENDERS, PATTERNS, SEASONS } from '@/domain/types';
+import { useOccasions } from '@/store/wardrobe';
 import type { GarmentFields } from '@/services/garmentPipeline';
 import { colors, spacing } from '@/theme';
 
@@ -17,7 +20,8 @@ const PATTERN_OPTIONS = PATTERNS.map((p) => ({ value: p, label: PATTERN_LABEL[p]
 const FIT_OPTIONS = FITS.map((f) => ({ value: f, label: FIT_LABEL[f] }));
 const GENDER_OPTIONS = GARMENT_GENDERS.map((g) => ({ value: g, label: GENDER_LABEL[g] }));
 const SEASON_OPTIONS = SEASONS.map((s) => ({ value: s, label: SEASON_LABEL[s] }));
-const OCCASION_OPTIONS = OCCASIONS.map((o) => ({ value: o, label: OCCASION_INFO[o].label }));
+const BAG_SIZE_OPTIONS = BAG_SIZES.map((b) => ({ value: b, label: BAG_SIZE_LABEL[b] }));
+const CONDITION_OPTIONS = CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABEL[c] }));
 const FORMALITY_OPTIONS = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }));
 export const FORMALITY_LABEL = ['', 'lässig', 'entspannt', 'gepflegt', 'schick', 'formell'];
 
@@ -43,6 +47,8 @@ export function priceToText(price: number | undefined): string {
 export function GarmentForm({ value, onChange }: { value: GarmentFields; onChange: (next: GarmentFields) => void }) {
   const [priceText, setPriceText] = useState(() => priceToText(value.price));
   const [tagDraft, setTagDraft] = useState('');
+  const occasionOptions = useOccasions().map((o) => ({ value: o.id, label: o.label }));
+  const bagSize = value.category === 'bags' ? (value.bagSize ?? bagSizeOf(value)) : undefined;
   const set = (patch: Partial<GarmentFields>) => onChange({ ...value, ...patch });
   const priceInvalid = parsePrice(priceText) === null;
 
@@ -97,6 +103,24 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
       </Field>
 
+      {bagSize ? (
+        <Field label="Taschengröße" hint={BAG_SIZE_HINT[bagSize]}>
+          <ChipGroup testIDPrefix="field-bag-size" options={BAG_SIZE_OPTIONS} selected={[bagSize]} onToggle={(b) => set({ bagSize: b })} />
+        </Field>
+      ) : null}
+
+      <Field label="Größe" hint="optional">
+        <TextField
+          testID="field-size"
+          accessibilityLabel="Größe"
+          value={value.size ?? ''}
+          onChangeText={(size) => set({ size: size || undefined })}
+          placeholder="z. B. M, 38, W32/L32"
+          autoCorrect={false}
+          returnKeyType="done"
+        />
+      </Field>
+
       <Field label="Farben" hint="bis zu 3, erste = Hauptfarbe">
         <ColorEditor value={value.colors} onChange={(c) => set({ colors: c })} />
       </Field>
@@ -141,7 +165,7 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
       <Field label="Anlässe">
         <ChipGroup
           testIDPrefix="field-occasion"
-          options={OCCASION_OPTIONS}
+          options={occasionOptions}
           selected={value.occasions}
           onToggle={(o) => set({ occasions: toggle(value.occasions, o) })}
         />
@@ -189,7 +213,16 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
       </Field>
 
-      <Field label="Kaufpreis" hint="optional, z. B. für späteren Verkauf">
+      <Field label="Zustand" hint="für die Wertschätzung">
+        <ChipGroup
+          testIDPrefix="field-condition"
+          options={CONDITION_OPTIONS}
+          selected={[value.condition ?? conditionOf({ condition: undefined, wearCount: 0 })]}
+          onToggle={(condition) => set({ condition })}
+        />
+      </Field>
+
+      <Field label="Kaufpreis" hint="optional, macht die Wertschätzung genauer">
         <TextField
           testID="field-price"
           accessibilityLabel="Kaufpreis in Euro"

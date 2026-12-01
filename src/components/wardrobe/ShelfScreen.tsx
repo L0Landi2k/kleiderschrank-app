@@ -1,0 +1,205 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { GarmentImage } from '@/components/GarmentImage';
+import { openTab } from '@/components/nav';
+import { Button, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
+import { formatPrice, isoDate } from '@/domain/catalog';
+import { estimateResale, formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
+import { archivedGarments, idleText, staleGarments, type StaleItem } from '@/domain/rotation';
+import type { Garment } from '@/domain/types';
+import { useReminders } from '@/store/reminders';
+import { useWardrobe } from '@/store/wardrobe';
+import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
+
+import { confirmAction } from './confirm';
+import { Segmented } from './fields';
+
+type Tab = 'stale' | 'archived';
+
+/** Ladenhüter (lange nicht getragen) und Aussortiertes, jeweils mit den passenden Aktionen. */
+export function ShelfScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const garments = useWardrobe((s) => s.garments);
+  const lastSuggested = useWardrobe((s) => s.lastSuggested);
+  const staleDays = useReminders((s) => s.staleDays);
+  const [tab, setTab] = useState<Tab>(params.tab === 'archived' ? 'archived' : 'stale');
+
+  const today = isoDate();
+  const stale = staleGarments(garments, { today, staleDays, lastSuggested });
+  const archived = archivedGarments(garments);
+  const unsold = archived.filter((g) => g.soldPrice == null);
+  const value = wardrobeValue(unsold);
+  const sold = soldTotal(archived);
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const open = (g: Garment) => router.push(`/garment/${g.id}`);
+  const store = useWardrobe.getState;
+
+  const remove = async (g: Garment) => {
+    const ok = await confirmAction('Endgültig löschen?', `„${g.name}“ wird mit allen Daten entfernt.`, 'Löschen');
+    if (ok) store().removeGarment(g.id);
+  };
+
+  return (
+    <Screen>
+      <View style={styles.topBar}>
+        <IconButton testID="shelf-back" icon="chevron-back" size={26} label="Zurück" onPress={back} style={styles.iconBtn} />
+        <Txt variant="headline" style={{ flex: 1 }} numberOfLines={1}>
+          Rotation
+        </Txt>
+      </View>
+      <View style={styles.tabs}>
+        <Segmented
+          testIDPrefix="shelf-tab"
+          options={[
+            { value: 'stale', label: `Ladenhüter${stale.length ? ` · ${stale.length}` : ''}` },
+            { value: 'archived', label: `Aussortiert${archived.length ? ` · ${archived.length}` : ''}` },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      </View>
+
+      {tab === 'stale' ? (
+        stale.length === 0 ? (
+          <EmptyState
+            icon="checkmark-circle-outline"
+            title="Alles in Bewegung"
+            text={`Kein Teil hängt länger als ${staleDays} Tage ungetragen im Schrank. Sobald eines liegen bleibt, erscheint es hier.`}
+          />
+        ) : (
+          <ScrollView contentContainerStyle={styles.list} testID="shelf-stale-list">
+            <Txt variant="small" muted>
+              Seit über {staleDays} Tagen nicht getragen. Gib dem Teil eine Chance, behalte es bewusst oder sortiere es aus. Aussortierte Teile kommen
+              in keinem Vorschlag mehr vor und lassen sich jederzeit zurückholen.
+            </Txt>
+            {stale.map((item) => (
+              <StaleRow
+                key={item.garment.id}
+                item={item}
+                onOpen={() => open(item.garment)}
+                onOutfit={() => openTab('/(tabs)/today', { anchor: item.garment.id })}
+                onKeep={() => store().keepGarment(item.garment.id)}
+                onArchive={() => store().archiveGarment(item.garment.id)}
+              />
+            ))}
+          </ScrollView>
+        )
+      ) : archived.length === 0 ? (
+        <EmptyState
+          icon="archive-outline"
+          title="Nichts aussortiert"
+          text="Aussortierte Teile bleiben hier gespeichert, mit Wertschätzung und fertigem Anzeigentext für Vinted, eBay und Kleinanzeigen."
+        />
+      ) : (
+        <ScrollView contentContainerStyle={styles.list} testID="shelf-archived-list">
+          <View style={styles.summary}>
+            <View style={{ flex: 1 }}>
+              <Txt variant="caption">Geschätzter Verkaufswert</Txt>
+              <Txt variant="headline" testID="shelf-value">
+                {unsold.length ? formatRange(value) : '–'}
+              </Txt>
+            </View>
+            {sold.count ? (
+              <View style={{ flex: 1 }}>
+                <Txt variant="caption">Schon verkauft</Txt>
+                <Txt variant="headline" testID="shelf-sold">
+                  {formatPrice(sold.sum)}
+                </Txt>
+              </View>
+            ) : null}
+          </View>
+          {archived.map((g) => (
+            <View key={g.id} style={styles.row} testID={`shelf-archived-${g.id}`}>
+              <Thumb garment={g} onPress={() => open(g)} />
+              <View style={styles.rowBody}>
+                <Txt variant="small" style={styles.name} numberOfLines={1}>
+                  {g.name}
+                </Txt>
+                <Txt variant="caption" numberOfLines={1}>
+                  {g.soldPrice != null ? `Verkauft für ${formatPrice(g.soldPrice)}` : `Wert ${formatRange(estimateResale(g))}`}
+                </Txt>
+                <View style={styles.actions}>
+                  {g.soldPrice == null ? (
+                    <Button testID={`shelf-sell-${g.id}`} small label="Verkaufen" icon="pricetag-outline" onPress={() => open(g)} />
+                  ) : null}
+                  <Button testID={`shelf-restore-${g.id}`} small variant="secondary" label="Zurückholen" onPress={() => store().restoreGarment(g.id)} />
+                  <IconButton testID={`shelf-delete-${g.id}`} icon="trash-outline" size={18} label={`${g.name} endgültig löschen`} onPress={() => void remove(g)} />
+                </View>
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      )}
+    </Screen>
+  );
+}
+
+function Thumb({ garment, onPress }: { garment: Garment; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${garment.name} öffnen`} onPress={onPress} style={styles.thumb}>
+      <GarmentImage garment={garment} />
+    </Pressable>
+  );
+}
+
+function StaleRow({
+  item,
+  onOpen,
+  onOutfit,
+  onKeep,
+  onArchive,
+}: {
+  item: StaleItem<Garment>;
+  onOpen: () => void;
+  onOutfit: () => void;
+  onKeep: () => void;
+  onArchive: () => void;
+}) {
+  const g = item.garment;
+  const worn = item.neverWorn ? `Noch nie getragen, ${idleText(item.idle)} im Schrank` : `${idleText(item.idle)} nicht getragen`;
+  const shown = item.notSuggested == null ? 'noch nie vorgeschlagen' : item.notSuggested >= 14 ? `${idleText(item.notSuggested)} nicht vorgeschlagen` : '';
+  return (
+    <View style={styles.item} testID={`shelf-stale-${g.id}`}>
+      <View style={styles.row}>
+        <Thumb garment={g} onPress={onOpen} />
+        <View style={styles.rowBody}>
+          <Txt variant="small" style={styles.name} numberOfLines={2}>
+            {g.name}
+          </Txt>
+          <Txt variant="caption" numberOfLines={3}>
+            {[worn, shown].filter(Boolean).join(' · ')}
+          </Txt>
+          <Txt variant="caption" numberOfLines={1}>
+            Wert {formatRange(estimateResale(g))}
+          </Txt>
+        </View>
+      </View>
+      <View style={styles.actionRow}>
+        <Button testID={`shelf-outfit-${g.id}`} small label="Outfit" icon="sparkles-outline" onPress={onOutfit} style={styles.action} />
+        <Button testID={`shelf-keep-${g.id}`} small variant="secondary" label="Behalten" onPress={onKeep} style={styles.action} />
+        <Button testID={`shelf-archive-${g.id}`} small variant="secondary" label="Aussortieren" onPress={onArchive} style={styles.actionWide} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, minHeight: 52, gap: spacing.xs },
+  iconBtn: { width: 44, height: 44 },
+  tabs: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.lg, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  summary: { flexDirection: 'row', gap: spacing.lg, padding: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.md },
+  row: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
+  item: { gap: spacing.md },
+  actionRow: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1, paddingHorizontal: spacing.sm },
+  actionWide: { flex: 1.25, paddingHorizontal: spacing.sm },
+  thumb: { width: 92, borderRadius: radius.sm, overflow: 'hidden' },
+  rowBody: { flex: 1, gap: spacing.xxs },
+  name: { fontWeight: '600' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
+});

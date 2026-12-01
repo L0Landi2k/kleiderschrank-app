@@ -30,6 +30,7 @@ const REGION: Record<Category, [number, number]> = {
   dresses: [0.1, 1.0],
   bottoms: [0.36, 1.0],
   shoes: [0.84, 1.03],
+  bags: [0.1, 1.0],
   accessories: [-0.05, 1.03],
 };
 
@@ -311,7 +312,7 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
       }
     }
     // Kleine Teile (Schuhe, Accessoires): Der Unterschied enthält dort oft verschobene Körperstellen.
-    const large = category !== 'shoes' && category !== 'accessories';
+    const large = category !== 'shoes' && category !== 'accessories' && category !== 'bags';
     if (large && diffCount > personPixels * 0.02 && covered < diffCount * MIN_DIFF_COVERED) reliable = false;
     if (maskCount < personPixels * 0.004) reliable = false;
   } else {

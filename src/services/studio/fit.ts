@@ -194,7 +194,7 @@ export function resumeFits(priority: string[] = []): void {
   const key = studioBase().key;
   const missing = useWardrobe
     .getState()
-    .garments.filter((g) => !hasFit(g, key) && !g.studioPending && !g.fittedError)
+    .garments.filter((g) => !g.archivedAt && !hasFit(g, key) && !g.studioPending && !g.fittedError)
     .map((g) => g.id);
   const first = priority.filter((id) => missing.includes(id));
   enqueueFit([...first, ...missing.filter((id) => !first.includes(id))]);

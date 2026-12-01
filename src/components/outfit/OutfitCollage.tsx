@@ -17,7 +17,7 @@ const first = (items: Garment[], cat: Category) => items.find((g) => g.category 
 
 /**
  * Flatlay-Anordnung: links die Hauptteile (Oberteil über Unterteil bzw. Kleid),
- * rechts Jacke, Accessoire und Schuhe untereinander.
+ * rechts Jacke, Tasche bzw. Accessoire und Schuhe untereinander.
  */
 export function layoutCollage(items: Garment[]): Slot[] {
   const top = first(items, 'tops');
@@ -25,7 +25,8 @@ export function layoutCollage(items: Garment[]): Slot[] {
   const dress = first(items, 'dresses');
   const outer = first(items, 'outerwear');
   const shoes = first(items, 'shoes');
-  const acc = first(items, 'accessories');
+  // Die Tasche bekommt den Platz zwischen Jacke und Schuhen; ein Accessoire rückt dann nach unten links.
+  const acc = first(items, 'bags') ?? first(items, 'accessories');
   const slots: Slot[] = [];
 
   const hasRight = !!(outer || shoes || acc);
@@ -43,7 +44,7 @@ export function layoutCollage(items: Garment[]): Slot[] {
   // Rechte Spalte von oben nach unten füllen.
   if (outer && acc && shoes) {
     slots.push({ garment: outer, ...R, top: 3, height: 47 });
-    slots.push({ garment: acc, left: R.left + 8, width: R.width - 16, top: 52, height: 18 });
+    slots.push({ garment: acc, left: R.left + 5, width: R.width - 10, top: 51, height: 21 });
     slots.push({ garment: shoes, ...R, top: 72, height: 25 });
   } else if (outer && shoes) {
     slots.push({ garment: outer, ...R, top: 3, height: 55 });
@@ -63,7 +64,7 @@ export function layoutCollage(items: Garment[]): Slot[] {
   }
 
   // Weitere Accessoires (gespeicherte Outfits dürfen mehrere haben) klein unten links.
-  const extra = items.filter((g) => g.category === 'accessories' && g !== acc).slice(0, 2);
+  const extra = items.filter((g) => (g.category === 'accessories' || g.category === 'bags') && g !== acc).slice(0, 2);
   extra.forEach((g, i) => slots.push({ garment: g, left: 3 + i * 16, top: 82, width: 15, height: 15 }));
   return slots;
 }

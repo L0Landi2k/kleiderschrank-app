@@ -1,0 +1,205 @@
+import { requireOptionalNativeModule } from 'expo';
+import { router } from 'expo-router';
+import { Platform } from 'react-native';
+
+import { openTab } from '@/components/nav';
+import { isoDate } from '@/domain/catalog';
+import { activeGarments } from '@/domain/rotation';
+import { useReminders } from '@/store/reminders';
+import { useWardrobe } from '@/store/wardrobe';
+import { colors } from '@/theme';
+
+import { planStaleNotification } from './plan';
+
+/**
+ * Lokale Benachrichtigungen (kein Server nötig): Ladenhüter-Hinweis mit den Aktionen
+ * „Outfit damit“ und „Aussortieren“ sowie die tägliche Outfit-Erinnerung.
+ *
+ * Das native Modul steckt erst in App-Versionen ab diesem Stand. Ältere installierte Apps
+ * bekommen den Code per Update trotzdem; dort bleibt alles still und die Ladenhüter-Liste
+ * in der App funktioniert wie gewohnt.
+ */
+
+type Lib = typeof import('expo-notifications');
+
+const STALE_ID = 'stale-reminder';
+const DAILY_ID = 'daily-outfit';
+const STALE_CATEGORY = 'stale';
+const CHANNEL_ROTATION = 'rotation';
+const CHANNEL_DAILY = 'daily';
+
+let cached: Lib | null | undefined;
+function lib(): Lib | null {
+  if (cached !== undefined) return cached;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    cached = requireOptionalNativeModule('ExpoNotificationScheduler') ? (require('expo-notifications') as Lib) : null;
+  } catch {
+    cached = null;
+  }
+  return cached;
+}
+
+export function remindersAvailable(): boolean {
+  return lib() != null;
+}
+
+let initialized = false;
+let handled: string | undefined;
+
+type ResponseLike = { actionIdentifier: string; notification: { request: { identifier: string; content: { data?: Record<string, unknown> | null } } } };
+
+function handleResponse(n: Lib, response: ResponseLike): void {
+  // Dieselbe Antwort kommt beim Start ggf. zweimal (Listener und „letzte Antwort“).
+  const key = `${response.notification.request.identifier}|${response.actionIdentifier}`;
+  if (handled === key) return;
+  handled = key;
+  const data = response.notification.request.content.data ?? {};
+  const garmentId = typeof data.garmentId === 'string' ? data.garmentId : undefined;
+  const go = () => {
+    if (data.type === 'daily') {
+      openTab('/(tabs)/today');
+      return;
+    }
+    const garment = garmentId ? useWardrobe.getState().garments.find((g) => g.id === garmentId) : undefined;
+    if (!garment) {
+      router.push('/shelf');
+    } else if (response.actionIdentifier === 'archive') {
+      if (!garment.archivedAt) useWardrobe.getState().archiveGarment(garment.id);
+      router.push({ pathname: '/shelf', params: { tab: 'archived' } });
+    } else if (response.actionIdentifier === 'outfit') {
+      openTab('/(tabs)/today', { anchor: garment.id });
+    } else {
+      router.push('/shelf');
+    }
+  };
+  // Beim Kaltstart ist die Navigation noch nicht bereit: kurz warten, bis der Speicher geladen ist.
+  const tryGo = (attempt: number) => {
+    if (useWardrobe.getState().hydrated || attempt > 40) {
+      try {
+        go();
+      } catch {
+        if (attempt <= 40) setTimeout(() => tryGo(attempt + 1), 250);
+      }
+    } else setTimeout(() => tryGo(attempt + 1), 250);
+  };
+  tryGo(0);
+  n.clearLastNotificationResponse();
+}
+
+/** Einmal beim App-Start: Darstellung, Kanäle, Aktionen und Reaktion auf Antippen einrichten. */
+export function initReminders(): void {
+  const n = lib();
+  if (!n || initialized) return;
+  initialized = true;
+  try {
+    n.setNotificationHandler({
+      handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+    });
+    if (Platform.OS === 'android') {
+      void n.setNotificationChannelAsync(CHANNEL_ROTATION, {
+        name: 'Lange nicht getragen',
+        description: 'Hinweise auf Teile, die schon lange ungetragen im Schrank hängen',
+        importance: n.AndroidImportance.DEFAULT,
+        lightColor: colors.highlight,
+      });
+      void n.setNotificationChannelAsync(CHANNEL_DAILY, {
+        name: 'Outfit des Tages',
+        description: 'Tägliche Erinnerung an deine Outfit-Vorschläge',
+        importance: n.AndroidImportance.DEFAULT,
+        lightColor: colors.highlight,
+      });
+    }
+    void n.setNotificationCategoryAsync(STALE_CATEGORY, [
+      { identifier: 'outfit', buttonTitle: 'Outfit damit', options: { opensAppToForeground: true } },
+      { identifier: 'archive', buttonTitle: 'Aussortieren', options: { opensAppToForeground: true, isDestructive: true } },
+    ]);
+    n.addNotificationResponseReceivedListener((r) => handleResponse(n, r));
+    const last = n.getLastNotificationResponse();
+    if (last) handleResponse(n, last);
+  } catch {
+    // Benachrichtigungen sind Beiwerk und dürfen den Start nie stören.
+  }
+}
+
+/** Fragt (falls nötig) die Erlaubnis ab. */
+export async function requestReminderPermission(): Promise<boolean> {
+  const n = lib();
+  if (!n) return false;
+  try {
+    const current = await n.getPermissionsAsync();
+    if (current.granted) return true;
+    if (!current.canAskAgain) return false;
+    return (await n.requestPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Geplante Benachrichtigungen an Schrank und Einstellungen anpassen. Läuft beim Start und
+ * nach jeder relevanten Änderung; plant jeweils höchstens eine Ladenhüter-Meldung und die
+ * tägliche Erinnerung.
+ */
+export async function syncReminders(): Promise<void> {
+  const n = lib();
+  if (!n) return;
+  try {
+    const settings = useReminders.getState();
+    const wanted = settings.staleNotify || settings.dailyNotify;
+    const granted = wanted ? (await n.getPermissionsAsync()).granted : false;
+
+    await n.cancelScheduledNotificationAsync(STALE_ID).catch(() => undefined);
+    await n.cancelScheduledNotificationAsync(DAILY_ID).catch(() => undefined);
+    if (!granted) return;
+
+    const now = new Date();
+    // Eine geplante Meldung, deren Zeitpunkt vorbei ist, wurde zugestellt: Teil als gemeldet merken.
+    let notified = settings.notified;
+    if (settings.pending && settings.pending.at <= now.getTime()) {
+      notified = { ...notified, [settings.pending.garmentId]: isoDate(new Date(settings.pending.at)) };
+      settings.set({ notified, pending: null });
+    }
+
+    if (settings.staleNotify) {
+      const state = useWardrobe.getState();
+      const plan = planStaleNotification(activeGarments(state.garments), {
+        now,
+        staleDays: settings.staleDays,
+        notified,
+        lastSuggested: state.lastSuggested,
+      });
+      if (plan) {
+        await n.scheduleNotificationAsync({
+          identifier: STALE_ID,
+          content: {
+            title: plan.title,
+            body: plan.body,
+            categoryIdentifier: STALE_CATEGORY,
+            data: { type: 'stale', garmentId: plan.garmentId },
+            color: colors.highlight,
+          },
+          trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: plan.at, channelId: CHANNEL_ROTATION },
+        });
+        settings.set({ pending: { garmentId: plan.garmentId, at: plan.at.getTime() } });
+      } else {
+        settings.set({ pending: null });
+      }
+    }
+
+    if (settings.dailyNotify) {
+      await n.scheduleNotificationAsync({
+        identifier: DAILY_ID,
+        content: {
+          title: 'Dein Outfit für heute',
+          body: 'Deine Vorschläge für heute sind fertig. Einmal tippen, anziehen, los.',
+          data: { type: 'daily' },
+          color: colors.highlight,
+        },
+        trigger: { type: n.SchedulableTriggerInputTypes.DAILY, hour: settings.dailyHour, minute: 15, channelId: CHANNEL_DAILY },
+      });
+    }
+  } catch {
+    // Siehe oben: nie den eigentlichen Ablauf stören.
+  }
+}

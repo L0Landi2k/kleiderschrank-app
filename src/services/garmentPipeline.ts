@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { nearestColorName } from '@/domain/color';
+import { bagSizeOf } from '@/domain/outfitEngine';
 import { newId } from '@/domain/id';
 import { seasonOf } from '@/domain/catalog';
 import type { Category, Garment, GarmentColor } from '@/domain/types';
@@ -48,6 +49,12 @@ export type GarmentFields = Pick<
   | 'occasions'
   | 'formality'
   | 'styleTags'
+  | 'bagSize'
+  | 'size'
+  | 'condition'
+  | 'conditionNotes'
+  | 'brandTier'
+  | 'estNewPrice'
   | 'price'
   | 'notes'
 >;
@@ -93,6 +100,12 @@ function fieldsFromAnalysis(a: GarmentAnalysis, cutout: CutoutResult | null): Ga
     occasions: a.occasions.length ? a.occasions : ['casual'],
     formality: clampInt(a.formality, 1, 5),
     styleTags: a.style_tags.map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 6),
+    condition: a.condition,
+    // Nur echte Mängel behalten („Keine Gebrauchsspuren“ ist keine Notiz für die Anzeige).
+    conditionNotes: a.condition_notes && !/^(keine|kein|ohne|nicht)\b/i.test(a.condition_notes.trim()) ? a.condition_notes.trim().slice(0, 80) || undefined : undefined,
+    brandTier: a.brand_tier,
+    estNewPrice: a.est_new_price_eur && a.est_new_price_eur > 0 ? Math.round(a.est_new_price_eur) : undefined,
+    bagSize: a.category === 'bags' ? (a.bag_size ?? bagSizeOf({ subcategory: a.subcategory, name: a.name })) : undefined,
   };
 }
 
