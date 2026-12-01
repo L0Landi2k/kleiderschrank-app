@@ -64,6 +64,10 @@ export function CategoryTray({ active, garments, counts, selectedId, filled, onS
               <Txt variant="label" style={{ color: selected ? colors.text : colors.textMuted }}>
                 {CATEGORY_LABEL_SHORT[category]}
               </Txt>
+              {/* Wie im Schrank: Anzahl daneben; Camel-Punkt = liegt gerade auf dem Mannequin. */}
+              <Txt variant="caption" style={[styles.count, selected && { color: colors.text }]}>
+                {counts[category]}
+              </Txt>
               {filled[category] ? <View style={styles.dot} /> : null}
             </Pressable>
           );
@@ -128,12 +132,12 @@ function TrayItem({
 }
 
 const styles = StyleSheet.create({
-  root: { marginTop: spacing.xs },
-  tabsScroll: { flexGrow: 0 },
-  tabs: { paddingHorizontal: spacing.sm, alignItems: 'stretch' },
+  root: {},
+  // Reiter wie `CategoryTabs` im Schrank: gleiche Abstände, Haarlinie darunter.
+  tabsScroll: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  tabs: { paddingHorizontal: spacing.lg, gap: spacing.xl, alignItems: 'stretch' },
   tab: {
     minHeight: 44,
-    paddingHorizontal: spacing.sm + 2,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -141,11 +145,12 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabSelected: { borderBottomColor: colors.text },
+  count: { fontSize: 11, lineHeight: 14, color: colors.textFaint },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.highlight },
-  tray: { height: TRAY_TILE.height + spacing.sm * 2 },
-  trayContent: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: spacing.sm },
+  tray: { height: TRAY_TILE.height + spacing.md * 2 },
+  trayContent: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm },
   trayEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
-  item: { width: TRAY_TILE.width, height: TRAY_TILE.height, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.sm, overflow: 'hidden' },
+  item: { width: TRAY_TILE.width, height: TRAY_TILE.height, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.xs, overflow: 'hidden' },
   itemSelected: { borderColor: colors.text },
   itemImage: { width: '100%', height: '100%' },
 });

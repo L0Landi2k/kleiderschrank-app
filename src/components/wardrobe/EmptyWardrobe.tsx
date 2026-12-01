@@ -89,15 +89,23 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.xl, gap: spacing.md, maxWidth: 520, width: '100%', alignSelf: 'center' },
+  content: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.sm,
+    maxWidth: 520,
+    width: '100%',
+    alignSelf: 'center',
+  },
   kicker: { color: colors.highlight },
-  title: { marginTop: spacing.xs },
-  chooser: { gap: spacing.sm, marginTop: spacing.md },
-  steps: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  title: { marginTop: spacing.xxs },
+  chooser: { gap: spacing.sm, marginTop: spacing.lg },
+  steps: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, marginTop: spacing.sm },
   step: {
     flexDirection: 'row',
     gap: spacing.lg,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
@@ -107,10 +115,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
-    padding: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.xs,
     borderRadius: radius.md,
     backgroundColor: colors.highlightBg,
   },
   goalText: { flex: 1, color: colors.text },
-  actions: { gap: spacing.md, marginTop: spacing.sm },
+  actions: { gap: spacing.sm, marginTop: spacing.sm },
 });

@@ -17,13 +17,13 @@ import { LimitNotice } from '@/components/account/LimitNotice';
 import { CategoryTabs } from './CategoryTabs';
 import { EmptyWardrobe } from './EmptyWardrobe';
 import { SearchField } from './fields';
-import { FilterBar, FilterPanel } from './FilterPanel';
+import { FilterButton, FilterPanel } from './FilterPanel';
 import { QuickImportStatus } from './QuickImportStatus';
 import { SetupCard } from './SetupCard';
 import { applyFilter, presentColors, useWardrobeFilter } from './useWardrobeFilter';
 
 const COLUMN_GAP = spacing.md;
-const FAB_SIZE = 56;
+const FAB_SIZE = 52;
 
 export function WardrobeScreen() {
   const router = useRouter();
@@ -62,8 +62,9 @@ export function WardrobeScreen() {
 
   const aiNotice =
     settingsLoaded && !isAiConfigured({ apiKey }) ? (
-      <View style={{ marginBottom: spacing.sm }}>
+      <View>
         <Notice
+          style={styles.notice}
           icon="key-outline"
           text="Für die automatische Erkennung fehlt noch der API-Schlüssel."
           action={
@@ -93,7 +94,7 @@ export function WardrobeScreen() {
     return (
       <Screen>
         <TopBar count={0} onAdd={add} onShelf={archivedCount ? () => router.push('/shelf') : undefined} />
-        {aiNotice}
+        {aiNotice ? <View style={styles.chrome}>{aiNotice}</View> : null}
         <QuickImportStatus />
         <EmptyWardrobe onAdd={add} />
       </Screen>
@@ -102,31 +103,42 @@ export function WardrobeScreen() {
 
   return (
     <Screen>
-      <TopBar count={garments.length} onAdd={add} onShelf={() => router.push('/shelf')} shelfBadge={staleCount} />
-      {aiNotice}
-      {!wardrobeType ? (
-        <View style={{ marginBottom: spacing.sm }}>
-          <Notice
-            icon="people-outline"
-            text="Schranktyp noch nicht gewählt: Damen, Herren oder Individuell."
-            action={
-              <TextLink
-                testID="notice-wardrobe-type"
-                accessibilityLabel="Zum Profil, Schranktyp wählen"
-                label="Wählen"
-                color={colors.warningText}
-                onPress={() => router.navigate('/profile')}
-              />
-            }
-          />
+      <TopBar
+        count={garments.length}
+        shown={items.length}
+        onAdd={add}
+        onShelf={() => router.push('/shelf')}
+        shelfBadge={staleCount}
+      />
+      <View style={styles.chrome}>
+        {aiNotice}
+        {!wardrobeType ? (
+          <View>
+            <Notice
+              style={styles.notice}
+              icon="people-outline"
+              text="Schranktyp noch nicht gewählt: Damen, Herren oder Individuell."
+              action={
+                <TextLink
+                  testID="notice-wardrobe-type"
+                  accessibilityLabel="Zum Profil, Schranktyp wählen"
+                  label="Wählen"
+                  color={colors.warningText}
+                  onPress={() => router.navigate('/profile')}
+                />
+              }
+            />
+          </View>
+        ) : null}
+        <LimitNotice />
+        <View style={styles.searchRow}>
+          <View style={{ flex: 1 }}>
+            <SearchField testID="search-input" value={filter.query} onChangeText={(query) => update({ query })} placeholder="Suchen: Name, Marke, Art, Tag" />
+          </View>
+          <FilterButton activeCount={activeCount} open={filterOpen} onToggle={() => setFilterOpen((o) => !o)} />
         </View>
-      ) : null}
-      <LimitNotice />
-      <View style={styles.searchWrap}>
-        <SearchField testID="search-input" value={filter.query} onChangeText={(query) => update({ query })} placeholder="Suchen: Name, Marke, Art, Tag" />
       </View>
       <CategoryTabs value={filter.category} counts={counts} onChange={(category) => update({ category })} />
-      <FilterBar filter={filter} activeCount={activeCount} open={filterOpen} onToggle={() => setFilterOpen((o) => !o)} resultCount={items.length} total={garments.length} />
       {filterOpen ? (
         <FilterPanel filter={filter} update={update} colorsPresent={colorsPresent} activeCount={activeCount} reset={reset} />
       ) : null}
@@ -188,15 +200,28 @@ export function WardrobeScreen() {
   );
 }
 
-function TopBar({ count, onAdd, onShelf, shelfBadge = 0 }: { count: number; onAdd: () => void; onShelf?: () => void; shelfBadge?: number }) {
+function TopBar({
+  count,
+  shown = count,
+  onAdd,
+  onShelf,
+  shelfBadge = 0,
+}: {
+  count: number;
+  /** Anzahl nach Suche/Filter; weicht sie ab, steht „12 von 31“ unter dem Titel. */
+  shown?: number;
+  onAdd: () => void;
+  onShelf?: () => void;
+  shelfBadge?: number;
+}) {
   return (
     <View style={styles.topBar}>
       <View style={{ flex: 1 }}>
         <Txt variant="display" numberOfLines={1}>
           Kleiderschrank
         </Txt>
-        <Txt variant="caption" style={{ marginTop: spacing.xxs }}>
-          {count === 1 ? '1 Teil' : `${count} Teile`}
+        <Txt variant="caption" testID="result-count" style={{ marginTop: spacing.xxs }}>
+          {shown !== count ? `${shown} von ${count}` : count === 1 ? '1 Teil' : `${count} Teile`}
         </Txt>
       </View>
       {onShelf ? (
@@ -230,10 +255,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: GUTTER,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.md,
-    minHeight: 72,
   },
+  // Hinweise und Suche: eng gestaffelt, damit die Produkte früh beginnen.
+  chrome: { gap: spacing.sm, paddingBottom: spacing.xs },
+  notice: { paddingVertical: spacing.sm },
   badge: {
     position: 'absolute',
     top: -4,
@@ -247,13 +274,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: colors.onAccent, fontSize: 11, lineHeight: 14, fontWeight: '700' },
-  searchWrap: { paddingHorizontal: GUTTER, paddingBottom: spacing.xs },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: GUTTER },
   grid: {
     paddingHorizontal: GUTTER,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.md,
     // Platz für den schwebenden Knopf über der Tab-Leiste.
     paddingBottom: FAB_SIZE + spacing.xxl,
-    rowGap: spacing.xl + spacing.xs,
+    rowGap: spacing.xl,
     flexGrow: 1,
   },
   fab: {

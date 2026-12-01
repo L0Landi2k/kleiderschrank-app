@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
 import { Chip, Txt } from '@/components/ui';
-import { colors, radius, spacing, type as typo } from '@/theme';
+import { colors, radius, sizes, spacing, type as typo } from '@/theme';
 
 /** Feldbeschriftung in Versalien. */
 export function FieldLabel({ children, hint }: { children: ReactNode; hint?: string }) {
@@ -174,12 +174,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 46,
-    paddingHorizontal: 14,
+    minHeight: sizes.icon,
+    paddingHorizontal: spacing.md + 2,
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
   },
-  searchInput: { ...typo.body, flex: 1, minHeight: 42, paddingVertical: 0, outlineStyle: 'none' } as never,
+  searchInput: { ...typo.body, flex: 1, minHeight: sizes.icon, paddingVertical: 0, outlineStyle: 'none' } as never,
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   segmented: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.pill, padding: 3, gap: 3 },
   segment: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderRadius: radius.pill },
