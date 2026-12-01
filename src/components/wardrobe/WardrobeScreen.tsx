@@ -14,6 +14,8 @@ import { CategoryTabs } from './CategoryTabs';
 import { EmptyWardrobe } from './EmptyWardrobe';
 import { SearchField } from './fields';
 import { FilterBar, FilterPanel } from './FilterPanel';
+import { QuickImportStatus } from './QuickImportStatus';
+import { SetupCard } from './SetupCard';
 import { applyFilter, presentColors, useWardrobeFilter } from './useWardrobeFilter';
 
 const COLUMN_GAP = spacing.md;
@@ -46,6 +48,8 @@ export function WardrobeScreen() {
   const { items, counts } = applyFilter(garments, filter);
   const colorsPresent = presentColors(garments);
   const add = () => router.push('/add');
+  // Aufbau-Karte nur in der ungefilterten Ansicht, damit sie Suchergebnisse nicht nach unten schiebt.
+  const unfiltered = !filter.query.trim() && filter.category === 'all' && activeCount === 0;
 
   const aiNotice =
     settingsLoaded && !isAiConfigured({ apiKey }) ? (
@@ -81,6 +85,7 @@ export function WardrobeScreen() {
       <Screen>
         <TopBar count={0} onAdd={add} />
         {aiNotice}
+        <QuickImportStatus />
         <EmptyWardrobe onAdd={add} />
       </Screen>
     );
@@ -115,6 +120,7 @@ export function WardrobeScreen() {
       {filterOpen ? (
         <FilterPanel filter={filter} update={update} colorsPresent={colorsPresent} activeCount={activeCount} reset={reset} />
       ) : null}
+      <QuickImportStatus />
 
       <FlatList
         key={`cols-${columns}`}
@@ -129,6 +135,7 @@ export function WardrobeScreen() {
         keyboardDismissMode="on-drag"
         initialNumToRender={8}
         windowSize={7}
+        ListHeaderComponent={unfiltered ? <SetupCard garments={garments} onAdd={add} /> : undefined}
         renderItem={({ item }: { item: Garment }) => (
           <View style={{ width: itemWidth }}>
             <ProductCard

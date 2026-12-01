@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { GarmentImage } from '@/components/GarmentImage';
-import { Button, Chip, ColorDot, EmptyState, IconButton, Screen, Txt, type IconName } from '@/components/ui';
+import { Button, Chip, ColorDot, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { CATEGORY_LABEL, COLOR_INFO, FIT_LABEL, formatPrice, isoDate, OCCASION_INFO, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
 import type { Garment } from '@/domain/types';
 import type { GarmentFields } from '@/services/garmentPipeline';
@@ -67,6 +67,8 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         ...editing,
         name: editing.name.trim() || garment.name,
         brand: editing.brand?.trim() || undefined,
+        // Wer bearbeitet und speichert, hat das Teil geprüft.
+        needsReview: undefined,
       });
       setEditing(null);
     };
@@ -127,6 +129,32 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         />,
       )}
       <ScrollView contentContainerStyle={styles.content}>
+        {garment.needsReview ? (
+          <View testID="review-notice">
+            <Notice
+              tone="info"
+              icon="sparkles-outline"
+              text="Automatisch erkannt. Stimmt alles?"
+              action={
+                <View style={styles.reviewActions}>
+                  <TextLink
+                    testID="review-ok"
+                    label="Passt so"
+                    accessibilityLabel="Angaben passen, Teil als geprüft markieren"
+                    onPress={() => useWardrobe.getState().updateGarment(garment.id, { needsReview: undefined })}
+                  />
+                  <TextLink
+                    testID="review-edit"
+                    label="Bearbeiten"
+                    accessibilityLabel="Angaben bearbeiten"
+                    color={colors.textMuted}
+                    onPress={() => setEditing(fieldsOf(garment))}
+                  />
+                </View>
+              }
+            />
+          </View>
+        ) : null}
         <View style={styles.imageWrap}>
           <GarmentImage garment={garment} />
         </View>
@@ -256,6 +284,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   stat: { flex: 1, gap: 2, paddingVertical: spacing.md, paddingRight: spacing.sm },
+  reviewActions: { flexDirection: 'row', gap: spacing.lg },
   actions: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   editContent: { padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
   editThumb: { width: 120, alignSelf: 'center', borderRadius: radius.sm, overflow: 'hidden' },

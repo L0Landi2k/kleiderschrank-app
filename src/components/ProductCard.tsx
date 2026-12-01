@@ -7,7 +7,7 @@ import type { Garment } from '@/domain/types';
 import { colors, radius, spacing } from '@/theme';
 
 import { GarmentImage } from './GarmentImage';
-import { ColorDot, Txt } from './ui';
+import { Badge, ColorDot, Txt } from './ui';
 
 /** Produktkarte im Stil eines Mode-Onlineshops. */
 export const ProductCard = memo(function ProductCard({
@@ -23,11 +23,12 @@ export const ProductCard = memo(function ProductCard({
     <Pressable
       testID={`garment-card-${garment.id}`}
       accessibilityRole="button"
-      accessibilityLabel={garment.name}
+      accessibilityLabel={garment.needsReview ? `${garment.name}, neu, noch nicht geprüft` : garment.name}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
       <View>
         <GarmentImage garment={garment} style={styles.image} />
+        {garment.needsReview ? <Badge testID={`garment-new-${garment.id}`} label="Neu" tone="highlight" style={styles.badge} /> : null}
         {onToggleFavorite ? (
           <Pressable
             accessibilityRole="button"
@@ -64,6 +65,7 @@ export const ProductCard = memo(function ProductCard({
 const styles = StyleSheet.create({
   card: { flex: 1 },
   image: { borderRadius: radius.xs },
+  badge: { position: 'absolute', left: spacing.sm, top: spacing.sm },
   heart: {
     position: 'absolute',
     right: spacing.sm,

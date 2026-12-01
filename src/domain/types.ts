@@ -158,6 +158,8 @@ export interface Garment {
   lastWornAt?: string;
   /** true, wenn das Teil aus dem Demo-Kleiderschrank stammt. */
   demo?: boolean;
+  /** true, wenn das Teil per Schnell-Import ungeprüft angelegt wurde (Angaben stammen allein von der KI). */
+  needsReview?: boolean;
 }
 
 /** Position eines Teils auf dem Mannequin, normiert auf die Canvas (0..1). */
