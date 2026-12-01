@@ -39,7 +39,9 @@ appId: app.kleiderschrank.mobile
     element:
       id: 'diag-cutout'
     direction: DOWN
-    timeout: 30000
+    # Das Profil ist lang (Schrankwert, Anlässe, Rotation, Abo …): zügig scrollen, genug Zeit lassen.
+    speed: 80
+    timeout: 120000
 - tapOn:
     id: 'diag-cutout'
 - extendedWaitUntil:
