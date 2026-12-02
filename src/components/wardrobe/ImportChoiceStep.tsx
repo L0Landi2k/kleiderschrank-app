@@ -90,8 +90,9 @@ function ChoiceOption({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.xl, gap: spacing.md, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  options: { gap: spacing.md, marginTop: spacing.md },
+  content: { padding: spacing.xl, gap: spacing.sm, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  options: { gap: spacing.md, marginTop: spacing.lg },
+  // Kartenstil wie auf der Abo-Seite: weiß, feiner Rand, Empfehlung mit Camel-Rand.
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.bg,
   },
-  optionRecommended: { borderColor: colors.text },
+  optionRecommended: { borderColor: colors.highlight },
   pressed: { backgroundColor: colors.surface },
   icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   iconRecommended: { backgroundColor: colors.accent },

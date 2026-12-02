@@ -60,10 +60,12 @@ export function PhotoSourceStep({
       </View>
 
       <View style={styles.tips}>
-        <Txt variant="label">Tipps für gute Fotos</Txt>
+        <Txt variant="label" muted>
+          Tipps für gute Fotos
+        </Txt>
         {TIPS.map((t) => (
           <View key={t} style={styles.tip}>
-            <Ionicons name="checkmark-circle" size={18} color={colors.like} />
+            <Ionicons name="checkmark" size={16} color={colors.highlight} style={styles.tipIcon} />
             <Txt variant="small" style={{ flex: 1 }}>
               {t}
             </Txt>
@@ -98,44 +100,42 @@ function SourceOption({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.option, (pressed || disabled) && { opacity: 0.6 }]}>
+      {/* Symbol oben, Text unten: Symbole stehen auf einer Linie, egal wie lang der Text ist. */}
       <View style={styles.optionIcon}>
-        <Ionicons name={icon} size={26} color={colors.onAccent} />
+        <Ionicons name={icon} size={22} color={colors.onAccent} />
       </View>
-      <View style={{ alignItems: 'center', gap: 4 }}>
-        <Txt variant="button" center>
-          {title}
-        </Txt>
-        <Txt variant="caption" center>
-          {text}
-        </Txt>
+      <View style={styles.optionText}>
+        <Txt variant="button">{title}</Txt>
+        <Txt variant="caption">{text}</Txt>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.xl, gap: spacing.md, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  message: { marginHorizontal: -spacing.lg, gap: spacing.sm },
+  content: { padding: spacing.xl, gap: spacing.sm, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  message: { marginHorizontal: -spacing.lg, gap: spacing.sm, marginTop: spacing.sm },
   messageAction: { paddingHorizontal: spacing.lg, alignSelf: 'flex-start' },
-  options: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
+  options: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.md, marginTop: spacing.lg },
   option: {
     flex: 1,
-    aspectRatio: 3 / 4,
-    maxHeight: 240,
+    minHeight: 172,
     backgroundColor: colors.tile,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
+    justifyContent: 'space-between',
+    gap: spacing.lg,
+    padding: spacing.lg,
     borderRadius: radius.lg,
   },
-  optionIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  optionIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  optionText: { gap: spacing.xxs },
   tips: {
-    marginTop: spacing.lg,
-    gap: spacing.sm,
+    marginTop: spacing.md,
+    gap: spacing.md,
     padding: spacing.lg,
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
   tip: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+  tipIcon: { marginTop: 2 },
 });

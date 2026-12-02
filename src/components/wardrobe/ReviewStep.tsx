@@ -60,9 +60,7 @@ export function ReviewStep({
         Schritt 3 von 3
       </Txt>
       <Txt variant="display">Prüfen</Txt>
-      <Txt variant="small" muted>
-        So erscheint das Teil in deinem Kleiderschrank.
-      </Txt>
+      <Txt muted>So erscheint das Teil in deinem Kleiderschrank.</Txt>
 
       <View style={styles.preview}>
         <GarmentImage
@@ -70,17 +68,23 @@ export function ReviewStep({
           padding={view === 'original' ? 0 : '9%'}
         />
         <View style={styles.meta}>
-          {fields.brand ? <Txt variant="label">{fields.brand}</Txt> : null}
+          <Txt variant="label" numberOfLines={1} style={[styles.brand, !fields.brand && { color: colors.textMuted }]}>
+            {fields.brand || CATEGORY_LABEL[fields.category]}
+          </Txt>
           <Txt variant="small" numberOfLines={1}>
             {fields.name || 'Ohne Namen'}
           </Txt>
           <View style={styles.metaRow}>
             <View style={styles.dots}>
               {fields.colors.map((c, i) => (
-                <ColorDot key={`${c.name}-${i}`} hex={c.hex} size={10} />
+                <ColorDot key={`${c.name}-${i}`} hex={c.hex} size={9} />
               ))}
             </View>
-            <Txt variant="caption">{fields.price != null ? formatPrice(fields.price) : CATEGORY_LABEL[fields.category]}</Txt>
+            {fields.price != null ? (
+              <Txt variant="small" style={{ fontWeight: '600' }}>
+                {formatPrice(fields.price)}
+              </Txt>
+            ) : null}
           </View>
         </View>
       </View>
@@ -113,10 +117,12 @@ export function ReviewStep({
 
 const styles = StyleSheet.create({
   content: { padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.sm, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  preview: { width: '72%', maxWidth: 320, alignSelf: 'center', marginTop: spacing.lg },
-  meta: { paddingTop: spacing.sm, gap: 2 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
-  dots: { flexDirection: 'row', gap: 4 },
+  preview: { width: '64%', maxWidth: 300, alignSelf: 'center', marginTop: spacing.lg },
+  // Gleiche Infozeilen wie die Produktkarte im Schrank.
+  meta: { paddingTop: spacing.sm, paddingHorizontal: spacing.xxs, gap: spacing.xxs },
+  brand: { fontSize: 10, lineHeight: 13, letterSpacing: 1 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 18 },
+  dots: { flexDirection: 'row', gap: spacing.xs },
   toggle: { width: '72%', maxWidth: 320, alignSelf: 'center', marginTop: spacing.md },
   // Notice bringt eigenen horizontalen Rand mit; hier bündig ausrichten.
   notice: { marginHorizontal: -spacing.lg, marginTop: spacing.md },

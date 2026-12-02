@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { router } from 'expo-router';
 
 import { GarmentImage } from '@/components/GarmentImage';
@@ -117,22 +117,41 @@ export default function DiaryScreen() {
     );
   }
 
+  // Leerer Schrank und noch nichts eingetragen: nur ein Zustand statt Kalender, Einladung und Leerhinweis.
+  if (garments.length === 0 && wearLog.length === 0 && outfits.length === 0) {
+    return (
+      <Screen>
+        <Header title="Tagebuch" subtitle="Was du getragen hast" />
+        <EmptyState
+          icon="calendar-outline"
+          title="Dein Tagebuch ist leer"
+          text="Füge zuerst Teile zu deinem Kleiderschrank hinzu. Danach trägst du hier ein, was du anhast."
+          action={<Button testID="diary-go-wardrobe" label="Zum Kleiderschrank" icon="arrow-forward" onPress={() => router.navigate('/' as never)} />}
+        />
+      </Screen>
+    );
+  }
+
+  const usagePct = Math.round(insights.usage * 100);
+
   return (
     <Screen>
       <Header title="Tagebuch" subtitle="Was du getragen hast" />
       <ScrollView contentContainerStyle={styles.scroll} testID="diary-scroll">
         {/* Monatskalender */}
         <View style={styles.monthBar}>
-          <IconButton testID="month-prev" icon="chevron-back" size={18} filled label="Vorheriger Monat" onPress={() => shiftMonth(-1)} />
+          <IconButton testID="month-prev" icon="chevron-back" size={18} label="Vorheriger Monat" onPress={() => shiftMonth(-1)} />
           <Txt variant="label" testID="month-title">
             {MONTHS_DE[month.m]} {month.y}
           </Txt>
-          <IconButton testID="month-next" icon="chevron-forward" size={18} filled label="Nächster Monat" onPress={() => shiftMonth(1)} />
+          <IconButton testID="month-next" icon="chevron-forward" size={18} label="Nächster Monat" onPress={() => shiftMonth(1)} />
         </View>
         <View style={styles.calendar}>
           {WEEKDAYS_SHORT_MON.map((d) => (
             <View key={d} style={styles.weekday}>
-              <Txt variant="caption">{d}</Txt>
+              <Txt variant="caption" style={styles.weekdayText}>
+                {d}
+              </Txt>
             </View>
           ))}
           {cells.map((date, i) => {
@@ -142,6 +161,7 @@ export default function DiaryScreen() {
             const plan = entries ? undefined : plansByDate.get(date);
             const isSel = date === selected;
             const isToday = date === today;
+            const day = Number(date.slice(8));
             return (
               <Pressable
                 key={date}
@@ -151,20 +171,28 @@ export default function DiaryScreen() {
                 accessibilityState={{ selected: isSel }}
                 onPress={() => setSelected(date)}
                 style={styles.cell}>
-                <View style={[styles.cellInner, isToday && !isSel && styles.cellToday, isSel && styles.cellSelected]}>
-                  <Txt variant="small" style={[isToday && styles.todayText, isSel && { color: colors.onAccent }]}>
-                    {Number(date.slice(8))}
-                  </Txt>
-                  {thumb ? (
-                    <View style={styles.thumbWrap}>
-                      <GarmentImage garment={thumb} aspect={null} background="transparent" padding={0} style={styles.thumb} />
-                    </View>
-                  ) : entries ? (
-                    <View style={[styles.dot, isSel && { backgroundColor: colors.onAccent }]} />
-                  ) : plan ? (
-                    <View testID={`day-plan-${date}`} style={[styles.planMarker, isSel && { borderColor: colors.onAccent }]} />
-                  ) : null}
-                </View>
+                {thumb ? (
+                  // Getragen: das Hauptteil füllt die Zelle, die Zahl sitzt klein oben links.
+                  <View style={[styles.cellInner, styles.cellWorn, isSel && styles.cellWornSelected]}>
+                    <GarmentImage garment={thumb} aspect={null} background="transparent" padding={0} style={styles.thumb} />
+                    <Txt variant="caption" style={[styles.cellCorner, isToday && styles.todayText]}>
+                      {day}
+                    </Txt>
+                  </View>
+                ) : (
+                  <View style={[styles.cellInner, isSel && styles.cellSelected]}>
+                    <Txt variant="small" style={[isToday && styles.todayText, isSel && { color: colors.onAccent }]}>
+                      {day}
+                    </Txt>
+                    {entries ? (
+                      <View style={[styles.dot, isSel && { backgroundColor: colors.onAccent }]} />
+                    ) : plan ? (
+                      <View testID={`day-plan-${date}`} style={[styles.planMarker, isSel && { borderColor: colors.onAccent }]} />
+                    ) : isToday && !isSel ? (
+                      <View style={styles.todayBar} />
+                    ) : null}
+                  </View>
+                )}
               </Pressable>
             );
           })}
@@ -183,10 +211,10 @@ export default function DiaryScreen() {
               selected === today ? { testID: 'diary-plan-wear', label: 'Getragen', onPress: () => wearPlan(selectedPlan) } : undefined
             }
             secondary={{ testID: 'diary-plan-remove', label: 'Plan entfernen', onPress: () => removePlan(selectedPlan.id) }}
-            style={styles.planCard}
+            style={styles.dayCard}
           />
         ) : selectedEntries.length === 0 ? (
-          <Txt muted style={styles.pad}>
+          <Hint>
             {selected === today
               ? 'Heute noch nichts eingetragen. Tippe unter „Heute“ bei einem Vorschlag auf „Heute getragen“.'
               : selected > today
@@ -194,52 +222,40 @@ export default function DiaryScreen() {
                   ? 'Dieser Tag liegt noch vor dir.'
                   : 'Dieser Tag liegt noch vor dir. Sobald du Outfits speicherst oder trägst, kannst du hier eines einplanen.'
                 : 'An diesem Tag ist nichts eingetragen.'}
-          </Txt>
+          </Hint>
         ) : (
-          selectedEntries.map((w) => {
-            const items = resolve(w.garmentIds);
-            return (
-              <View key={w.id} style={styles.entry} testID={`wear-entry-${w.id}`}>
-                <View style={styles.entryCollage}>
-                  <OutfitCollage garments={items} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <View style={styles.entryHead}>
-                    <Txt variant="label" style={{ flex: 1 }} numberOfLines={1}>
-                      {occasionLabel(w.occasion, customOccasions) || 'Outfit'}
-                    </Txt>
-                    <IconButton
-                      testID={`wear-delete-${w.id}`}
-                      icon="trash-outline"
-                      size={18}
-                      label="Eintrag löschen"
-                      onPress={() => removeWear(w.id)}
-                    />
-                  </View>
-                  {items.length === 0 ? <Txt variant="caption">Teile wurden gelöscht</Txt> : null}
-                  {items.map((g) => (
-                    <Pressable
-                      key={g.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${g.name} öffnen`}
-                      onPress={() => openGarment(g)}
-                      style={styles.entryPiece}>
-                      <Txt variant="small" numberOfLines={1}>
-                        {g.name}
-                      </Txt>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            );
-          })
+          selectedEntries.map((w) => (
+            <PlannedCard
+              key={w.id}
+              testID={`wear-entry-${w.id}`}
+              tone="neutral"
+              icon="checkmark-circle"
+              title="Getragen"
+              subtitle={occasionLabel(w.occasion, customOccasions) || 'Outfit'}
+              garments={resolve(w.garmentIds)}
+              onPressGarment={openGarment}
+              emptyText="Teile wurden gelöscht"
+              headerAction={
+                <IconButton
+                  testID={`wear-delete-${w.id}`}
+                  icon="trash-outline"
+                  size={18}
+                  color={colors.textMuted}
+                  label="Eintrag löschen"
+                  onPress={() => removeWear(w.id)}
+                  style={styles.cardAction}
+                />
+              }
+              style={styles.dayCard}
+            />
+          ))
         )}
 
         {canBackfill ? (
           <>
-            <Txt variant="caption" style={[styles.pad, styles.backfillHint]}>
+            <Hint style={styles.pickHint}>
               {selected === today ? 'Oder direkt hier eintragen:' : 'Vergessen? Tippe auf das Outfit, das du getragen hast:'}
-            </Txt>
+            </Hint>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tileRow}>
               {combos.slice(0, 10).map((c, i) => (
                 <Pressable
@@ -248,7 +264,7 @@ export default function DiaryScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Als getragen eintragen: ${c.items.map((g) => g.name).join(', ')}`}
                   onPress={() => logWear({ garmentIds: c.items.map((g) => g.id), occasion: c.occasion, outfitId: c.outfitId, date: selected })}
-                  style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}>
+                  style={({ pressed }) => [styles.pickTile, pressed && { opacity: 0.8 }]}>
                   <OutfitCollage garments={c.items} aspect={3 / 4} style={styles.savedCollage} />
                 </Pressable>
               ))}
@@ -258,9 +274,7 @@ export default function DiaryScreen() {
 
         {canPlan ? (
           <>
-            <Txt variant="caption" style={[styles.pad, styles.backfillHint]}>
-              Outfit für diesen Tag planen:
-            </Txt>
+            <Hint style={styles.pickHint}>Outfit für diesen Tag planen:</Hint>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tileRow}>
               {combos.slice(0, 10).map((c, i) => (
                 <Pressable
@@ -269,7 +283,7 @@ export default function DiaryScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Für diesen Tag planen: ${c.items.map((g) => g.name).join(', ')}`}
                   onPress={() => planOutfit({ date: selected, garmentIds: c.items.map((g) => g.id), occasion: c.occasion })}
-                  style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}>
+                  style={({ pressed }) => [styles.pickTile, pressed && { opacity: 0.8 }]}>
                   <OutfitCollage garments={c.items} aspect={3 / 4} style={styles.savedCollage} />
                 </Pressable>
               ))}
@@ -290,49 +304,57 @@ export default function DiaryScreen() {
         ) : (
           <>
             <SectionTitle>Dein Schrank in Zahlen</SectionTitle>
-            {insights.total > 0 ? (
-              <View style={[styles.pad, styles.usage]} testID="usage-card">
-                <View style={styles.usageHead}>
-                  <Txt variant="headline">{Math.round(insights.usage * 100)} %</Txt>
-                  <Txt variant="small" muted style={{ flex: 1 }}>
-                    deines Schranks hast du in den letzten {USAGE_DAYS} Tagen getragen ({insights.usedRecently} von {insights.total} Teilen).
-                  </Txt>
+            {/* Ein Block: Nutzung oben, darunter Gesamt- und Monatszahlen im selben Raster. */}
+            <View style={styles.numbers}>
+              {insights.total > 0 ? (
+                <View style={styles.usage} testID="usage-card">
+                  <View style={styles.usageHead}>
+                    <Txt variant="display">{usagePct} %</Txt>
+                    <Txt variant="small" muted style={{ flex: 1 }}>
+                      deines Schranks in den letzten {USAGE_DAYS} Tagen getragen – {insights.usedRecently} von {insights.total} Teilen
+                    </Txt>
+                  </View>
+                  <View style={styles.bar}>
+                    <View style={[styles.barFill, { width: `${usagePct}%` }]} />
+                  </View>
+                  {insights.total < insights.sizeGoal ? (
+                    <Txt variant="caption">
+                      {insights.total} von {insights.sizeGoal} Teilen erfasst. Je vollständiger dein Schrank, desto treffender die Vorschläge.
+                    </Txt>
+                  ) : null}
                 </View>
-                <View style={styles.bar}>
-                  <View style={[styles.barFill, { width: `${Math.round(insights.usage * 100)}%` }]} />
+              ) : null}
+              <View style={styles.statGroup}>
+                <Txt variant="label" muted>
+                  Insgesamt
+                </Txt>
+                <View style={styles.statRow}>
+                  <Stat value={streak.daysLogged} label="Tage erfasst" />
+                  <Stat value={insights.neverWorn} label="Nie getragen" />
+                  {insights.costPerWear != null ? (
+                    <Stat value={formatPrice(insights.costPerWear)} label="Ø pro Tragen" />
+                  ) : insights.topColor ? (
+                    <Stat value={insights.topColor.label} label="Lieblingsfarbe" />
+                  ) : (
+                    <Stat value={insights.wears} label="Einsätze" />
+                  )}
                 </View>
-                {insights.total < insights.sizeGoal ? (
-                  <Txt variant="caption">
-                    {insights.total} von {insights.sizeGoal} Teilen erfasst. Je vollständiger dein Schrank, desto treffender und abwechslungsreicher die Vorschläge.
-                  </Txt>
-                ) : null}
               </View>
-            ) : null}
-            <View style={styles.statRow}>
-              <Stat value={streak.daysLogged} label="Tage eingetragen" />
-              <Stat value={insights.neverWorn} label="Noch nie getragen" />
-              {insights.costPerWear != null ? (
-                <Stat value={formatPrice(insights.costPerWear)} label="Ø Kosten pro Tragen" />
-              ) : insights.topColor ? (
-                <Stat value={insights.topColor.label} label="Meistgetragene Farbe" />
-              ) : (
-                <Stat value={insights.wears} label="Einsätze gesamt" />
-              )}
-            </View>
-
-            {/* Statistik */}
-            <SectionTitle>{MONTHS_DE[month.m]}</SectionTitle>
-            <View style={styles.statRow}>
-              <Stat value={monthEntries.length} label={`Outfits im ${MONTHS_DE[month.m]}`} />
-              <Stat value={new Set(monthEntries.flatMap((w) => w.garmentIds)).size} label="Verschiedene Teile" />
-              <Stat value={longUnworn.length} label="Lange nicht getragen" />
+              <View style={styles.statGroup}>
+                <Txt variant="label" muted>
+                  Im {MONTHS_DE[month.m]}
+                </Txt>
+                <View style={styles.statRow}>
+                  <Stat value={monthEntries.length} label={monthEntries.length === 1 ? 'Outfit' : 'Outfits'} />
+                  <Stat value={new Set(monthEntries.flatMap((w) => w.garmentIds)).size} label="Teile im Einsatz" />
+                  <Stat value={longUnworn.length} label="Ladenhüter" />
+                </View>
+              </View>
             </View>
 
             <SectionTitle>Am häufigsten getragen</SectionTitle>
             {topWorn.length === 0 ? (
-              <Txt muted style={styles.pad}>
-                Noch keine Trage-Daten. Sobald du Outfits als getragen markierst, siehst du hier deine Lieblinge.
-              </Txt>
+              <Hint>Noch keine Trage-Daten. Sobald du Outfits als getragen markierst, siehst du hier deine Lieblinge.</Hint>
             ) : (
               <TileRow garments={topWorn} caption={(g) => `${g.wearCount}× getragen`} onPress={openGarment} prefix="top" />
             )}
@@ -340,41 +362,46 @@ export default function DiaryScreen() {
             {costPerWear.length ? (
               <>
                 <SectionTitle>Kosten pro Tragen</SectionTitle>
-                {costPerWear.map((g) => (
-                  <Pressable
-                    key={g.id}
-                    testID={`cpw-${g.id}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${g.name}: ${formatPrice(g.price! / g.wearCount)} pro Tragen`}
-                    onPress={() => openGarment(g)}
-                    style={styles.cpwRow}>
-                    <Txt variant="small" style={{ flex: 1 }} numberOfLines={1}>
-                      {g.name}
-                    </Txt>
-                    <Txt variant="caption">
-                      {formatPrice(g.price)} / {g.wearCount}×
-                    </Txt>
-                    <Txt variant="small" style={styles.cpwValue}>
-                      {formatPrice(g.price! / g.wearCount)}
-                    </Txt>
-                  </Pressable>
-                ))}
-          </>
-        ) : null}
+                <View style={styles.cpwList}>
+                  {costPerWear.map((g) => (
+                    <Pressable
+                      key={g.id}
+                      testID={`cpw-${g.id}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${g.name}: ${formatPrice(g.price! / g.wearCount)} pro Tragen`}
+                      onPress={() => openGarment(g)}
+                      style={({ pressed }) => [styles.cpwRow, pressed && { opacity: 0.6 }]}>
+                      <View style={styles.cpwThumb}>
+                        <GarmentImage garment={g} aspect={1} padding="10%" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Txt variant="small" numberOfLines={1}>
+                          {g.name}
+                        </Txt>
+                        <Txt variant="caption">
+                          {formatPrice(g.price)} · {g.wearCount}× getragen
+                        </Txt>
+                      </View>
+                      <Txt variant="small" style={styles.cpwValue}>
+                        {formatPrice(g.price! / g.wearCount)}
+                      </Txt>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            ) : null}
 
-        <SectionTitle>Lange nicht getragen</SectionTitle>
-        {longUnworn.length === 0 ? (
-          <Txt muted style={styles.pad}>
-            Alles im Einsatz – kein Teil liegt länger als {staleDays} Tage im Schrank.
-          </Txt>
-        ) : (
-          <TileRow
-            garments={longUnworn.slice(0, 12).map((s) => s.garment)}
-            caption={(g) => (g.lastWornAt ? `Vor ${daysBetweenIso(g.lastWornAt, today)} Tagen` : 'Noch nie getragen')}
-            onPress={openGarment}
-            prefix="unworn"
-          />
-        )}
+            <SectionTitle>Lange nicht getragen</SectionTitle>
+            {longUnworn.length === 0 ? (
+              <Hint>Alles im Einsatz – kein Teil liegt länger als {staleDays} Tage im Schrank.</Hint>
+            ) : (
+              <TileRow
+                garments={longUnworn.slice(0, 12).map((s) => s.garment)}
+                caption={(g) => (g.lastWornAt ? `Vor ${daysBetweenIso(g.lastWornAt, today)} Tagen` : 'Noch nie getragen')}
+                onPress={openGarment}
+                prefix="unworn"
+              />
+            )}
           </>
         )}
 
@@ -383,9 +410,7 @@ export default function DiaryScreen() {
         {/* Gespeicherte Outfits */}
         <SectionTitle>Gespeicherte Outfits</SectionTitle>
         {outfits.length === 0 ? (
-          <Txt muted style={styles.pad}>
-            Noch keine Outfits gespeichert. Merke dir Vorschläge mit dem Lesezeichen oder stelle eigene im Studio zusammen.
-          </Txt>
+          <Hint>Noch keine Outfits gespeichert. Merke dir Vorschläge mit dem Lesezeichen oder stelle eigene im Studio zusammen.</Hint>
         ) : (
           <View style={styles.grid}>
             {outfits.map((o) => {
@@ -402,7 +427,7 @@ export default function DiaryScreen() {
                   </Pressable>
                   <View style={styles.savedMeta}>
                     <View style={{ flex: 1 }}>
-                      <Txt variant="small" numberOfLines={1}>
+                      <Txt variant="small" numberOfLines={1} style={styles.savedName}>
                         {o.name ?? 'Outfit'}
                       </Txt>
                       <Txt variant="caption" numberOfLines={1}>
@@ -413,6 +438,7 @@ export default function DiaryScreen() {
                       testID={`saved-outfit-delete-${o.id}`}
                       icon="trash-outline"
                       size={18}
+                      color={colors.textMuted}
                       label="Outfit löschen"
                       onPress={() => removeOutfit(o.id)}
                     />
@@ -422,12 +448,17 @@ export default function DiaryScreen() {
             })}
           </View>
         )}
-
-        {garments.length === 0 ? (
-          <EmptyState icon="calendar-outline" title="Dein Tagebuch ist leer" text="Füge zuerst Teile zu deinem Kleiderschrank hinzu." />
-        ) : null}
       </ScrollView>
     </Screen>
+  );
+}
+
+/** Leiser Hinweistext unter einer Abschnittsüberschrift (leere Zustände, Auswahlhinweise). */
+function Hint({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
+  return (
+    <Txt variant="small" muted style={[styles.hint, style]}>
+      {children}
+    </Txt>
   );
 }
 
@@ -466,13 +497,14 @@ function mainGarment(items: Garment[]): Garment | undefined {
   return [...items].sort((a, b) => MAIN_ORDER.indexOf(a.category) - MAIN_ORDER.indexOf(b.category))[0];
 }
 
+/** Kennzahl: Serifen-Zahl, darunter eine kurze Beschriftung in einer Zeile. */
 function Stat({ value, label }: { value: number | string; label: string }) {
   return (
     <View style={styles.stat}>
       <Txt variant="headline" numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Txt>
-      <Txt variant="caption" numberOfLines={2}>
+      <Txt variant="caption" numberOfLines={1}>
         {label}
       </Txt>
     </View>
@@ -501,7 +533,7 @@ function TileRow({
           onPress={() => onPress(g)}
           style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}>
           <GarmentImage garment={g} style={styles.tileImage} />
-          <Txt variant="small" numberOfLines={1} style={{ marginTop: spacing.sm }}>
+          <Txt variant="small" numberOfLines={1} style={styles.tileName}>
             {g.name}
           </Txt>
           <Txt variant="caption" numberOfLines={1}>
@@ -517,79 +549,91 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingBottom: spacing.xxl * 2 },
   pad: { paddingHorizontal: spacing.lg },
+  hint: { paddingHorizontal: spacing.lg },
+  pickHint: { paddingTop: spacing.md, paddingBottom: spacing.sm },
+
+  // Kalender
   monthBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xs,
+    paddingHorizontal: spacing.xs,
   },
   calendar: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.md },
-  weekday: { width: `${100 / 7}%`, alignItems: 'center', paddingVertical: spacing.xs },
-  cell: { width: `${100 / 7}%`, aspectRatio: 0.95, padding: 2 },
+  weekday: { width: `${100 / 7}%`, alignItems: 'center', paddingBottom: spacing.xs },
+  weekdayText: { color: colors.textFaint },
+  // Feste Zeilenhöhe: auf dem Telefon fast quadratisch, auf Tablets keine riesigen Zellen.
+  cell: { width: `${100 / 7}%`, height: 54, padding: 2 },
   cellInner: {
     flex: 1,
     alignItems: 'center',
-    paddingTop: spacing.xs,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    justifyContent: 'center',
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
     borderColor: 'transparent',
   },
-  cellToday: { borderColor: colors.text },
   cellSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  /** Getragen: Kachelgrund mit Miniatur. */
+  cellWorn: { backgroundColor: colors.tile, overflow: 'hidden' },
+  cellWornSelected: { borderColor: colors.accent },
+  cellCorner: { position: 'absolute', top: 1, left: 4, fontSize: 10, lineHeight: 13, color: colors.text },
+  thumb: { position: 'absolute', top: 12, bottom: 3, left: 5, right: 5, width: 'auto' },
   todayText: { fontWeight: '700' },
-  thumbWrap: { flex: 1, width: '78%', marginTop: 2, marginBottom: 3, backgroundColor: colors.tile, borderRadius: radius.xs },
-  thumb: { flex: 1, width: '100%', padding: 2 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.highlight, marginTop: spacing.xs },
+  todayBar: { position: 'absolute', bottom: 5, width: 12, height: 2, borderRadius: 1, backgroundColor: colors.text },
+  dot: { position: 'absolute', bottom: 5, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.highlight },
   /** Geplant (noch nicht getragen): Ring statt gefülltem Punkt. */
-  planMarker: { width: 8, height: 8, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.highlight, marginTop: spacing.xs },
-  planCard: { marginHorizontal: spacing.lg, marginBottom: spacing.md },
+  planMarker: { position: 'absolute', bottom: 4, width: 7, height: 7, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.highlight },
+
+  // Tag
+  dayCard: { marginHorizontal: spacing.lg, marginBottom: spacing.sm },
+  cardAction: { marginTop: -spacing.md, marginRight: -spacing.md },
+
+  // Einladung ohne Einträge
   intro: {
     gap: spacing.md,
     marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
+    marginTop: spacing.xl,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surface,
   },
   introPoints: { gap: spacing.sm },
   introPoint: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  introIcon: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.highlightBg },
+  introIcon: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   introButton: { marginTop: spacing.xs },
-  divider: { marginTop: spacing.lg, marginHorizontal: spacing.lg },
-  entry: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
-  entryCollage: { width: 112, borderRadius: radius.sm, overflow: 'hidden' },
-  entryHead: { flexDirection: 'row', alignItems: 'center' },
-  entryPiece: { minHeight: 26, justifyContent: 'center' },
-  statRow: { flexDirection: 'row', paddingHorizontal: spacing.lg, gap: spacing.sm },
-  stat: { flex: 1, gap: 2, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md },
-  backfillHint: { paddingTop: spacing.sm, paddingBottom: spacing.sm },
-  usage: { gap: spacing.sm, paddingBottom: spacing.md },
+  divider: { marginTop: spacing.xl, marginHorizontal: spacing.lg },
+
+  // Schrank in Zahlen
+  numbers: { marginHorizontal: spacing.lg, padding: spacing.lg, gap: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  usage: { gap: spacing.sm },
   usageHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  bar: { height: 6, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: radius.pill, backgroundColor: colors.highlight },
-  tileRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  bar: { height: 4, borderRadius: radius.pill, backgroundColor: colors.bg, overflow: 'hidden' },
+  barFill: { height: 4, borderRadius: radius.pill, backgroundColor: colors.highlight },
+  statGroup: { gap: spacing.sm, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong },
+  statRow: { flexDirection: 'row', gap: spacing.md },
+  stat: { flex: 1, minWidth: 0 },
+
+  // Listen
+  tileRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, gap: spacing.md },
   tile: { width: 112 },
-  tileImage: { borderRadius: radius.xs },
+  tileImage: { borderRadius: radius.sm },
+  tileName: { marginTop: spacing.sm },
+  pickTile: { width: 104 },
+  cpwList: { marginHorizontal: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   cpwRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 44,
-    marginHorizontal: spacing.lg,
+    minHeight: 60,
+    paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
+  cpwThumb: { width: 44, height: 44, borderRadius: radius.sm, overflow: 'hidden' },
   cpwValue: { fontWeight: '600', minWidth: 64, textAlign: 'right' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg, gap: spacing.md },
-  gridItem: { width: '47%', flexGrow: 1, maxWidth: '50%', marginBottom: spacing.md },
+  gridItem: { width: '47%', flexGrow: 1, maxWidth: '50%', marginBottom: spacing.sm },
   savedCollage: { borderRadius: radius.sm },
   savedMeta: { flexDirection: 'row', alignItems: 'center', paddingTop: spacing.xs },
+  savedName: { fontWeight: '600' },
 });

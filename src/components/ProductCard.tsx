@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { formatPrice } from '@/domain/catalog';
+import { CATEGORY_LABEL, formatPrice } from '@/domain/catalog';
 import type { Garment } from '@/domain/types';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, shadow, spacing } from '@/theme';
 
 import { GarmentImage } from './GarmentImage';
 import { Badge, ColorDot, Txt } from './ui';
@@ -40,22 +40,25 @@ export const ProductCard = memo(function ProductCard({
           </Pressable>
         ) : null}
       </View>
+      {/* Feste Zeilen (Marke bzw. Art, Name, Farben + Preis), damit Karten einer Reihe bündig stehen. */}
       <View style={styles.meta}>
-        {garment.brand ? (
-          <Txt variant="label" numberOfLines={1}>
-            {garment.brand}
-          </Txt>
-        ) : null}
+        <Txt variant="label" numberOfLines={1} style={[styles.brand, !garment.brand && styles.brandFallback]}>
+          {garment.brand || CATEGORY_LABEL[garment.category]}
+        </Txt>
         <Txt variant="small" numberOfLines={1} style={styles.name}>
           {garment.name}
         </Txt>
         <View style={styles.row}>
           <View style={styles.dots}>
             {garment.colors.slice(0, 3).map((c, i) => (
-              <ColorDot key={`${c.hex}-${i}`} hex={c.hex} size={10} />
+              <ColorDot key={`${c.hex}-${i}`} hex={c.hex} size={9} />
             ))}
           </View>
-          {garment.price != null ? <Txt variant="small" style={styles.price}>{formatPrice(garment.price)}</Txt> : null}
+          {garment.price != null ? (
+            <Txt variant="small" numberOfLines={1} style={styles.price}>
+              {formatPrice(garment.price)}
+            </Txt>
+          ) : null}
         </View>
       </View>
     </Pressable>
@@ -75,11 +78,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.overlayLight,
+    backgroundColor: colors.bg,
+    ...shadow.sm,
   },
-  meta: { paddingTop: spacing.sm + 2, paddingHorizontal: 2, gap: 3 },
+  meta: { paddingTop: spacing.sm, paddingHorizontal: spacing.xxs, gap: spacing.xxs },
+  brand: { fontSize: 10, lineHeight: 13, letterSpacing: 1 },
+  brandFallback: { color: colors.textMuted },
   name: { color: colors.text },
-  price: { fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2, minHeight: 18 },
-  dots: { flexDirection: 'row', gap: 4 },
+  price: { fontWeight: '600', flexShrink: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 18 },
+  dots: { flexDirection: 'row', gap: spacing.xs, flexShrink: 1 },
 });

@@ -234,7 +234,8 @@ export default function TodayScreen() {
   } else {
     content = (
       <ScrollView ref={scrollRef} contentContainerStyle={styles.list} testID="suggestion-list">
-        <View style={styles.weather}>
+        {/* Statusband: Wetter und Serie in derselben ruhigen Fläche, eng gestapelt. */}
+        <View style={styles.status}>
           <WeatherRow
             city={city}
             day={todayWeather}
@@ -243,6 +244,8 @@ export default function TodayScreen() {
             onOpen={() => router.push('/weather' as never)}
             onDismiss={dismissSetup}
           />
+          <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
+          <ReminderOffer show={wearLog.length > 0} />
         </View>
         {todayPlan ? (
           <PlannedCard
@@ -256,10 +259,6 @@ export default function TodayScreen() {
             style={styles.planned}
           />
         ) : null}
-        <View style={styles.habit}>
-          <HabitCard streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
-          <ReminderOffer show={wearLog.length > 0} />
-        </View>
         <View style={styles.intro}>
           <Txt variant="label">{visible.length === 1 ? '1 Vorschlag' : visible.length ? `${visible.length} Vorschläge` : 'Vorschläge'}</Txt>
           {rule.custom ? (
@@ -347,7 +346,7 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   chipsScroll: { flexGrow: 0, flexShrink: 0 },
-  chips: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
+  chips: { paddingHorizontal: spacing.lg, paddingTop: spacing.xxs, paddingBottom: spacing.md, gap: spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingBottom: spacing.xxl * 2 },
   intro: {
@@ -356,12 +355,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.md,
   },
   footer: { paddingHorizontal: spacing.lg },
-  habit: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  weather: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  planned: { marginHorizontal: spacing.lg, marginBottom: spacing.md },
+  status: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  planned: { marginHorizontal: spacing.lg, marginTop: spacing.lg },
   notice: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
 });

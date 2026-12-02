@@ -47,9 +47,13 @@ export function ShelfScreen() {
     <Screen>
       <View style={styles.topBar}>
         <IconButton testID="shelf-back" icon="chevron-back" size={26} label="Zurück" onPress={back} style={styles.iconBtn} />
-        <Txt variant="headline" style={{ flex: 1 }} numberOfLines={1}>
+        <Txt variant="title" style={{ flex: 1 }} numberOfLines={1}>
           Rotation
         </Txt>
+        <View style={styles.iconBtn} />
+      </View>
+      <View style={styles.intro}>
+        <Txt variant="headline">Ladenhüter und Aussortiertes</Txt>
       </View>
       <View style={styles.tabs}>
         <Segmented
@@ -72,7 +76,7 @@ export function ShelfScreen() {
           />
         ) : (
           <ScrollView contentContainerStyle={styles.list} testID="shelf-stale-list">
-            <Txt variant="small" muted>
+            <Txt variant="small" muted style={styles.listIntro}>
               Seit über {staleDays} Tagen nicht getragen. Gib dem Teil eine Chance, behalte es bewusst oder sortiere es aus. Aussortierte Teile kommen
               in keinem Vorschlag mehr vor und lassen sich jederzeit zurückholen.
             </Txt>
@@ -97,15 +101,19 @@ export function ShelfScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.list} testID="shelf-archived-list">
           <View style={styles.summary}>
-            <View style={{ flex: 1 }}>
-              <Txt variant="caption">Geschätzter Verkaufswert</Txt>
+            <View style={styles.summaryItem}>
+              <Txt variant="label" muted>
+                Geschätzter Verkaufswert
+              </Txt>
               <Txt variant="headline" testID="shelf-value">
                 {unsold.length ? formatRange(value) : '–'}
               </Txt>
             </View>
             {sold.count ? (
-              <View style={{ flex: 1 }}>
-                <Txt variant="caption">Schon verkauft</Txt>
+              <View style={styles.summaryItem}>
+                <Txt variant="label" muted>
+                  Schon verkauft
+                </Txt>
                 <Txt variant="headline" testID="shelf-sold">
                   {formatPrice(sold.sum)}
                 </Txt>
@@ -113,21 +121,41 @@ export function ShelfScreen() {
             ) : null}
           </View>
           {archived.map((g) => (
-            <View key={g.id} style={styles.row} testID={`shelf-archived-${g.id}`}>
+            <View key={g.id} style={[styles.row, styles.item]} testID={`shelf-archived-${g.id}`}>
               <Thumb garment={g} onPress={() => open(g)} />
               <View style={styles.rowBody}>
-                <Txt variant="small" style={styles.name} numberOfLines={1}>
-                  {g.name}
-                </Txt>
-                <Txt variant="caption" numberOfLines={1}>
-                  {g.soldPrice != null ? `Verkauft für ${formatPrice(g.soldPrice)}` : `Wert ${formatRange(estimateResale(g))}`}
-                </Txt>
+                <View style={styles.rowHead}>
+                  <View style={{ flex: 1, gap: spacing.xxs }}>
+                    <Txt variant="small" style={styles.name} numberOfLines={2}>
+                      {g.name}
+                    </Txt>
+                    <Txt variant="caption" numberOfLines={1}>
+                      {g.soldPrice != null ? `Verkauft für ${formatPrice(g.soldPrice)}` : `Wert ${formatRange(estimateResale(g))}`}
+                    </Txt>
+                  </View>
+                  {/* Löschen leise oben rechts, damit die Hauptaktionen in eine Zeile passen. */}
+                  <IconButton
+                    testID={`shelf-delete-${g.id}`}
+                    icon="trash-outline"
+                    size={18}
+                    color={colors.textMuted}
+                    label={`${g.name} endgültig löschen`}
+                    onPress={() => void remove(g)}
+                    style={styles.delete}
+                  />
+                </View>
                 <View style={styles.actions}>
                   {g.soldPrice == null ? (
-                    <Button testID={`shelf-sell-${g.id}`} small label="Verkaufen" icon="pricetag-outline" onPress={() => open(g)} />
+                    <Button testID={`shelf-sell-${g.id}`} small label="Verkaufen" icon="pricetag-outline" onPress={() => open(g)} style={styles.action} />
                   ) : null}
-                  <Button testID={`shelf-restore-${g.id}`} small variant="secondary" label="Zurückholen" onPress={() => store().restoreGarment(g.id)} />
-                  <IconButton testID={`shelf-delete-${g.id}`} icon="trash-outline" size={18} label={`${g.name} endgültig löschen`} onPress={() => void remove(g)} />
+                  <Button
+                    testID={`shelf-restore-${g.id}`}
+                    small
+                    variant="secondary"
+                    label="Zurückholen"
+                    onPress={() => store().restoreGarment(g.id)}
+                    style={styles.action}
+                  />
                 </View>
               </View>
             </View>
@@ -190,16 +218,29 @@ function StaleRow({
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, minHeight: 52, gap: spacing.xs },
   iconBtn: { width: 44, height: 44 },
-  tabs: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.lg, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
-  summary: { flexDirection: 'row', gap: spacing.lg, padding: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.md },
+  intro: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.lg, gap: spacing.xs, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  tabs: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl * 2, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  summary: {
+    flexDirection: 'row',
+    gap: spacing.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.canvas,
+    borderRadius: radius.lg,
+  },
+  summaryItem: { flex: 1, gap: spacing.xs },
+  listIntro: { paddingBottom: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  item: { gap: spacing.md },
+  // Einträge als ruhige Liste mit Haarlinien statt einzelner Karten.
+  item: { gap: spacing.md, paddingVertical: spacing.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   actionRow: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1, paddingHorizontal: spacing.sm },
   actionWide: { flex: 1.25, paddingHorizontal: spacing.sm },
-  thumb: { width: 92, borderRadius: radius.sm, overflow: 'hidden' },
-  rowBody: { flex: 1, gap: spacing.xxs },
+  thumb: { width: 84, borderRadius: radius.xs, overflow: 'hidden' },
+  rowBody: { flex: 1, gap: spacing.xxs, paddingTop: spacing.xxs },
   name: { fontWeight: '600' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
+  rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
+  delete: { marginTop: -spacing.sm, marginRight: -spacing.sm },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
 });
