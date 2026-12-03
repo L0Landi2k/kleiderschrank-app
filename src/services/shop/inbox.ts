@@ -1,17 +1,17 @@
+import { router } from 'expo-router';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 
 import { sanitizeShopProduct } from '@/domain/shopInbox';
 import { deleteInboxItem, fetchInboxImage, fetchShopInbox, isBackendMode } from '@/services/backend/api';
-import { saveImage } from '@/services/storage/images';
-
-import { startShopTryOn } from './tryOn';
+import { isShopTryOnAvailable, startShopTryOn } from './tryOn';
 
 /**
  * Eingang der Browser-Erweiterung: Teile, die im Shop per Rechtsklick
  * „An Kleiderschrank-Anprobe senden“ geschickt wurden, abholen und an die
  * Shop-Anprobe übergeben. Läuft beim Start und immer, wenn die App wieder in
  * den Vordergrund kommt (nur mit Backend; ohne Konto gibt es keinen Eingang).
+ * Neue Teile öffnen danach direkt das Ergebnis, so wie „An Anprobe senden“ es verspricht.
  */
 
 interface InboxState {
@@ -26,8 +26,9 @@ const MIN_INTERVAL_MS = 15_000;
 let lastRun = 0;
 let running = false;
 
-export async function pullShopInbox(force = false): Promise<number> {
-  if (!isBackendMode() || running) return 0;
+export async function pullShopInbox(force = false, open = true): Promise<number> {
+  // Ohne Claude/Bild-KI bleiben die Teile im Eingang, bis die Anprobe verfügbar ist.
+  if (!isBackendMode() || running || !isShopTryOnAvailable()) return 0;
   if (!force && Date.now() - lastRun < MIN_INTERVAL_MS) return 0;
   running = true;
   lastRun = Date.now();
@@ -37,9 +38,7 @@ export async function pullShopInbox(force = false): Promise<number> {
     const { items } = await fetchShopInbox();
     for (const item of items) {
       try {
-        const dataUri = await fetchInboxImage(item);
-        const ext = item.mimeType === 'image/png' ? 'png' : item.mimeType === 'image/webp' ? 'webp' : 'jpg';
-        const imageUri = await saveImage(`shop-${item.id}.${ext}`, dataUri);
+        const imageUri = await fetchInboxImage(item);
         const id = await startShopTryOn({ imageUri, product: sanitizeShopProduct(item.product) });
         await deleteInboxItem(item.id);
         useShopInbox.setState((s) => ({ arrived: [id, ...s.arrived].slice(0, 20) }));
@@ -53,6 +52,11 @@ export async function pullShopInbox(force = false): Promise<number> {
   } finally {
     running = false;
     useShopInbox.setState({ busy: false });
+  }
+  if (open && count > 0) {
+    const newest = useShopInbox.getState().arrived[0];
+    if (count === 1 && newest) router.push({ pathname: '/shop/[id]', params: { id: newest } });
+    else router.push('/shop');
   }
   return count;
 }
