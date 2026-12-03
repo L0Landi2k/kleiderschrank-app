@@ -31,6 +31,14 @@ export function quotaError(key: QuotaKey, user: User): HttpError {
   return new HttpError(402, 'quota_exceeded', QUOTA_MESSAGES[key], { quota: key, plan: user.plan });
 }
 
+/** Testphase vorbei und kein Abo: Die App zeigt daraufhin die Abo-Seite. */
+export function trialError(user: User): HttpError {
+  return new HttpError(402, 'quota_exceeded', 'Deine Testphase ist vorbei. Mit Plus oder Premium geht es weiter, deine Teile bleiben erhalten.', {
+    quota: 'trial',
+    plan: user.plan,
+  });
+}
+
 /** Zähler um eins erhöhen, sofern das Limit noch nicht erreicht ist. */
 async function increment(env: Env, userId: string, key: string, period: string, limit: number): Promise<boolean> {
   if (limit <= 0) return false;
@@ -106,6 +114,7 @@ async function bumpCounter(env: Env, user: User, key: string, quota: QuotaKey, l
 
 /** Kontingent für einen KI-Aufruf reservieren. Liefert eine Funktion zum Zurückgeben. */
 export async function reserve(env: Env, user: User, kind: UsageKind, ref: string | null): Promise<() => Promise<void>> {
+  if (user.trialExpired) throw trialError(user);
   const limits = PLANS[user.plan].limits;
   switch (kind) {
     case 'garment-analysis': {
@@ -137,6 +146,9 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       return bumpCounter(env, user, 'shopChecks', 'tryOns', limits.tryOns.count * SHOP_CHECKS_PER_TRY_ON, limits.tryOns.lifetime);
     case 'avatar':
       return bumpCounter(env, user, 'avatars', 'avatars', limits.avatars.count, limits.avatars.lifetime);
+    case 'avatar-back':
+      // Rückansicht gehört zum persönlichen Modell: höchstens zwei je erlaubtem Modell.
+      return bumpCounter(env, user, 'avatarBacks', 'avatars', (limits.avatars.count + 1) * 2, limits.avatars.lifetime);
     case 'body-anchors':
       return bumpCounter(env, user, 'bodyAnchors', 'avatars', (limits.avatars.count + 1) * BODY_ANCHORS_PER_AVATAR, limits.avatars.lifetime);
     default:

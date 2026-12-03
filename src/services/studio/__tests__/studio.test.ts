@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { generateWithQuality } from '../autoQuality';
 import { pickModel } from '../models';
-import { buildStudioPrompt, buildTryOnPrompt } from '../prompt';
+import { bagStyle, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from '../prompt';
 
 describe('pickModel', () => {
   const models = ['gemini-2.5-flash-image', 'gemini-4-pro-image-preview', 'gemini-4-pro-image', 'gemini-4.1-flash-image', 'gemini-4.1-flash-lite-image'];
@@ -120,5 +120,36 @@ describe('buildTryOnPrompt', () => {
     expect(p).toContain('image 1: dress');
     expect(p).toContain('male model');
     expect(p).not.toContain('Image 1 shows the person');
+  });
+});
+
+describe('Taschen, Schmuck und Rückansicht', () => {
+  it('erkennt die Trageweise der Tasche', () => {
+    expect(bagStyle('Umhängetasche')).toBe('crossbody');
+    expect(bagStyle('Rucksack')).toBe('backpack');
+    expect(bagStyle('Clutch')).toBe('clutch');
+    expect(bagStyle('Shopper')).toBe('shoulder');
+    expect(bagStyle('Handtasche')).toBe('handheld');
+  });
+
+  it('Handtasche: Maske enthält die greifenden Finger', () => {
+    expect(buildMattePrompt('bags', 'Handtasche (black)', 'Handtasche')).toContain('fingers of the hand');
+    expect(buildMattePrompt('bags', 'Rucksack (black)', 'Rucksack')).not.toContain('fingers');
+  });
+
+  it('Schmuck sitzt an der richtigen Stelle', () => {
+    expect(buildFitPrompt('jewelry', 'Creolen (gold)', 'Ohrringe Creolen')).toContain('one in each ear');
+    expect(buildFitPrompt('jewelry', 'Armbanduhr (silver)', 'Armbanduhr')).toContain('wrist');
+    expect(buildFitPrompt('jewelry', 'Halskette (gold)', 'Halskette')).toContain('around the neck');
+  });
+
+  it('Rückansicht: mit Foto der Rückseite wird genau diese angezogen, sonst erschlossen', () => {
+    const own = buildFitPrompt('tops', 'Hoodie (black)', 'Hoodie', { view: 'back', itemBack: true });
+    expect(own).toContain('from behind');
+    expect(own).toContain('BACK of this item');
+    const guessed = buildFitPrompt('tops', 'Hoodie (black)', 'Hoodie', { view: 'back' });
+    expect(guessed).toContain('FRONT of this item');
+    expect(guessed).toContain('Do not copy front prints');
+    expect(buildFitPrompt('tops', 'Hoodie (black)')).not.toContain('from behind');
   });
 });

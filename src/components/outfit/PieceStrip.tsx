@@ -13,6 +13,7 @@ export const PIECE_LABEL: Record<Category, string> = {
   outerwear: 'Jacke',
   shoes: 'Schuhe',
   bags: 'Tasche',
+  jewelry: 'Schmuck',
   accessories: 'Accessoire',
 };
 

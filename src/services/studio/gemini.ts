@@ -4,7 +4,7 @@ import { useSettings } from '@/store/settings';
 import { recordImageUsage } from '@/store/usage';
 
 import { pickModel, type ModelQuality } from './models';
-import { buildAvatarPrompt, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
+import { buildAvatarBackPrompt, buildAvatarPrompt, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
 import { StudioError, type FitInput, type MatteInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
 
 /**
@@ -162,7 +162,7 @@ export function nearestAspect(aspect: number): string {
 /** Teil ans Studio-Modell anpassen: dasselbe Bild, nur mit diesem einen Teil angezogen. */
 function fit(input: FitInput): Promise<{ dataUri: string; model: string }> {
   return callImageModel(
-    [image(input.base), image(input.item), { text: buildFitPrompt(input.category, input.label) }],
+    [image(input.base), image(input.item), { text: buildFitPrompt(input.category, input.label, input.hint, { view: input.view, itemBack: input.itemBack }) }],
     'fast',
     { kind: 'garment-fit', ref: input.ref },
     nearestAspect(input.aspect),
@@ -172,11 +172,16 @@ function fit(input: FitInput): Promise<{ dataUri: string; model: string }> {
 /** Maskenbild: dasselbe Bild, alles außer dem Teil reines Grün (nur die Form wird verwendet). */
 function matte(input: MatteInput): Promise<{ dataUri: string; model: string }> {
   return callImageModel(
-    [image(input.dressed), { text: buildMattePrompt(input.category, input.label) }],
+    [image(input.dressed), { text: buildMattePrompt(input.category, input.label, input.hint, input.view) }],
     'fast',
     { kind: 'garment-fit', ref: input.ref },
     nearestAspect(input.aspect),
   );
+}
+
+/** Rückansicht des persönlichen Modells: einmal je Modell (Nano Banana 2.1 hält Statur und Haare im Test so gut wie Pro). */
+function avatarBack(avatar: InlineImage, aspect: number): Promise<{ dataUri: string; model: string }> {
+  return callImageModel([image(avatar), { text: buildAvatarBackPrompt() }], 'fast', { kind: 'avatar-back' }, nearestAspect(aspect));
 }
 
 export const geminiProvider: StudioProvider = {
@@ -186,6 +191,7 @@ export const geminiProvider: StudioProvider = {
   generate,
   tryOn,
   avatar,
+  avatarBack,
   fit,
   matte,
 };

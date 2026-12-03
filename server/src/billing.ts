@@ -62,18 +62,21 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
 }
 
 /**
- * POST /v1/admin/plan {userId, plan, period?, expiresAt?} – Stufe von Hand setzen
- * (Tester, Kulanz). Geschützt durch das Secret ADMIN_TOKEN.
+ * POST /v1/admin/plan {userId, plan, period?, expiresAt?, trialStartedAt?} – Stufe von Hand setzen
+ * (Tester, Kulanz); `trialStartedAt` (ms) verschiebt den Beginn der Testphase, z. B. `Date.now()` für einen Neustart. Geschützt durch das Secret ADMIN_TOKEN.
  */
 export async function adminSetPlan(request: Request, env: Env): Promise<Response> {
   const given = request.headers.get('authorization') ?? '';
   if (!env.ADMIN_TOKEN || !safeEqual(given, `Bearer ${env.ADMIN_TOKEN}`)) throw new HttpError(401, 'authentication_error', 'Nicht erlaubt.');
-  const { body } = await readJson<{ userId?: string; plan?: string; period?: string; expiresAt?: number | null }>(request, 2000);
+  const { body } = await readJson<{ userId?: string; plan?: string; period?: string; expiresAt?: number | null; trialStartedAt?: number }>(request, 2000);
   if (!body.userId || !body.plan || !(body.plan in PLANS)) throw new HttpError(400, 'invalid_request_error', 'userId und plan nötig.');
   const period = body.plan === 'free' ? null : body.period === 'month' ? 'month' : 'year';
   const res = await env.DB.prepare('UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ? WHERE id = ?')
     .bind(body.plan, period, body.expiresAt ?? null, Date.now(), body.userId)
     .run();
   if (!(res.meta.changes ?? 0)) throw new HttpError(404, 'not_found_error', 'Konto unbekannt.');
+  if (typeof body.trialStartedAt === 'number') {
+    await env.DB.prepare('UPDATE users SET trial_started_at = ? WHERE id = ?').bind(body.trialStartedAt, body.userId).run();
+  }
   return json(200, { ok: true });
 }

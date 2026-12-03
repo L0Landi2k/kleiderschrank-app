@@ -4,9 +4,10 @@ import { StyleSheet, View } from 'react-native';
 import { GarmentImage } from '@/components/GarmentImage';
 import { Button, ColorDot, Notice, Txt } from '@/components/ui';
 import { CATEGORY_LABEL, formatPrice } from '@/domain/catalog';
-import type { GarmentDraft, GarmentFields } from '@/services/garmentPipeline';
+import type { BackSideDraft, GarmentDraft, GarmentFields } from '@/services/garmentPipeline';
 import { colors, spacing } from '@/theme';
 
+import { BackSideControls, type Face } from './BackSideControls';
 import { Segmented } from './fields';
 import { GarmentForm } from './GarmentForm';
 import { KeyboardScroll } from './KeyboardScroll';
@@ -15,6 +16,7 @@ export function ReviewStep({
   draft,
   fields,
   onChange,
+  onBackChange,
   onSave,
   onDiscard,
   saving,
@@ -24,6 +26,8 @@ export function ReviewStep({
   draft: GarmentDraft;
   fields: GarmentFields;
   onChange: (fields: GarmentFields) => void;
+  /** Rückseite ergänzen oder entfernen (undefined). */
+  onBackChange: (back: BackSideDraft | undefined) => void;
   onSave: () => void;
   onDiscard: () => void;
   saving: boolean;
@@ -31,7 +35,9 @@ export function ReviewStep({
   isLast: boolean;
 }) {
   const [view, setView] = useState<'cutout' | 'original'>('cutout');
-  const imageUri = view === 'original' ? draft.originalDataUri : draft.imageDataUri;
+  const [face, setFace] = useState<Face>('front');
+  const showBack = face === 'back' && !!draft.back;
+  const imageUri = showBack ? draft.back!.imageDataUri : view === 'original' ? draft.originalDataUri : draft.imageDataUri;
 
   return (
     <KeyboardScroll
@@ -65,7 +71,7 @@ export function ReviewStep({
       <View style={styles.preview}>
         <GarmentImage
           garment={{ imageUri, name: fields.name }}
-          padding={view === 'original' ? 0 : '9%'}
+          padding={view === 'original' && !showBack ? 0 : '9%'}
         />
         <View style={styles.meta}>
           <Txt variant="label" numberOfLines={1} style={[styles.brand, !fields.brand && { color: colors.textMuted }]}>
@@ -89,7 +95,7 @@ export function ReviewStep({
         </View>
       </View>
 
-      {draft.cutoutOk ? (
+      {draft.cutoutOk && !showBack ? (
         <View style={styles.toggle}>
           <Segmented
             testIDPrefix="review-view"
@@ -102,6 +108,18 @@ export function ReviewStep({
           />
         </View>
       ) : null}
+
+      <View style={styles.back}>
+        <BackSideControls
+          testIDPrefix="review"
+          category={fields.category}
+          hasBack={!!draft.back}
+          face={face}
+          onFace={setFace}
+          onPicked={(back) => onBackChange(back)}
+          onRemove={() => onBackChange(undefined)}
+        />
+      </View>
 
       {draft.warning ? (
         <View style={styles.notice}>
@@ -124,6 +142,7 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 18 },
   dots: { flexDirection: 'row', gap: spacing.xs },
   toggle: { width: '72%', maxWidth: 320, alignSelf: 'center', marginTop: spacing.md },
+  back: { marginTop: spacing.md },
   // Notice bringt eigenen horizontalen Rand mit; hier bündig ausrichten.
   notice: { marginHorizontal: -spacing.lg, marginTop: spacing.md },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xl },

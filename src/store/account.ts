@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { PLANS, type Plan, type QuotaKey, type QuotaStatus } from '@/domain/plans';
+import { PLANS, trialStatus, type Plan, type QuotaKey, type QuotaStatus, type TrialStatus } from '@/domain/plans';
 import { fetchAccount, isBackendMode, releaseGarment, syncGarments, type AccountStatus } from '@/services/backend/api';
 import { kvStorage } from '@/services/storage/kv';
 
@@ -54,13 +54,39 @@ export function quotaOf(key: QuotaKey, status: AccountStatus | null = useAccount
 }
 
 /**
+ * Stand der Testphase (nur ohne Abo und mit Backend). Gerechnet wird mit dem Ende, das der
+ * Server meldet, damit die Sperre auch offline pünktlich greift.
+ */
+export function trialOf(status: AccountStatus | null = useAccount.getState().status, now: number = Date.now()): TrialStatus | null {
+  const plan = currentPlan(status);
+  if (!plan?.trialDays || !status?.user.trialEndsAt) return null;
+  return trialStatus(plan, status.user.trialEndsAt - plan.trialDays * 24 * 60 * 60 * 1000, now);
+}
+
+/** Testphase vorbei und kein Abo: Heute, Studio und alles mit KI brauchen ein Abo. */
+export function isTrialOver(status: AccountStatus | null = useAccount.getState().status): boolean {
+  return !!status?.user.trialExpired || !!trialOf(status)?.expired;
+}
+
+/** Testphase-Stand als Hook (für Hinweise und Sperren). */
+export function useTrial(): TrialStatus | null {
+  const status = useAccount((s) => s.status);
+  const trial = trialOf(status);
+  if (status?.user.trialExpired && trial && !trial.expired) return { ...trial, daysLeft: 0, expired: true };
+  return trial;
+}
+
+export const MESSAGE_TRIAL_OVER = 'Deine Testphase ist vorbei. Mit Plus oder Premium geht es weiter, deine Teile bleiben erhalten.';
+
+/**
  * Darf noch ein Teil in den Schrank? Prüft lokal gegen die Schrankgröße der
  * Stufe, damit die Nutzerin nicht erst nach dem Fotografieren davon erfährt.
  */
-export function canAddGarment(localCount: number): { ok: true } | { ok: false; limit: number } {
+export function canAddGarment(localCount: number): { ok: true } | { ok: false; limit: number; reason: 'full' | 'trial' } {
   const plan = currentPlan();
+  if (plan && isTrialOver()) return { ok: false, limit: plan.limits.maxItems, reason: 'trial' };
   if (!plan || localCount < plan.limits.maxItems) return { ok: true };
-  return { ok: false, limit: plan.limits.maxItems };
+  return { ok: false, limit: plan.limits.maxItems, reason: 'full' };
 }
 
 /** Beim App-Start: Konto anlegen bzw. prüfen, Schrank abgleichen, Stand laden. */
@@ -81,6 +107,7 @@ export function releaseGarmentSlot(id: string): void {
 /** Dürfen (weitere) Shop-Fotos erzeugt werden? Gratis gibt es nur wenige zum Ausprobieren. */
 export function shopPhotosLeft(status: AccountStatus | null = useAccount.getState().status): number {
   const plan = currentPlan(status);
+  if (plan && isTrialOver(status)) return 0;
   if (!plan || plan.limits.shopPhotos === 'all') return Number.POSITIVE_INFINITY;
   return Math.max(0, plan.limits.shopPhotos - (quotaOf('shopPhotos', status)?.used ?? 0));
 }
