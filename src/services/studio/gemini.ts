@@ -137,8 +137,8 @@ function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
   const parts: RequestPart[] = [];
   if (input.person) parts.push(image(input.person));
   for (const item of input.items) parts.push(image(item));
-  parts.push({ text: buildTryOnPrompt(input.items.map((i) => i.label), !!input.person, input.wardrobeType) });
-  return callImageModel(parts, input.quality, { kind: 'try-on' });
+  parts.push({ text: buildTryOnPrompt(input.items.map((i) => i.label), !!input.person, input.wardrobeType, input.notes) });
+  return callImageModel(parts, input.quality, { kind: 'try-on', ref: input.ref });
 }
 
 /** Persönliches Modell: Nano Banana 2.1 – im Test gleiche Identitätstreue wie Pro, aber etwa doppelt so schnell. */

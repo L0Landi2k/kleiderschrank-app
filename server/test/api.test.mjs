@@ -160,6 +160,13 @@ test('Gratis: 3 Shop-Fotos, Pro-Modell nur für Shop-Fotos, Anproben einmalig 3'
   assert.equal((await gemini(token, 'try-on')).status, 402);
   // KI-Prüfung nur für Teile mit Shop-Foto
   assert.equal((await claude(token, 'studio-check', 'g_s1')).status, 200);
+  // Shop-Anprobe: Screenshot prüfen, höchstens 2 je Anprobe im Kontingent, kein Teil im Schrank
+  const itemsBefore = (await quota(token, 'items')).used;
+  for (let i = 0; i < 6; i++) assert.equal((await claude(token, 'shop-check', `s_${i}`)).status, 200);
+  const seventh = await claude(token, 'shop-check', 's_7');
+  assert.equal(seventh.status, 402);
+  assert.equal(seventh.json.error.quota, 'tryOns');
+  assert.equal((await quota(token, 'items')).used, itemsBefore);
 });
 
 test('Anpassen ans Studio-Modell zählt zum Teil, nicht zu den Anproben; Obergrenze je Teil', async () => {
