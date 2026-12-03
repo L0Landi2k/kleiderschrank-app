@@ -8,7 +8,7 @@
 
 export const PRICES_AS_OF = '2026-11-28';
 
-export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit'] as const;
+export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'price-lookup'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
@@ -19,6 +19,7 @@ export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
   avatar: 'Persönliches Modell',
   'body-anchors': 'Körperpunkte im Foto',
   'garment-fit': 'Teil ans Modell anpassen',
+  'price-lookup': 'Neupreis-Suche',
 };
 
 export type UsageProvider = 'anthropic' | 'google';
@@ -58,13 +59,19 @@ export interface ClaudeUsage {
   output_tokens?: number | null;
   cache_creation_input_tokens?: number | null;
   cache_read_input_tokens?: number | null;
+  /** Websuche (Server-Werkzeug): 10 $ je 1000 Suchen. */
+  server_tool_use?: { web_search_requests?: number | null } | null;
 }
+
+/** Preis je Websuche in US-Dollar. */
+export const WEB_SEARCH_USD = 0.01;
 
 /** Kosten eines Claude-Aufrufs. Unbekannte Modelle werden wie Opus (teuerstes) gerechnet. */
 export function claudeCostUsd(model: string, usage: ClaudeUsage): number {
   const price = (CLAUDE_PRICES.find((p) => p.match.test(model)) ?? CLAUDE_PRICES[0]).price;
   const input = (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) * 1.25 + (usage.cache_read_input_tokens ?? 0) * 0.1;
-  return (input * price.input + (usage.output_tokens ?? 0) * price.output) / 1e6;
+  const searches = usage.server_tool_use?.web_search_requests ?? 0;
+  return (input * price.input + (usage.output_tokens ?? 0) * price.output) / 1e6 + searches * WEB_SEARCH_USD;
 }
 
 interface ImagePrice {
@@ -177,6 +184,8 @@ export const REFERENCE_UNIT_USD: Record<UsageKind, number> = {
   avatar: 0.136,
   'body-anchors': 0.012,
   'garment-fit': 0.039,
+  // Haiku + 1–2 Websuchen; nur Teile mit Marke, und je Marke + Art nur einmal für alle.
+  'price-lookup': 0.012,
 };
 
 export interface UnitCost {
@@ -192,7 +201,7 @@ export interface UnitCosts {
   analysis: UnitCost;
   /** Shop-Foto für ein Teil, inklusive KI-Prüfung und eventueller Wiederholung mit Pro. */
   shopPhoto: UnitCost;
-  /** Ein Teil komplett: erkennen + Shop-Foto. */
+  /** Ein Teil komplett: erkennen + Shop-Foto + Anpassen + Neupreis-Suche. */
   garment: UnitCost;
   /** Eine Anprobe-Vorschau. */
   tryOn: UnitCost;
@@ -220,12 +229,13 @@ export function unitCosts(events: UsageEvent[]): UnitCosts {
     : { usd: REFERENCE_UNIT_USD['shop-photo'] + REFERENCE_UNIT_USD['studio-check'], measured: false, samples: 0 };
 
   const fit = avg(events, 'garment-fit');
+  const price = avg(events, 'price-lookup');
   const avatarImage = avg(events, 'avatar');
   const anchors = avg(events, 'body-anchors');
   return {
     analysis,
     shopPhoto,
-    garment: { usd: analysis.usd + shopPhoto.usd + fit.usd, measured: analysis.measured && shopPhoto.measured, samples: Math.min(analysis.samples, shopPhoto.samples) },
+    garment: { usd: analysis.usd + shopPhoto.usd + fit.usd + price.usd, measured: analysis.measured && shopPhoto.measured, samples: Math.min(analysis.samples, shopPhoto.samples) },
     tryOn: avg(events, 'try-on'),
     avatar: { usd: avatarImage.usd + anchors.usd, measured: avatarImage.measured, samples: avatarImage.samples },
   };

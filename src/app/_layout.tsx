@@ -12,6 +12,7 @@ import { BackgroundRemoverHost } from '@/services/background/BackgroundRemoverHo
 import { WARDROBE_TYPES } from '@/domain/types';
 import { loadDemoWardrobe } from '@/services/demo';
 import { isStudioAvailable } from '@/services/studio';
+import { resumePriceLookups } from '@/services/pricing/newPrice';
 import { resumeFits } from '@/services/studio/fit';
 import { initReminders, syncReminders } from '@/services/reminders';
 import { resumeStudioQueue } from '@/services/studio/queue';
@@ -58,6 +59,22 @@ export default function RootLayout() {
       // Teile ohne Ebene fürs Studio-Modell im Hintergrund anpassen.
       resumeFits();
     }
+  }, [hydrated, settingsLoaded]);
+
+  // Neupreise für Teile mit Marke im Hintergrund suchen (Wertschätzung); nach Änderungen am Schrank erneut prüfen.
+  useEffect(() => {
+    if (!hydrated || !settingsLoaded) return;
+    resumePriceLookups();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = useWardrobe.subscribe((state, prev) => {
+      if (state.garments === prev.garments) return;
+      clearTimeout(timer);
+      timer = setTimeout(resumePriceLookups, 4000);
+    });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
   }, [hydrated, settingsLoaded]);
 
   // Benachrichtigungen: Antippen auswerten und die geplanten Meldungen an den Schrank anpassen.

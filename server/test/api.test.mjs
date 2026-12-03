@@ -12,6 +12,7 @@ const PERSIST = '.wrangler-test';
 let worker;
 let mock;
 let mockMode = 'ok';
+let priceSearches = 0;
 const WEBHOOK_AUTH = 'Bearer test-webhook';
 
 before(async () => {
@@ -28,6 +29,11 @@ before(async () => {
       res.writeHead(200, { 'content-type': 'application/json' });
       if (req.url.startsWith('/v1/messages')) {
         assert.equal(req.headers['x-api-key'], 'sk-test');
+        if (body.includes('"web_search"')) {
+          priceSearches++;
+          const text = 'Bei Zalando gefunden.\n{"price_eur": 79.95, "low_eur": 59, "high_eur": 99, "source_url": "https://www.zalando.de/hemd"}';
+          return res.end(JSON.stringify({ id: 'msg', model: 'claude-haiku-5-5', content: [{ type: 'text', text }], usage: { input_tokens: 8000, output_tokens: 300, server_tool_use: { web_search_requests: 2 } } }));
+        }
         return res.end(JSON.stringify({ id: 'msg', content: [{ type: 'text', text: '{}' }], usage: { input_tokens: 1000, output_tokens: 200 } }));
       }
       if (req.url.startsWith('/v1beta/models?')) return res.end(JSON.stringify({ models: [{ name: 'models/gemini-nano-banana-2.1-image', supportedGenerationMethods: ['generateContent'] }] }));
@@ -238,4 +244,22 @@ test('Admin kann eine Stufe von Hand setzen (Tester)', async () => {
   const me = await call('/v1/me', { token });
   assert.equal(me.json.user.plan, 'premium');
   assert.equal(me.json.user.planExpiresAt, null);
+});
+
+test('Neupreis-Suche: einmal je Marke + Art für alle Konten, ohne Marke abgelehnt', async () => {
+  const a = await newAccount();
+  const b = await newAccount();
+  const item = { brand: 'Tommy Hilfiger', category: 'tops', subcategory: 'Hemd', gender: 'men', name: 'Blaues Hemd', ref: 'g_price1' };
+  const first = await call('/v1/prices/lookup', { token: a.token, method: 'POST', body: item });
+  assert.equal(first.status, 200);
+  assert.equal(first.json.price, 80);
+  assert.equal(first.json.source, 'https://www.zalando.de/hemd');
+  assert.equal(first.json.cached, false);
+  const before = priceSearches;
+  const second = await call('/v1/prices/lookup', { token: b.token, method: 'POST', body: { ...item, brand: 'tommy  HILFIGER', name: 'Weißes Hemd' } });
+  assert.equal(second.json.price, 80);
+  assert.equal(second.json.cached, true);
+  assert.equal(priceSearches, before);
+  assert.equal((await call('/v1/prices/lookup', { token: a.token, method: 'POST', body: { ...item, brand: '' } })).status, 400);
+  assert.equal((await call('/v1/prices/lookup', { method: 'POST', body: item })).status, 401);
 });

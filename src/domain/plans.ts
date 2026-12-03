@@ -111,6 +111,14 @@ export const PER_ITEM_CAPS = {
   fits: 12,
 } as const;
 
+/**
+ * Neupreis-Suchen je Konto und Monat (nur echte Suchen; Treffer aus dem gemeinsamen Zwischenspeicher
+ * zählen nicht). Großzügig: Jede Marke + Art wird für alle Nutzer ohnehin nur einmal gesucht.
+ */
+export function priceLookupsPerMonth(plan: Plan): number {
+  return Math.max(40, plan.limits.maxItems * 2);
+}
+
 /** Körperpunkte-Erkennung pro Modell-Erzeugung (Wiederholungen eingerechnet). */
 export const BODY_ANCHORS_PER_AVATAR = 3;
 

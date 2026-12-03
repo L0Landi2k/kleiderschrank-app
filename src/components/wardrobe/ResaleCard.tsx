@@ -22,6 +22,7 @@ const PLATFORMS = [
 
 const BASIS_TEXT = {
   purchase: 'Grundlage: dein Kaufpreis',
+  web: 'Grundlage: Neupreis laut Onlinesuche',
   ai: 'Grundlage: üblicher Neupreis der Marke',
   table: 'Grundlage: typischer Neupreis für diese Art',
 } as const;

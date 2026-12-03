@@ -3,10 +3,13 @@ import type { BrandTier, Category, Condition, Garment } from './types';
 
 /**
  * Wiederverkaufswert: bewusst vorsichtige Schätzung als Verkaufshilfe für Vinted, eBay und
- * Kleinanzeigen. Reine Rechnung ohne KI-Aufruf: Die KI liefert beim Erkennen nur Zustand,
- * Markenstufe und (bei sicherer Marke) den Neupreis; der Preis entsteht hier nachvollziehbar aus
+ * Kleinanzeigen. Reine Rechnung: Die KI liefert beim Erkennen Zustand, Markenstufe und (bei
+ * sicherer Marke) einen geschätzten Neupreis; bei bekannter Marke sucht sie zusätzlich einmal den
+ * echten Neupreis im Netz (`newPrice.ts`). Der Preis entsteht hier nachvollziehbar aus
  *
  *   Neupreis × Zustandsfaktor × Markenfaktor − Sicherheitsabschlag.
+ *
+ * Neupreis in dieser Reihenfolge: Kaufpreis der Nutzerin, Onlinesuche, KI-Schätzung, Tabelle.
  *
  * Niemand wird nach dem Zustand gefragt. Fehlt die Angabe (ältere Teile), gilt „gut“, und viel
  * getragene Teile werden automatisch eine Stufe schlechter gerechnet.
@@ -27,10 +30,13 @@ export const BRAND_TIER_LABEL: Record<BrandTier, string> = {
   unknown: 'Marke unbekannt',
 };
 
-/** Anteil des Neupreises, den gebrauchte Mode je Zustand typischerweise erzielt. */
-const CONDITION_FACTOR: Record<Condition, number> = { like_new: 0.45, very_good: 0.35, good: 0.25, worn: 0.15 };
-/** Luxus hält den Wert besser, günstige Ware schlechter. Unbekannt zählt wie günstig. */
-const TIER_FACTOR: Record<BrandTier, number> = { luxury: 1.5, premium: 1.15, mid: 1, fast_fashion: 0.85, unknown: 0.85 };
+/**
+ * Anteil des Neupreises, den gebrauchte Mode je Zustand typischerweise erzielt
+ * (Richtwerte von Vinted/eBay: Markenware in sehr gutem Zustand bringt rund 35–45 %).
+ */
+const CONDITION_FACTOR: Record<Condition, number> = { like_new: 0.5, very_good: 0.4, good: 0.3, worn: 0.18 };
+/** Luxus hält den Wert besser, günstige Ware deutlich schlechter. */
+const TIER_FACTOR: Record<BrandTier, number> = { luxury: 1.5, premium: 1.15, mid: 1, fast_fashion: 0.75, unknown: 0.9 };
 /** Abschlag, damit die Schätzung eher zu niedrig als zu hoch liegt. */
 const SAFETY = 0.85;
 const MIN_VALUE = 2;
@@ -51,9 +57,9 @@ const NEW_PRICE: Record<Category, Record<Exclude<BrandTier, 'unknown'>, number>>
 const LUXURY =
   /louis vuitton|\blv\b|gucci|prada|chanel|herm[eè]s|dior|balenciaga|saint laurent|\bysl\b|bottega|burberry|fendi|celine|céline|valentino|givenchy|loewe|moncler|versace|miu miu|brunello|loro piana|tom ford|alexander mcqueen|chlo[eé]|jil sander|max mara|canada goose|stone island|off-white|rolex|cartier/i;
 const PREMIUM =
-  /hugo boss|\bboss\b|ralph lauren|tommy hilfiger|calvin klein|lacoste|michael kors|coach|sandro|maje|ganni|acne|\bcos\b|arket|& other stories|other stories|massimo dutti|marc o.?polo|closed|drykorn|joop|strellson|barbour|patagonia|arc.?teryx|the north face|north face|lululemon|dr\.? martens|ugg|birkenstock|new balance|levi|diesel|g-star|filippa k|samsøe|samsoe|reiss|ted baker|allsaints|veja|woolrich|peuterey|napapijri|furla|longchamp|aigner|mcm\b|liebeskind|karl lagerfeld|armani|guess|scotch & soda|gant|lloyd|timberland/i;
+  /profuomo|olymp|eterna|seidensticker|van laack|fred perry|polo ralph|tommy jeans|hackett|paul smith|marc cain|windsor|baldessarini|boggi|scalpers|cinque|hugo boss|\bboss\b|ralph lauren|tommy hilfiger|calvin klein|lacoste|michael kors|coach|sandro|maje|ganni|acne|\bcos\b|arket|& other stories|other stories|massimo dutti|marc o.?polo|closed|drykorn|joop|strellson|barbour|patagonia|arc.?teryx|the north face|north face|lululemon|dr\.? martens|ugg|birkenstock|new balance|levi|diesel|g-star|filippa k|samsøe|samsoe|reiss|ted baker|allsaints|veja|woolrich|peuterey|napapijri|furla|longchamp|aigner|mcm\b|liebeskind|karl lagerfeld|armani|guess|scotch & soda|gant|lloyd|timberland/i;
 const MID =
-  /\bzara\b|mango|esprit|s\.?oliver|tom tailor|\bedc\b|vero moda|\bonly\b|jack & jones|jack and jones|selected|\bnike\b|adidas|puma|reebok|asics|vans|converse|uniqlo|\bgap\b|benetton|street one|cecil|gerry weber|opus|comma|hallhuber|bershka|pull ?& ?bear|stradivarius|abercrombie|hollister|superdry|review|mavi|pepe jeans|wrangler|\blee\b|fila|champion|carhartt|under armour|tamaris|gabor|rieker|ecco|geox|clarks|skechers/i;
+  /\bzara\b|mango|esprit|s\.?oliver|tom tailor|\bedc\b|vero moda|\bonly\b|jack & jones|jack and jones|selected|\bnike\b|adidas|puma|reebok|asics|vans|converse|uniqlo|\bgap\b|benetton|street one|cecil|gerry weber|opus|comma|hallhuber|bershka|pull ?& ?bear|stradivarius|abercrombie|hollister|superdry|review|mavi|pepe jeans|wrangler|\blee\b|fila|champion|carhartt|under armour|tamaris|gabor|rieker|ecco|geox|clarks|skechers|bugatti|camel active|pierre cardin|brax|\bmac\b|alberto|weekday|only & sons|jack wolfskin|columbia|\bnorth sails/i;
 const FAST =
   /h ?& ?m\b|\bhm\b|primark|shein|c ?& ?a\b|\bkik\b|takko|new yorker|\basos\b|boohoo|pimkie|orsay|tally weijl|bonprix|\blidl\b|esmara|\baldi\b|tchibo|pepco|ernsting|nkd|forever 21|zeeman|amazon essentials|even&odd|anna field|pier one/i;
 
@@ -97,20 +103,39 @@ export interface ResaleEstimate {
   /** Angenommener Neupreis. */
   newPrice: number;
   /** Woher der Neupreis stammt. */
-  basis: 'purchase' | 'ai' | 'table';
+  basis: 'purchase' | 'web' | 'ai' | 'table';
 }
 
-type ResaleFields = Pick<Garment, 'category' | 'brand' | 'brandTier' | 'condition' | 'estNewPrice' | 'price' | 'wearCount'>;
+type ResaleFields = Pick<Garment, 'category' | 'brand' | 'brandTier' | 'condition' | 'estNewPrice' | 'price' | 'wearCount' | 'newPriceCheck'>;
+
+type PricedTier = Exclude<BrandTier, 'unknown'>;
+const PRICED_TIERS: PricedTier[] = ['fast_fashion', 'mid', 'premium', 'luxury'];
+
+/** Markenstufe, deren typischer Neupreis dem gefundenen am nächsten liegt (für unbekannte Marken). */
+function tierFromPrice(category: Category, price: number): PricedTier {
+  let best: PricedTier = 'mid';
+  for (const t of PRICED_TIERS) {
+    if (Math.abs(Math.log(price / NEW_PRICE[category][t])) < Math.abs(Math.log(price / NEW_PRICE[category][best]))) best = t;
+  }
+  return best;
+}
 
 export function estimateResale(g: ResaleFields): ResaleEstimate {
-  const tier = brandTierOf(g);
+  let tier = brandTierOf(g);
   const condition = conditionOf(g);
-  const tableTier = tier === 'unknown' ? 'fast_fashion' : tier;
+  const webPrice = g.newPriceCheck?.price;
+  // Unbekannte, aber genannte Marke: Mittelklasse annehmen; ganz ohne Marke wie günstige Ware.
+  const tableTier: PricedTier = tier !== 'unknown' ? tier : g.brand?.trim() ? 'mid' : 'fast_fashion';
   let newPrice = NEW_PRICE[g.category][tableTier];
   let basis: ResaleEstimate['basis'] = 'table';
   if (g.price != null && g.price > 0) {
     newPrice = g.price;
     basis = 'purchase';
+  } else if (webPrice != null && webPrice > 0) {
+    // Gefundener Neupreis; grobe Obergrenze gegen Fehltreffer (z. B. ein Mantel statt eines Shirts).
+    newPrice = Math.min(webPrice, NEW_PRICE[g.category][tableTier] * 8);
+    basis = 'web';
+    if (tier === 'unknown') tier = tierFromPrice(g.category, newPrice);
   } else if (g.estNewPrice != null && g.estNewPrice > 0) {
     // KI-Neupreise nach oben deckeln, damit ein Ausreißer den Schrankwert nicht verfälscht.
     newPrice = Math.min(g.estNewPrice, NEW_PRICE[g.category][tableTier] * 4);
