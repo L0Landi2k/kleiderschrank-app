@@ -23,6 +23,8 @@ interface StudioState {
   /** Gesetzt, wenn das Studio mit einem gespeicherten Outfit geöffnet wurde. */
   outfitId?: string;
   swap: SwapInfo;
+  /** Modell von vorn oder von hinten (Rückansicht, z. B. für Backprints). */
+  view: 'front' | 'back';
 
   put: (garment: Pick<Garment, 'id' | 'category'>, dir?: 1 | -1 | 0, fromX?: number) => void;
   remove: (category: Category) => void;
@@ -33,6 +35,7 @@ interface StudioState {
   setAdjust: (adjust: boolean) => void;
   load: (selection: Selection, placements?: Record<string, Placement>, outfitId?: string) => void;
   clear: () => void;
+  setView: (view: 'front' | 'back') => void;
 }
 
 /** Zustand des Outfit-Studios. Bewusst nicht persistiert, überlebt aber Tab-Wechsel. */
@@ -43,6 +46,7 @@ export const useStudio = create<StudioState>((set) => ({
   adjust: false,
   outfitId: undefined,
   swap: { category: 'tops', dir: 0, fromX: 0, seq: 0 },
+  view: 'front',
 
   put: (garment, dir = 0, fromX = 0) =>
     set((s) => ({
@@ -76,4 +80,5 @@ export const useStudio = create<StudioState>((set) => ({
       swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 },
     })),
   clear: () => set({ selection: {}, placements: {}, outfitId: undefined, adjust: false }),
+  setView: (view) => set((s) => ({ view, swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 } })),
 }));

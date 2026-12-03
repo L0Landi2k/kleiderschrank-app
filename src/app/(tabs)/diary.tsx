@@ -19,7 +19,7 @@ import { useReminders } from '@/store/reminders';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
-const MAIN_ORDER = ['dresses', 'tops', 'outerwear', 'bottoms', 'shoes', 'bags', 'accessories'];
+const MAIN_ORDER = ['dresses', 'tops', 'outerwear', 'bottoms', 'shoes', 'bags', 'jewelry', 'accessories'];
 
 export default function DiaryScreen() {
   const hydrated = useWardrobe((s) => s.hydrated);

@@ -31,8 +31,30 @@ const REGION: Record<Category, [number, number]> = {
   bottoms: [0.36, 1.0],
   shoes: [0.84, 1.03],
   bags: [0.1, 1.0],
+  jewelry: [-0.05, 0.75],
   accessories: [-0.05, 1.03],
 };
+
+/**
+ * Mindestgröße einer Ebene als Anteil der Körperfläche. Kleinere Masken gelten als
+ * misslungen. Schmuck ist am ganzen Körper winzig (Ohrring, Uhr: rund 0,1 %).
+ */
+export const MIN_COVERAGE: Record<Category, number> = {
+  tops: 0.004,
+  bottoms: 0.004,
+  dresses: 0.004,
+  outerwear: 0.004,
+  shoes: 0.004,
+  bags: 0.002,
+  jewelry: 0.0002,
+  accessories: 0.0008,
+};
+
+/** Höchstgröße: Mehr ist bei kleinen Teilen nicht das Teil, sondern eine falsche Maske. */
+const MAX_COVERAGE: Partial<Record<Category, number>> = { jewelry: 0.03, accessories: 0.25, bags: 0.3 };
+
+/** Feine Teile (Ketten, Ohrringe): kleine Flächen der Maske nicht als Rauschen verwerfen. */
+const FINE: Partial<Record<Category, boolean>> = { jewelry: true };
 
 /** Ab diesem Farbabstand (RGB, geglättet) gilt ein Pixel als verändert. */
 const DIFF_THRESHOLD = 30;
@@ -40,6 +62,8 @@ const DIFF_THRESHOLD = 30;
 const PERSON_THRESHOLD = 16;
 /** Maskenbild: Grün liegt mindestens so weit über Rot und Blau. */
 const MATTE_GREEN = 60;
+/** Strengere Schwelle für feine Teile: Nur fast reines Grün gilt als Hintergrund. */
+const MATTE_GREEN_FINE = 170;
 /** Unterhalb dieses Abstands (geglättet) ist ein Pixel im angezogenen Bild gleich dem Basisbild. */
 const SAME_THRESHOLD = 9;
 /** Zusammenhängende unveränderte Flächen ab diesem Anteil der Maske gehören nicht zum Teil. */
@@ -273,6 +297,9 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
   if (matte) {
     // Ungeglättet: Dünne Teile (Träger, Ketten) gingen sonst im Grün unter.
     const M = blurRgb(matte, w, h, 0);
+    // Feine Teile: Mischpixel am Rand (Kette halb grün) gehören zum Teil, nur reines Grün ist Grün.
+    const greenMin = FINE[category] ? MATTE_GREEN_FINE : MATTE_GREEN;
+    const matteBg = distToBg(M, rowBackground(M, w, h), w, h);
     // Etwas großzügigerer Bereich als beim Unterschied: Die Maske ist semantisch.
     const ym0 = Math.max(0, Math.floor(top + (r0 - 0.04) * bodyH));
     const ym1 = Math.min(h, Math.ceil(top + (r1 + 0.04) * bodyH));
@@ -282,12 +309,15 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
         const i = y * w + x;
         if (!around[i]) continue;
         const g = M[i * 3 + 1];
-        const green = g > 110 && g - Math.max(M[i * 3], M[i * 3 + 2]) > MATTE_GREEN;
-        if (!green) mask[i] = 1;
+        const green = g > 110 && g - Math.max(M[i * 3], M[i * 3 + 2]) > greenMin;
+        // Manchmal färbt die KI nur die Person grün und lässt den Hintergrund grau: Dessen Farbe gehört nie zum Teil.
+        if (!green && matteBg[i] > PERSON_THRESHOLD) mask[i] = 1;
       }
     }
+    // Dünne Säume an der Grenze Grün/Hintergrund entfernen (nicht bei feinem Schmuck).
+    if (!FINE[category]) mask = open(mask, w, h, scale);
     mask = close(mask, w, h, scale);
-    mask = keepAbove(mask, w, h, 30 * scale * scale);
+    mask = keepAbove(mask, w, h, (FINE[category] ? 3 : 30) * scale * scale);
     // Große unveränderte Flächen (z. B. Basiskleidung, die die KI mit maskiert hat) entfernen.
     let total = 0;
     for (let i = 0; i < mask.length; i++) total += mask[i];
@@ -312,9 +342,11 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
       }
     }
     // Kleine Teile (Schuhe, Accessoires): Der Unterschied enthält dort oft verschobene Körperstellen.
-    const large = category !== 'shoes' && category !== 'accessories' && category !== 'bags';
+    const large = category !== 'shoes' && category !== 'accessories' && category !== 'bags' && category !== 'jewelry';
     if (large && diffCount > personPixels * 0.02 && covered < diffCount * MIN_DIFF_COVERED) reliable = false;
-    if (maskCount < personPixels * 0.004) reliable = false;
+    if (maskCount < personPixels * MIN_COVERAGE[category]) reliable = false;
+    const max = MAX_COVERAGE[category];
+    if (max && maskCount > personPixels * max) reliable = false;
   } else {
     mask = diff;
   }

@@ -1,7 +1,9 @@
 import { Asset } from 'expo-asset';
 import { create } from 'zustand';
 
-import type { Garment, Profile } from '@/domain/types';
+import { MIN_COVERAGE } from '@/domain/fitMask';
+import { newId } from '@/domain/id';
+import type { FittedLayer, Garment, Profile } from '@/domain/types';
 import { extractFit } from '@/services/background/remover';
 import { deleteImage, readImageBase64, saveImage } from '@/services/storage/images';
 import { useWardrobe } from '@/store/wardrobe';
@@ -39,6 +41,15 @@ const DEFAULT_BASES = {
   men: { key: 'model-men-v1', module: require('../../../assets/studio/model-men.jpg') as number, aspect: 768 / 1376 },
 } as const;
 
+/** Rückansicht der eingebauten Modelle (gleiche Person, um 180° gedreht, gleiche Bildaufteilung). */
+const DEFAULT_BACK_BASES = {
+  women: { key: 'model-women-back-v1', module: require('../../../assets/studio/model-women-back.jpg') as number, aspect: 768 / 1376 },
+  men: { key: 'model-men-back-v1', module: require('../../../assets/studio/model-men-back.jpg') as number, aspect: 768 / 1376 },
+} as const;
+
+/** Ansicht des Studio-Modells. */
+export type FitSide = 'front' | 'back';
+
 export interface StudioBase {
   /** Schlüssel, an dem die angepassten Ebenen hängen. */
   key: string;
@@ -50,14 +61,7 @@ export interface StudioBase {
   load: () => Promise<{ base64: string; mime: string }>;
 }
 
-/** Basisbild: das persönliche Modell, sonst das eingebaute Modell. */
-export function studioBase(profile: Profile = useWardrobe.getState().profile): StudioBase {
-  if (profile.avatarUri) {
-    const uri = profile.avatarUri;
-    return { key: uri, source: { uri }, aspect: 3 / 4, load: () => shrinkForUpload(uri, BASE_SIDE) };
-  }
-  // Herren-Schrank: Herren-Modell; Damen und „Individuell“: Damen-Modell.
-  const base = profile.wardrobeType === 'men' ? DEFAULT_BASES.men : DEFAULT_BASES.women;
+function bundledBase(base: { key: string; module: number; aspect: number }): StudioBase {
   return {
     key: base.key,
     source: base.module,
@@ -69,9 +73,89 @@ export function studioBase(profile: Profile = useWardrobe.getState().profile): S
   };
 }
 
+/** Basisbild: das persönliche Modell, sonst das eingebaute Modell. */
+export function studioBase(profile: Profile = useWardrobe.getState().profile): StudioBase {
+  if (profile.avatarUri) {
+    const uri = profile.avatarUri;
+    return { key: uri, source: { uri }, aspect: 3 / 4, load: () => shrinkForUpload(uri, BASE_SIDE) };
+  }
+  // Herren-Schrank: Herren-Modell; Damen und „Individuell“: Damen-Modell.
+  return bundledBase(profile.wardrobeType === 'men' ? DEFAULT_BASES.men : DEFAULT_BASES.women);
+}
+
+/**
+ * Basisbild der Rückansicht. Beim persönlichen Modell entsteht sie einmal per KI aus dem Modell
+ * (kein weiteres Foto nötig); fehlt sie noch, liefert die Funktion `undefined` (siehe `ensureBackBase`).
+ */
+export function studioBackBase(profile: Profile = useWardrobe.getState().profile): StudioBase | undefined {
+  if (profile.avatarUri) {
+    if (!profile.avatarBackUri || profile.avatarBackOf !== profile.avatarUri) return undefined;
+    const uri = profile.avatarBackUri;
+    return { key: uri, source: { uri }, aspect: 3 / 4, load: () => shrinkForUpload(uri, BASE_SIDE) };
+  }
+  return bundledBase(profile.wardrobeType === 'men' ? DEFAULT_BACK_BASES.men : DEFAULT_BACK_BASES.women);
+}
+
+/** Basisbild je Ansicht (Rückansicht kann beim persönlichen Modell noch fehlen). */
+export function baseFor(side: FitSide, profile: Profile = useWardrobe.getState().profile): StudioBase | undefined {
+  return side === 'back' ? studioBackBase(profile) : studioBase(profile);
+}
+
+let backBaseJob: Promise<StudioBase> | null = null;
+
+/** Rückansicht des persönlichen Modells erzeugen, falls sie fehlt (einmal je Modell). */
+export function ensureBackBase(): Promise<StudioBase> {
+  const ready = studioBackBase();
+  if (ready) return Promise.resolve(ready);
+  backBaseJob ??= (async () => {
+    const { profile } = useWardrobe.getState();
+    const avatarUri = profile.avatarUri!;
+    const avatar = await shrinkForUpload(avatarUri, BASE_SIDE);
+    const { dataUri } = await getStudioProvider().avatarBack(avatar, 3 / 4);
+    const uri = await saveImage(`${newId('ab_')}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);
+    const now = useWardrobe.getState().profile;
+    if (now.avatarUri !== avatarUri) {
+      void deleteImage(uri);
+      throw new StudioError('Das persönliche Modell hat sich geändert.');
+    }
+    if (now.avatarBackUri && now.avatarBackUri !== uri) void deleteImage(now.avatarBackUri);
+    useWardrobe.getState().setProfile({ avatarBackUri: uri, avatarBackOf: avatarUri });
+    return studioBackBase()!;
+  })().finally(() => {
+    backBaseJob = null;
+  });
+  return backBaseJob;
+}
+
+/** Schmuck bleibt in der Rückansicht weg (von hinten kaum zu sehen). */
+export function showsFromBehind(g: Pick<Garment, 'category'>): boolean {
+  return g.category !== 'jewelry';
+}
+
+/** Angepasste Ebene des Teils für eine Ansicht. */
+export function layerFor(g: Garment, side: FitSide = 'front'): FittedLayer | undefined {
+  return side === 'back' ? g.fittedBack : g.fitted;
+}
+
 /** Hat das Teil eine aktuelle Ebene für dieses Basisbild? */
-export function hasFit(g: Garment, baseKey: string): boolean {
-  return !!g.fitted && g.fitted.base === baseKey && g.fitted.version >= FIT_VERSION;
+export function hasFit(g: Garment, baseKey: string, side: FitSide = 'front'): boolean {
+  const layer = layerFor(g, side);
+  return !!layer && layer.base === baseKey && layer.version >= FIT_VERSION;
+}
+
+/** Fehler- und Wartevermerk am Teil je Ansicht. */
+export function fitError(g: Garment, side: FitSide = 'front'): string | undefined {
+  return side === 'back' ? g.fittedBackError : g.fittedError;
+}
+
+export function fitPending(g: Garment, side: FitSide = 'front'): boolean {
+  return !!(side === 'back' ? g.fittedBackPending : g.fittedPending);
+}
+
+function marks(side: FitSide, values: { layer?: FittedLayer; pending?: boolean; error?: string }): Partial<Garment> {
+  return side === 'back'
+    ? { ...('layer' in values ? { fittedBack: values.layer } : {}), fittedBackPending: values.pending, fittedBackError: values.error }
+    : { ...('layer' in values ? { fitted: values.layer } : {}), fittedPending: values.pending, fittedError: values.error };
 }
 
 const baseCache = new Map<string, { base64: string; mime: string }>();
@@ -101,62 +185,73 @@ function splitDataUri(dataUri: string): { base64: string; mime: string } {
  * 2. Bild-KI färbt darin alles außer dem Teil grün (Maskenbild).
  * 3. Der Worker stellt das Teil frei und prüft, ob die Maske plausibel ist. Wenn nicht,
  *    wird die Maske einmal neu erzeugt; danach lieber keine Ebene als eine kaputte.
+ * Rückansicht: Modell von hinten; mit eigenem Foto der Rückseite (Backprint) wird genau diese
+ * angezogen, sonst erschließt die KI die Rückseite aus der Vorderseite.
  */
-export async function createFit(g: Garment): Promise<void> {
-  const base = studioBase();
+export async function createFit(g: Garment, side: FitSide = 'front'): Promise<void> {
+  const base = side === 'back' ? await ensureBackBase() : studioBase();
   const baseImage = await loadBase(base);
   const baseUri = `data:${baseImage.mime};base64,${baseImage.base64}`;
   const label = garmentLabel(g).replace(/^[^:]+: /, '');
+  const hint = `${g.subcategory} ${g.name}`;
+  const itemBack = side === 'back' && !!g.back;
   const provider = getStudioProvider();
+  const previous = layerFor(g, side);
   // Älteres Freistellen am selben Basisbild: gespeicherte KI-Bilder wiederverwenden (kostenlos).
-  const same = g.fitted?.base === base.key;
-  let source = same ? g.fitted?.source : undefined;
-  let matteUri = same && source ? g.fitted?.matte : undefined;
+  const same = previous?.base === base.key;
+  let source = same ? previous?.source : undefined;
+  let matteUri = same && source ? previous?.matte : undefined;
   let dressed: string;
   if (source) {
     dressed = await fileDataUri(source);
   } else {
-    const item = await shrinkForUpload(g.imageUri, ITEM_SIDE);
-    ({ dataUri: dressed } = await provider.fit({ base: baseImage, item, aspect: base.aspect, category: g.category, label, ref: g.id }));
+    const item = await shrinkForUpload(itemBack ? g.back!.uri : g.imageUri, ITEM_SIDE);
+    ({ dataUri: dressed } = await provider.fit({ base: baseImage, item, aspect: base.aspect, category: g.category, label, hint, view: side, itemBack, ref: g.id }));
   }
   let matte = matteUri ? await fileDataUri(matteUri) : undefined;
   let result;
   for (let attempt = 0; ; attempt++) {
     if (!matte) {
-      ({ dataUri: matte } = await provider.matte({ dressed: splitDataUri(dressed), aspect: base.aspect, category: g.category, label, ref: g.id }));
+      ({ dataUri: matte } = await provider.matte({ dressed: splitDataUri(dressed), aspect: base.aspect, category: g.category, label, hint, view: side, ref: g.id }));
       matteUri = undefined;
     }
     result = await extractFit(baseUri, dressed, g.category, matte);
-    if (result.reliable && result.coverage >= 0.004) break;
+    if (result.reliable && result.coverage >= MIN_COVERAGE[g.category]) break;
     if (attempt >= 1) throw new StudioError('Das Teil ließ sich nicht sauber ans Modell anpassen. Im Studio wird dafür die Anprobe gezeigt.');
     matte = undefined;
   }
 
   // Basisbild inzwischen gewechselt: Ergebnis passt nicht mehr.
-  if (studioBase().key !== base.key) return;
+  if (baseFor(side)?.key !== base.key) return;
   const stamp = Date.now().toString(36);
-  const uri = await saveImage(`${g.id}_fit${stamp}.png`, result.png);
-  source ??= await saveImage(`${g.id}_fitsrc${stamp}${dressed.startsWith('data:image/png') ? '.png' : '.jpg'}`, dressed);
-  matteUri ??= await saveImage(`${g.id}_fitmatte${stamp}${matte.startsWith('data:image/png') ? '.png' : '.jpg'}`, matte);
+  const tag = side === 'back' ? 'fitb' : 'fit';
+  const uri = await saveImage(`${g.id}_${tag}${stamp}.png`, result.png);
+  source ??= await saveImage(`${g.id}_${tag}src${stamp}${dressed.startsWith('data:image/png') ? '.png' : '.jpg'}`, dressed);
+  matteUri ??= await saveImage(`${g.id}_${tag}matte${stamp}${matte.startsWith('data:image/png') ? '.png' : '.jpg'}`, matte);
   const current = useWardrobe.getState().garments.find((x) => x.id === g.id);
-  if (!current) {
+  // Teil gelöscht oder (Rückansicht) die Rückseite wurde inzwischen neu fotografiert.
+  if (!current || (side === 'back' && current.back?.uri !== g.back?.uri)) {
     void deleteImage(uri);
     return;
   }
-  useWardrobe.getState().updateGarment(g.id, {
-    fitted: { base: base.key, uri, box: result.box, version: FIT_VERSION, source, matte: matteUri },
-    fittedPending: undefined,
-    fittedError: undefined,
-  });
-  const old = current.fitted;
+  useWardrobe.getState().updateGarment(g.id, marks(side, { layer: { base: base.key, uri, box: result.box, version: FIT_VERSION, source, matte: matteUri } }));
+  const old = layerFor(current, side);
   if (old && old.uri !== uri) void deleteImage(old.uri);
   if (old?.source && old.source !== source) void deleteImage(old.source);
   if (old?.matte && old.matte !== matteUri) void deleteImage(old.matte);
 }
 
+/** Ebene der Rückansicht verwerfen (z. B. neues Foto der Rückseite). */
+export function dropBackFit(g: Garment): Partial<Garment> {
+  const old = g.fittedBack;
+  if (old) for (const uri of [old.uri, old.source, old.matte]) if (uri) void deleteImage(uri);
+  return { fittedBack: undefined, fittedBackPending: undefined, fittedBackError: undefined };
+}
+
 /* ---------- Warteschlange (nacheinander, Kosten und Last planbar) ---------- */
 
 interface FitQueueState {
+  /** Aufträge: Teil-ID, für die Rückansicht mit „#back“. */
   pending: string[];
   /** Gerade in Arbeit (mehrere parallel). */
   running: string[];
@@ -171,24 +266,32 @@ const PARALLEL = 3;
 
 let workers = 0;
 
+const BACK = '#back';
+const jobOf = (id: string, side: FitSide) => (side === 'back' ? `${id}${BACK}` : id);
+const parseJob = (job: string): { id: string; side: FitSide } =>
+  job.endsWith(BACK) ? { id: job.slice(0, -BACK.length), side: 'back' } : { id: job, side: 'front' };
+
 /**
  * Teile zum Anpassen vormerken. `front`: zuerst (z. B. gerade im Studio getragen).
- * Teile mit laufendem Shop-Foto kommen danach dran (besseres Ausgangsbild).
+ * `side`: Vorder- (Standard) oder Rückansicht.
  */
-export function enqueueFit(ids: string[], options: { front?: boolean } = {}): void {
+export function enqueueFit(ids: string[], options: { front?: boolean; side?: FitSide } = {}): void {
   if (!isStudioAvailable() || !ids.length) return;
+  const side = options.side ?? 'front';
+  const jobs = ids.map((id) => jobOf(id, side));
   const s = useFitQueue.getState();
-  const rest = s.pending.filter((id) => !ids.includes(id));
-  const add = ids.filter((id) => !s.running.includes(id));
-  for (const id of add) {
+  const rest = s.pending.filter((job) => !jobs.includes(job));
+  const add = jobs.filter((job) => !s.running.includes(job));
+  for (const job of add) {
+    const { id } = parseJob(job);
     const g = useWardrobe.getState().garments.find((x) => x.id === id);
-    if (g && !g.fittedPending) useWardrobe.getState().updateGarment(id, { fittedPending: true });
+    if (g && !fitPending(g, side)) useWardrobe.getState().updateGarment(id, marks(side, { pending: true, error: fitError(g, side) }));
   }
   useFitQueue.setState({ pending: options.front ? [...add, ...rest] : [...rest, ...add], stopped: undefined });
   void run();
 }
 
-/** Alle Teile ohne aktuelle Ebene vormerken (App-Start, neues persönliches Modell). */
+/** Alle Teile ohne aktuelle Ebene vormerken (App-Start, neues persönliches Modell). Rückansichten nur auf Abruf. */
 export function resumeFits(priority: string[] = []): void {
   if (!isStudioAvailable()) return;
   const key = studioBase().key;
@@ -201,14 +304,15 @@ export function resumeFits(priority: string[] = []): void {
 }
 
 /** Erneut versuchen (z. B. nach Fehler). */
-export function retryFit(id: string): void {
-  useWardrobe.getState().updateGarment(id, { fittedError: undefined });
-  enqueueFit([id], { front: true });
+export function retryFit(id: string, side: FitSide = 'front'): void {
+  useWardrobe.getState().updateGarment(id, side === 'back' ? { fittedBackError: undefined } : { fittedError: undefined });
+  enqueueFit([id], { front: true, side });
 }
 
 /** true, solange das Teil wartet oder gerade angepasst wird. */
-export function isFitQueued(state: FitQueueState, id: string): boolean {
-  return state.running.includes(id) || state.pending.includes(id);
+export function isFitQueued(state: FitQueueState, id: string, side: FitSide = 'front'): boolean {
+  const job = jobOf(id, side);
+  return state.running.includes(job) || state.pending.includes(job);
 }
 
 function run(): void {
@@ -227,14 +331,16 @@ async function work(): Promise<void> {
     const [next, ...rest] = state.pending;
     if (!next) return;
     useFitQueue.setState({ pending: rest, running: [...state.running, next] });
+    const { id, side } = parseJob(next);
     try {
-      const garment = useWardrobe.getState().garments.find((g) => g.id === next);
-      if (!garment || hasFit(garment, studioBase().key)) {
-        if (garment?.fittedPending) useWardrobe.getState().updateGarment(next, { fittedPending: undefined });
+      const garment = useWardrobe.getState().garments.find((g) => g.id === id);
+      const base = baseFor(side);
+      if (!garment || (base && hasFit(garment, base.key, side)) || (side === 'back' && !showsFromBehind(garment))) {
+        if (garment && fitPending(garment, side)) useWardrobe.getState().updateGarment(id, marks(side, { pending: undefined, error: fitError(garment, side) }));
         continue;
       }
       try {
-        await createFit(garment);
+        await createFit(garment, side);
       } catch (e) {
         const message = describeStudioError(e);
         // Schlüssel, Guthaben oder Kontingent: nicht weiter Anfragen verschwenden; vermerkte
@@ -243,10 +349,16 @@ async function work(): Promise<void> {
           useFitQueue.setState({ pending: [], stopped: message });
           return;
         }
-        useWardrobe.getState().updateGarment(next, { fittedPending: undefined, fittedError: message });
+        // Rückansicht des persönlichen Modells fehlt und ließ sich nicht erzeugen: alle Rückansichten anhalten.
+        if (side === 'back' && !baseFor('back')) {
+          useFitQueue.setState((s) => ({ pending: s.pending.filter((job) => !job.endsWith(BACK)), stopped: `Rückansicht deines Modells: ${message}` }));
+          useWardrobe.getState().updateGarment(id, { fittedBackPending: undefined });
+          return;
+        }
+        useWardrobe.getState().updateGarment(id, marks(side, { pending: undefined, error: message }));
       }
     } finally {
-      useFitQueue.setState((s) => ({ running: s.running.filter((id) => id !== next) }));
+      useFitQueue.setState((s) => ({ running: s.running.filter((job) => job !== next) }));
     }
   }
 }

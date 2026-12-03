@@ -272,3 +272,29 @@ describe('fittedTarget', () => {
     expect(fittedTarget(0.95, 0.95, [], {}, 'tops')).toBe('shoes');
   });
 });
+
+describe('Schmuck im Studio', () => {
+  const g = (name: string) => ({ name, subcategory: name, fit: 'regular' as const });
+
+  it('Kette und Uhr unter der Jacke, Ohrringe obenauf', () => {
+    const neck = layerOrderFor({ jewelry: g('Halskette'), outerwear: g('Mantel'), tops: g('Pullover') });
+    expect(neck.indexOf('jewelry')).toBeLessThan(neck.indexOf('outerwear'));
+    expect(neck.indexOf('jewelry')).toBeGreaterThan(neck.indexOf('tops'));
+    const ear = layerOrderFor({ jewelry: g('Creolen Ohrringe'), outerwear: g('Mantel') });
+    expect(ear.indexOf('jewelry')).toBeGreaterThan(ear.indexOf('outerwear'));
+  });
+
+  it('Tippen am Kopf wählt Schmuck, wenn nur Schmuck getragen wird', () => {
+    expect(fittedTarget(0.5, 0.08, [], { jewelry: 1 }, 'tops')).toBe('jewelry');
+    expect(fittedTarget(0.5, 0.08, [], { jewelry: 1, accessories: 1 }, 'tops')).toBe('accessories');
+  });
+
+  it('Zufallsmix füllt auch Schmuck', () => {
+    const next = shuffleFill({}, [
+      { id: 't', category: 'tops' },
+      { id: 'b', category: 'bottoms' },
+      { id: 'j', category: 'jewelry' },
+    ], () => 0.9);
+    expect(next.jewelry).toBe('j');
+  });
+});

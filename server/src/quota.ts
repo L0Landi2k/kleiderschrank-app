@@ -133,6 +133,9 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       return bumpCounter(env, user, 'tryOns', 'tryOns', limits.tryOns.count, limits.tryOns.lifetime);
     case 'avatar':
       return bumpCounter(env, user, 'avatars', 'avatars', limits.avatars.count, limits.avatars.lifetime);
+    case 'avatar-back':
+      // Rückansicht gehört zum persönlichen Modell: höchstens zwei je erlaubtem Modell.
+      return bumpCounter(env, user, 'avatarBacks', 'avatars', (limits.avatars.count + 1) * 2, limits.avatars.lifetime);
     case 'body-anchors':
       return bumpCounter(env, user, 'bodyAnchors', 'avatars', (limits.avatars.count + 1) * BODY_ANCHORS_PER_AVATAR, limits.avatars.lifetime);
     default:

@@ -267,11 +267,12 @@ const CATEGORY_COLOR_WEIGHT: Record<Category, number> = {
   outerwear: 0.85,
   shoes: 0.6,
   bags: 0.5,
+  jewelry: 0.35,
   accessories: 0.45,
 };
 
-/** Tasche und Accessoire: Beiwerk, zählt nicht für Ton-in-Ton, Muster und Formalitäts-Stimmigkeit. */
-const isExtra = (g: Garment) => g.category === 'accessories' || g.category === 'bags';
+/** Tasche, Schmuck und Accessoire: Beiwerk, zählt nicht für Ton-in-Ton, Muster und Formalitäts-Stimmigkeit. */
+const isExtra = (g: Garment) => g.category === 'accessories' || g.category === 'bags' || g.category === 'jewelry';
 
 const toRule = (occasion: OccasionId | OccasionRule, customs?: readonly CustomOccasion[]): OccasionRule =>
   typeof occasion === 'string' ? resolveOccasion(occasion, customs) : occasion;
@@ -609,14 +610,14 @@ function prng(seed: number): () => number {
 }
 
 /** Kandidaten-Deckel je Kategorie. */
-const CAP: Record<Category, number> = { tops: 14, bottoms: 14, dresses: 12, outerwear: 5, shoes: 8, bags: 6, accessories: 5 };
+const CAP: Record<Category, number> = { tops: 14, bottoms: 14, dresses: 12, outerwear: 5, shoes: 8, bags: 6, jewelry: 5, accessories: 5 };
 /** Mindestanzahl, unter der der Anlass-Filter gelockert wird. */
-const MIN_CANDIDATES: Record<Category, number> = { tops: 3, bottoms: 3, dresses: 2, outerwear: 1, shoes: 2, bags: 1, accessories: 1 };
+const MIN_CANDIDATES: Record<Category, number> = { tops: 3, bottoms: 3, dresses: 2, outerwear: 1, shoes: 2, bags: 1, jewelry: 1, accessories: 1 };
 /** Anzahl Basen (Oberteil+Unterteil / Kleid), die vollständig ausgebaut werden. */
 const BASE_POOL = 60;
 
 function emptyBuckets(): Record<Category, Garment[]> {
-  return { tops: [], bottoms: [], dresses: [], outerwear: [], shoes: [], bags: [], accessories: [] };
+  return { tops: [], bottoms: [], dresses: [], outerwear: [], shoes: [], bags: [], jewelry: [], accessories: [] };
 }
 
 function bucketize(garments: Garment[]): Record<Category, Garment[]> {
@@ -642,7 +643,7 @@ function filterByOccasion(
   if (strict.length >= MIN_CANDIDATES[cat]) return strict;
   const relaxed = list.filter((g) => !matchesOccasion(g, rule) && distanceToRange(g.formality, range) <= 1);
   const out = [...strict, ...relaxed];
-  if (cat === 'accessories') return strict; // Accessoires nur, wenn sie zum Anlass getaggt sind
+  if (cat === 'accessories' || cat === 'jewelry') return strict; // Accessoires und Schmuck nur, wenn sie zum Anlass getaggt sind
   if (cat === 'bags') return rule.relaxed ? strict : out;
   if (out.length >= MIN_CANDIDATES[cat] || cat === 'outerwear') return out;
   // Letzte Stufe: alles, was es gibt (die Bewertung bestraft unpassende Teile).
@@ -803,6 +804,7 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
         ? weatherOuterMode(opts.weather.outer, occasion)
         : outerwearMode(season, occasion);
   const forceAccessory = anchor?.category === 'accessories';
+  const forceJewelry = anchor?.category === 'jewelry';
   const forceBag = anchor?.category === 'bags';
   const candidates: Candidate[] = [];
 
@@ -886,6 +888,23 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
         if (gBest && gScore && take) {
           best = gBest;
           bestScore = gScore;
+        }
+      }
+      // Höchstens ein Schmuckstück, nur wenn es das Outfit aufwertet.
+      if (pools.jewelry.length) {
+        let jBest: Garment[] | undefined;
+        let jScore: OutfitScore | undefined;
+        for (const j of pools.jewelry) {
+          const it = [...best, j];
+          const r = scoreOutfit(it, occasion, prefs, today);
+          if (!jScore || r.score > jScore.score) {
+            jBest = it;
+            jScore = r;
+          }
+        }
+        if (jBest && jScore && (forceJewelry || jScore.score > bestScore.score + 1)) {
+          best = jBest;
+          bestScore = jScore;
         }
       }
       // Höchstens ein Accessoire, nur wenn es nicht schadet.
@@ -985,7 +1004,7 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
     .sort((a, b) => b.score - a.score);
 }
 
-const DISPLAY_ORDER: Category[] = ['outerwear', 'tops', 'dresses', 'bottoms', 'shoes', 'bags', 'accessories'];
+const DISPLAY_ORDER: Category[] = ['outerwear', 'tops', 'dresses', 'bottoms', 'shoes', 'bags', 'jewelry', 'accessories'];
 function sortForDisplay(items: Garment[]): Garment[] {
   return [...items].sort((a, b) => DISPLAY_ORDER.indexOf(a.category) - DISPLAY_ORDER.indexOf(b.category));
 }

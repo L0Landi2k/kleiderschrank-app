@@ -277,6 +277,7 @@ export function AddGarmentFlow() {
           draft={phase.draft}
           fields={phase.fields}
           onChange={(fields) => setPhase((p) => (p.kind === 'review' ? { ...p, fields } : p))}
+          onBackChange={(back) => setPhase((p) => (p.kind === 'review' ? { ...p, draft: { ...p.draft, back } } : p))}
           onSave={save}
           onDiscard={() => {
             releaseGarmentSlot(phase.draft.id);

@@ -107,8 +107,8 @@ export const PER_ITEM_CAPS = {
   analyses: 3,
   shopPhotos: 6,
   checks: 6,
-  /** Anpassungen ans Studio-Modell (neues persönliches Modell = neue Anpassung). */
-  fits: 12,
+  /** Anpassungen ans Studio-Modell (neues persönliches Modell = neue Anpassung; Vorder- und Rückansicht). */
+  fits: 20,
 } as const;
 
 /** Körperpunkte-Erkennung pro Modell-Erzeugung (Wiederholungen eingerechnet). */

@@ -47,6 +47,7 @@ const NOUN: Record<Category, { one: string; many: string; second: string }> = {
   outerwear: { one: 'Jacke', many: 'Jacken', second: 'einer zweiten' },
   shoes: { one: 'Paar Schuhe', many: 'Schuhe', second: 'einem zweiten Paar' },
   bags: { one: 'Tasche', many: 'Taschen', second: 'einer zweiten' },
+  jewelry: { one: 'Schmuckstück', many: 'Schmuck', second: 'einem zweiten' },
   accessories: { one: 'Accessoire', many: 'Accessoires', second: 'einem zweiten' },
 };
 
@@ -54,7 +55,7 @@ const NOUN: Record<Category, { one: string; many: string; second: string }> = {
 const CORE: Category[] = ['tops', 'bottoms', 'shoes', 'outerwear'];
 
 function countByCategory(garments: Garment[]): Record<Category, number> {
-  const c: Record<Category, number> = { tops: 0, bottoms: 0, dresses: 0, outerwear: 0, shoes: 0, bags: 0, accessories: 0 };
+  const c: Record<Category, number> = { tops: 0, bottoms: 0, dresses: 0, outerwear: 0, shoes: 0, bags: 0, jewelry: 0, accessories: 0 };
   for (const g of garments) if (g.category in c) c[g.category]++;
   return c;
 }
@@ -88,7 +89,7 @@ export function setupGaps(garments: Garment[]): string[] {
     }
   }
   if (n >= 10 && !c.bags) gaps.push('Noch keine Tasche: Sie rundet jedes Outfit ab');
-  else if (n >= 10 && !c.accessories) gaps.push('Noch keine Accessoires: Gürtel, Schal oder Schmuck runden Outfits ab');
+  else if (n >= 10 && !c.jewelry && !c.accessories) gaps.push('Noch kein Schmuck und keine Accessoires: Kette, Uhr oder Gürtel runden Outfits ab');
 
   return gaps.slice(0, 2);
 }

@@ -166,11 +166,21 @@ test('Anpassen ans Studio-Modell zählt zum Teil, nicht zu den Anproben; Obergre
   mockMode = 'ok';
   const { token } = await newAccount();
   assert.equal((await gemini(token, 'garment-fit')).status, 400); // Teil-ID fehlt
-  // Je Anpassung zwei Bilder (angezogen + Maske), Obergrenze 12 Aufrufe je Teil.
-  for (let i = 0; i < 12; i++) assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 200);
+  // Je Anpassung zwei Bilder (angezogen + Maske), Vorder- und Rückansicht: Obergrenze 20 Aufrufe je Teil.
+  for (let i = 0; i < 20; i++) assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 200);
   assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 429);
   assert.equal((await gemini(token, 'garment-fit', 'g_fit1', 'gemini-3-pro-image')).status, 400);
   assert.equal((await quota(token, 'items')).used, 1);
+  assert.equal((await quota(token, 'tryOns')).used, 0);
+});
+
+test('Rückansicht des persönlichen Modells: begrenzt, ohne Pro-Modell, zählt nicht als Anprobe', async () => {
+  mockMode = 'ok';
+  const { token } = await newAccount();
+  assert.equal((await gemini(token, 'avatar-back', undefined, 'gemini-3-pro-image')).status, 400);
+  // Kostenlos: 2 Modelle (lebenslang) → höchstens (2 + 1) × 2 Rückansichten.
+  for (let i = 0; i < 6; i++) assert.equal((await gemini(token, 'avatar-back')).status, 200);
+  assert.equal((await gemini(token, 'avatar-back')).status, 402);
   assert.equal((await quota(token, 'tryOns')).used, 0);
 });
 
