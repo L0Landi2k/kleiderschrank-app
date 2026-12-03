@@ -40,7 +40,7 @@ export function trialError(user: User): HttpError {
 }
 
 /** Zähler um eins erhöhen, sofern das Limit noch nicht erreicht ist. */
-async function increment(env: Env, userId: string, key: string, period: string, limit: number): Promise<boolean> {
+export async function increment(env: Env, userId: string, key: string, period: string, limit: number): Promise<boolean> {
   if (limit <= 0) return false;
   const res = await env.DB.prepare(
     `INSERT INTO counters (user_id, key, period, count) VALUES (?1, ?2, ?3, 1)
@@ -51,7 +51,7 @@ async function increment(env: Env, userId: string, key: string, period: string, 
   return (res.meta.changes ?? 0) > 0;
 }
 
-async function decrement(env: Env, userId: string, key: string, period: string): Promise<void> {
+export async function decrement(env: Env, userId: string, key: string, period: string): Promise<void> {
   await env.DB.prepare('UPDATE counters SET count = count - 1 WHERE user_id = ? AND key = ? AND period = ? AND count > 0')
     .bind(userId, key, period)
     .run();

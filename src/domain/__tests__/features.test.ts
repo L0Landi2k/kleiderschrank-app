@@ -246,10 +246,12 @@ describe('Wertschätzung', () => {
     expect(hm.low).toBeGreaterThanOrEqual(2);
   });
 
-  it('unbekannte Marke wird konservativ wie günstige Ware gerechnet', () => {
+  it('ohne Marke vorsichtig nahe günstiger Ware, aber unter Mittelklasse', () => {
     const unknown = estimateResale(g({ category: 'tops' }));
     const cheap = estimateResale(g({ category: 'tops', brand: 'Primark' }));
-    expect(unknown.mid).toBe(cheap.mid);
+    const mid = estimateResale(g({ category: 'tops', brand: 'Esprit' }));
+    expect(unknown.mid).toBeGreaterThanOrEqual(cheap.mid);
+    expect(unknown.mid).toBeLessThan(mid.mid);
     expect(brandTierOf({ brand: 'Irgendeine Boutique' })).toBe('unknown');
     expect(brandTierOf({ brand: 'irgendwas', brandTier: 'premium' })).toBe('premium');
   });
