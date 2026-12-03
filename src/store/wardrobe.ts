@@ -11,6 +11,7 @@ import {
   EMPTY_PREFS,
   type CustomOccasion,
   type CustomOccasionId,
+  type FittedLayer,
   type Garment,
   type OccasionId,
   type Outfit,
@@ -41,6 +42,8 @@ interface WardrobeData {
 
 /** Arten, die als Tasche gelten (für Teile, die vor der Kategorie „Taschen“ als Accessoire angelegt wurden). */
 const BAG_HINT = /tasche|clutch|shopper|rucksack|\bbag\b|tote|beutel|weekender|pochette/i;
+/** Schmuck und Uhren lagen früher bei den Accessoires. */
+const JEWELRY_HINT = /schmuck|kette|collier|anhänger|choker|ohrring|ohrstecker|ohrhänger|creole|\bring\b|ringe\b|siegelring|armband|armreif|armkette|brosche|uhr\b|armbanduhr|smartwatch|perle|jewel|necklace|earring|bracelet|watch/i;
 
 interface WardrobeState extends WardrobeData {
   /** true, sobald der gespeicherte Zustand geladen ist. */
@@ -96,8 +99,22 @@ const EMPTY: WardrobeData = {
 };
 
 /** Alle Bilddateien eines Teils (ohne Duplikate). */
+/** Ebene nach App-Update auf den aktuellen Dokumentenordner umbiegen. Der Schlüssel des Basisbilds
+ * (Pfad des persönlichen Modells) wird mit umgebogen, sonst passt die Ebene nicht mehr. */
+function rebaseLayer(l: FittedLayer | undefined): FittedLayer | undefined {
+  if (!l) return l;
+  return {
+    ...l,
+    base: rebaseImageUri(l.base) ?? l.base,
+    uri: rebaseImageUri(l.uri) ?? l.uri,
+    source: rebaseImageUri(l.source),
+    matte: rebaseImageUri(l.matte),
+  };
+}
+
 function imageFiles(g: Garment): string[] {
-  return [...new Set([g.imageUri, g.originalUri, g.cutout?.uri, g.studio?.uri].filter((u): u is string => !!u))];
+  const layers = [g.fitted, g.fittedBack].flatMap((l) => (l ? [l.uri, l.source, l.matte] : []));
+  return [...new Set([g.imageUri, g.originalUri, g.cutout?.uri, g.studio?.uri, g.back?.uri, g.backOriginalUri, ...layers].filter((u): u is string => !!u))];
 }
 
 export const useWardrobe = create<WardrobeState>()(
@@ -258,12 +275,24 @@ export const useWardrobe = create<WardrobeState>()(
         for (const g of get().garments) for (const uri of imageFiles(g)) void deleteImage(uri);
         void deleteImage(get().profile.mannequinUri);
         void deleteImage(get().profile.avatarUri);
+        void deleteImage(get().profile.avatarBackUri);
         set({ ...EMPTY });
       },
     }),
     {
       name: 'wardrobe-v1',
-      version: 1,
+      version: 2,
+      migrate: (persisted, version) => {
+        const state = persisted as { garments?: Garment[] };
+        // v2: Kleine Teile (Taschen, Accessoires, Schmuck) scheiterten beim Anpassen an einer zu
+        // strengen Mindestgröße. Einmalig neu versuchen lassen.
+        if (version < 2 && state?.garments) {
+          state.garments = state.garments.map((g) =>
+            g.fittedError && (g.category === 'accessories' || g.category === 'bags') && !g.fitted ? { ...g, fittedError: undefined } : g,
+          );
+        }
+        return persisted as never;
+      },
       storage: createJSONStorage(() => kvStorage),
       partialize: ({ garments, outfits, wearLog, feedback, prefs, profile, customOccasions, lastSuggested, planned }) => ({
         garments,
@@ -287,16 +316,24 @@ export const useWardrobe = create<WardrobeState>()(
             // Taschen lagen früher bei den Accessoires.
             ...(g.category === 'accessories' && BAG_HINT.test(`${g.subcategory} ${g.name}`)
               ? { category: 'bags' as const, bagSize: g.bagSize ?? bagSizeOf(g) }
-              : null),
+              : g.category === 'accessories' && JEWELRY_HINT.test(`${g.subcategory} ${g.name}`) && !/gürtel|schal|tuch/i.test(`${g.subcategory} ${g.name}`)
+                ? { category: 'jewelry' as const }
+                : null),
             imageUri: rebaseImageUri(g.imageUri) ?? g.imageUri,
             originalUri: rebaseImageUri(g.originalUri),
             cutout: g.cutout && { ...g.cutout, uri: rebaseImageUri(g.cutout.uri) ?? g.cutout.uri },
             studio: g.studio && { ...g.studio, uri: rebaseImageUri(g.studio.uri) ?? g.studio.uri },
+            back: g.back && { ...g.back, uri: rebaseImageUri(g.back.uri) ?? g.back.uri },
+            backOriginalUri: rebaseImageUri(g.backOriginalUri),
+            fitted: rebaseLayer(g.fitted),
+            fittedBack: rebaseLayer(g.fittedBack),
           }));
           state.profile = {
             ...state.profile,
             mannequinUri: rebaseImageUri(state.profile.mannequinUri),
             avatarUri: rebaseImageUri(state.profile.avatarUri),
+            avatarBackUri: rebaseImageUri(state.profile.avatarBackUri),
+            avatarBackOf: rebaseImageUri(state.profile.avatarBackOf),
           };
         }
         useWardrobe.setState({ hydrated: true });

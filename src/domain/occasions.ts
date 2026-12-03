@@ -119,7 +119,7 @@ export function normalizeTerm(s: string): string {
 }
 
 /** Wort je Kategorie, damit „Kleid“ oder „Tasche“ auch ohne passende Art greifen. */
-const CATEGORY_WORD: Record<Category, string> = { tops: '', bottoms: '', dresses: 'kleid', outerwear: '', shoes: 'schuh', bags: 'tasche', accessories: '' };
+const CATEGORY_WORD: Record<Category, string> = { tops: '', bottoms: '', dresses: 'kleid', outerwear: '', shoes: 'schuh', bags: 'tasche', jewelry: 'schmuck', accessories: '' };
 
 function haystack(g: Pick<Garment, 'category' | 'subcategory' | 'name' | 'styleTags' | 'material'>): string {
   return normalizeTerm([g.subcategory, g.name, CATEGORY_WORD[g.category], g.material ?? '', ...g.styleTags].join(' | '));

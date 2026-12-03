@@ -8,7 +8,7 @@
 
 export const PRICES_AS_OF = '2026-11-28';
 
-export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit'] as const;
+export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
@@ -19,6 +19,7 @@ export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
   avatar: 'Persönliches Modell',
   'body-anchors': 'Körperpunkte im Foto',
   'garment-fit': 'Teil ans Modell anpassen',
+  'avatar-back': 'Modell von hinten',
 };
 
 export type UsageProvider = 'anthropic' | 'google';
@@ -177,6 +178,7 @@ export const REFERENCE_UNIT_USD: Record<UsageKind, number> = {
   avatar: 0.136,
   'body-anchors': 0.012,
   'garment-fit': 0.039,
+  'avatar-back': 0.136,
 };
 
 export interface UnitCost {

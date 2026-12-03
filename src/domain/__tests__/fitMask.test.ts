@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { fitMask } from '../fitMask';
+import { fitMask, MIN_COVERAGE } from '../fitMask';
 
 const W = 120;
 const H = 240;
@@ -85,6 +85,52 @@ describe('fitMask', () => {
 });
 
 /** Maskenbild: Rechteck aus dem angezogenen Bild, alles andere reines Grün. */
+describe('fitMask: Schmuck', () => {
+  it('feine Kette mit halbgrünen Randpixeln bleibt erhalten und gilt als zuverlässig', () => {
+    const base = scene();
+    // Dünne Goldkette (1 px) quer über den Hals plus kleiner Anhänger.
+    const dressed = scene({ x0: 57, y0: 46, x1: 63, y1: 52, rgb: [212, 175, 55] });
+    for (let x = 50; x < 70; x++) {
+      const i = (44 * W + x) * 4;
+      dressed[i] = 212;
+      dressed[i + 1] = 175;
+      dressed[i + 2] = 55;
+    }
+    const matte = greenMatte(57, 46, 63, 52, dressed);
+    // Kette im Maskenbild: Mischung aus Gold und Grün (Kantenglättung der KI).
+    for (let x = 50; x < 70; x++) {
+      const i = (44 * W + x) * 4;
+      matte[i] = 110;
+      matte[i + 1] = 215;
+      matte[i + 2] = 30;
+    }
+    const r = fitMask(base, dressed, W, H, 'jewelry', matte);
+    expect(r.reliable).toBe(true);
+    expect(r.alpha[44 * W + 52]).toBe(255);
+    expect(r.coverage).toBeGreaterThanOrEqual(MIN_COVERAGE.jewelry);
+    // Bei normalen Teilen gilt so eine Mischung weiter als Grün.
+    expect(fitMask(base, dressed, W, H, 'tops', matte).alpha[44 * W + 52]).toBe(0);
+  });
+
+  it('Maskenbild ohne grünen Hintergrund: der graue Hintergrund wird nicht übernommen', () => {
+    const base = scene();
+    const dressed = scene({ x0: 66, y0: 100, x1: 80, y1: 120, rgb: [150, 100, 60] });
+    // KI hat nur die Person grün gefärbt, der Hintergrund blieb grau.
+    const matte = greenMatte(66, 100, 80, 120, dressed);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const onPerson = x >= 45 && x < 75 && y >= 20 && y < 230;
+        const inItem = x >= 66 && x < 80 && y >= 100 && y < 120;
+        if (!onPerson && !inItem) matte.set([235, 235, 235, 255], (y * W + x) * 4);
+      }
+    }
+    const r = fitMask(base, dressed, W, H, 'bags', matte);
+    expect(r.alpha[110 * W + 70]).toBe(255);
+    expect(r.alpha[60 * W + 20]).toBe(0);
+    expect(r.box![0]).toBeGreaterThanOrEqual(60);
+  });
+});
+
 function greenMatte(x0: number, y0: number, x1: number, y1: number, dressed: Uint8ClampedArray): Uint8ClampedArray {
   const m = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y++) {

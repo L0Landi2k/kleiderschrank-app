@@ -76,7 +76,9 @@ export function CategoryTray({ active, garments, counts, selectedId, filled, onS
       <View style={styles.tray}>
         {garments.length === 0 ? (
           <View style={styles.trayEmpty}>
-            <Txt variant="caption">Noch keine {CATEGORY_LABEL_SHORT[active]} im Kleiderschrank.</Txt>
+            <Txt variant="caption">
+              {active === 'jewelry' ? 'Noch kein Schmuck' : `Noch keine ${CATEGORY_LABEL_SHORT[active]}`} im Kleiderschrank.
+            </Txt>
           </View>
         ) : (
           <ScrollView

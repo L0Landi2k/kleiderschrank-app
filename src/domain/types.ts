@@ -3,7 +3,7 @@
  * arbeiten ausschließlich mit diesen Typen.
  */
 
-export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'bags', 'accessories'] as const;
+export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'bags', 'jewelry', 'accessories'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export const COLOR_NAMES = [
@@ -173,6 +173,17 @@ export interface Garment {
   fittedPending?: boolean;
   /** Letzter Fehler beim Anpassen. */
   fittedError?: string;
+  /**
+   * Rückseite, falls eigens fotografiert (z. B. Backprint): freigestelltes PNG.
+   * Ohne eigenes Foto zeigt die Rückansicht im Studio eine von der KI erschlossene Rückseite.
+   */
+  back?: ImageVariant;
+  /** Originalfoto der Rückseite. */
+  backOriginalUri?: string;
+  /** Angepasste Ebene für die Rückansicht des Studio-Modells. */
+  fittedBack?: FittedLayer;
+  fittedBackPending?: boolean;
+  fittedBackError?: string;
   category: Category;
   /** Feinere Art, frei: „Blazer“, „Chino“, „Sneaker“ … */
   subcategory: string;
@@ -326,6 +337,10 @@ export interface Profile {
    * steht es zusätzlich als `mannequinUri` im Studio.
    */
   avatarUri?: string;
+  /** Rückansicht des persönlichen Modells (einmal per KI aus `avatarUri`, für Backprints im Studio). */
+  avatarBackUri?: string;
+  /** `avatarUri`, aus dem `avatarBackUri` entstand (wechselt das Modell, wird neu erzeugt). */
+  avatarBackOf?: string;
   anchors?: BodyAnchors;
 }
 

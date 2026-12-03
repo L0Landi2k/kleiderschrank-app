@@ -11,11 +11,14 @@ import { bagSizeOf } from '@/domain/outfitEngine';
 import { matchesOccasion } from '@/domain/occasions';
 import { idleDays, idleText } from '@/domain/rotation';
 import { SEASONS, type Garment } from '@/domain/types';
-import type { GarmentFields } from '@/services/garmentPipeline';
+import { saveBackSide, type GarmentFields } from '@/services/garmentPipeline';
+import { deleteImage } from '@/services/storage/images';
+import { dropBackFit } from '@/services/studio/fit';
 import { useReminders } from '@/store/reminders';
 import { useGarment, useOccasions, useWardrobe } from '@/store/wardrobe';
 import { colors, GUTTER, radius, sizes, spacing } from '@/theme';
 
+import { BackSideControls, type Face } from './BackSideControls';
 import { confirmAction } from './confirm';
 import { FORMALITY_LABEL, GarmentForm } from './GarmentForm';
 import { KeyboardScroll } from './KeyboardScroll';
@@ -48,6 +51,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const garment = useGarment(id);
   const hydrated = useWardrobe((s) => s.hydrated);
   const [editing, setEditing] = useState<GarmentFields | null>(null);
+  const [face, setFace] = useState<Face>('front');
   const occasions = useOccasions();
   const staleDays = useReminders((s) => s.staleDays);
 
@@ -180,9 +184,34 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           </View>
         ) : null}
         <View style={styles.imageWrap}>
-          <GarmentImage garment={garment} />
+          <GarmentImage
+            garment={face === 'back' && garment.back ? { imageUri: garment.back.uri, name: `${garment.name}, Rückseite` } : garment}
+          />
         </View>
-        {archived ? null : <StudioPhotoSection garment={garment} />}
+        {archived || (face === 'back' && garment.back) ? null : <StudioPhotoSection garment={garment} />}
+        {archived ? null : (
+          <View style={styles.backSide}>
+            <BackSideControls
+              testIDPrefix="garment"
+              category={garment.category}
+              hasBack={!!garment.back}
+              face={face}
+              onFace={setFace}
+              onPicked={async (draft) => {
+                const saved = await saveBackSide(garment.id, draft);
+                const current = useWardrobe.getState().garments.find((g) => g.id === garment.id);
+                if (!current) return;
+                for (const uri of [current.back?.uri, current.backOriginalUri]) if (uri) void deleteImage(uri);
+                // Neue Rückseite: Die Rückansicht im Studio wird beim nächsten Mal neu angepasst.
+                useWardrobe.getState().updateGarment(garment.id, { ...saved, ...dropBackFit(current) });
+              }}
+              onRemove={() => {
+                for (const uri of [garment.back?.uri, garment.backOriginalUri]) if (uri) void deleteImage(uri);
+                useWardrobe.getState().updateGarment(garment.id, { back: undefined, backOriginalUri: undefined, ...dropBackFit(garment) });
+              }}
+            />
+          </View>
+        )}
         {archived ? (
           <Notice
             tone="info"
@@ -410,6 +439,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl * 2, gap: spacing.xl },
   reviewNotice: { paddingTop: spacing.xs },
   imageWrap: { width: '100%', maxWidth: 520, alignSelf: 'center' },
+  backSide: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   info: { paddingHorizontal: GUTTER, gap: spacing.xs, marginTop: -spacing.xs },
   subRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
   banner: { marginHorizontal: GUTTER },

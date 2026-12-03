@@ -56,7 +56,7 @@ export function placementHeight(width: number, aspect: number, canvasAspect = DE
  */
 export function zoneCategory(y: number, anchors: BodyAnchors, worn: Partial<Record<Category, unknown>> = {}): Category {
   const torso = Math.max(0.05, anchors.hipY - anchors.shoulderY);
-  if (y < anchors.shoulderY - torso * 0.15) return 'accessories';
+  if (y < anchors.shoulderY - torso * 0.15) return worn.jewelry && !worn.accessories ? 'jewelry' : 'accessories';
   if (y < anchors.hipY) return worn.dresses ? 'dresses' : 'tops';
   const shoeLine = anchors.ankleY - (anchors.ankleY - anchors.kneeY) * 0.35;
   if (y < shoeLine) return worn.dresses && !worn.bottoms && y < anchors.kneeY ? 'dresses' : 'bottoms';
@@ -134,11 +134,14 @@ export function defaultPlacement(
       break;
     }
     case 'bags':
+    case 'jewelry':
     case 'accessories':
     default: {
       const head = Math.max(0.03, anchors.waistY - anchors.shoulderY);
       const centerAt = (y: number) => y - heightOf(width) / 2;
-      switch (category === 'bags' ? 'bag' : accessorySpot(hint)) {
+      const spot = category === 'bags' ? 'bag' : accessorySpot(hint);
+      // Schmuck ohne erkennbare Stelle (z. B. „Collier“-Varianten) sitzt am Hals, nie auf dem Kopf.
+      switch (category === 'jewelry' && spot === 'head' ? 'neck' : spot) {
         case 'face':
           width = sw * 0.42;
           top = centerAt(anchors.shoulderY - head * 0.62);
@@ -265,7 +268,7 @@ export function layerOrderFor(garments: Partial<Record<Category, Pick<Garment, '
     order.splice(order.indexOf(category), 1);
     order.splice(order.indexOf(above) + 1, 0, category);
   };
-  const { shoes, bottoms, accessories, outerwear } = garments;
+  const { shoes, bottoms, accessories, outerwear, jewelry } = garments;
   if (shoes && bottoms && BOOT.test(text(shoes)) && (SLIM_LEG.test(text(bottoms)) || bottoms.fit === 'slim')) move('shoes', 'bottoms');
   if (accessories && outerwear) {
     const spot = accessorySpot(text(accessories));
@@ -273,6 +276,11 @@ export function layerOrderFor(garments: Partial<Record<Category, Pick<Garment, '
       order.splice(order.indexOf('accessories'), 1);
       order.splice(order.indexOf('outerwear'), 0, 'accessories');
     }
+  }
+  // Kette und Uhr liegen unter Jacke und Mantel; Ohrringe bleiben obenauf.
+  if (jewelry && outerwear && accessorySpot(text(jewelry)) !== 'ear') {
+    order.splice(order.indexOf('jewelry'), 1);
+    order.splice(order.indexOf('outerwear'), 0, 'jewelry');
   }
   return order;
 }
@@ -374,7 +382,7 @@ export function shuffleFill(
       }
     }
   }
-  for (const c of ['shoes', 'outerwear', 'bags', 'accessories'] as const) {
+  for (const c of ['shoes', 'outerwear', 'bags', 'jewelry', 'accessories'] as const) {
     const g = next[c] ? undefined : pick(c);
     if (g) next = applySelection(next, g);
   }
@@ -405,7 +413,7 @@ export function fittedTarget(
     const area = ({ box: [x0, y0, x1, y1] }: FittedBox) => (x1 - x0) * (y1 - y0);
     return hits.reduce((best, l) => (area(l) < area(best) ? l : best)).category;
   }
-  if (y < 0.13) return 'accessories';
+  if (y < 0.13) return worn.jewelry && !worn.accessories ? 'jewelry' : 'accessories';
   if (y < 0.47) {
     if (worn.outerwear && current !== 'tops') return 'outerwear';
     return worn.dresses && !worn.tops ? 'dresses' : 'tops';
