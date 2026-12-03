@@ -140,6 +140,9 @@ export const PER_ITEM_CAPS = {
   fits: 20,
 } as const;
 
+/** Shop-Anprobe: Prüfungen von Shop-Screenshots je Anprobe im Kontingent (ohne Anziehen, z. B. nur Urteil). */
+export const SHOP_CHECKS_PER_TRY_ON = 2;
+
 /**
  * Neupreis-Suchen je Konto und Monat (nur echte Suchen; Treffer aus dem gemeinsamen Zwischenspeicher
  * zählen nicht). Großzügig: Jede Marke + Art wird für alle Nutzer ohnehin nur einmal gesucht.

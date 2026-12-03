@@ -42,6 +42,10 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Bestand gerechnet (kein eigener Speicher). Anzeige über `HabitCard` auf „Heute“ und im Tagebuch.
 - Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte
   Apps haben das native Modul nicht und bekommen den Code trotzdem per Update).
+- Shop-Anprobe (`src/services/shop/tryOn.ts`, Route `/shop`): Screenshot oder Produktbild (Browser-Erweiterung über
+  `startShopTryOn({ imageUri, product })` bzw. `/shop?image=…&product=<JSON>`) → ein Claude-Aufruf (`shop-check`: Teil, Shop-Angaben,
+  Urteil gegen `wardrobeDigest`) → Anprobe mit passenden eigenen Teilen. Gemeinsamer Typ `ShopProductInfo` in `src/domain/shopProduct.ts`,
+  lokale Kennzahlen (kombinierbar, Ähnliches) in `src/domain/shopCheck.ts`.
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.

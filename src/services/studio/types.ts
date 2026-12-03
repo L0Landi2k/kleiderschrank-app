@@ -66,6 +66,10 @@ export interface TryOnInput {
   items: { base64: string; mime: string; label: string }[];
   wardrobeType?: WardrobeType;
   quality: ModelQuality;
+  /** Zusätzliche Anweisung (z. B. Shop-Anprobe: Passform laut Shop, Model im Screenshot ignorieren). */
+  notes?: string;
+  /** Bezug für das Kosten-Protokoll (z. B. ID der Shop-Anprobe). */
+  ref?: string;
 }
 
 export interface StudioInput {

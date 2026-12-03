@@ -371,6 +371,7 @@ export function StudioScreen() {
         <StudioHeader
           right={
             <>
+              <IconButton icon="bag-handle-outline" label="Aus dem Shop anprobieren" testID="studio-shop" filled onPress={() => router.push('/shop' as never)} />
               <IconButton icon="shuffle-outline" label="Zufall: leere Plätze füllen" testID="studio-shuffle" filled onPress={shuffle} />
               <IconButton
                 filled
