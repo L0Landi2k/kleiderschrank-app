@@ -44,6 +44,10 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Browser-Erweiterung (`extension/`, Chrome MV3): Rechtsklick im Shop → Server-Eingang (`server/src/inbox.ts`, eigenes `kx_`-Token,
   darf nur senden) → App holt ab (`src/services/shop/inbox.ts`) → `startShopTryOn`. Passform aus Shop-Text: `src/domain/shopFitText.ts`
   (ohne KI). Produktangaben aus dem Eingang immer über `sanitizeShopProduct` (`src/domain/shopInbox.ts`).
+- Shop-Anprobe (`src/services/shop/tryOn.ts`, Route `/shop`): Screenshot oder Produktbild (Browser-Erweiterung über
+  `startShopTryOn({ imageUri, product })` bzw. `/shop?image=…&product=<JSON>`) → ein Claude-Aufruf (`shop-check`: Teil, Shop-Angaben,
+  Urteil gegen `wardrobeDigest`) → Anprobe mit passenden eigenen Teilen. Gemeinsamer Typ `ShopProductInfo` in `src/domain/shopProduct.ts`,
+  lokale Kennzahlen (kombinierbar, Ähnliches) in `src/domain/shopCheck.ts`.
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.

@@ -80,7 +80,7 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-function fieldsFromAnalysis(a: GarmentAnalysis, cutout: CutoutResult | null): GarmentFields {
+export function fieldsFromAnalysis(a: GarmentAnalysis, cutout: CutoutResult | null): GarmentFields {
   let colors: GarmentColor[] = a.colors
     .filter((c) => /^#[0-9a-fA-F]{6}$/.test(c.hex))
     .slice(0, 3)
