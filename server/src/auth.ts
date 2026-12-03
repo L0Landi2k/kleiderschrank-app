@@ -203,6 +203,9 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     env.DB.prepare('DELETE FROM garments WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM counters WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM usage WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM ext_pair_codes WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM ext_tokens WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM shop_inbox WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
   ]);
   return json(200, { deleted: true });

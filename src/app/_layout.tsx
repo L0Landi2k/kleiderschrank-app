@@ -17,6 +17,7 @@ import { resumeFits } from '@/services/studio/fit';
 import { initReminders, syncReminders } from '@/services/reminders';
 import { resumeStudioQueue } from '@/services/studio/queue';
 import { initAccount } from '@/store/account';
+import { watchShopInbox } from '@/services/shop/inbox';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, FONT_ASSETS } from '@/theme';
@@ -51,6 +52,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (hydrated) void initAccount(useWardrobe.getState().garments.map((g) => g.id));
   }, [hydrated]);
+
+  // Browser-Erweiterung: im Shop gesendete Teile abholen und anprobieren (beim Start und im Vordergrund).
+  useEffect(() => {
+    if (hydrated && settingsLoaded) watchShopInbox();
+  }, [hydrated, settingsLoaded]);
 
   // Unterbrochene Shop-Foto-Aufträge fortsetzen, sobald Daten und Schlüssel geladen sind.
   useEffect(() => {

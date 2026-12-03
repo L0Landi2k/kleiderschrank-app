@@ -1,0 +1,43 @@
+name: Browser-Erweiterung (Chrome)
+
+# Baut die Chrome-Erweiterung „An Anprobe senden“ mit der Server-Adresse (Repo-Variable API_URL)
+# und legt sie als kleiderschrank-anprobe.zip an das Release „prototyp“.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'extension/**'
+      - 'src/domain/shopFitText.ts'
+      - '.github/workflows/extension.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Abhängigkeiten installieren
+        run: npm ci
+      - name: Typprüfung
+        run: npm run typecheck:extension
+      - name: Erweiterung bauen
+        env:
+          KS_API_URL: ${{ vars.API_URL }}
+        run: npm run build:extension
+      - name: An das Release „prototyp“ hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view prototyp --json tagName >/dev/null 2>&1; then
+            gh release upload prototyp extension/kleiderschrank-anprobe.zip --clobber
+          else
+            gh release create prototyp extension/kleiderschrank-anprobe.zip --title "Prototyp (aktuell)" --notes "Automatisch gebaut." --prerelease
+          fi
