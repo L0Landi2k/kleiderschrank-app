@@ -327,6 +327,10 @@ export interface Profile {
    */
   avatarUri?: string;
   anchors?: BodyAnchors;
+  /** Körpergröße in cm (für Größenhinweise bei der Shop-Anprobe). */
+  heightCm?: number;
+  /** Übliche Konfektionsgröße, z. B. „M“ oder „38“. */
+  usualSize?: string;
 }
 
 /** Ergebnis eines Outfit-Vorschlags der Engine. */
