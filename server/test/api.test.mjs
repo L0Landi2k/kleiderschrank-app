@@ -239,3 +239,52 @@ test('Admin kann eine Stufe von Hand setzen (Tester)', async () => {
   assert.equal(me.json.user.plan, 'premium');
   assert.equal(me.json.user.planExpiresAt, null);
 });
+
+test('Browser-Erweiterung: koppeln, senden, abholen, entkoppeln', async () => {
+  const { token } = await newAccount();
+  // Ohne Kopplung kein Senden; App-Token gilt nicht für den Eingang
+  assert.equal((await call('/v1/inbox', { method: 'POST', body: { imageBase64: 'AAAA' } })).status, 401);
+  assert.equal((await call('/v1/inbox', { token, method: 'POST', body: { imageBase64: 'AAAA' } })).status, 401);
+
+  const pc = await call('/v1/extension/pair-code', { token, method: 'POST' });
+  assert.equal(pc.status, 201);
+  assert.match(pc.json.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal((await call('/v1/extension/pair', { method: 'POST', body: { code: 'AAAA-BBBB' } })).status, 404);
+  const paired = await call('/v1/extension/pair', { method: 'POST', body: { code: pc.json.code.toLowerCase() } });
+  assert.equal(paired.status, 201);
+  const ext = paired.json.token;
+  assert.match(ext, /^kx_/);
+  // Code ist nur einmal gültig
+  assert.equal((await call('/v1/extension/pair', { method: 'POST', body: { code: pc.json.code } })).status, 404);
+  // Erweiterungs-Token darf nichts anderes
+  assert.equal((await call('/v1/me', { token: ext })).status, 401);
+  assert.equal((await call('/v1/inbox', { token: ext })).status, 401);
+
+  const product = { name: 'Oversized Blazer', brand: 'H&M', url: 'https://www2.hm.com/x', fit: { cut: 'oversized', modelHeightCm: 178, modelSize: 'S' } };
+  const sent = await call('/v1/inbox', { token: ext, method: 'POST', body: { imageBase64: Buffer.from('bild').toString('base64'), mimeType: 'image/jpeg', product } });
+  assert.equal(sent.status, 201);
+  assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageBase64: 'AAAA', mimeType: 'text/html' } })).status, 400);
+  assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageUrl: 'http://example.com/a.jpg' } })).status, 400);
+
+  const list = await call('/v1/inbox', { token });
+  assert.equal(list.status, 200);
+  assert.equal(list.json.items.length, 1);
+  assert.deepEqual(list.json.items[0].product, product);
+  const id = list.json.items[0].id;
+  const img = await worker.fetch(`/v1/inbox/${id}/image`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/jpeg');
+  assert.equal(await img.text(), 'bild');
+
+  // Andere Konten sehen nichts
+  const other = await newAccount();
+  assert.equal((await call('/v1/inbox', { token: other.token })).json.items.length, 0);
+  assert.equal((await worker.fetch(`/v1/inbox/${id}/image`, { headers: { authorization: `Bearer ${other.token}` } })).status, 404);
+
+  assert.equal((await call(`/v1/inbox/${id}`, { token, method: 'DELETE' })).status, 200);
+  assert.equal((await call('/v1/inbox', { token })).json.items.length, 0);
+
+  assert.equal((await call('/v1/extension', { token })).json.paired, 1);
+  assert.equal((await call('/v1/extension', { token, method: 'DELETE' })).status, 200);
+  assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageBase64: 'AAAA' } })).status, 401);
+});

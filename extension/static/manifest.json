@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Kleiderschrank – An Anprobe senden",
+  "short_name": "Anprobe",
+  "version": "0.1.0",
+  "description": "Rechtsklick auf ein Kleidungsstück in einem Online-Shop und direkt in der Kleiderschrank-App am eigenen Modell anprobieren.",
+  "default_locale": "de",
+  "minimum_chrome_version": "116",
+  "permissions": ["contextMenus", "activeTab", "scripting", "storage", "notifications"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Kleiderschrank-Anprobe" },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+}

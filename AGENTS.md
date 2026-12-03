@@ -16,6 +16,7 @@ npx jest                # Unit-Tests (Domänenlogik)
 npx expo start          # Dev-Server (Expo Go)
 npx expo export -p web  # Web-Build (für schnelle Sichtprüfung)
 npm run build:bgworker  # Freisteller-Worker neu bauen (nach Änderungen in tools/bgworker)
+npm run build:extension # Chrome-Erweiterung bauen (extension/dist), Typprüfung: npm run typecheck:extension
 cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 ```
 
@@ -40,6 +41,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Bestand gerechnet (kein eigener Speicher). Anzeige über `HabitCard` auf „Heute“ und im Tagebuch.
 - Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte
   Apps haben das native Modul nicht und bekommen den Code trotzdem per Update).
+- Browser-Erweiterung (`extension/`, Chrome MV3): Rechtsklick im Shop → Server-Eingang (`server/src/inbox.ts`, eigenes `kx_`-Token,
+  darf nur senden) → App holt ab (`src/services/shop/inbox.ts`) → `startShopTryOn`. Passform aus Shop-Text: `src/domain/shopFitText.ts`
+  (ohne KI). Produktangaben aus dem Eingang immer über `sanitizeShopProduct` (`src/domain/shopInbox.ts`).
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.
