@@ -2,9 +2,9 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Badge, Button, Txt } from '@/components/ui';
-import { PLANS } from '@/domain/plans';
+import { PLANS, trialLeftLabel } from '@/domain/plans';
 import { isBackendMode } from '@/services/backend/api';
-import { useAccount } from '@/store/account';
+import { useAccount, useTrial } from '@/store/account';
 import { spacing } from '@/theme';
 
 import { OfflineLine, QuotaBar } from './QuotaBar';
@@ -20,17 +20,25 @@ export function PlanSection() {
   const error = useAccount((s) => s.error);
   const backend = isBackendMode();
   const items = useItemUsage();
+  const trial = useTrial();
 
   return (
     <View style={{ gap: spacing.md }}>
       <View style={styles.head}>
         <Txt variant="headline" testID="plan-current" style={{ flexShrink: 1 }}>
-          {backend ? PLANS[status?.user.plan ?? 'free'].label : 'Abo-Stufen'}
+          {backend ? `${PLANS[status?.user.plan ?? 'free'].label}${trial ? ` · ${trialLeftLabel(trial)}` : ''}` : 'Abo-Stufen'}
         </Txt>
         {backend ? null : <Badge label="Vorschau" tone="highlight" />}
       </View>
       {backend ? (
         <>
+          {trial ? (
+            <Txt variant="small" muted testID="plan-trial-note">
+              {trial.expired
+                ? 'Deine Teile bleiben erhalten. Vorschläge, Studio und neue Teile gibt es jetzt mit Plus oder Premium.'
+                : `Bis ${new Date(trial.endsAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} alles kostenlos ausprobieren, danach weiter mit einem Abo.`}
+            </Txt>
+          ) : null}
           {items ? <QuotaBar quota={items} /> : null}
           {error ? <OfflineLine /> : null}
         </>

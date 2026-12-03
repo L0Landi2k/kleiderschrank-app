@@ -33,6 +33,8 @@ export interface PlanLimits {
 
 export interface Plan {
   id: PlanId;
+  /** Nur die Einstiegsstufe: Länge der kostenlosen Testphase in Tagen, danach braucht es ein Abo. */
+  trialDays?: number;
   label: string;
   tagline: string;
   /** Preise in Euro inkl. MwSt.; null = kostenlos. Die Store-Preise sind maßgeblich. */
@@ -42,17 +44,19 @@ export interface Plan {
 }
 
 export const PLANS: Record<PlanId, Plan> = {
+  // Kennung bleibt „free“ (Datenbank, Webhook), für die Nutzerin ist es die Testphase.
   free: {
     id: 'free',
-    label: 'Kostenlos',
-    tagline: 'Zum Kennenlernen',
+    label: 'Testphase',
+    tagline: 'Zwei Wochen alles ausprobieren',
+    trialDays: 14,
     priceMonthEur: null,
     priceYearEur: null,
     limits: {
-      maxItems: 15,
-      newItems: { count: 40, lifetime: true },
-      shopPhotos: 3,
-      tryOns: { count: 3, lifetime: true },
+      maxItems: 25,
+      newItems: { count: 35, lifetime: true },
+      shopPhotos: 5,
+      tryOns: { count: 5, lifetime: true },
       avatars: { count: 2, lifetime: true },
     },
   },
@@ -87,6 +91,31 @@ export const PLANS: Record<PlanId, Plan> = {
     },
   },
 };
+
+/** Stand der Testphase. */
+export interface TrialStatus {
+  endsAt: number;
+  /** Angefangene Tage bis zum Ende (0 = vorbei). */
+  daysLeft: number;
+  expired: boolean;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Testphase ab ihrem Start; null für Stufen ohne Testphase. */
+export function trialStatus(plan: Plan, startedAt: number, now: number = Date.now()): TrialStatus | null {
+  if (!plan.trialDays) return null;
+  const endsAt = startedAt + plan.trialDays * DAY_MS;
+  const left = endsAt - now;
+  return { endsAt, daysLeft: left > 0 ? Math.ceil(left / DAY_MS) : 0, expired: left <= 0 };
+}
+
+/** „noch 3 Tage“, „noch 1 Tag“, „endet heute“ bzw. „vorbei“. */
+export function trialLeftLabel(t: TrialStatus): string {
+  if (t.expired) return 'vorbei';
+  if (t.endsAt - Date.now() < DAY_MS) return 'endet heute';
+  return t.daysLeft === 1 ? 'noch 1 Tag' : `noch ${t.daysLeft} Tage`;
+}
 
 /** Produkt-IDs in App Store / Play Store (und RevenueCat) → Stufe und Laufzeit. */
 export const STORE_PRODUCTS: Record<string, { plan: PlanId; period: BillingPeriod }> = {
@@ -212,6 +241,14 @@ export function planEconomics(plan: Plan, e: PlanEconomicsInput = DEFAULT_ECONOM
 /** Leistungen einer Stufe als kurze Zeilen für die Abo-Übersicht (als Nutzen formuliert). */
 export function planFeatures(plan: Plan): string[] {
   const l = plan.limits;
+  if (plan.trialDays) {
+    return [
+      `${plan.trialDays} Tage alles kostenlos ausprobieren`,
+      `Platz für ${l.maxItems} Teile`,
+      `${l.shopPhotos} Shop-Fotos und ${l.tryOns.count} Anproben im Studio`,
+      'Danach weiter mit Plus oder Premium, deine Teile bleiben',
+    ];
+  }
   return [
     `Platz für ${l.maxItems} Teile`,
     l.shopPhotos === 'all' ? 'Jedes Teil als einheitliches Shop-Foto' : `${l.shopPhotos} Shop-Fotos zum Ausprobieren`,
@@ -235,7 +272,7 @@ export function limitState(used: number, limit: number): LimitState {
 /**
  * Empfohlene Stufe für eine Schrankgröße.
  *
- * Kostenlos wird nie empfohlen: 15 Teile reichen zum Kennenlernen, aber für keinen ganzen
+ * Die Testphase wird nie empfohlen: 25 Teile reichen zum Kennenlernen, aber für keinen ganzen
  * Kleiderschrank – wer gerade anfängt, wächst also sicher darüber hinaus. Empfohlen wird die
  * kleinste bezahlte Stufe, bei der der Schrank noch nicht „fast voll“ ist (unter 80 %, siehe
  * `limitState`), damit Luft für neue Teile bleibt:

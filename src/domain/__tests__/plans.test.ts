@@ -11,6 +11,8 @@ import {
   planRank,
   productToPlan,
   recommendedPlan,
+  trialLeftLabel,
+  trialStatus,
   yearlyPerMonth,
   yearlySavingPercent,
 } from '../plans';
@@ -24,9 +26,23 @@ describe('Abo-Stufen', () => {
     }
   });
 
-  it('Gratis-Stufe kostet höchstens zwei Dollar pro Nutzerin (einmalig, inkl. Anpassen ans Modell)', () => {
-    expect(planEconomics(PLANS.free, DEFAULT_ECONOMICS).worstFirstYearUsd).toBeLessThan(2);
+  it('Testphase kostet höchstens dreieinhalb Dollar pro Nutzerin (einmalig, inkl. Anpassen ans Modell)', () => {
+    expect(planEconomics(PLANS.free, DEFAULT_ECONOMICS).worstFirstYearUsd).toBeLessThan(3.5);
     expect(PLANS.free.limits.tryOns.lifetime).toBe(true);
+    expect(PLANS.free.trialDays).toBe(14);
+    expect(PLANS.plus.trialDays).toBeUndefined();
+  });
+
+  it('Testphase: Tage bis zum Ende, danach vorbei', () => {
+    const start = Date.UTC(2026, 11, 1, 10);
+    const day = 24 * 60 * 60 * 1000;
+    expect(trialStatus(PLANS.plus, start)).toBeNull();
+    expect(trialStatus(PLANS.free, start, start)).toEqual({ endsAt: start + 14 * day, daysLeft: 14, expired: false });
+    expect(trialStatus(PLANS.free, start, start + 13 * day + 1)?.daysLeft).toBe(1);
+    expect(trialStatus(PLANS.free, start, start + 14 * day)).toMatchObject({ daysLeft: 0, expired: true });
+    expect(trialLeftLabel({ endsAt: Date.now() + 3 * day - 1000, daysLeft: 3, expired: false })).toBe('noch 3 Tage');
+    expect(trialLeftLabel({ endsAt: Date.now() + 1000, daysLeft: 1, expired: false })).toBe('endet heute');
+    expect(trialLeftLabel({ endsAt: 0, daysLeft: 0, expired: true })).toBe('vorbei');
   });
 
   it('größere Stufe bietet mehr', () => {
@@ -46,9 +62,10 @@ describe('Abo-Stufen', () => {
     expect(yearlyPerMonth(PLANS.plus)).toBe('4,16 €');
     expect(yearlySavingPercent(PLANS.plus)).toBe(30);
     expect(yearlyPerMonth(PLANS.free)).toBeNull();
-    expect(planFeatures(PLANS.free)[0]).toBe('Platz für 15 Teile');
+    expect(planFeatures(PLANS.free)[0]).toBe('14 Tage alles kostenlos ausprobieren');
+    expect(planFeatures(PLANS.free)).toContain('Platz für 25 Teile');
     expect(planFeatures(PLANS.plus)).toContain('40 Anproben im Studio pro Monat');
-    expect(planFeatures(PLANS.free)).toContain('3 Anproben im Studio zum Ausprobieren');
+    expect(planFeatures(PLANS.free)).toContain('5 Shop-Fotos und 5 Anproben im Studio');
   });
 
   it('Monatszeitraum und nächster Monatserster (UTC)', () => {

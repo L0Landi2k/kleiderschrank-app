@@ -1,4 +1,4 @@
-import { PLANS, type BillingPeriod, type PlanId } from '../../src/domain/plans';
+import { PLANS, trialStatus, type BillingPeriod, type PlanId } from '../../src/domain/plans';
 
 import { HttpError, json, randomToken, readJson, sha256, type Env } from './http';
 
@@ -15,6 +15,12 @@ export interface User {
   billingPeriod: BillingPeriod | null;
   planExpiresAt: number | null;
   createdAt: number;
+  /** Nur in der Testphase (Stufe „free“): Ende der Testphase. */
+  trialEndsAt: number | null;
+  /** Testphase vorbei und kein Abo: keine KI-Leistungen mehr. */
+  trialExpired: boolean;
+  /** Konto ist schon einem Gerät zugeordnet (Schutz gegen Mehrfach-Testphasen). */
+  hasDevice: boolean;
 }
 
 interface UserRow {
@@ -23,21 +29,76 @@ interface UserRow {
   billing_period: string | null;
   plan_expires_at: number | null;
   created_at: number;
+  trial_started_at: number | null;
+  device_hash: string | null;
 }
 
-/** Gültige Stufe: abgelaufene Abos fallen auf „Kostenlos“ zurück. */
+/** Gültige Stufe: abgelaufene Abos fallen auf die (meist schon beendete) Testphase zurück. */
 export function toUser(row: UserRow, now = Date.now()): User {
   const active = row.plan !== 'free' && row.plan in PLANS && (row.plan_expires_at == null || row.plan_expires_at > now);
+  const trial = active ? null : trialStatus(PLANS.free, row.trial_started_at ?? row.created_at, now);
   return {
     id: row.id,
     plan: active ? (row.plan as PlanId) : 'free',
     billingPeriod: active ? ((row.billing_period as BillingPeriod | null) ?? 'month') : null,
     planExpiresAt: active ? row.plan_expires_at : null,
     createdAt: row.created_at,
+    trialEndsAt: trial?.endsAt ?? null,
+    trialExpired: trial?.expired ?? false,
+    hasDevice: !!row.device_hash,
   };
 }
 
-const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at';
+const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash';
+
+/** Neue Konten je IP-Adresse und Tag, ab denen keine neue Testphase mehr vergeben wird (WLAN-Haushalte bleiben weit darunter). */
+export const SIGNUPS_PER_IP_DAY = 20;
+
+/** Geräte-Kennung der App (Android-ID bzw. Keychain-ID) gehasht; null bei fehlender oder ungültiger Angabe. */
+async function deviceHash(device: unknown): Promise<string | null> {
+  return typeof device === 'string' && /^[\w.:-]{8,128}$/.test(device) ? sha256(`device:${device}`) : null;
+}
+
+/**
+ * Gerät dem Konto zuordnen. Hatte das Gerät schon eine Testphase (z. B. App neu installiert,
+ * Konto gelöscht und neu angelegt), läuft die alte weiter, statt dass eine neue beginnt.
+ * Liefert den gültigen Beginn der Testphase.
+ */
+async function claimTrial(env: Env, hash: string, start: number): Promise<number> {
+  const known = await env.DB.prepare('SELECT trial_started_at FROM trial_devices WHERE hash = ?').bind(hash).first<{ trial_started_at: number }>();
+  if (known) {
+    await env.DB.prepare('UPDATE trial_devices SET accounts = accounts + 1 WHERE hash = ?').bind(hash).run();
+    return Math.min(start, known.trial_started_at);
+  }
+  await env.DB.prepare('INSERT OR IGNORE INTO trial_devices (hash, trial_started_at) VALUES (?, ?)').bind(hash, start).run();
+  return start;
+}
+
+/** Einmalige Kontingente (Neuaufnahmen, Shop-Fotos, Anproben) früherer Konten desselben Geräts übernehmen. */
+async function inheritLifetimeCounters(env: Env, userId: string, hash: string): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO counters (user_id, key, period, count)
+     SELECT ?1, key, 'lifetime', MAX(count) FROM counters
+     WHERE period = 'lifetime' AND user_id IN (SELECT id FROM users WHERE device_hash = ?2 AND id != ?1)
+     GROUP BY key
+     ON CONFLICT (user_id, key, period) DO UPDATE SET count = MAX(count, excluded.count)`,
+  )
+    .bind(userId, hash)
+    .run();
+}
+
+/** Bestehendes Konto (vor der Testphase angelegt) nachträglich seinem Gerät zuordnen. */
+export async function linkDevice(env: Env, user: User, device: string | null): Promise<User> {
+  if (user.hasDevice || !device) return user;
+  const hash = await deviceHash(device);
+  if (!hash) return user;
+  const row = await env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).bind(user.id).first<UserRow>();
+  if (!row) return user;
+  const start = await claimTrial(env, hash, row.trial_started_at ?? row.created_at);
+  await env.DB.prepare('UPDATE users SET device_hash = ?, trial_started_at = ? WHERE id = ?').bind(hash, start, user.id).run();
+  await inheritLifetimeCounters(env, user.id, hash);
+  return toUser({ ...row, device_hash: hash, trial_started_at: start });
+}
 
 export async function authenticate(request: Request, env: Env): Promise<User> {
   const header = request.headers.get('authorization') ?? '';
@@ -53,11 +114,51 @@ export async function getUser(env: Env, id: string): Promise<User | null> {
   return row ? toUser(row) : null;
 }
 
-/** POST /v1/auth/anonymous – neues Konto. */
-export async function createAnonymous(env: Env): Promise<Response> {
+/**
+ * POST /v1/auth/anonymous {device?} – neues Konto mit Testphase.
+ *
+ * Schutz gegen endlose Testphasen mit immer neuen Konten:
+ * - Geräte-Kennung: Ein Gerät bekommt nur einmal eine Testphase; neue Konten erben Beginn und
+ *   einmalige Kontingente der früheren.
+ * - IP-Bremse: Ab SIGNUPS_PER_IP_DAY neuen Konten am Tag von derselben Adresse startet die
+ *   Testphase bereits beendet.
+ * Ältere App-Versionen senden keine Geräte-Kennung; sie holen das beim nächsten Abruf von /v1/me nach.
+ */
+export async function createAnonymous(request: Request, env: Env): Promise<Response> {
+  const raw = await request.text().catch(() => '');
+  let device: unknown;
+  if (raw.length > 0 && raw.length < 1000) {
+    try {
+      device = (JSON.parse(raw) as { device?: unknown }).device;
+    } catch {
+      // ohne Angabe weiter
+    }
+  }
+  const now = Date.now();
+  let trialStart = now;
+
+  const ip = request.headers.get('cf-connecting-ip');
+  if (ip) {
+    const day = new Date(now).toISOString().slice(0, 10);
+    const ipHash = await sha256(`ip:${day}:${ip}`);
+    const row = await env.DB.prepare(
+      `INSERT INTO signups (ip_hash, day, count) VALUES (?1, ?2, 1)
+       ON CONFLICT (ip_hash, day) DO UPDATE SET count = count + 1 RETURNING count`,
+    )
+      .bind(ipHash, day)
+      .first<{ count: number }>();
+    if ((row?.count ?? 0) > SIGNUPS_PER_IP_DAY) trialStart = 0;
+  }
+
+  const hash = await deviceHash(device);
+  if (hash) trialStart = await claimTrial(env, hash, trialStart);
+
   const id = randomToken('u_', 12);
   const token = randomToken('ks_');
-  await env.DB.prepare('INSERT INTO users (id, token_hash, created_at) VALUES (?, ?, ?)').bind(id, await sha256(token), Date.now()).run();
+  await env.DB.prepare('INSERT INTO users (id, token_hash, created_at, trial_started_at, device_hash) VALUES (?, ?, ?, ?, ?)')
+    .bind(id, await sha256(token), now, trialStart, hash)
+    .run();
+  if (hash) await inheritLifetimeCounters(env, id, hash);
   return json(201, { userId: id, token });
 }
 
