@@ -140,6 +140,9 @@ export const PER_ITEM_CAPS = {
   fits: 20,
 } as const;
 
+/** Shop-Anprobe: Prüfungen von Shop-Screenshots je Anprobe im Kontingent (ohne Anziehen, z. B. nur Urteil). */
+export const SHOP_CHECKS_PER_TRY_ON = 2;
+
 /** Körperpunkte-Erkennung pro Modell-Erzeugung (Wiederholungen eingerechnet). */
 export const BODY_ANCHORS_PER_AVATAR = 3;
 

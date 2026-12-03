@@ -1,6 +1,7 @@
 import type { UsageKind } from '../../src/domain/costs';
 import {
   BODY_ANCHORS_PER_AVATAR,
+  SHOP_CHECKS_PER_TRY_ON,
   PER_ITEM_CAPS,
   PLANS,
   newItemsLimit,
@@ -140,6 +141,9 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
     }
     case 'try-on':
       return bumpCounter(env, user, 'tryOns', 'tryOns', limits.tryOns.count, limits.tryOns.lifetime);
+    case 'shop-check':
+      // Shop-Anprobe: Prüfen gehört zur Anprobe (die selbst als Anprobe zählt); großzügig, aber begrenzt.
+      return bumpCounter(env, user, 'shopChecks', 'tryOns', limits.tryOns.count * SHOP_CHECKS_PER_TRY_ON, limits.tryOns.lifetime);
     case 'avatar':
       return bumpCounter(env, user, 'avatars', 'avatars', limits.avatars.count, limits.avatars.lifetime);
     case 'avatar-back':
