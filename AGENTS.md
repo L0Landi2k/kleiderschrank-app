@@ -36,7 +36,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Rotation (`src/domain/rotation.ts`): Ladenhüter-Timer, Archiv (`archivedAt`, wiederherstellbar). Schrank, Vorschläge und Studio
   arbeiten mit `useActiveGarments()`; nur Tagebuch, Detail und `/shelf` sehen Aussortiertes.
 - Wertschätzung (`src/domain/resale.ts`): Preis wird gerechnet (Neupreis × Zustand × Markenstufe), die KI liefert beim Erkennen
-  nur Zustand, Markenstufe und Neupreis. Kein eigener KI-Aufruf, keine Abfrage beim Nutzer.
+  Zustand, Markenstufe und geschätzten Neupreis. Für Teile mit Marke sucht Haiku mit Websuche einmal den echten Neupreis
+  (`src/domain/newPrice.ts`, `src/services/pricing`); Schlüssel = Marke + Art + Damen/Herren, auf dem Server für alle
+  zwischengespeichert (`server/src/prices.ts`). Keine Abfrage beim Nutzer.
 - Gewohnheit (`src/domain/habit.ts`): Trage-Serie, Wochenübersicht, „Schrank in Zahlen“ und Nachtragen werden nur aus Trage-Log und
   Bestand gerechnet (kein eigener Speicher). Anzeige über `HabitCard` auf „Heute“ und im Tagebuch.
 - Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte

@@ -3,6 +3,8 @@
  * arbeiten ausschließlich mit diesen Typen.
  */
 
+import type { NewPriceCheck } from './newPrice';
+
 export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'bags', 'jewelry', 'accessories'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
@@ -215,6 +217,8 @@ export interface Garment {
   brandTier?: BrandTier;
   /** Von der KI geschätzter Neupreis in Euro (nur bei sicher erkannter Marke). */
   estNewPrice?: number;
+  /** Ergebnis der Neupreis-Suche im Netz (einmal je Marke + Art, siehe `newPrice.ts`). */
+  newPriceCheck?: NewPriceCheck;
   /** Erzielter Verkaufspreis in Euro, wenn das aussortierte Teil verkauft wurde. */
   soldPrice?: number;
   /** Kaufpreis in Euro (optional). */

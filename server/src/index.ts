@@ -5,6 +5,7 @@ import { getBackup, listBackupFiles, putBackup } from './backup';
 import { adminSetPlan, revenueCatWebhook } from './billing';
 import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listInbox, pairExtension, postInbox, unpairExtensions } from './inbox';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
+import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
 
@@ -13,6 +14,7 @@ import { deleteGarment, quotaStatus, syncGarments } from './quota';
  *
  * - Konten: anonym pro Gerät, Wiederherstellungscode für Gerätewechsel
  * - KI-Proxy: Claude und Gemini, Schlüssel nur hier, Kontingente je Abo-Stufe
+ * - Neupreis-Suche: je Marke + Art einmal für alle (Wertschätzung)
  * - Abos: Status per RevenueCat-Webhook
  * - Cloud-Sicherung: Schrank und Bilder in R2
  */
@@ -49,6 +51,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'GET' && path === '/v1/gemini/v1beta/models') return geminiModels(env);
   const gemini = path.match(/^\/v1\/gemini\/v1beta\/models\/([^/:]+):generateContent$/);
   if (method === 'POST' && gemini) return proxyGemini(request, env, user, decodeURIComponent(gemini[1]), ctx);
+
+  if (method === 'POST' && path === '/v1/prices/lookup') return lookupPrice(request, env, user, ctx);
 
   if (method === 'POST' && path === '/v1/garments/sync') return syncGarments(request, env, user);
   const garment = path.match(/^\/v1\/garments\/([\w-]{1,64})$/);
