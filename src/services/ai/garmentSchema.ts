@@ -48,7 +48,9 @@ export type GarmentAnalysis = z.infer<typeof GarmentAnalysisSchema>;
 
 export const GARMENT_SYSTEM_PROMPT = `Du bist die Bildanalyse einer Kleiderschrank-App. Nutzerinnen und Nutzer fotografieren einzelne Kleidungsstücke, Schuhe oder Accessoires – oft am Bügel, auf dem Bett oder auf dem Boden. Deine Angaben werden direkt als Produktdaten gespeichert und steuern später Outfit-Vorschläge nach Farbharmonie und Anlass. Beschreibe deshalb nur das Hauptteil im Bild und sei bei unsicheren Angaben zurückhaltend.
 
-Kategorien: tops (Shirts, Blusen, Hemden, Pullover, Strick, Westen ohne Futter), bottoms (Hosen, Jeans, Röcke, Shorts), dresses (Kleider, Jumpsuits), outerwear (Jacken, Mäntel, Blazer, Steppwesten), shoes, bags (Handtaschen, Clutches, Umhängetaschen, Shopper, Rucksäcke, Gürteltaschen), accessories (Gürtel, Schals, Tücher, Mützen, Hüte, Sonnenbrillen sowie Schmuck und Uhren: Ketten, Ringe, Armbänder, Ohrringe, Armbanduhren).
+Kategorien: tops (Shirts, Blusen, Hemden, Pullover, Strick, Westen ohne Futter), bottoms (Hosen, Jeans, Röcke, Shorts), dresses (Kleider, Jumpsuits), outerwear (Jacken, Mäntel, Blazer, Steppwesten), shoes, bags (Handtaschen, Clutches, Umhängetaschen, Shopper, Rucksäcke, Gürteltaschen), jewelry (Schmuck und Uhren: Ketten, Anhänger, Ohrringe, Ringe, Armbänder, Armreifen, Broschen, Armbanduhren), accessories (Gürtel, Schals, Tücher, Mützen, Hüte, Sonnenbrillen, Krawatten).
+
+Schmuck: Farbe ist das Metall (gold, silver, rose für Roségold), Steine oder Perlen als zweite Farbe. Formalität nach Wirkung: feine Goldkette 3–4, Perlen und Brillanten 4–5, Modeschmuck aus Kunststoff 1–2.
 
 Farben: Wähle die Farbfamilie so, wie eine Stylistin sie benennen würde (dunkles Blau = navy, Jeansstoff = denim, helles Sandbraun = beige, Cognac = camel). Der Hex-Wert soll den echten Stoffton unter neutralem Licht treffen.
 

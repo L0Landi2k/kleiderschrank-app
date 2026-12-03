@@ -32,6 +32,16 @@ export interface GarmentDraft {
   warning?: string;
   /** Vorbelegte, editierbare Felder. */
   fields: GarmentFields;
+  /** Rückseite (z. B. Backprint), beim Prüfen ergänzt. */
+  back?: BackSideDraft;
+}
+
+/** Foto der Rückseite: freigestellt wie die Vorderseite, ohne KI-Erkennung (kostenlos). */
+export interface BackSideDraft {
+  imageDataUri: string;
+  aspect: number;
+  originalDataUri: string;
+  cutoutOk: boolean;
 }
 
 export type GarmentFields = Pick<
@@ -183,12 +193,35 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
   };
 }
 
+/** Rückseite vorbereiten: verkleinern und freistellen (läuft auf dem Gerät, keine KI-Kosten). */
+export async function processBackPhoto(sourceUri: string, options: Pick<ProcessOptions, 'width' | 'height'> = {}): Promise<BackSideDraft> {
+  const photo = await normalizePhoto(sourceUri, options.width, options.height);
+  const cutout = await removeBackground(photo.dataUri).catch(() => null);
+  const ok = !!cutout && cutout.coverage >= 0.04 && cutout.coverage <= 0.95;
+  return {
+    imageDataUri: ok ? cutout.png : photo.dataUri,
+    aspect: ok ? cutout.width / Math.max(1, cutout.height) : photo.aspect,
+    originalDataUri: photo.dataUri,
+    cutoutOk: ok,
+  };
+}
+
+/** Rückseite dauerhaft speichern; liefert die Felder fürs Teil. */
+export async function saveBackSide(id: string, back: BackSideDraft): Promise<Pick<Garment, 'back' | 'backOriginalUri'>> {
+  const stamp = Date.now().toString(36);
+  const uri = await saveImage(`${id}_back${stamp}${back.cutoutOk ? '.png' : '.jpg'}`, back.imageDataUri);
+  const backOriginalUri = back.cutoutOk ? await saveImage(`${id}_backo${stamp}.jpg`, back.originalDataUri).catch(() => undefined) : undefined;
+  return { back: { uri, aspect: back.aspect }, backOriginalUri };
+}
+
 /** Speichert die Bilder dauerhaft und baut den fertigen Kleiderschrank-Eintrag. */
 export async function draftToGarment(draft: GarmentDraft, fields: GarmentFields): Promise<Garment> {
   const id = draft.id;
   const imageUri = await saveImage(`${id}${draft.cutoutOk ? '.png' : '.jpg'}`, draft.imageDataUri);
   const originalUri = draft.cutoutOk ? await saveImage(`${id}_o.jpg`, draft.originalDataUri).catch(() => undefined) : undefined;
+  const back = draft.back ? await saveBackSide(id, draft.back) : {};
   return {
+    ...back,
     id,
     createdAt: Date.now(),
     imageUri,

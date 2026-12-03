@@ -1,6 +1,6 @@
 import { PLANS } from '../../src/domain/plans';
 
-import { authenticate, createAnonymous, createRecoveryCode, deleteAccount, recover } from './auth';
+import { authenticate, createAnonymous, createRecoveryCode, deleteAccount, linkDevice, recover } from './auth';
 import { getBackup, listBackupFiles, putBackup } from './backup';
 import { adminSetPlan, revenueCatWebhook } from './billing';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
@@ -26,7 +26,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (path === '/' || path === '/v1/health') return json(200, { ok: true });
   if (method === 'GET' && path === '/v1/plans') return json(200, { plans: Object.values(PLANS) });
-  if (method === 'POST' && path === '/v1/auth/anonymous') return createAnonymous(env);
+  if (method === 'POST' && path === '/v1/auth/anonymous') return createAnonymous(request, env);
   if (method === 'POST' && path === '/v1/auth/recover') return recover(request, env);
   if (method === 'POST' && path === '/v1/webhooks/revenuecat') return revenueCatWebhook(request, env);
   if (method === 'POST' && path === '/v1/admin/plan') return adminSetPlan(request, env);
@@ -34,7 +34,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   const user = await authenticate(request, env);
 
   if (path === '/v1/me') {
-    if (method === 'GET') return json(200, { user, plan: PLANS[user.plan], ...(await quotaStatus(env, user)) });
+    if (method === 'GET') {
+      // Konten aus der Zeit vor der Testphase: Gerät nachträglich zuordnen.
+      const me = await linkDevice(env, user, request.headers.get('x-ks-device'));
+      return json(200, { user: me, plan: PLANS[me.plan], ...(await quotaStatus(env, me)) });
+    }
     if (method === 'DELETE') return deleteAccount(env, user);
   }
   if (method === 'POST' && path === '/v1/auth/recovery-code') return createRecoveryCode(env, user);

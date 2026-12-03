@@ -18,6 +18,8 @@ export interface StudioProvider {
   tryOn: (input: TryOnInput) => Promise<{ dataUri: string; model: string }>;
   /** Persönliches Modell aus einem eigenen Foto (gleiche Person, neutrale Pose). */
   avatar: (photo: { base64: string; mime: string }) => Promise<{ dataUri: string; model: string }>;
+  /** Rückansicht des persönlichen Modells (gleiche Person, gleiche Bildaufteilung, von hinten). */
+  avatarBack: (avatar: { base64: string; mime: string }, aspect: number) => Promise<{ dataUri: string; model: string }>;
   /** Studio-Modell mit genau diesem einen Teil angezogen, sonst unverändert (gleiche Bildaufteilung). */
   fit: (input: FitInput) => Promise<{ dataUri: string; model: string }>;
   /** Maskenbild zu einem angezogenen Bild: alles außer dem Teil reines Grün. */
@@ -30,6 +32,10 @@ export interface MatteInput {
   aspect: number;
   category: Category;
   label: string;
+  /** Art und Name (deutsch), steuert z. B. wie eine Tasche getragen wird. */
+  hint?: string;
+  /** Rückansicht des Modells. */
+  view?: 'front' | 'back';
   ref: string;
 }
 
@@ -43,6 +49,12 @@ export interface FitInput {
   category: Category;
   /** Kurze englische Beschreibung, z. B. „white t-shirt“. */
   label: string;
+  /** Art und Name (deutsch), steuert z. B. wie eine Tasche getragen wird. */
+  hint?: string;
+  /** Rückansicht des Modells. */
+  view?: 'front' | 'back';
+  /** Das Teilbild zeigt die Rückseite (eigenes Foto). */
+  itemBack?: boolean;
   /** ID des Teils (Kontingent, Kosten-Protokoll). */
   ref: string;
 }

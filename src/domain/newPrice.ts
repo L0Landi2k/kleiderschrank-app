@@ -115,6 +115,7 @@ const PRICE_BOUNDS: Partial<Record<Category, [number, number]>> = {
   outerwear: [10, 15000],
   shoes: [8, 5000],
   bags: [5, 30000],
+  jewelry: [2, 100000],
 };
 
 function num(value: unknown): number | undefined {

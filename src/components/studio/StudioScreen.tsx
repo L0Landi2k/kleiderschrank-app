@@ -10,8 +10,22 @@ import { Button, EmptyState, IconButton, Screen, TextLink, Txt, type IconName } 
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
-import { isStudioAvailable } from '@/services/studio';
-import { enqueueFit, hasFit, isFitQueued, resumeFits, retryFit, studioBase, useFitQueue } from '@/services/studio/fit';
+import { describeStudioError, isStudioAvailable } from '@/services/studio';
+import {
+  enqueueFit,
+  ensureBackBase,
+  fitError,
+  fitPending,
+  hasFit,
+  isFitQueued,
+  layerFor,
+  resumeFits,
+  retryFit,
+  showsFromBehind,
+  studioBackBase,
+  studioBase,
+  useFitQueue,
+} from '@/services/studio/fit';
 import { useSettings } from '@/store/settings';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, radius, shadow, sizes, spacing } from '@/theme';
@@ -51,6 +65,7 @@ export function StudioScreen() {
   const adjust = useStudio((s) => s.adjust);
   const placements = useStudio((s) => s.placements);
   const outfitId = useStudio((s) => s.outfitId);
+  const view = useStudio((s) => s.view);
 
   const params = useLocalSearchParams<{ garments?: string; outfitId?: string }>();
   const paramGarments = typeof params.garments === 'string' ? params.garments : '';
@@ -92,7 +107,12 @@ export function StudioScreen() {
   const studioAvailable = isStudioAvailable();
   /** Angepasste Ebenen brauchen die Bild-KI (einmal je Teil); ohne sie die einfachen Ebenen. */
   const fittedMode = studioAvailable;
-  const base = studioBase(profile);
+  /** Rückansicht: Modell von hinten, Teile mit ihrer Rückseite (eigenes Foto oder von der KI erschlossen). */
+  const side = fittedMode && view === 'back' ? 'back' : 'front';
+  const frontBase = studioBase(profile);
+  const backBase = studioBackBase(profile);
+  const base = side === 'back' ? backBase : frontBase;
+  const [backBusy, setBackBusy] = useState<string | null>(null);
   const fitQueue = useFitQueue();
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -124,18 +144,40 @@ export function StudioScreen() {
   // Neues Basisbild (eigenes Modell) oder App-Start: fehlende Ebenen im Hintergrund anpassen.
   useEffect(() => {
     if (hydrated && fittedMode) resumeFits();
-  }, [hydrated, fittedMode, base.key]);
+  }, [hydrated, fittedMode, frontBase.key]);
 
-  // Getragene Teile ohne Ebene zuerst anpassen.
+  // Rückansicht des persönlichen Modells fehlt noch: einmal erzeugen (kein weiteres Foto nötig).
+  const needsBackBase = side === 'back' && !backBase;
+  useEffect(() => {
+    if (!hydrated || !needsBackBase) return;
+    let alive = true;
+    setBackBusy('Dein Modell wird von hinten erstellt… (einmalig, ca. 15 s)');
+    ensureBackBase()
+      .catch((e) => {
+        if (!alive) return;
+        useStudio.getState().setView('front');
+        showToast(`Rückansicht nicht möglich: ${describeStudioError(e)}`, 4500);
+      })
+      .finally(() => {
+        if (alive) setBackBusy(null);
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, needsBackBase]);
+
+  // Getragene Teile ohne Ebene zuerst anpassen (Rückansicht nur auf Abruf, also nur getragene Teile).
   const wornKey = CATEGORIES.map((c) => selection[c] ?? '').join('|');
   useEffect(() => {
-    if (!hydrated || !fittedMode) return;
+    if (!hydrated || !fittedMode || !base) return;
     const missing = CATEGORIES.map((c) => garments.find((g) => g.id === selection[c]))
-      .filter((g): g is Garment => !!g && !hasFit(g, base.key) && !g.fittedError && !g.studioPending)
+      .filter((g): g is Garment => !!g && (side === 'front' || showsFromBehind(g)))
+      .filter((g) => !hasFit(g, base.key, side) && !fitError(g, side) && !g.studioPending)
       .map((g) => g.id);
-    if (missing.length) enqueueFit(missing, { front: true });
+    if (missing.length) enqueueFit(missing, { front: true, side });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, fittedMode, wornKey, base.key]);
+  }, [hydrated, fittedMode, wornKey, base?.key, side]);
 
   const showToast = (text: string, ms = 2200) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -181,7 +223,7 @@ export function StudioScreen() {
   const activeIndex = activeGarment ? activeList.findIndex((g) => g.id === activeGarment.id) : -1;
 
   const usePhoto = !!profile.mannequinUri;
-  const canvasAspect = fittedMode ? base.aspect : canvasAspectFor(usePhoto ? profile.mannequinAspect : undefined);
+  const canvasAspect = fittedMode ? (base ?? frontBase).aspect : canvasAspectFor(usePhoto ? profile.mannequinAspect : undefined);
   // Das Foto liegt vollständig in der Canvas (nichts abgeschnitten), die Körperpunkte werden mit eingepasst.
   const anchors = usePhoto
     ? anchorsForContain(profile.anchors ?? DEFAULT_ANCHORS, profile.mannequinAspect ?? canvasAspect, canvasAspect)
@@ -197,12 +239,16 @@ export function StudioScreen() {
   const neighbors = { next: neighbor(1), prev: activeList.length > 2 ? neighbor(-1) : undefined };
 
   const wornGarments = Object.values(onMannequin);
+  // Von hinten: Schmuck bleibt weg.
+  const onCanvas: Partial<Record<Category, Garment>> =
+    side === 'back' ? Object.fromEntries(Object.entries(onMannequin).filter(([, g]) => showsFromBehind(g))) : onMannequin;
   // Getragene Teile, deren Ebene noch fehlt (wird gerade angepasst oder ist fehlgeschlagen).
-  const unfitted = fittedMode ? wornGarments.filter((g) => !hasFit(g, base.key)) : [];
-  const failed = unfitted.find((g) => g.fittedError && !isFitQueued(fitQueue, g.id));
-  const fitting = unfitted.find((g) => isFitQueued(fitQueue, g.id) || g.fittedPending || g.studioPending);
+  const unfitted = fittedMode && base ? Object.values(onCanvas).filter((g) => !hasFit(g, base.key, side)) : [];
+  const failed = unfitted.find((g) => fitError(g, side) && !isFitQueued(fitQueue, g.id, side));
+  const fitting = unfitted.find((g) => isFitQueued(fitQueue, g.id, side) || fitPending(g, side) || g.studioPending);
   // Ein Teil ließ sich nicht sauber anpassen: lieber die fotorealistische Anprobe zeigen als eine kaputte Ebene.
-  const dressed = studioAvailable && wornIds.length > 0 && (photoLook || !!failed);
+  // Die Anprobe gibt es nur von vorn.
+  const dressed = studioAvailable && side === 'front' && wornIds.length > 0 && (photoLook || !!failed);
 
   const swapActive = (dir: 1 | -1, fromX = 0): boolean => {
     const studio = useStudio.getState();
@@ -338,16 +384,21 @@ export function StudioScreen() {
         />
 
         <View ref={areaRef} style={styles.area} onLayout={onAreaLayout} collapsable={false}>
-          {canvas.width > 0 && fittedMode ? (
+          {canvas.width > 0 && fittedMode && base ? (
             <FittedCanvas
+              key={side}
               width={canvas.width}
               height={canvas.height}
               base={base}
-              garments={onMannequin}
-              layerOf={(g) => (hasFit(g, base.key) ? g.fitted : undefined)}
+              garments={onCanvas}
+              layerOf={(g) => (hasFit(g, base.key, side) ? layerFor(g, side) : undefined)}
               onSwipe={swapActive}
               neighbors={neighbors}
             />
+          ) : fittedMode ? (
+            <View style={styles.center}>
+              <ActivityIndicator color={colors.text} />
+            </View>
           ) : canvas.width > 0 ? (
             <MannequinCanvas
               width={canvas.width}
@@ -368,13 +419,19 @@ export function StudioScreen() {
             <FitStatus
               text={
                 failed
-                  ? `${failed.name}: ${failed.fittedError}`
+                  ? `${failed.name}: ${fitError(failed, side)}`
                   : fitQueue.stopped && !fitting
                     ? fitQueue.stopped
-                    : `${(fitting ?? unfitted[0]).name} wird ans Modell angepasst…`
+                    : `${(fitting ?? unfitted[0]).name} wird ${side === 'back' ? 'von hinten ' : ''}ans Modell angepasst…`
               }
               busy={!failed && !(fitQueue.stopped && !fitting)}
-              onRetry={failed ? () => retryFit(failed.id) : fitQueue.stopped && !fitting ? () => resumeFits(unfitted.map((g) => g.id)) : undefined}
+              onRetry={
+                failed
+                  ? () => retryFit(failed.id, side)
+                  : fitQueue.stopped && !fitting
+                    ? () => (side === 'back' ? enqueueFit(unfitted.map((g) => g.id), { front: true, side }) : resumeFits(unfitted.map((g) => g.id)))
+                    : undefined
+              }
             />
           ) : null}
 
@@ -409,6 +466,22 @@ export function StudioScreen() {
             onPress={() => setPhotoMenu((v) => !v)}
           />
 
+          {fittedMode ? (
+            <Pill
+              icon="sync-outline"
+              label={side === 'back' ? 'Vorderseite' : 'Rückseite'}
+              testID="studio-view-toggle"
+              selected={side === 'back'}
+              style={styles.topRight}
+              onPress={() => {
+                setPhotoMenu(false);
+                setPhotoLook(false);
+                useStudio.getState().setView(side === 'back' ? 'front' : 'back');
+                tick('light');
+              }}
+            />
+          ) : null}
+
           {photoMenu ? (
             <View style={styles.menu} testID="studio-photo-menu">
               <MenuRow icon="images-outline" label="Foto auswählen" testID="studio-photo-library" onPress={() => void choosePhoto('library')} />
@@ -430,11 +503,11 @@ export function StudioScreen() {
             </View>
           ) : null}
 
-          {photoBusy ? (
+          {photoBusy || backBusy ? (
             <View style={styles.busy} testID="studio-photo-busy">
               <ActivityIndicator color={colors.text} />
               <Txt variant="small" center>
-                {photoBusy}
+                {photoBusy ?? backBusy}
               </Txt>
             </View>
           ) : null}
@@ -539,7 +612,7 @@ export function StudioScreen() {
             label={dressed ? 'Ebenen' : 'Anprobe'}
             icon={dressed ? 'layers-outline' : 'sparkles-outline'}
             testID="studio-tryon-toggle"
-            disabled={wornIds.length === 0 || !studioAvailable || !!failed}
+            disabled={wornIds.length === 0 || !studioAvailable || !!failed || side === 'back'}
             onPress={() => setPhotoLook((v) => !v)}
             style={styles.action}
           />
@@ -719,6 +792,7 @@ const styles = StyleSheet.create({
   },
   chevron: { position: 'absolute', top: '50%', marginTop: -20, width: 40, height: 40, marginHorizontal: 2 },
   topLeft: { position: 'absolute', top: spacing.md, left: spacing.md },
+  topRight: { position: 'absolute', top: spacing.md, right: spacing.md },
   pill: {
     minHeight: 36,
     paddingHorizontal: spacing.md,
