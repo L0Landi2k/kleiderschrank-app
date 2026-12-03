@@ -9,7 +9,7 @@ import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImpo
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields, type PipelineStage } from '@/services/garmentPipeline';
 import { isStudioAvailable } from '@/services/studio';
 import { enqueueStudio } from '@/services/studio/queue';
-import { canAddGarment, currentPlan, releaseGarmentSlot, shopPhotosLeft, useAccount } from '@/store/account';
+import { canAddGarment, currentPlan, MESSAGE_TRIAL_OVER, releaseGarmentSlot, shopPhotosLeft, useAccount } from '@/store/account';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
@@ -92,7 +92,10 @@ export function AddGarmentFlow() {
     if (room.ok) return own;
     setPhase({
       kind: 'pick',
-      message: `Dein Kleiderschrank ist voll (${room.limit} Teile). Mit einem größeren Abo passen mehr Teile hinein.`,
+      message:
+        room.reason === 'trial'
+          ? MESSAGE_TRIAL_OVER
+          : `Dein Kleiderschrank ist voll (${room.limit} Teile). Mit einem größeren Abo passen mehr Teile hinein.`,
       limitReached: true,
     });
     return null;
@@ -277,6 +280,7 @@ export function AddGarmentFlow() {
           draft={phase.draft}
           fields={phase.fields}
           onChange={(fields) => setPhase((p) => (p.kind === 'review' ? { ...p, fields } : p))}
+          onBackChange={(back) => setPhase((p) => (p.kind === 'review' ? { ...p, draft: { ...p.draft, back } } : p))}
           onSave={save}
           onDiscard={() => {
             releaseGarmentSlot(phase.draft.id);

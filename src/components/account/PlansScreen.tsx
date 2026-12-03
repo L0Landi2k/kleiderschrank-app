@@ -11,6 +11,7 @@ import {
   planFeatures,
   planRank,
   recommendedPlan,
+  trialLeftLabel,
   yearlyPerMonth,
   yearlySavingPercent,
   type BillingPeriod,
@@ -19,7 +20,7 @@ import {
   type QuotaStatus,
 } from '@/domain/plans';
 import { isBackendMode } from '@/services/backend/api';
-import { useAccount } from '@/store/account';
+import { useAccount, useTrial } from '@/store/account';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
 import { OfflineLine, QuotaBar } from './QuotaBar';
@@ -38,6 +39,7 @@ export function PlansScreen() {
   const backend = isBackendMode();
   const summary = useWardrobeSummary();
   const items = useItemUsage();
+  const trial = useTrial();
   const [period, setPeriod] = useState<BillingPeriod>('year');
 
   const currentId: PlanId | null = backend ? (status?.user.plan ?? 'free') : null;
@@ -64,7 +66,7 @@ export function PlansScreen() {
       </View>
       <ScrollView contentContainerStyle={styles.content} testID="plans-scroll">
         <View style={styles.intro}>
-          <Txt variant="display">Dein ganzer Kleiderschrank. Jeden Tag das passende Outfit.</Txt>
+          <Txt variant="display">{trial?.expired ? 'Mach weiter, wo du aufgehört hast.' : 'Dein ganzer Kleiderschrank. Jeden Tag das passende Outfit.'}</Txt>
           <Txt muted>Mit einem Abo passt alles hinein, was du besitzt: als einheitliche Shop-Fotos, zum Anprobieren im Studio und mit Vorschlägen, die deinen Stil lernen.</Txt>
         </View>
 
@@ -80,7 +82,7 @@ export function PlansScreen() {
         {backend ? (
           <View style={styles.block} testID="plans-usage">
             <Txt variant="label" style={styles.blockTitle}>
-              Dein Abo: {PLANS[currentId ?? 'free'].label}
+              {trial ? `Deine Testphase: ${trialLeftLabel(trial)}` : `Dein Abo: ${PLANS[currentId ?? 'free'].label}`}
             </Txt>
             <Card>
               {quotas.map((q) => (
@@ -103,7 +105,7 @@ export function PlansScreen() {
 
         <View style={[styles.block, { gap: spacing.md }]}>
           {PLAN_IDS.map((id) => (
-            <PlanCard key={id} plan={PLANS[id]} period={period} current={id === currentId} recommended={id === recommended && id !== currentId} reason={reason} />
+            <PlanCard key={id} plan={PLANS[id]} period={period} current={id === currentId && !trial?.expired} recommended={id === recommended && id !== currentId} reason={reason} />
           ))}
           <View style={styles.storeNote} testID="plans-store-note">
             <Ionicons name="time-outline" size={18} color={colors.highlight} />
@@ -116,7 +118,7 @@ export function PlansScreen() {
         </View>
 
         <View style={[styles.block, styles.footer]}>
-          <FooterLine icon="shield-checkmark-outline" text="Wird ein Limit erreicht oder endet ein Abo, geht nichts verloren: Alle Teile bleiben, nur neue kommen erst mit dem nächsten Abo dazu." />
+          <FooterLine icon="shield-checkmark-outline" text="Wird ein Limit erreicht, endet die Testphase oder ein Abo, geht nichts verloren: Alle Teile bleiben und sind mit dem nächsten Abo sofort wieder da." />
           <FooterLine icon="refresh-outline" text="Jederzeit kündbar über den App Store bzw. Google Play." />
           <Txt variant="caption" style={{ paddingLeft: spacing.xl + spacing.xs }}>
             Preise inkl. MwSt. Maßgeblich ist der Preis im Store.
@@ -157,7 +159,7 @@ function PlanCard({ plan, period, current, recommended, reason }: { plan: Plan; 
   const paid = plan.priceMonthEur != null && plan.priceYearEur != null;
   const price = !paid ? '0 €' : period === 'year' ? (yearlyPerMonth(plan) ?? '') : formatEur(plan.priceMonthEur ?? 0);
   const priceNote = !paid
-    ? 'Dauerhaft kostenlos'
+    ? `${plan.trialDays ?? 14} Tage kostenlos, danach Plus oder Premium`
     : period === 'year'
       ? `${formatEur(plan.priceYearEur ?? 0)} im Jahr${saving ? ` · ${saving} % günstiger als monatlich` : ''}`
       : 'Monatlich kündbar';

@@ -9,6 +9,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   outerwear: 'Jacken & Mäntel',
   shoes: 'Schuhe',
   bags: 'Taschen',
+  jewelry: 'Schmuck',
   accessories: 'Accessoires',
 };
 
@@ -19,6 +20,7 @@ export const CATEGORY_LABEL_SHORT: Record<Category, string> = {
   outerwear: 'Jacken',
   shoes: 'Schuhe',
   bags: 'Taschen',
+  jewelry: 'Schmuck',
   accessories: 'Accessoires',
 };
 
@@ -38,7 +40,7 @@ export const BAG_SIZE_HINT: Record<BagSize, string> = {
 };
 
 /** Zeichenreihenfolge auf dem Mannequin (zuerst = unten). */
-export const LAYER_ORDER: Category[] = ['shoes', 'bottoms', 'dresses', 'tops', 'outerwear', 'accessories', 'bags'];
+export const LAYER_ORDER: Category[] = ['shoes', 'bottoms', 'dresses', 'tops', 'outerwear', 'jewelry', 'accessories', 'bags'];
 
 export interface ColorInfo {
   label: string;

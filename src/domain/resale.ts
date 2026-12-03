@@ -43,6 +43,7 @@ const NEW_PRICE: Record<Category, Record<Exclude<BrandTier, 'unknown'>, number>>
   outerwear: { fast_fashion: 60, mid: 150, premium: 320, luxury: 1800 },
   shoes: { fast_fashion: 35, mid: 90, premium: 190, luxury: 650 },
   bags: { fast_fashion: 30, mid: 90, premium: 280, luxury: 1500 },
+  jewelry: { fast_fashion: 10, mid: 45, premium: 150, luxury: 1200 },
   accessories: { fast_fashion: 12, mid: 35, premium: 90, luxury: 350 },
 };
 

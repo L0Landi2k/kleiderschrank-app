@@ -1,6 +1,8 @@
 import type { Plan, PlanId, BillingPeriod, QuotaStatus } from '@/domain/plans';
 import { getSecret, setSecret } from '@/services/storage/secret';
 
+import { deviceId } from './device';
+
 /**
  * Verbindung zum eigenen Backend (`/server`, Cloudflare Worker).
  *
@@ -19,7 +21,13 @@ const KEY_TOKEN = 'backend_token';
 let tokenPromise: Promise<string> | null = null;
 
 async function createAccount(): Promise<string> {
-  const res = await fetch(`${BACKEND_URL}/v1/auth/anonymous`, { method: 'POST' });
+  // Geräte-Kennung: Ein Gerät bekommt nur einmal eine Testphase.
+  const device = await deviceId().catch(() => null);
+  const res = await fetch(`${BACKEND_URL}/v1/auth/anonymous`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(device ? { device } : {}),
+  });
   if (!res.ok) throw new BackendError(`Konto konnte nicht angelegt werden (${res.status}).`, res.status);
   const { token } = (await res.json()) as { token: string };
   await setSecret(KEY_TOKEN, token);
@@ -90,13 +98,27 @@ async function apiJson<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export interface AccountStatus {
-  user: { id: string; plan: PlanId; billingPeriod: BillingPeriod | null; planExpiresAt: number | null; createdAt: number };
+  user: {
+    id: string;
+    plan: PlanId;
+    billingPeriod: BillingPeriod | null;
+    planExpiresAt: number | null;
+    createdAt: number;
+    /** Testphase: Ende (nur ohne Abo). Fehlt bei Antworten älterer Server. */
+    trialEndsAt?: number | null;
+    trialExpired?: boolean;
+    hasDevice?: boolean;
+  };
   plan: Plan;
   quotas: QuotaStatus[];
   resetAt: number;
 }
 
-export const fetchAccount = () => apiJson<AccountStatus>('/v1/me');
+/** Kontostand; meldet dabei die Geräte-Kennung, damit ältere Konten ihrem Gerät zugeordnet werden. */
+export async function fetchAccount(): Promise<AccountStatus> {
+  const device = await deviceId().catch(() => null);
+  return apiJson<AccountStatus>('/v1/me', device ? { headers: { 'x-ks-device': device } } : {});
+}
 
 export const syncGarments = (ids: string[]) =>
   apiJson<{ released: number }>('/v1/garments/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids }) });

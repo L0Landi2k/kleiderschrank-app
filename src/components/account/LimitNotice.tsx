@@ -5,15 +5,19 @@ import { Notice, TextLink } from '@/components/ui';
 import { limitState } from '@/domain/plans';
 import { colors } from '@/theme';
 
+import { TrialNotice, useTrialNoticeVisible } from './Trial';
 import { useItemUsage } from './usage';
 
 /**
- * Hinweis, wenn der Schrank fast oder ganz voll ist (nur mit Backend; im Prototyp gibt es
+ * Hinweis, wenn die Testphase endet bzw. vorbei ist oder der Schrank fast oder ganz voll ist (nur mit Backend; im Prototyp gibt es
  * keine Limits). Liest die Stores selbst und braucht keine Props.
  */
 export function LimitNotice() {
   const router = useRouter();
   const usage = useItemUsage();
+  // Testphase endet bald oder ist vorbei: das ist wichtiger als der Füllstand.
+  const trialNotice = useTrialNoticeVisible();
+  if (trialNotice) return <TrialNotice />;
   if (!usage || usage.limit == null) return null;
   const state = limitState(usage.used, usage.limit);
   if (state === 'ok') return null;

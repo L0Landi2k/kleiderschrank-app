@@ -91,6 +91,9 @@ export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: 
     mannequinUri,
     mannequinAspect,
     avatarUri,
+    // Rückansicht gehört zum alten Modell; sie entsteht bei Bedarf neu.
+    avatarBackUri: undefined,
+    avatarBackOf: undefined,
     anchors: { ...DEFAULT_ANCHORS },
   });
   if (isAiConfigured()) {
@@ -105,7 +108,7 @@ export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: 
   }
   // Das Originalfoto wird nur gebraucht, wenn kein Modell erzeugt werden konnte.
   if (mannequinUri !== photoUri) void deleteImage(photoUri);
-  for (const old of [previous.mannequinUri, previous.avatarUri]) {
+  for (const old of [previous.mannequinUri, previous.avatarUri, previous.avatarBackUri]) {
     if (old && old !== mannequinUri && old !== avatarUri) void deleteImage(old);
   }
   return { status: 'ok', avatar: !!avatarUri, avatarError };
@@ -116,5 +119,6 @@ export function removeMannequinPhoto(): void {
   const { profile, setProfile } = useWardrobe.getState();
   void deleteImage(profile.mannequinUri);
   void deleteImage(profile.avatarUri);
-  setProfile({ mannequinUri: undefined, mannequinAspect: undefined, avatarUri: undefined, anchors: undefined });
+  void deleteImage(profile.avatarBackUri);
+  setProfile({ mannequinUri: undefined, mannequinAspect: undefined, avatarUri: undefined, avatarBackUri: undefined, avatarBackOf: undefined, anchors: undefined });
 }

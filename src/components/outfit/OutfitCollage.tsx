@@ -22,10 +22,10 @@ interface Column {
 }
 
 /** Relatives Gewicht (Höhe) und Höchsthöhe in Prozent je Kategorie innerhalb einer Spalte. */
-const WEIGHT: Record<Category, number> = { outerwear: 1.6, tops: 1, dresses: 1, bottoms: 1.15, shoes: 1, bags: 1, accessories: 0.7 };
-const MAX_HEIGHT: Partial<Record<Category, number>> = { shoes: 40, bags: 40, accessories: 28 };
+const WEIGHT: Record<Category, number> = { outerwear: 1.6, tops: 1, dresses: 1, bottoms: 1.15, shoes: 1, bags: 1, jewelry: 0.6, accessories: 0.7 };
+const MAX_HEIGHT: Partial<Record<Category, number>> = { shoes: 40, bags: 40, jewelry: 24, accessories: 28 };
 /** Taschen und Accessoires sitzen etwas schmaler in ihrer Spalte. */
-const INSET: Partial<Record<Category, number>> = { bags: 0.12, accessories: 0.2 };
+const INSET: Partial<Record<Category, number>> = { bags: 0.12, jewelry: 0.22, accessories: 0.2 };
 
 /**
  * Teile untereinander in eine Spalte setzen: Höhen nach Gewicht, kleine Teile gedeckelt,
@@ -61,7 +61,7 @@ export function layoutCollage(items: Garment[], aspect = 1): Slot[] {
   const outer = first(items, 'outerwear');
   const shoes = first(items, 'shoes');
   // Die Tasche bekommt den Platz zwischen Jacke und Schuhen; ein Accessoire rückt dann nach unten links.
-  const acc = first(items, 'bags') ?? first(items, 'accessories');
+  const acc = first(items, 'bags') ?? first(items, 'jewelry') ?? first(items, 'accessories');
   const wide = aspect >= 1.2;
 
   const main: Garment[] = dress ? [dress] : ([top, bottom].filter(Boolean) as Garment[]);
@@ -87,7 +87,7 @@ export function layoutCollage(items: Garment[], aspect = 1): Slot[] {
   }
 
   // Weitere Accessoires (gespeicherte Outfits dürfen mehrere haben) klein unten links.
-  const extra = items.filter((g) => (g.category === 'accessories' || g.category === 'bags') && g !== acc).slice(0, 2);
+  const extra = items.filter((g) => (g.category === 'accessories' || g.category === 'bags' || g.category === 'jewelry') && g !== acc).slice(0, 2);
   extra.forEach((g, i) => slots.push({ garment: g, left: 3 + i * 16, top: 82, width: 15, height: 15 }));
   return slots;
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
+import { TrialEnded, TrialNotice } from '@/components/account/Trial';
 import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
@@ -18,6 +19,7 @@ import { planFor, validPlanFor } from '@/domain/planning';
 import { addDays, staleGarments } from '@/domain/rotation';
 import { weatherAdvice } from '@/domain/weather';
 import type { DislikeReason, Garment, OccasionId, OutfitSuggestion } from '@/domain/types';
+import { useTrial } from '@/store/account';
 import { useReminders } from '@/store/reminders';
 import { useActiveGarments, useOccasions, useWardrobe } from '@/store/wardrobe';
 import { useDayWeather, useWeather } from '@/store/weather';
@@ -47,6 +49,8 @@ export default function TodayScreen() {
   const planned = useWardrobe((s) => s.planned);
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const removePlan = useWardrobe((s) => s.removePlan);
+  // Testphase vorbei: Vorschläge gibt es nur mit Abo, der Schrank bleibt sichtbar.
+  const trialOver = !!useTrial()?.expired;
 
   const now = new Date();
   const today = isoDate(now);
@@ -209,7 +213,9 @@ export default function TodayScreen() {
   );
 
   let content;
-  if (!hydrated) {
+  if (trialOver) {
+    content = <TrialEnded what="Tägliche Outfit-Vorschläge" />;
+  } else if (!hydrated) {
     content = (
       <View style={styles.center}>
         <ActivityIndicator color={colors.text} />
@@ -236,6 +242,7 @@ export default function TodayScreen() {
       <ScrollView ref={scrollRef} contentContainerStyle={styles.list} testID="suggestion-list">
         {/* Statusband: Wetter und Serie in derselben ruhigen Fläche, eng gestapelt. */}
         <View style={styles.status}>
+          <TrialNotice />
           <WeatherRow
             city={city}
             day={todayWeather}
@@ -333,12 +340,12 @@ export default function TodayScreen() {
         title="Heute"
         subtitle={formatLongDate(now)}
         right={
-          hydrated && !missing ? (
+          hydrated && !missing && !trialOver ? (
             <Button testID="reshuffle-top" label="Neu" icon="shuffle" variant="secondary" small onPress={reshuffle} />
           ) : undefined
         }
       />
-      {occasionChips}
+      {trialOver ? null : occasionChips}
       {content}
     </Screen>
   );

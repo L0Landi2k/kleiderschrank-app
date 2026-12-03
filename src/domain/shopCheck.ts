@@ -20,6 +20,7 @@ const PARTNERS: Record<Category, Category[]> = {
   outerwear: ['tops', 'bottoms', 'dresses'],
   shoes: ['bottoms', 'dresses'],
   bags: ['tops', 'dresses', 'outerwear'],
+  jewelry: ['tops', 'dresses'],
   accessories: ['tops', 'dresses', 'outerwear'],
 };
 
