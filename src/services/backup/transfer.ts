@@ -108,9 +108,11 @@ export async function download(name: string): Promise<void> {
   await FileSystem.moveAsync({ from: tmp, to: target });
 }
 
-/** Lokale URIs aller wiederhergestellten Dateien (auf dem Gerät reine Pfade). */
+/** Lokale URIs der wiederhergestellten Dateien (auf dem Gerät reine Pfade); fehlende bleiben weg. */
 export async function localUris(names: string[]): Promise<Map<string, string>> {
-  return new Map(names.map((n) => [n, localUriOf(n)]));
+  const out = new Map<string, string>();
+  for (const name of names) if (await hasLocal(name)) out.set(name, localUriOf(name));
+  return out;
 }
 
 /** Zwischenablage aufräumen (auf dem Gerät liegen die Dateien schon am Ziel). */

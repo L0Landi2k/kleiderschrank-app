@@ -1,6 +1,7 @@
-import type { BackupMeta } from '@/domain/backup';
+import type { BackupMeta, BackupPreview } from '@/domain/backup';
 import type { Plan, PlanId, BillingPeriod, QuotaStatus } from '@/domain/plans';
 import { getSecret, setSecret } from '@/services/storage/secret';
+import { useBackup } from '@/store/backup';
 
 import { deviceId } from './device';
 
@@ -50,6 +51,20 @@ export function getToken(): Promise<string> {
  */
 const KEY_TRANSFERABLE = 'backend_transferable';
 let signedOutListener: (() => void) | null = null;
+
+/** Meldung für alles, was ein abgemeldetes Handy nicht mehr darf (KI, Abo, Shop-Eingang). */
+export const SIGNED_OUT_TEXT = 'Dieses Handy ist abgemeldet, weil dein Konto auf ein anderes Handy umgezogen ist. Im Profil unter „Sicherung“ geht es weiter.';
+
+/**
+ * Abgemeldet (Konto auf ein anderes Handy geholt)? Dann ruft die App den Server nicht mehr im
+ * Hintergrund an – bis die Nutzerin wiederherstellt oder neu beginnt (Profil → Sicherung).
+ */
+export function isSignedOut(): boolean {
+  return isBackendMode() && useBackup.getState().signedOut;
+}
+
+/** Fehler für Aufrufe, die ein abgemeldetes Handy gar nicht erst stellt. */
+export const signedOutError = () => new BackendError(SIGNED_OUT_TEXT, 401, undefined, 'signed_out');
 
 /** Wird aufgerufen, wenn das Konto auf ein anderes Gerät umgezogen ist (siehe `src/store/backup.ts`). */
 export function setSignedOutListener(fn: (() => void) | null): void {
@@ -112,6 +127,7 @@ export async function errorFrom(res: Response): Promise<BackendError> {
 
 /** Authentifizierter Aufruf; bei abgelaufener Anmeldung wird einmal ein neues Konto angelegt. */
 export async function apiFetch(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
+  if (isSignedOut()) throw signedOutError();
   const token = await getToken();
   let res: Response;
   try {
@@ -237,7 +253,7 @@ export const deleteBackupFile = (name: string) => backupJson<{ deleted: boolean 
 export const deleteBackup = () => backupJson<{ deleted: boolean }>('/v1/backup', { method: 'DELETE' });
 
 /** Vorschau mit dem Code (ohne das Konto zu übernehmen). */
-export async function peekBackup(code: string): Promise<{ exists: boolean; meta: BackupMeta | null }> {
+export async function peekBackup(code: string): Promise<{ exists: boolean; meta: BackupPreview | null }> {
   let res: Response;
   try {
     res = await fetch(`${BACKEND_URL}/v1/backup/peek`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
@@ -245,12 +261,24 @@ export async function peekBackup(code: string): Promise<{ exists: boolean; meta:
     throw new BackendError('Keine Verbindung zum Server. Bitte Internet prüfen.');
   }
   if (!res.ok) throw await errorFrom(res);
-  return (await res.json()) as { exists: boolean; meta: BackupMeta | null };
+  return (await res.json()) as { exists: boolean; meta: BackupPreview | null };
 }
 
 /** Für Datei-Übertragungen außerhalb von fetch (FileSystem.uploadAsync). Legt kein Konto an. */
 export async function currentToken(): Promise<string | null> {
   return (await getSecret(KEY_TOKEN).catch(() => null)) || null;
+}
+
+/**
+ * 401 bei einem Aufruf außerhalb von apiFetch (z. B. KI über das SDK): War das Konto übertragbar,
+ * ist es umgezogen – dann gilt dieses Handy als abgemeldet. Liefert, ob das so ist.
+ */
+export async function noteUnauthorized(): Promise<boolean> {
+  if (!isBackendMode()) return false;
+  if (isSignedOut()) return true;
+  if (!(await isTransferable())) return false;
+  signedOutListener?.();
+  return true;
 }
 
 /** Meldet einer Übertragung außerhalb von apiFetch, dass das Konto weg ist. */

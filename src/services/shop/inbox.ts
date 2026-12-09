@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 
 import { sanitizeShopProduct } from '@/domain/shopInbox';
-import { deleteInboxItem, fetchInboxImage, fetchShopInbox, isBackendMode } from '@/services/backend/api';
+import { deleteInboxItem, fetchInboxImage, fetchShopInbox, isBackendMode, isSignedOut } from '@/services/backend/api';
 import { isShopTryOnAvailable, startShopTryOn } from './tryOn';
 
 /**
@@ -28,7 +28,7 @@ let running = false;
 
 export async function pullShopInbox(force = false, open = true): Promise<number> {
   // Ohne Claude/Bild-KI bleiben die Teile im Eingang, bis die Anprobe verfügbar ist.
-  if (!isBackendMode() || running || !isShopTryOnAvailable()) return 0;
+  if (!isBackendMode() || isSignedOut() || running || !isShopTryOnAvailable()) return 0;
   if (!force && Date.now() - lastRun < MIN_INTERVAL_MS) return 0;
   running = true;
   lastRun = Date.now();

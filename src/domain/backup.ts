@@ -67,6 +67,9 @@ export interface BackupMeta {
   files: number;
 }
 
+/** Vorschau einer Sicherung (Code-Vorschau liefert nur das; `garments` = eigene Teile, wenn `own` fehlt). */
+export type BackupPreview = Pick<BackupMeta, 'garments' | 'outfits' | 'savedAt'> & { own?: number };
+
 export interface BackupSnapshot {
   v: 1;
   savedAt: number;
@@ -240,15 +243,54 @@ export function referencedFiles(s: BackupSnapshot): string[] {
   return [...out].filter((n) => BACKUP_FILE_NAME.test(n));
 }
 
-/** Gesicherten Stand auf dieses Gerät übertragen: Verweise werden zu lokalen Dateien. */
+/** Leerer Wert = Datei fehlte beim Wiederherstellen (z. B. war sie zu groß für die Sicherung). */
+const MISSING = '';
+
+/**
+ * Felder mit fehlender Datei weglassen statt toter Verweise: Varianten und Ebenen fallen weg
+ * (Ebenen werden neu angepasst), das Hauptbild weicht auf eine vorhandene Variante aus.
+ */
+export function dropMissing(g: Garment): Garment {
+  const variant = <T extends { uri: string }>(v: T | undefined) => (v && v.uri !== MISSING ? v : undefined);
+  const out: Garment = {
+    ...g,
+    cutout: variant(g.cutout),
+    studio: variant(g.studio),
+    back: variant(g.back),
+    fitted: variant(g.fitted),
+    fittedBack: variant(g.fittedBack),
+  };
+  if (out.imageUri === MISSING) {
+    const fallback = out.imageVariant === 'studio' ? (out.studio ?? out.cutout) : (out.cutout ?? out.studio);
+    out.imageUri = fallback?.uri ?? MISSING;
+    if (fallback) out.imageVariant = fallback === out.studio ? 'studio' : 'cutout';
+  }
+  // Ohne die Variante, auf die `imageVariant` zeigt, gilt die andere.
+  if (out.imageVariant === 'studio' && !out.studio) out.imageVariant = out.cutout ? 'cutout' : undefined;
+  return out;
+}
+
+function dropMissingProfile(p: Profile): Profile {
+  const keep = (u: string | undefined) => (u === MISSING ? undefined : u);
+  return { ...p, mannequinUri: keep(p.mannequinUri), avatarUri: keep(p.avatarUri), avatarBackUri: keep(p.avatarBackUri), avatarBackOf: keep(p.avatarBackOf) };
+}
+
+/**
+ * Gesicherten Stand auf dieses Gerät übertragen: Verweise werden zu lokalen Dateien.
+ * `localUriOf` liefert undefined für Dateien, die nicht geladen werden konnten – solche Felder fallen weg.
+ */
 export function applySnapshot(
   s: BackupSnapshot,
-  localUriOf: (name: string) => string,
+  localUriOf: (name: string) => string | undefined,
 ): { wardrobe: WardrobeData; trips: Trip[]; weatherCity?: WeatherCity; reminders?: BackupReminders } {
-  const local: UriFn = (uri) => (uri.startsWith(FILE_REF) ? localUriOf(uri.slice(FILE_REF.length)) : undefined);
+  const local: UriFn = (uri) => (uri.startsWith(FILE_REF) ? (localUriOf(uri.slice(FILE_REF.length)) ?? MISSING) : undefined);
   const w = s.wardrobe;
   return {
-    wardrobe: { ...w, garments: w.garments.map((g) => mapGarment(g, local, false)), profile: mapProfile(w.profile, local) },
+    wardrobe: {
+      ...w,
+      garments: w.garments.map((g) => dropMissing(mapGarment(g, local, false))),
+      profile: dropMissingProfile(mapProfile(w.profile, local)),
+    },
     trips: s.trips ?? [],
     weatherCity: s.weather?.city,
     reminders: s.reminders,
@@ -263,11 +305,16 @@ export function checkSnapshot(value: unknown): { ok: true; snapshot: BackupSnaps
   return { ok: true, snapshot: s as BackupSnapshot };
 }
 
-/** Was hochgeladen werden muss und was in der Cloud übrig ist. */
-export function uploadPlan(needed: string[], remote: string[]): { upload: string[]; orphans: string[] } {
+/**
+ * Was hochgeladen werden muss und was in der Cloud übrig ist.
+ * `keep`: Dateien des Stands, der gerade ersetzt wird – er bleibt als `state.prev.json` eine Generation
+ * liegen, also bleiben auch seine Bilder (sonst wäre der vorige Stand wertlos). Sie fallen beim nächsten Lauf weg.
+ */
+export function uploadPlan(needed: string[], remote: string[], keep: readonly string[] = []): { upload: string[]; orphans: string[] } {
   const have = new Set(remote);
   const want = new Set(needed);
-  return { upload: [...want].filter((n) => !have.has(n)), orphans: [...have].filter((n) => !want.has(n)) };
+  const held = new Set(keep);
+  return { upload: [...want].filter((n) => !have.has(n)), orphans: [...have].filter((n) => !want.has(n) && !held.has(n)) };
 }
 
 export type GuardResult = 'ok' | 'restore-pending' | 'shrink' | 'foreign';
@@ -349,4 +396,14 @@ export function digestOf(text: string): string {
 /** Zahlen in Texten: „1 Teil“ / „84 Teile“. */
 export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
+}
+
+/** Eigene Teile in einer Sicherung (ältere Stände kennen nur die Gesamtzahl). */
+export const cloudPieces = (meta: Pick<BackupMeta, 'garments'> & { own?: number }) => meta.own ?? meta.garments;
+
+/** Rückfrage vor dem bewussten Überschreiben: nennt beide Stände mit Zahlen und was verloren geht. */
+export function overwriteWarning(cloud: (Pick<BackupMeta, 'garments'> & { own?: number }) | null, localOwn: number): string {
+  const here = plural(localOwn, 'eigenen Teil', 'eigenen Teilen');
+  const before = cloud ? `Die Sicherung mit ${plural(cloudPieces(cloud), 'Teil', 'Teilen')}` : 'Der Stand in der Cloud';
+  return `${before} wird durch den Schrank auf diesem Handy mit ${here} ersetzt. Was nur in der Sicherung liegt, geht verloren.`;
 }

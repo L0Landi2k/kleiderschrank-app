@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, IconButton, Notice, Screen, Txt } from '@/components/ui';
 import { KeyboardScroll } from '@/components/wardrobe/KeyboardScroll';
-import { backupDateLabel, formatRecoveryCode, isCompleteRecoveryCode, plural, type BackupMeta } from '@/domain/backup';
+import { backupDateLabel, cloudPieces, formatRecoveryCode, isCompleteRecoveryCode, plural, type BackupPreview } from '@/domain/backup';
 import { recoverAccount } from '@/services/backend/api';
 import {
   cancelRestore,
@@ -26,7 +26,7 @@ import { ProgressBar } from './parts';
 type Step =
   | { kind: 'code' }
   | { kind: 'checking' }
-  | { kind: 'found'; meta: BackupMeta | null }
+  | { kind: 'found'; meta: BackupPreview | null }
   | { kind: 'none' }
   | { kind: 'progress' }
   | { kind: 'interrupted' }
@@ -78,7 +78,9 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
     setStep({ kind: 'progress' });
     try {
       await fn();
-      setStep({ kind: 'done', garments: useWardrobe.getState().garments.length });
+      // Eigene Teile zählen (Beispielteile nicht mitrechnen, außer es gibt nur die).
+      const all = useWardrobe.getState().garments;
+      setStep({ kind: 'done', garments: all.filter((g) => !g.demo).length || all.length });
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Das hat nicht geklappt.';
       setError(message);
@@ -149,7 +151,7 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
             <View style={styles.summary} testID="restore-summary">
               <Ionicons name="shirt-outline" size={22} color={colors.text} />
               <Txt variant="title" style={{ flex: 1 }}>
-                {step.meta ? `${plural(step.meta.garments, 'Teil', 'Teile')}, ${plural(step.meta.outfits, 'Outfit', 'Outfits')}` : 'Teile, Outfits und Fotos'}
+                {step.meta ? `${plural(cloudPieces(step.meta), 'Teil', 'Teile')}, ${plural(step.meta.outfits, 'Outfit', 'Outfits')}` : 'Teile, Outfits und Fotos'}
               </Txt>
             </View>
             {own > 0 ? (

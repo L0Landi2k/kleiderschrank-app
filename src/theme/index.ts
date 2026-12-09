@@ -83,5 +83,7 @@ export type TextVariant = keyof typeof type;
 export const GUTTER = spacing.lg;
 /** Maximale Inhaltsbreite (Tablets, Web). */
 export const MAX_CONTENT_WIDTH = 720;
+/** Schmalere Lesespalte für Gespräche (Stil-Chat): Kopf, Verlauf und Eingabe stehen bündig darin. */
+export const READING_WIDTH = 520;
 /** Seitenverhältnis der Produktkacheln (Breite/Höhe), wie in Mode-Shops üblich. */
 export const TILE_ASPECT = 3 / 4;

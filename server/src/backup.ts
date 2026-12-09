@@ -1,7 +1,7 @@
 import { backupQuotaBytes, BACKUP_FILE_NAME } from '../../src/domain/backup';
 import { PLANS } from '../../src/domain/plans';
 
-import type { User } from './auth';
+import { codeAttemptBrake, type User } from './auth';
 import { CORS, HttpError, json, readJson, sha256, type Env } from './http';
 
 /**
@@ -184,11 +184,18 @@ export async function listBackupFiles(env: Env, user: User): Promise<Response> {
  * So sieht das neue Handy erst, was es bekommt; das alte bleibt angemeldet, bis wirklich wiederhergestellt wird.
  */
 export async function peekBackup(request: Request, env: Env): Promise<Response> {
+  await codeAttemptBrake(request, env);
   const { body } = await readJson<{ code?: string }>(request, 1000);
   const code = (body.code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 16) throw new HttpError(400, 'invalid_request_error', 'Der Code hat 16 Zeichen.');
   const row = await env.DB.prepare('SELECT id FROM users WHERE recovery_hash = ?').bind(await sha256(code)).first<{ id: string }>();
   if (!row) throw new HttpError(404, 'not_found_error', 'Dieser Code ist unbekannt.');
   const head = await env.BACKUP.head(`${row.id}/state.json`);
-  return json(200, { exists: !!head, meta: metaFrom(head) });
+  // Nur, was die Vorschau zeigt: eigene Teile, Outfits, Datum (keine Geräte-Kennung, keine Dateizahlen).
+  const meta = metaFrom(head);
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  return json(200, {
+    exists: !!head,
+    meta: meta ? { garments: num(meta.own ?? meta.garments), outfits: num(meta.outfits), savedAt: num(meta.savedAt) } : null,
+  });
 }

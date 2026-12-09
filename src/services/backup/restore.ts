@@ -1,4 +1,4 @@
-import { APP_WARDROBE_VERSION, applySnapshot, checkSnapshot, digestOf, referencedFiles, type BackupMeta, type BackupSnapshot } from '@/domain/backup';
+import { APP_WARDROBE_VERSION, applySnapshot, checkSnapshot, digestOf, referencedFiles, type BackupPreview, type BackupSnapshot } from '@/domain/backup';
 import { BackendError, fetchBackupInfo, fetchBackupState, peekBackup, recoverAccount } from '@/services/backend/api';
 import { syncReminders } from '@/services/reminders';
 import { deleteImage } from '@/services/storage/images';
@@ -35,13 +35,20 @@ export class RestoreError extends Error {
   }
 }
 
+/** Fehler bei einer Code-Eingabe: unbekannter Code, zu viele Versuche, Server gestört oder kein Netz. */
+function codeError(e: unknown): RestoreError {
+  if (!(e instanceof BackendError) || !e.status) return new RestoreError('Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut.', 'offline');
+  if (e.status === 404 || e.status === 400) return new RestoreError('Diesen Code kennen wir nicht. Bitte prüfe ihn noch einmal.', 'code');
+  if (e.status === 429) return new RestoreError(e.message || 'Zu viele Versuche. Bitte versuche es später noch einmal.', 'code');
+  return new RestoreError('Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.', 'offline');
+}
+
 /** Was liegt hinter dem Code? */
-export async function previewRestore(code: string): Promise<{ exists: boolean; meta: BackupMeta | null }> {
+export async function previewRestore(code: string): Promise<{ exists: boolean; meta: BackupPreview | null }> {
   try {
     return await peekBackup(code);
   } catch (e) {
-    if (e instanceof BackendError && (e.status === 404 || e.status === 400)) throw new RestoreError('Diesen Code kennen wir nicht. Bitte prüfe ihn noch einmal.', 'code');
-    throw new RestoreError('Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut.', 'offline');
+    throw codeError(e);
   }
 }
 
@@ -62,8 +69,7 @@ export async function startRestore(code: string, replace: boolean, onProgress: (
   try {
     await recoverAccount(code);
   } catch (e) {
-    if (e instanceof BackendError && e.status) throw new RestoreError('Diesen Code kennen wir nicht. Bitte prüfe ihn noch einmal.', 'code');
-    throw new RestoreError('Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut.', 'offline');
+    throw codeError(e);
   }
   useBackup.getState().set({ signedOut: false, pause: null, phase: 'idle' });
   let loaded: { snapshot: BackupSnapshot; etag: string | null };
@@ -80,7 +86,7 @@ export async function startRestore(code: string, replace: boolean, onProgress: (
 }
 
 /** Sicherung des eigenen Kontos (ohne Code), z. B. wenn die Sicherung wegen eines leeren Schranks angehalten hat. */
-export async function previewAccountBackup(): Promise<{ exists: boolean; meta: BackupMeta | null }> {
+export async function previewAccountBackup(): Promise<{ exists: boolean; meta: BackupPreview | null }> {
   try {
     const info = await fetchBackupInfo();
     return { exists: info.exists, meta: info.meta };
@@ -153,7 +159,8 @@ async function downloadAndApply(loaded: { snapshot: BackupSnapshot; etag: string
 
 async function apply({ snapshot, etag }: { snapshot: BackupSnapshot; etag: string | null }, names: string[]): Promise<void> {
   const uris = await localUris(names);
-  const restored = applySnapshot(snapshot, (name) => uris.get(name) ?? '');
+  // Fehlte eine Datei in der Cloud (404), fällt das Feld weg statt auf eine tote Adresse zu zeigen.
+  const restored = applySnapshot(snapshot, (name) => uris.get(name));
   const wardrobe =
     (snapshot.appWardrobeVersion ?? 0) < APP_WARDROBE_VERSION
       ? (migrateWardrobe(restored.wardrobe, snapshot.appWardrobeVersion ?? 0) as typeof restored.wardrobe)
@@ -179,10 +186,11 @@ async function apply({ snapshot, etag }: { snapshot: BackupSnapshot; etag: strin
     phase: 'idle',
     lastEtag: etag,
     lastBackupAt: snapshot.savedAt,
+    lastFiles: names,
     // Nächster Lauf prüft den Stand neu (Pfade sind jetzt die dieses Geräts).
     lastDigest: digestOf(''),
     lastAccountId: useAccount.getState().status?.user.id ?? null,
-    counts: { garments: snapshot.counts.garments, outfits: snapshot.counts.outfits, files: snapshot.counts.files },
+    counts: { garments: snapshot.counts.garments, own: snapshot.counts.own, outfits: snapshot.counts.outfits, files: snapshot.counts.files },
     skipped: 0,
   });
   if (isStudioAvailable()) resumeFits();

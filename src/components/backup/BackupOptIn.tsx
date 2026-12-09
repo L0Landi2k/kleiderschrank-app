@@ -160,6 +160,11 @@ function Sheet({ mode, onClose }: { mode: 'on' | 'move'; onClose: () => void }) 
                 icon="phone-portrait-outline"
                 text="Dein altes Handy wird abgemeldet, sobald du den Code auf dem neuen einlöst. Die Teile bleiben auf dem alten Handy liegen."
               />
+            ) : null}
+            {mode === 'move' ? (
+              <Txt variant="caption" testID="recovery-code-replaced">
+                Dein früher notierter Code gilt nicht mehr. Ab jetzt zählt nur dieser.
+              </Txt>
             ) : (
               <Txt variant="caption">Wer den Code kennt, kommt an deine Sicherung. Ein neuer Code macht den alten ungültig.</Txt>
             )}

@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import type { UsageKind } from '@/domain/costs';
-import { BACKEND_URL, BackendError, getToken, isBackendMode } from '@/services/backend/api';
+import { BACKEND_URL, BackendError, getToken, isBackendMode, isSignedOut, SIGNED_OUT_TEXT, signedOutError } from '@/services/backend/api';
 import { useSettings } from '@/store/settings';
 
 export class AiNotConfiguredError extends Error {
@@ -20,6 +20,7 @@ export class AiNotConfiguredError extends Error {
  */
 export async function getAiClient(kind: UsageKind, ref?: string): Promise<Anthropic> {
   if (isBackendMode()) {
+    if (isSignedOut()) throw signedOutError();
     const token = await getToken();
     return new Anthropic({
       baseURL: `${BACKEND_URL}/v1/anthropic`,
@@ -58,7 +59,9 @@ export function describeAiError(error: unknown): string {
     return serverMessage(error) ?? 'Kontingent aufgebraucht.';
   }
   if (error instanceof Anthropic.AuthenticationError) {
-    return isBackendMode() ? 'Anmeldung abgelaufen. Bitte die App neu starten.' : 'Der API-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.';
+    // Mit Backend heißt 401 fast immer: Konto ist auf ein anderes Handy umgezogen.
+    if (isBackendMode()) return isSignedOut() ? SIGNED_OUT_TEXT : 'Anmeldung abgelaufen. Bitte die App neu starten.';
+    return 'Der API-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.';
   }
   if (error instanceof Anthropic.PermissionDeniedError) return 'Der API-Schlüssel hat keine Berechtigung für dieses Modell.';
   if (error instanceof Anthropic.RateLimitError) return 'Zu viele Anfragen. Bitte kurz warten und erneut versuchen.';

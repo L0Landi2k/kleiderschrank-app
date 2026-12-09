@@ -192,19 +192,52 @@ test('Stil-Chat: eigenes Kontingent (Testphase 15 Fragen), Rückgabe bei Fehlern
   const over = await ask();
   assert.equal(over.status, 402);
   assert.equal(over.json.error.quota, 'styleChat');
-  assert.match(over.json.error.message, /Stil-Fragen/);
+  // Testphase: einmalig, nicht „diesen Monat“
+  assert.equal(over.json.error.message, 'Deine 15 Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter.');
   // Zählt weder Teile noch Anproben
   assert.equal((await quota(token, 'items')).used, 0);
   assert.equal((await quota(token, 'tryOns')).used, 0);
-  // Mit Plus: 60 pro Monat
+  // Mit Plus: 40 pro Monat, Premium 120
   assert.equal((await admin({ userId, plan: 'plus' })).status, 200);
-  assert.equal((await quota(token, 'styleChat')).limit, 60);
+  assert.equal((await quota(token, 'styleChat')).limit, 40);
+  assert.deepEqual(await quota(token, 'styleChat'), { key: 'styleChat', used: 0, limit: 40, lifetime: false });
   assert.equal((await ask()).status, 200);
   // Testphase vorbei: gesperrt
   assert.equal((await admin({ userId, plan: 'free', trialStartedAt: Date.now() - 15 * 86400_000 })).status, 200);
   const trial = await ask();
   assert.equal(trial.status, 402);
   assert.equal(trial.json.error.quota, 'trial');
+});
+
+test('Stil-Chat: festes Modell, begrenzte Antwortlänge und Anfragegröße', async () => {
+  mockMode = 'ok';
+  const { token } = await newAccount();
+  const ask = (body) => call('/v1/anthropic/v1/messages', { token, method: 'POST', headers: { 'x-ks-kind': 'style-chat', 'x-ks-ref': 'c_pin1' }, body });
+  const msg = [{ role: 'user', content: 'Was ziehe ich an?' }];
+  // Anderes (teureres) Modell: abgelehnt
+  assert.equal((await ask({ model: 'claude-opus-5-5', max_tokens: 3000, messages: msg })).status, 400);
+  // Zu lange Antwort verlangt: abgelehnt
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 3001, messages: msg })).status, 400);
+  // Zu große Anfrage (> 200 KB): abgelehnt
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 3000, messages: [{ role: 'user', content: 'x'.repeat(210 * 1024) }] })).status, 413);
+  // Nichts davon kostet eine Frage
+  assert.equal((await quota(token, 'styleChat')).used, 0);
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 3000, messages: msg })).status, 200);
+  assert.equal((await quota(token, 'styleChat')).used, 1);
+  // Andere Arten dürfen weiterhin andere Modelle und große Anfragen nutzen
+  assert.equal((await claude(token, 'garment-analysis', 'g_pin1')).status, 200);
+});
+
+test('Code-Eingaben (Vorschau und Übernahme): IP-Bremse', async () => {
+  const headers = { 'cf-connecting-ip': '198.51.100.9' };
+  for (let i = 0; i < 10; i++) assert.equal((await call('/v1/backup/peek', { method: 'POST', headers, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
+  for (let i = 0; i < 10; i++) assert.equal((await call('/v1/auth/recover', { method: 'POST', headers, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
+  const blocked = await call('/v1/backup/peek', { method: 'POST', headers, body: { code: 'AAAA-AAAA-AAAA-AAAA' } });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.json.error.type, 'rate_limit_error');
+  assert.equal((await call('/v1/auth/recover', { method: 'POST', headers, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 429);
+  // Andere Adresse: unberührt
+  assert.equal((await call('/v1/backup/peek', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.10' }, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
 });
 
 test('Gleiches Gerät bekommt keine zweite Testphase (auch nach Neuinstallation)', async () => {
@@ -411,6 +444,9 @@ test('Cloud-Sicherung und Konto löschen', async () => {
   const peek = await call('/v1/backup/peek', { method: 'POST', body: { code: rc.code } });
   assert.equal(peek.status, 200);
   assert.equal(peek.json.exists, true);
+  // Nur, was die Vorschau braucht
+  assert.deepEqual(Object.keys(peek.json).sort(), ['exists', 'meta']);
+  assert.deepEqual(Object.keys(peek.json.meta).sort(), ['garments', 'outfits', 'savedAt']);
   assert.equal(peek.json.meta.garments, 0);
   assert.equal((await call('/v1/me', { token })).status, 200);
   assert.equal((await call('/v1/backup/peek', { method: 'POST', body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);

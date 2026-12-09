@@ -3,11 +3,12 @@ import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstanc
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { TrialEnded, TrialNotice } from '@/components/account/Trial';
+import { SignedOutNotice } from '@/components/backup/SignedOutNotice';
 import { ChatEntry } from '@/components/chat/ChatEntry';
 import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
-import { ReminderOffer } from '@/components/outfit/ReminderOffer';
+import { ReminderOffer, useReminderOfferDue } from '@/components/outfit/ReminderOffer';
 import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
 import { WeatherRow } from '@/components/outfit/WeatherRow';
@@ -22,7 +23,9 @@ import { planFor, validPlanFor } from '@/domain/planning';
 import { addDays, staleGarments } from '@/domain/rotation';
 import { weatherAdvice } from '@/domain/weather';
 import type { DislikeReason, Garment, OccasionId, OutfitSuggestion } from '@/domain/types';
+import { isBackendMode } from '@/services/backend/api';
 import { useTrial } from '@/store/account';
+import { useBackup } from '@/store/backup';
 import { checkTripForecast } from '@/services/trip';
 import { useReminders } from '@/store/reminders';
 import { useTrips } from '@/store/trips';
@@ -58,6 +61,9 @@ export default function TodayScreen() {
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const removePlan = useWardrobe((s) => s.removePlan);
   const recapMonth = useRecapOffer();
+  // Erinnerungs-Angebot (einmalig, nach dem ersten Eintrag) steht an der Stelle der Serie.
+  const reminderDue = useReminderOfferDue(wearLog.length > 0);
+  const signedOut = useBackup((s) => s.signedOut) && isBackendMode();
   // Testphase vorbei: Vorschläge gibt es nur mit Abo, der Schrank bleibt sichtbar.
   const trialOver = !!useTrial()?.expired;
 
@@ -270,11 +276,20 @@ export default function TodayScreen() {
             onOpen={() => router.push((travelling ? `/trip/${travelling.id}` : '/weather') as never)}
             onDismiss={dismissSetup}
           />
-          {/* Neben dem Wetter höchstens zwei Karten: Reise vor Rückblick vor Serie. */}
-          {teaserTrip ? <TripTeaser trip={teaserTrip} /> : null}
-          {recapMonth ? <RecapTeaser month={recapMonth} testID="recap-teaser-today" /> : null}
-          {!recapMonth ? <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} /> : null}
-          {!recapMonth && !teaserTrip ? <ReminderOffer show={wearLog.length > 0} /> : null}
+          {/* Neben dem Wetter genau eine Karte, damit der erste Vorschlag oben bleibt: Reise vor Rückblick vor Serie.
+              Das einmalige Erinnerungs-Angebot nimmt den Platz der Serie ein, bis es beantwortet ist;
+              ein abgemeldetes Handy (Konto umgezogen) geht allem vor. */}
+          {signedOut ? (
+            <SignedOutNotice flat />
+          ) : teaserTrip ? (
+            <TripTeaser trip={teaserTrip} />
+          ) : recapMonth ? (
+            <RecapTeaser month={recapMonth} testID="recap-teaser-today" />
+          ) : reminderDue ? (
+            <ReminderOffer show />
+          ) : (
+            <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
+          )}
         </View>
         <ChatEntry style={styles.chatEntry} />
         {todayPlan ? (

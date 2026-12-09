@@ -51,7 +51,10 @@ interface BackupState {
   lastDigest: string | null;
   /** Konto, in das zuletzt gesichert wurde. */
   lastAccountId: string | null;
-  counts: { garments: number; outfits: number; files: number } | null;
+  /** Stand der letzten Sicherung; `own` = eigene Teile ohne Demo (fehlt bei älteren Ständen). */
+  counts: { garments: number; own?: number; outfits: number; files: number } | null;
+  /** Dateien, auf die der zuletzt gesicherte bzw. wiederhergestellte Stand verweist (Aufräumen eine Generation später). */
+  lastFiles: string[] | null;
   /** Zu große Bilder, die übersprungen wurden. */
   skipped: number;
   /** Dieses Gerät ist abgemeldet (Konto umgezogen). */
@@ -80,6 +83,7 @@ const INITIAL = {
   lastDigest: null,
   lastAccountId: null,
   counts: null,
+  lastFiles: null as string[] | null,
   skipped: 0,
   signedOut: false,
   restore: null,
@@ -111,6 +115,7 @@ export const useBackup = create<BackupState>()(
         lastDigest: s.lastDigest,
         lastAccountId: s.lastAccountId,
         counts: s.counts,
+        lastFiles: s.lastFiles,
         skipped: s.skipped,
         signedOut: s.signedOut,
         restore: s.restore,

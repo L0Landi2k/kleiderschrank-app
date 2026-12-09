@@ -76,7 +76,7 @@ export const PLANS: Record<PlanId, Plan> = {
       shopPhotos: 'all',
       tryOns: { count: 40, lifetime: false },
       avatars: { count: 3, lifetime: false },
-      styleChat: { count: 60, lifetime: false },
+      styleChat: { count: 40, lifetime: false },
     },
   },
   premium: {
@@ -92,7 +92,7 @@ export const PLANS: Record<PlanId, Plan> = {
       shopPhotos: 'all',
       tryOns: { count: 60, lifetime: false },
       avatars: { count: 5, lifetime: false },
-      styleChat: { count: 150, lifetime: false },
+      styleChat: { count: 120, lifetime: false },
     },
   },
 };

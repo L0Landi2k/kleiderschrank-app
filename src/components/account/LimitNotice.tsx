@@ -1,8 +1,10 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
+import { SignedOutNotice } from '@/components/backup/SignedOutNotice';
 import { Notice, TextLink } from '@/components/ui';
 import { limitState } from '@/domain/plans';
+import { useBackup } from '@/store/backup';
 import { colors } from '@/theme';
 
 import { TrialNotice, useTrialNoticeVisible } from './Trial';
@@ -17,6 +19,9 @@ export function LimitNotice() {
   const usage = useItemUsage();
   // Testphase endet bald oder ist vorbei: das ist wichtiger als der Füllstand.
   const trialNotice = useTrialNoticeVisible();
+  const signedOut = useBackup((s) => s.signedOut);
+  // Abgemeldet: Füllstand und Testphase gehören zum umgezogenen Konto – stattdessen der Hinweis dazu.
+  if (signedOut) return <SignedOutNotice />;
   if (trialNotice) return <TrialNotice />;
   if (!usage || usage.limit == null) return null;
   const state = limitState(usage.used, usage.limit);

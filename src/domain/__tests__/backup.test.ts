@@ -6,12 +6,14 @@ import {
   backupQuotaBytes,
   buildSnapshot,
   checkSnapshot,
+  cloudPieces,
   collectUris,
   digestOf,
   FILE_REF,
   formatRecoveryCode,
   isUploadable,
   metaOf,
+  overwriteWarning,
   referencedFiles,
   remoteName,
   uploadGuard,
@@ -125,6 +127,27 @@ describe('Sicherungs-Stand', () => {
     expect(strip(back.wardrobe)).toEqual(expected);
   });
 
+  it('fehlende Datei: Feld fällt weg statt toter Adresse, Hauptbild weicht aus', () => {
+    const original = wardrobe();
+    // Hauptbild eigene Datei (nicht gleich dem Freisteller), Studio-Variante vorhanden
+    original.garments[0] = { ...original.garments[0], imageUri: `${DOC}g_a_main.png` };
+    const { snapshot } = buildSnapshot({ wardrobe: original, trips, installId: 'i_1', savedAt: 5 }, nameOf);
+    const NEW = 'file:///new/wardrobe/';
+    const missing = new Set([nameOf(`${DOC}g_a_main.png`), nameOf(`${DOC}g_a.png`), nameOf(`${DOC}g_a_fit.png`), nameOf(`${DOC}avatar_1_back.jpg`)]);
+    const back = applySnapshot(JSON.parse(JSON.stringify(snapshot)), (name) => (missing.has(name) ? undefined : NEW + name));
+    const a = back.wardrobe.garments[0];
+    expect(a.cutout).toBeUndefined();
+    expect(a.fitted).toBeUndefined();
+    expect(a.imageUri).toBe(a.studio?.uri);
+    expect(a.imageVariant).toBe('studio');
+    expect(back.wardrobe.profile.avatarBackUri).toBeUndefined();
+    expect(back.wardrobe.profile.avatarUri?.startsWith(NEW)).toBe(true);
+    // Keine Verweise und keine leeren Adressen mehr
+    const text = JSON.stringify(back.wardrobe);
+    expect(text).not.toContain(FILE_REF);
+    expect(text).not.toContain('""');
+  });
+
   it('erkennt Stände neuerer App-Versionen', () => {
     expect(checkSnapshot({ v: 1, appWardrobeVersion: 9, wardrobe: { garments: [] } })).toEqual({ ok: false, reason: 'newer-app' });
     expect(checkSnapshot({ nope: true })).toEqual({ ok: false, reason: 'invalid' });
@@ -158,6 +181,13 @@ describe('Hochladen', () => {
   it('lädt nur Fehlendes hoch und findet Verwaistes', () => {
     expect(uploadPlan(['a', 'b', 'c'], ['b', 'x'])).toEqual({ upload: ['a', 'c'], orphans: ['x'] });
     expect(uploadPlan([], [])).toEqual({ upload: [], orphans: [] });
+  });
+
+  it('Bilder des ersetzten Stands bleiben eine Generation liegen (state.prev.json)', () => {
+    // Überschreiben: x und y gehörten zum vorigen Stand, z zu keinem mehr
+    expect(uploadPlan(['a'], ['a', 'x', 'y', 'z'], ['a', 'x', 'y'])).toEqual({ upload: [], orphans: ['z'] });
+    // Nächster Lauf: der vorige Stand ist jetzt der eigene (nur a) – x und y dürfen weg
+    expect(uploadPlan(['a'], ['a', 'x', 'y'], ['a'])).toEqual({ upload: [], orphans: ['x', 'y'] });
   });
 });
 
@@ -201,6 +231,16 @@ describe('Anzeige', () => {
     expect(backupAgeLabel(new Date(2026, 11, 3, 9, 0).getTime(), now)).toBe('Gesichert am 3.\u00a0Dezember');
     expect(backupAgeLabel(new Date(2025, 11, 3, 9, 0).getTime(), now)).toBe('Gesichert am 3.\u00a0Dezember 2025');
   });
+  it('Rückfrage vor dem Überschreiben nennt die eigenen Teile', () => {
+    expect(cloudPieces({ garments: 31, own: 8 })).toBe(8);
+    expect(cloudPieces({ garments: 12 })).toBe(12);
+    expect(overwriteWarning({ garments: 39, own: 31 }, 3)).toBe(
+      'Die Sicherung mit 31 Teilen wird durch den Schrank auf diesem Handy mit 3 eigenen Teilen ersetzt. Was nur in der Sicherung liegt, geht verloren.',
+    );
+    expect(overwriteWarning({ garments: 1, own: 1 }, 1)).toContain('Die Sicherung mit 1 Teil wird durch den Schrank auf diesem Handy mit 1 eigenen Teil ersetzt.');
+    expect(overwriteWarning(null, 2)).toContain('Der Stand in der Cloud wird');
+  });
+
   it('Code-Eingabe wird formatiert', () => {
     expect(formatRecoveryCode('k7qf2m9xhc4t8rwa')).toBe('K7QF-2M9X-HC4T-8RWA');
     expect(formatRecoveryCode(' k7qf-2m9x ')).toBe('K7QF-2M9X');

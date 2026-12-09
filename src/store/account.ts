@@ -25,7 +25,8 @@ export const useAccount = create<AccountState>()(
       loading: false,
       error: null,
       refresh: async () => {
-        if (!isBackendMode()) return;
+        // Abgemeldetes Handy: keine Abfragen mehr, bis wiederhergestellt oder neu begonnen wird.
+        if (!isBackendMode() || useBackup.getState().signedOut) return;
         set({ loading: true });
         try {
           set({ status: await fetchAccount(), error: null, loading: false });
@@ -72,7 +73,9 @@ export function isTrialOver(status: AccountStatus | null = useAccount.getState()
 /** Testphase-Stand als Hook (für Hinweise und Sperren). */
 export function useTrial(): TrialStatus | null {
   const status = useAccount((s) => s.status);
-  const trial = trialOf(status);
+  // Abgemeldet: Die Testphase gehört zum umgezogenen Konto, nichts Veraltetes anzeigen.
+  const signedOut = useBackup((s) => s.signedOut);
+  const trial = signedOut ? null : trialOf(status);
   if (status?.user.trialExpired && trial && !trial.expired) return { ...trial, daysLeft: 0, expired: true };
   return trial;
 }

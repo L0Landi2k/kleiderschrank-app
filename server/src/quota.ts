@@ -28,8 +28,15 @@ const QUOTA_MESSAGES: Record<QuotaKey, string> = {
   styleChat: 'Deine Stil-Fragen für diesen Monat sind aufgebraucht.',
 };
 
+/** Stil-Fragen der Testphase gelten einmalig, nicht je Monat. */
+function quotaMessage(key: QuotaKey, user: User): string {
+  const chat = PLANS[user.plan].limits.styleChat;
+  if (key === 'styleChat' && chat.lifetime) return `Deine ${chat.count} Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter.`;
+  return QUOTA_MESSAGES[key];
+}
+
 export function quotaError(key: QuotaKey, user: User): HttpError {
-  return new HttpError(402, 'quota_exceeded', QUOTA_MESSAGES[key], { quota: key, plan: user.plan });
+  return new HttpError(402, 'quota_exceeded', quotaMessage(key, user), { quota: key, plan: user.plan });
 }
 
 /** Testphase vorbei und kein Abo: Die App zeigt daraufhin die Abo-Seite. */

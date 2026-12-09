@@ -44,6 +44,7 @@ export function BackupOffer() {
 
 const styles = StyleSheet.create({
   box: {
+    marginHorizontal: spacing.lg,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,

@@ -7,6 +7,7 @@ import { forWardrobe } from '@/domain/gender';
 import { addDays, activeGarments } from '@/domain/rotation';
 import {
   CHAT_MAX_INPUT,
+  STYLE_CHAT_MAX_TOKENS,
   STYLE_CHAT_MODEL,
   chatContext,
   chatDigest,
@@ -22,6 +23,8 @@ import { recordClaudeUsage } from '@/store/usage';
 import { useWardrobe } from '@/store/wardrobe';
 import { selectDay, useWeather } from '@/store/weather';
 
+import { isSignedOut, noteUnauthorized, SIGNED_OUT_TEXT } from '@/services/backend/api';
+
 import { AiNotConfiguredError, describeAiError, getAiClient } from './client';
 
 /**
@@ -31,7 +34,9 @@ import { AiNotConfiguredError, describeAiError, getAiClient } from './client';
  */
 
 const StylistSchema = z.object({
-  reply: z.string().describe('2–4 Sätze Fließtext auf Deutsch, Du-Form, Teile beim Namen, nie IDs, keine Listen oder Markdown'),
+  reply: z
+    .string()
+    .describe('2–4 Sätze Fließtext auf Deutsch, Du-Form, Teile natürlich und kurz benannt (z. B. „deine gelbe Bluse“), nie IDs, keine Listen oder Markdown'),
   piece_ids: z
     .array(z.string())
     .describe('IDs einzelner Teile aus der Liste, über die die Antwort spricht und die in keinem Look stecken; höchstens 6, sonst leer'),
@@ -58,7 +63,7 @@ const StylistSchema = z.object({
 const PERSONA = `Du bist die persönliche Stylistin der Nutzerin in ihrer Kleiderschrank-App. Du kennst ihren Schrank Teil für Teil (Liste unten) und berätst sie wie bei einem Termin im Ankleidezimmer: konkret, warm, ehrlich und mit sicherem Geschmack. Du sprichst sie mit Du an und klingst wie ein Mensch, nicht wie ein Assistent.
 
 So ist deine Antwort aufgebaut:
-- reply: zwei bis vier Sätze Fließtext, keine Aufzählungen, kein Markdown. Nenne Teile so, wie sie in der Liste heißen, nie mit ID. Begründe mit dem, was eine Stylistin sieht: Farbe, Proportion, Material, Anlass, Wetter. Steig direkt ein, ohne Floskeln wie „Gute Frage“ oder „Gern helfe ich dir“. Ein kleiner persönlicher Gedanke ist erlaubt („Der Mantel hängt viel zu lange ungenutzt – heute ist sein Tag.“).
+- reply: zwei bis vier Sätze Fließtext, keine Aufzählungen, kein Markdown. Sprich über Teile so natürlich wie im Gespräch und kurz („deine gelbe Bluse“, „der graue Wollmantel“), nicht mit dem vollen Listennamen und nie mit ID – die exakten IDs gehören nur in die ID-Felder. Begründe mit dem, was eine Stylistin sieht: Farbe, Proportion, Material, Anlass, Wetter. Steig direkt ein, ohne Floskeln wie „Gute Frage“ oder „Gern helfe ich dir“. Ein kleiner persönlicher Gedanke ist erlaubt („Der Mantel hängt viel zu lange ungenutzt – heute ist sein Tag.“).
 - outfits: Verlangt die Frage nach etwas zum Anziehen, stellst du ein bis zwei komplette Looks aus ihrem Schrank zusammen. Ein Look besteht aus Oberteil und Hose oder Rock, oder aus einem Kleid; dazu Schuhe; Jacke oder Mantel, wenn Wetter oder Anlass es verlangen; Tasche oder Accessoire nach Gefühl. Je Kategorie ein Teil (Schmuck und Accessoires bis zwei), ein Kleid nie zusammen mit Hose oder Rock. Zwei Looks sollen sich spürbar unterscheiden (z. B. klassisch und etwas mutiger). Titel mit Charakter, „why“ ein Satz.
 - piece_ids: einzelne Teile, um die es geht und die in keinem Look stecken – etwa bei „Womit kombiniere ich …?“ das Teil selbst und seine besten Partner. Sonst leer.
 - gaps: nur wenn sie fragt, was ihr fehlt, oder ihr für den Anlass wirklich etwas fehlt. Höchstens drei Dinge, allgemein und präzise benannt, mit einem Satz warum – keine Marken, Shops, Preise oder Links. Sonst leer.
@@ -86,6 +91,8 @@ export class ChatQuotaError extends Error {
 }
 
 const QUOTA_DEFAULT = 'Deine Stil-Fragen für diesen Monat sind aufgebraucht.';
+/** Störung (Netz, Anbieter, Server) – in der Stimme der Stylistin, ohne Fehlercode. */
+export const STYLIST_UNAVAILABLE = 'Ich bin gerade nicht erreichbar. Versuch es gleich noch einmal.';
 
 /** Freundliche Antwort, wenn die KI ablehnt oder sich verheddert (kostet die Nutzerin keinen neuen Versuch). */
 const fallbackAnswer = (reply: string): ChatAnswer => ({
@@ -111,7 +118,7 @@ export async function askStylist(input: AskInput): Promise<ChatAnswer> {
   try {
     response = await client.messages.parse({
       model: STYLE_CHAT_MODEL,
-      max_tokens: 3000,
+      max_tokens: STYLE_CHAT_MAX_TOKENS,
       // Denken lässt sich bei Sonnet 5.5 nicht abschalten; „low“ hält es kurz. Keine Sampling-Parameter.
       output_config: { effort: 'low', format: zodOutputFormat(StylistSchema) },
       system: [
@@ -144,7 +151,7 @@ export async function askStylist(input: AskInput): Promise<ChatAnswer> {
 // ── Ablauf im Chat ──────────────────────────────────────────────────────────
 
 export type SendError = {
-  kind: 'quota' | 'trial' | 'config' | 'error';
+  kind: 'quota' | 'trial' | 'config' | 'signed-out' | 'error';
   message: string;
 };
 
@@ -232,10 +239,14 @@ export async function sendToStylist(input: {
         },
       };
     if (e instanceof AiNotConfiguredError) return { conversationId, error: { kind: 'config', message: e.message } };
-    return {
-      conversationId,
-      error: { kind: 'error', message: describeAiError(e) },
-    };
+    // Konto umgezogen: Das ist keine Störung, sondern braucht einen Schritt im Profil.
+    if (isSignedOut() || (e instanceof Anthropic.AuthenticationError && (await noteUnauthorized()))) {
+      return { conversationId, error: { kind: 'signed-out', message: SIGNED_OUT_TEXT } };
+    }
+    // Zu viele Anfragen hintereinander: Text des Servers (z. B. Grenze je Teil) bleibt verständlich.
+    if (e instanceof Anthropic.RateLimitError) return { conversationId, error: { kind: 'error', message: describeAiError(e) } };
+    // Alles andere (Netz, Anbieter, Server): eine Zeile in ihrer Stimme statt Fehlercode.
+    return { conversationId, error: { kind: 'error', message: STYLIST_UNAVAILABLE } };
   } finally {
     busy = false;
   }

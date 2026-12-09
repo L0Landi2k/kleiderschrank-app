@@ -5,6 +5,7 @@ import { Badge, Button, Txt } from '@/components/ui';
 import { PLANS, trialLeftLabel } from '@/domain/plans';
 import { isBackendMode } from '@/services/backend/api';
 import { useAccount, useTrial } from '@/store/account';
+import { useBackup } from '@/store/backup';
 import { spacing } from '@/theme';
 
 import { OfflineLine, QuotaBar } from './QuotaBar';
@@ -21,6 +22,18 @@ export function PlanSection() {
   const backend = isBackendMode();
   const items = useItemUsage();
   const trial = useTrial();
+  // Abgemeldet: Abo und Testphase gehören zum Konto auf dem anderen Handy – hier nichts Veraltetes zeigen.
+  const signedOut = useBackup((s) => s.signedOut);
+
+  if (backend && signedOut) {
+    return (
+      <View style={{ gap: spacing.md }}>
+        <Txt variant="small" muted testID="plan-signed-out">
+          Dein Abo gehört zum Konto auf dem anderen Handy. Unter „Sicherung“ kannst du es wiederherstellen oder hier neu beginnen.
+        </Txt>
+      </View>
+    );
+  }
 
   return (
     <View style={{ gap: spacing.md }}>

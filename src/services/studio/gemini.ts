@@ -1,5 +1,5 @@
 import type { GeminiUsage, UsageKind } from '@/domain/costs';
-import { BACKEND_URL, getToken, isBackendMode } from '@/services/backend/api';
+import { BACKEND_URL, getToken, isBackendMode, isSignedOut, SIGNED_OUT_TEXT } from '@/services/backend/api';
 import { useSettings } from '@/store/settings';
 import { recordImageUsage } from '@/store/usage';
 
@@ -23,6 +23,7 @@ const GOOGLE_API = 'https://generativelanguage.googleapis.com/v1beta';
  */
 async function access(usage?: { kind: UsageKind; ref?: string }): Promise<{ api: string; key: string; headers: Record<string, string> }> {
   if (isBackendMode()) {
+    if (isSignedOut()) throw new StudioError(SIGNED_OUT_TEXT, 401);
     const token = await getToken();
     const headers: Record<string, string> = { authorization: `Bearer ${token}` };
     if (usage) headers['x-ks-kind'] = usage.kind;

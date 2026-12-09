@@ -12,6 +12,8 @@ import { seasonName } from './weather';
 
 /** Modell des Stil-Chats (fest, keine Einstellung). Liegt der Schnitt je Frage über 1,5 Cent: auf Haiku 5.5 umstellen. */
 export const STYLE_CHAT_MODEL = 'claude-sonnet-5-5';
+/** Höchstlänge einer Antwort (Tokens). Der Server lehnt Stil-Chat-Anfragen mit anderem Modell oder mehr ab. */
+export const STYLE_CHAT_MAX_TOKENS = 3000;
 /** Darunter gibt es keine Beratung (zu wenig, um Outfits vorzuschlagen). */
 export const CHAT_MIN_GARMENTS = 5;
 /** So viele Nachrichten gehen höchstens an die KI (Kosten, Cache). */

@@ -1,12 +1,13 @@
 import { AppState } from 'react-native';
 
-import { buildSnapshot, collectUris, digestOf, metaOf, uploadGuard, uploadPlan, type BackupSnapshot } from '@/domain/backup';
+import { buildSnapshot, checkSnapshot, collectUris, digestOf, metaOf, referencedFiles, uploadGuard, uploadPlan, type BackupSnapshot } from '@/domain/backup';
 import {
   BackendError,
   createRecoveryCode,
   deleteBackup,
   deleteBackupFile,
   fetchBackupInfo,
+  fetchBackupState,
   isBackendMode,
   listBackupFiles,
   putBackupState,
@@ -72,6 +73,24 @@ async function snapshotNow(): Promise<{ snapshot: BackupSnapshot; files: { uri: 
   return { snapshot, files, digest: digestOf(JSON.stringify({ ...snapshot, savedAt: 0 })) };
 }
 
+/**
+ * Dateien des Stands, der gerade in der Cloud liegt. Ist es unser eigener letzter Stand, kennen wir sie;
+ * sonst (anderes Gerät, bewusstes Überschreiben) wird er gelesen. Geht das nicht, bleibt alles liegen.
+ */
+async function filesOfCurrent(cloudEtag: string | null, remote: string[], needed: string[]): Promise<string[]> {
+  const st = useBackup.getState();
+  // Nichts übrig, das gelöscht würde: kein Lesen nötig.
+  const wanted = new Set(needed);
+  if (remote.every((n) => wanted.has(n))) return [];
+  if (cloudEtag && cloudEtag === st.lastEtag && st.lastFiles) return st.lastFiles;
+  try {
+    const checked = checkSnapshot(await fetchBackupState());
+    return checked.ok ? referencedFiles(checked.snapshot) : remote;
+  } catch {
+    return remote;
+  }
+}
+
 async function uploadAll(files: { uri: string; name: string }[], names: string[]): Promise<{ skipped: string[] }> {
   const byName = new Map(files.map((f) => [f.name, f.uri]));
   const queue = [...names];
@@ -133,7 +152,10 @@ async function runOnce(manual: boolean): Promise<void> {
   }
 
   const needed = [...new Set(files.map((f) => f.name))];
-  const plan = uploadPlan(needed, (await listBackupFiles()).files);
+  const remote = (await listBackupFiles()).files;
+  // Bilder des Stands, der jetzt ersetzt wird, bleiben eine Generation liegen (state.prev.json).
+  const replaced = info.exists ? await filesOfCurrent(info.etag, remote, needed) : [];
+  const plan = uploadPlan(needed, remote, replaced);
   const { skipped } = await uploadAll(files, plan.upload);
 
   let written: { etag: string };
@@ -163,7 +185,8 @@ async function runOnce(manual: boolean): Promise<void> {
     lastEtag: written.etag,
     lastDigest: digest,
     lastAccountId: accountId ?? st.lastAccountId,
-    counts: { garments: meta.garments, outfits: meta.outfits, files: needed.length - skipped.length },
+    lastFiles: needed,
+    counts: { garments: meta.garments, own: meta.own, outfits: meta.outfits, files: needed.length - skipped.length },
     skipped: skipped.length,
   });
 }
@@ -259,7 +282,7 @@ export function switchBackupOff(): void {
 export async function deleteCloudBackup(): Promise<void> {
   await deleteBackup();
   clearTimeout(timer);
-  patch({ enabled: false, phase: 'idle', progress: null, pause: null, lastBackupAt: null, lastEtag: null, lastDigest: null, counts: null, skipped: 0 });
+  patch({ enabled: false, phase: 'idle', progress: null, pause: null, lastBackupAt: null, lastEtag: null, lastDigest: null, lastFiles: null, counts: null, skipped: 0 });
 }
 
 /** Schutzregel bewusst übergehen: der Schrank auf diesem Handy ersetzt die Sicherung. */

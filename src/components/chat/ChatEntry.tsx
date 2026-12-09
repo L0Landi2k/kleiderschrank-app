@@ -35,7 +35,10 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.sm,
     paddingRight: spacing.lg,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    // Weiß mit feiner Linie wie ein Suchfeld – hebt sich von den beigen Karten darüber ab.
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
   mark: {
     width: 34,

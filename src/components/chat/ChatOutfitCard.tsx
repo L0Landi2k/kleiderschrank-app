@@ -122,10 +122,9 @@ export function ChatOutfitCard({
 }
 
 const styles = StyleSheet.create({
-  // Auf breiten Bildschirmen (Tablet, Web) nicht über die ganze Breite: die Collage würde riesig.
+  // Breite begrenzt die Lesespalte des Chats (READING_WIDTH), damit Karte, Kopf und Eingabe bündig stehen.
   card: {
     width: '100%',
-    maxWidth: 480,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
