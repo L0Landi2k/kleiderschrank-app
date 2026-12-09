@@ -25,6 +25,7 @@ const QUOTA_MESSAGES: Record<QuotaKey, string> = {
   shopPhotos: 'Deine kostenlosen Shop-Fotos sind aufgebraucht. Mit Plus bekommt jedes Teil ein Shop-Foto.',
   tryOns: 'Deine Anproben für diesen Zeitraum sind aufgebraucht.',
   avatars: 'Das persönliche Modell wurde zu oft neu erzeugt. Bitte später erneut versuchen.',
+  styleChat: 'Deine Stil-Fragen für diesen Monat sind aufgebraucht.',
 };
 
 export function quotaError(key: QuotaKey, user: User): HttpError {
@@ -151,6 +152,8 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       return bumpCounter(env, user, 'avatarBacks', 'avatars', (limits.avatars.count + 1) * 2, limits.avatars.lifetime);
     case 'body-anchors':
       return bumpCounter(env, user, 'bodyAnchors', 'avatars', (limits.avatars.count + 1) * BODY_ANCHORS_PER_AVATAR, limits.avatars.lifetime);
+    case 'style-chat':
+      return bumpCounter(env, user, 'styleChat', 'styleChat', limits.styleChat.count, limits.styleChat.lifetime);
     default:
       throw new HttpError(400, 'invalid_request_error', 'Unbekannte Art des KI-Aufrufs.');
   }
@@ -160,12 +163,13 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
 export async function quotaStatus(env: Env, user: User): Promise<{ quotas: QuotaStatus[]; resetAt: number }> {
   const plan = PLANS[user.plan];
   const l = plan.limits;
-  const [items, newItems, shopPhotos, tryOns, avatars] = await Promise.all([
+  const [items, newItems, shopPhotos, tryOns, avatars, styleChat] = await Promise.all([
     activeItems(env, user.id),
     counter(env, user.id, 'newItems', periodOf(l.newItems.lifetime)),
     counter(env, user.id, 'shopPhotos', 'lifetime'),
     counter(env, user.id, 'tryOns', periodOf(l.tryOns.lifetime)),
     counter(env, user.id, 'avatars', periodOf(l.avatars.lifetime)),
+    counter(env, user.id, 'styleChat', periodOf(l.styleChat.lifetime)),
   ]);
   const quotas: QuotaStatus[] = [
     { key: 'items', used: items, limit: l.maxItems, lifetime: true },
@@ -173,6 +177,7 @@ export async function quotaStatus(env: Env, user: User): Promise<{ quotas: Quota
     { key: 'shopPhotos', used: shopPhotos, limit: l.shopPhotos === 'all' ? null : l.shopPhotos, lifetime: true },
     { key: 'tryOns', used: tryOns, limit: l.tryOns.count, lifetime: l.tryOns.lifetime },
     { key: 'avatars', used: avatars, limit: l.avatars.count, lifetime: l.avatars.lifetime },
+    { key: 'styleChat', used: styleChat, limit: l.styleChat.count, lifetime: l.styleChat.lifetime },
   ];
   return { quotas, resetAt: nextResetAt() };
 }

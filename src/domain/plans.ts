@@ -29,6 +29,8 @@ export interface PlanLimits {
   tryOns: { count: number; lifetime: boolean };
   /** Persönliches Modell neu erzeugen. */
   avatars: { count: number; lifetime: boolean };
+  /** Fragen an die Stylistin (Stil-Chat). */
+  styleChat: { count: number; lifetime: boolean };
 }
 
 export interface Plan {
@@ -58,6 +60,7 @@ export const PLANS: Record<PlanId, Plan> = {
       shopPhotos: 5,
       tryOns: { count: 5, lifetime: true },
       avatars: { count: 2, lifetime: true },
+      styleChat: { count: 15, lifetime: true },
     },
   },
   plus: {
@@ -73,6 +76,7 @@ export const PLANS: Record<PlanId, Plan> = {
       shopPhotos: 'all',
       tryOns: { count: 40, lifetime: false },
       avatars: { count: 3, lifetime: false },
+      styleChat: { count: 60, lifetime: false },
     },
   },
   premium: {
@@ -88,6 +92,7 @@ export const PLANS: Record<PlanId, Plan> = {
       shopPhotos: 'all',
       tryOns: { count: 60, lifetime: false },
       avatars: { count: 5, lifetime: false },
+      styleChat: { count: 150, lifetime: false },
     },
   },
 };
@@ -155,7 +160,7 @@ export function priceLookupsPerMonth(plan: Plan): number {
 export const BODY_ANCHORS_PER_AVATAR = 3;
 
 /** Kontingent-Arten, die der Server zählt und die App anzeigt. */
-export type QuotaKey = 'items' | 'newItems' | 'shopPhotos' | 'tryOns' | 'avatars';
+export type QuotaKey = 'items' | 'newItems' | 'shopPhotos' | 'tryOns' | 'avatars' | 'styleChat';
 
 export const QUOTA_LABEL: Record<QuotaKey, string> = {
   items: 'Teile im Schrank',
@@ -163,6 +168,7 @@ export const QUOTA_LABEL: Record<QuotaKey, string> = {
   shopPhotos: 'Shop-Fotos',
   tryOns: 'Anproben',
   avatars: 'Persönliches Modell',
+  styleChat: 'Stil-Fragen',
 };
 
 /** Ein Kontingent mit Verbrauch, wie es der Server an die App meldet. */
@@ -221,6 +227,8 @@ export interface PlanEconomicsInput {
   fitUsd: number;
   tryOnUsd: number;
   avatarUsd: number;
+  /** Eine Frage an die Stylistin (Mittel aus erster Frage mit Cache-Aufbau und Folgefragen). */
+  chatUsd: number;
 }
 
 export const DEFAULT_ECONOMICS: PlanEconomicsInput = {
@@ -232,6 +240,8 @@ export const DEFAULT_ECONOMICS: PlanEconomicsInput = {
   fitUsd: 0.078,
   tryOnUsd: 0.04,
   avatarUsd: 0.15,
+  // Sonnet 5.5, Aufwand „low“: erste Frage ca. 2 Cent (Cache-Aufbau), Folgefragen 0,5–1 Cent.
+  chatUsd: 0.012,
 };
 
 export function planEconomics(plan: Plan, e: PlanEconomicsInput = DEFAULT_ECONOMICS) {
@@ -242,10 +252,13 @@ export function planEconomics(plan: Plan, e: PlanEconomicsInput = DEFAULT_ECONOM
   // Ohne Shop-Foto kostet ein Teil nur die Erkennung (ca. 2 Cent).
   const analysisUsd = 0.02;
   const worstFirstYearUsd = shopItems * e.itemUsd + (l.maxItems - shopItems) * analysisUsd + l.maxItems * e.fitUsd + tryOnsYear * e.tryOnUsd + e.avatarUsd;
+  // Stil-Chat bei voller Ausnutzung, getrennt ausgewiesen (siehe Test „Stil-Chat“ in plans.test.ts).
+  const chatYearUsd = (l.styleChat.lifetime ? l.styleChat.count : l.styleChat.count * 12) * e.chatUsd;
   return {
     netMonthUsd: net(plan.priceMonthEur),
     netYearUsd: net(plan.priceYearEur),
     worstFirstYearUsd,
+    chatYearUsd,
   };
 }
 
@@ -257,6 +270,7 @@ export function planFeatures(plan: Plan): string[] {
       `${plan.trialDays} Tage alles kostenlos ausprobieren`,
       `Platz für ${l.maxItems} Teile`,
       `${l.shopPhotos} Shop-Fotos und ${l.tryOns.count} Anproben im Studio`,
+      `${l.styleChat.count} Fragen an deine Stylistin`,
       'Danach weiter mit Plus oder Premium, deine Teile bleiben',
     ];
   }
@@ -264,6 +278,7 @@ export function planFeatures(plan: Plan): string[] {
     `Platz für ${l.maxItems} Teile`,
     l.shopPhotos === 'all' ? 'Jedes Teil als einheitliches Shop-Foto' : `${l.shopPhotos} Shop-Fotos zum Ausprobieren`,
     l.tryOns.lifetime ? `${l.tryOns.count} Anproben im Studio zum Ausprobieren` : `${l.tryOns.count} Anproben im Studio pro Monat`,
+    l.styleChat.lifetime ? `${l.styleChat.count} Fragen an deine Stylistin` : `Stilberatung im Chat: ${l.styleChat.count} Fragen pro Monat`,
     'Outfit-Vorschläge und Tagebuch ohne Grenze',
   ];
 }

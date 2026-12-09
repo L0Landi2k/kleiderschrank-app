@@ -33,6 +33,15 @@ describe('Abo-Stufen', () => {
     expect(PLANS.plus.trialDays).toBeUndefined();
   });
 
+  it('Stil-Chat: Testphase bleibt mit allen 15 Fragen unter dreieinhalb Dollar; Abos weisen ihn getrennt aus', () => {
+    const trial = planEconomics(PLANS.free);
+    expect(trial.worstFirstYearUsd + trial.chatYearUsd).toBeLessThan(3.5);
+    // Offene Entscheidung (Projektleitung): Bei voller Ausnutzung aller Limits plus Chat deckt das Jahresabo
+    // die KI-Kosten nicht mehr (Plus ca. 46 $ bei 38,6 $ netto). Darum steht der Chat hier getrennt.
+    expect(planEconomics(PLANS.plus).chatYearUsd).toBeCloseTo(60 * 12 * DEFAULT_ECONOMICS.chatUsd);
+    expect(planEconomics(PLANS.premium).chatYearUsd).toBeCloseTo(150 * 12 * DEFAULT_ECONOMICS.chatUsd);
+  });
+
   it('Testphase: Tage bis zum Ende, danach vorbei', () => {
     const start = Date.UTC(2026, 11, 1, 10);
     const day = 24 * 60 * 60 * 1000;
@@ -66,6 +75,7 @@ describe('Abo-Stufen', () => {
     expect(planFeatures(PLANS.free)).toContain('Platz für 25 Teile');
     expect(planFeatures(PLANS.plus)).toContain('40 Anproben im Studio pro Monat');
     expect(planFeatures(PLANS.free)).toContain('5 Shop-Fotos und 5 Anproben im Studio');
+    expect(planFeatures(PLANS.plus)).toContain('Stilberatung im Chat: 60 Fragen pro Monat');
   });
 
   it('Monatszeitraum und nächster Monatserster (UTC)', () => {

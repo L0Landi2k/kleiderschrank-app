@@ -171,6 +171,42 @@ test('Testphase vorbei: keine KI mehr, bis ein Abo da ist; Teile bleiben', async
   assert.equal((await claude(token, 'garment-analysis', 'g_t3')).status, 402);
 });
 
+test('Stil-Chat: eigenes Kontingent (Testphase 15 Fragen), Rückgabe bei Fehlern, gesperrt nach der Testphase', async () => {
+  mockMode = 'ok';
+  const { token, userId } = await newAccount();
+  const ask = () =>
+    call('/v1/anthropic/v1/messages', {
+      token,
+      method: 'POST',
+      headers: { 'x-ks-kind': 'style-chat', 'x-ks-ref': 'c_test1' },
+      body: { model: 'claude-sonnet-5-5', max_tokens: 3000, messages: [{ role: 'user', content: 'Was ziehe ich morgen an?' }] },
+    });
+  assert.equal((await ask()).status, 200);
+  assert.deepEqual(await quota(token, 'styleChat'), { key: 'styleChat', used: 1, limit: 15, lifetime: true });
+  // Fehler beim Anbieter: Frage zählt nicht
+  mockMode = 'fail';
+  assert.equal((await ask()).status, 500);
+  mockMode = 'ok';
+  assert.equal((await quota(token, 'styleChat')).used, 1);
+  for (let i = 1; i < 15; i++) assert.equal((await ask()).status, 200);
+  const over = await ask();
+  assert.equal(over.status, 402);
+  assert.equal(over.json.error.quota, 'styleChat');
+  assert.match(over.json.error.message, /Stil-Fragen/);
+  // Zählt weder Teile noch Anproben
+  assert.equal((await quota(token, 'items')).used, 0);
+  assert.equal((await quota(token, 'tryOns')).used, 0);
+  // Mit Plus: 60 pro Monat
+  assert.equal((await admin({ userId, plan: 'plus' })).status, 200);
+  assert.equal((await quota(token, 'styleChat')).limit, 60);
+  assert.equal((await ask()).status, 200);
+  // Testphase vorbei: gesperrt
+  assert.equal((await admin({ userId, plan: 'free', trialStartedAt: Date.now() - 15 * 86400_000 })).status, 200);
+  const trial = await ask();
+  assert.equal(trial.status, 402);
+  assert.equal(trial.json.error.quota, 'trial');
+});
+
 test('Gleiches Gerät bekommt keine zweite Testphase (auch nach Neuinstallation)', async () => {
   mockMode = 'ok';
   const device = 'android-1234567890abcdef';
