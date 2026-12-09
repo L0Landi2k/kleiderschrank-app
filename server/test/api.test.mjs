@@ -343,8 +343,70 @@ test('Cloud-Sicherung und Konto löschen', async () => {
   assert.equal((await call('/v1/backup/files/g_1.png', { token, method: 'PUT', body: 'PNGDATA', headers: { 'content-type': 'image/png' } })).status, 200);
   assert.deepEqual((await call('/v1/backup/files', { token })).json.files, ['g_1.png']);
   assert.equal((await call('/v1/backup/files/..%2Fx', { token, method: 'PUT', body: 'x' })).status, 400);
+
+  // Meta-Angaben und ETag: GET /v1/backup kennt den Stand, ohne ihn zu laden.
+  const meta = (garments) => ({ 'x-ks-backup-meta': JSON.stringify({ v: 1, savedAt: 1, installId: 'i_a', garments, own: garments, outfits: 1, files: 1 }) });
+  const put1 = await call('/v1/backup/state', { token, method: 'PUT', body: { n: 1 }, headers: meta(12) });
+  assert.equal(put1.status, 200);
+  let info = (await call('/v1/backup', { token })).json;
+  assert.equal(info.exists, true);
+  assert.equal(info.etag, put1.json.etag);
+  assert.equal(info.meta.garments, 12);
+  assert.equal(info.bytesUsed, 7);
+  assert.ok(info.bytesLimit >= 50 * 1024 * 1024);
+
+  // If-Match: veralteter Stand wird abgelehnt, aktueller angenommen; der vorige bleibt als state.prev.json.
+  const put2 = await call('/v1/backup/state', { token, method: 'PUT', body: { n: 2 }, headers: { ...meta(12), 'if-match': put1.json.etag } });
+  assert.equal(put2.status, 200);
+  const stale = await call('/v1/backup/state', { token, method: 'PUT', body: { n: 3 }, headers: { ...meta(12), 'if-match': put1.json.etag } });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.json.error.type, 'backup_conflict');
+  assert.deepEqual((await call('/v1/backup/state', { token })).json, { n: 2 });
+
+  // Leerer Schrank überschreibt keinen vollen – außer ausdrücklich gewollt.
+  const empty = await call('/v1/backup/state', { token, method: 'PUT', body: { n: 0 }, headers: meta(0) });
+  assert.equal(empty.status, 409);
+  assert.equal(empty.json.error.reason, 'empty');
+  assert.equal((await call('/v1/backup/state', { token, method: 'PUT', body: { n: 0 }, headers: { ...meta(0), 'x-ks-force': '1' } })).status, 200);
+  assert.deepEqual((await call('/v1/backup/state', { token })).json, { n: 0 });
+
+  // Vorschau mit dem Code: zeigt die Sicherung, übernimmt das Konto aber nicht.
+  const { json: rc } = await call('/v1/auth/recovery-code', { token, method: 'POST' });
+  const peek = await call('/v1/backup/peek', { method: 'POST', body: { code: rc.code } });
+  assert.equal(peek.status, 200);
+  assert.equal(peek.json.exists, true);
+  assert.equal(peek.json.meta.garments, 0);
+  assert.equal((await call('/v1/me', { token })).status, 200);
+  assert.equal((await call('/v1/backup/peek', { method: 'POST', body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
+
+  // Einzelne Datei löschen, Speicher wird frei.
+  assert.equal((await call('/v1/backup/files/g_1.png', { token, method: 'DELETE' })).status, 200);
+  assert.deepEqual((await call('/v1/backup/files', { token })).json.files, []);
+  assert.equal((await call('/v1/backup', { token })).json.bytesUsed, 0);
+
+  // Speicherlimit: Testphase = 50 MB + 4 MB × 25 Teile = 150 MB. Ohne große Uploads: Zähler direkt füllen.
+  const userId = (await call('/v1/me', { token })).json.user.id;
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--command',
+    `INSERT INTO backup_files (user_id, name, bytes) VALUES ('${userId}', 'big.png', ${150 * 1024 * 1024 - 3})`], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+  const full = await call('/v1/backup/files/g_2.png', { token, method: 'PUT', body: 'PNGDATA', headers: { 'content-type': 'image/png' } });
+  assert.equal(full.status, 413);
+  assert.equal(full.json.error.type, 'backup_full');
+  assert.equal((await call('/v1/backup/files/g_2.png', { token, method: 'PUT', body: 'PN', headers: { 'content-type': 'image/png' } })).status, 200);
+
+  // Ganze Sicherung löschen.
+  assert.equal((await call('/v1/backup', { token, method: 'DELETE' })).status, 200);
+  info = (await call('/v1/backup', { token })).json;
+  assert.equal(info.exists, false);
+  assert.equal(info.bytesUsed, 0);
+  assert.equal((await call('/v1/backup/state', { token })).status, 404);
+
+  // Konto löschen räumt auch die Speicher-Zähler ab.
+  assert.equal((await call('/v1/backup/files/g_3.png', { token, method: 'PUT', body: 'PNGDATA', headers: { 'content-type': 'image/png' } })).status, 200);
   assert.equal((await call('/v1/me', { token, method: 'DELETE' })).status, 200);
   assert.equal((await call('/v1/me', { token })).status, 401);
+  const left = execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--json', '--command',
+    `SELECT COUNT(*) AS n FROM backup_files WHERE user_id = '${userId}'`], { env: { ...process.env, CI: '1' } }).toString();
+  assert.equal(JSON.parse(left)[0].results[0].n, 0);
 });
 
 test('Admin kann eine Stufe von Hand setzen (Tester)', async () => {

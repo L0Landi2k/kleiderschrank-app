@@ -11,6 +11,7 @@ import { describeAiError, getAiClient } from '@/services/ai/client';
 import { needsStudio } from '@/services/studio';
 import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
 import { AccountSection } from '@/components/account/AccountSection';
+import { BackupSection } from '@/components/backup/BackupSection';
 import { useMarketEnabled } from '@/services/market';
 import { ExtensionSection } from '@/components/shop/ExtensionSection';
 import { PlanSection } from '@/components/account/PlanSection';
@@ -66,6 +67,11 @@ export function ProfileScreen() {
         <Section title="Abo">
           <PlanSection />
         </Section>
+        {backend ? (
+          <Section title="Sicherung">
+            <BackupSection />
+          </Section>
+        ) : null}
         <WardrobeTypeSection />
         <Section title="Eigene Anlässe">
           <OccasionsSection />

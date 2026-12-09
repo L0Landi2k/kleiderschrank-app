@@ -29,6 +29,8 @@ interface TripsState {
   /** Teile aus allen Reisen entfernen (Teil gelöscht). */
   dropGarments: (ids: ReadonlySet<string>) => void;
   reset: () => void;
+  /** Alle Reisen ersetzen (Wiederherstellen aus der Cloud-Sicherung). */
+  replaceAll: (trips: Trip[]) => void;
 }
 
 const patchTrip = (trips: Trip[], id: string, fn: (t: Trip) => Trip) => trips.map((t) => (t.id === id ? fn(t) : t));
@@ -68,6 +70,7 @@ export const useTrips = create<TripsState>()(
         set((s) => ({ trips: patchTrip(s.trips, tripId, (t) => ({ ...t, days, weatherAt })) })),
       dropGarments: (ids) => set((s) => ({ trips: dropGarmentsFromTrips(s.trips, ids) })),
       reset: () => set({ trips: [] }),
+      replaceAll: (trips) => set({ trips: Array.isArray(trips) ? trips : [] }),
     }),
     {
       name: 'trips-v1',

@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { PLANS, trialStatus, type Plan, type QuotaKey, type QuotaStatus, type TrialStatus } from '@/domain/plans';
 import { fetchAccount, isBackendMode, releaseGarment, syncGarments, type AccountStatus } from '@/services/backend/api';
 import { kvStorage } from '@/services/storage/kv';
+import { backupHydrated, isRestoring, useBackup } from '@/store/backup';
 
 /**
  * Konto und Abo-Stufe. Der Server ist maßgeblich; hier liegt der zuletzt
@@ -92,7 +93,9 @@ export function canAddGarment(localCount: number): { ok: true } | { ok: false; l
 /** Beim App-Start: Konto anlegen bzw. prüfen, Schrank abgleichen, Stand laden. */
 export async function initAccount(garmentIds: string[]): Promise<void> {
   if (!isBackendMode()) return;
-  await syncGarments(garmentIds).catch(() => undefined);
+  // Während einer Wiederherstellung ist der Schrank hier noch leer: kein Abgleich, sonst gibt der Server alle Plätze frei.
+  await backupHydrated();
+  if (!isRestoring() && !useBackup.getState().signedOut) await syncGarments(garmentIds).catch(() => undefined);
   await useAccount.getState().refresh();
 }
 

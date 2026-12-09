@@ -1,7 +1,7 @@
 import { PLANS } from '../../src/domain/plans';
 
 import { authenticate, createAnonymous, createRecoveryCode, deleteAccount, linkDevice, recover, type User } from './auth';
-import { getBackup, listBackupFiles, putBackup } from './backup';
+import { backupInfo, deleteBackup, deleteBackupFile, getBackup, listBackupFiles, peekBackup, putBackupFile, putBackupState } from './backup';
 import { adminSetPlan, revenueCatWebhook } from './billing';
 import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listInbox, pairExtension, postInbox, unpairExtensions } from './inbox';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
@@ -57,6 +57,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'GET' && path === '/v1/plans') return json(200, { plans: Object.values(PLANS) });
   if (method === 'POST' && path === '/v1/auth/anonymous') return createAnonymous(request, env);
   if (method === 'POST' && path === '/v1/auth/recover') return recover(request, env);
+  if (method === 'POST' && path === '/v1/backup/peek') return peekBackup(request, env);
   if (method === 'POST' && path === '/v1/webhooks/revenuecat') return revenueCatWebhook(request, env);
   if (method === 'POST' && path === '/v1/admin/plan') return adminSetPlan(request, env);
   // Browser-Erweiterung: koppeln und senden (eigenes Token, siehe inbox.ts)
@@ -106,12 +107,17 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
   if (path.startsWith('/v1/market/')) return marketRoute(request, env, user, path, method);
 
+  if (path === '/v1/backup') {
+    if (method === 'GET') return backupInfo(env, user);
+    if (method === 'DELETE') return deleteBackup(env, user);
+  }
   if (method === 'GET' && path === '/v1/backup/files') return listBackupFiles(env, user);
   const backup = path.match(/^\/v1\/backup\/(state|files\/[^/]+)$/);
   if (backup) {
     const name = backup[1] === 'state' ? 'state' : decodeURIComponent(backup[1].slice('files/'.length));
-    if (method === 'PUT') return putBackup(request, env, user, name);
+    if (method === 'PUT') return name === 'state' ? putBackupState(request, env, user) : putBackupFile(request, env, user, name);
     if (method === 'GET') return getBackup(env, user, name);
+    if (method === 'DELETE' && name !== 'state') return deleteBackupFile(env, user, name);
   }
 
   throw new HttpError(404, 'not_found_error', 'Nicht gefunden.');

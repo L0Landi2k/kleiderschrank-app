@@ -17,8 +17,10 @@ import { resumeFits } from '@/services/studio/fit';
 import { initReminders, syncReminders } from '@/services/reminders';
 import { resumeStudioQueue } from '@/services/studio/queue';
 import { initAccount } from '@/store/account';
+import { startBackupSync } from '@/services/backup/sync';
 import { watchShopInbox } from '@/services/shop/inbox';
 import { useSettings } from '@/store/settings';
+import { useTrips } from '@/store/trips';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, FONT_ASSETS } from '@/theme';
 
@@ -52,6 +54,12 @@ export default function RootLayout() {
   useEffect(() => {
     if (hydrated) void initAccount(useWardrobe.getState().garments.map((g) => g.id));
   }, [hydrated]);
+
+  // Cloud-Sicherung: sobald Schrank und Reisen geladen sind (ohne Backend passiert nichts).
+  const tripsHydrated = useTrips((s) => s.hydrated);
+  useEffect(() => {
+    if (hydrated && tripsHydrated) startBackupSync();
+  }, [hydrated, tripsHydrated]);
 
   // Browser-Erweiterung: im Shop gesendete Teile abholen und anprobieren (beim Start und im Vordergrund).
   useEffect(() => {
@@ -128,6 +136,7 @@ export default function RootLayout() {
           <Stack.Screen name="trip/[id]" />
           <Stack.Screen name="occasion/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="recap/[month]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="restore" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
         <BackgroundRemoverHost />
         <UpdateBanner visible={update.ready} onApply={update.apply} />
