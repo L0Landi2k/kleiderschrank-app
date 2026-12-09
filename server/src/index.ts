@@ -1,10 +1,37 @@
 import { PLANS } from '../../src/domain/plans';
 
-import { authenticate, createAnonymous, createRecoveryCode, deleteAccount, linkDevice, recover } from './auth';
+import { authenticate, createAnonymous, createRecoveryCode, deleteAccount, linkDevice, recover, type User } from './auth';
 import { getBackup, listBackupFiles, putBackup } from './backup';
 import { adminSetPlan, revenueCatWebhook } from './billing';
 import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listInbox, pairExtension, postInbox, unpairExtensions } from './inbox';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
+import {
+  adminBan,
+  adminClaims,
+  adminDecideClaim,
+  adminReport,
+  adminRunJobs,
+  buyListing,
+  createListing,
+  getListingDetail,
+  getListingPhoto,
+  listListings,
+  marketStatus,
+  myMarket,
+  orderAction,
+  orderDetail,
+  orderMessages,
+  publishListing,
+  putClaimPhoto,
+  putListingPhoto,
+  rateOrder,
+  removeListing,
+  runMarketJobs,
+  sellerOnboard,
+  sellerRefresh,
+  stripeWebhook,
+  updateListing,
+} from './market';
 import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
@@ -17,6 +44,7 @@ import { deleteGarment, quotaStatus, syncGarments } from './quota';
  * - Neupreis-Suche: je Marke + Art einmal für alle (Wertschätzung)
  * - Abos: Status per RevenueCat-Webhook
  * - Cloud-Sicherung: Schrank und Bilder in R2
+ * - Marktplatz mit Käuferschutz (ausgeschaltet bis MARKET_ENABLED, siehe market.ts)
  */
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -34,6 +62,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   // Browser-Erweiterung: koppeln und senden (eigenes Token, siehe inbox.ts)
   if (method === 'POST' && path === '/v1/extension/pair') return pairExtension(request, env);
   if (method === 'POST' && path === '/v1/inbox') return postInbox(request, env);
+  if (method === 'POST' && path === '/v1/webhooks/stripe') return stripeWebhook(request, env);
+  if (method === 'GET' && path === '/v1/admin/market/claims') return adminClaims(request, env);
+  if (method === 'POST' && path === '/v1/admin/market/ban') return adminBan(request, env);
+  if (method === 'POST' && path === '/v1/admin/market/run') return adminRunJobs(request, env);
+  const adminClaim = path.match(/^\/v1\/admin\/market\/claims\/(o_[\w-]{1,32})$/);
+  if (method === 'POST' && adminClaim) return adminDecideClaim(request, env, adminClaim[1]);
+  const adminRep = path.match(/^\/v1\/admin\/market\/orders\/(o_[\w-]{1,32})\/report$/);
+  if (method === 'GET' && adminRep) return adminReport(request, env, adminRep[1]);
 
   const user = await authenticate(request, env);
 
@@ -68,6 +104,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (inbox && method === 'GET' && inbox[2]) return getInboxImage(env, user, inbox[1]);
   if (inbox && method === 'DELETE' && !inbox[2]) return deleteInboxItem(env, user, inbox[1]);
 
+  if (path.startsWith('/v1/market/')) return marketRoute(request, env, user, path, method);
+
   if (method === 'GET' && path === '/v1/backup/files') return listBackupFiles(env, user);
   const backup = path.match(/^\/v1\/backup\/(state|files\/[^/]+)$/);
   if (backup) {
@@ -76,6 +114,41 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (method === 'GET') return getBackup(env, user, name);
   }
 
+  throw new HttpError(404, 'not_found_error', 'Nicht gefunden.');
+}
+
+async function marketRoute(request: Request, env: Env, user: User, path: string, method: string): Promise<Response> {
+  if (method === 'GET' && path === '/v1/market/status') return marketStatus(env, user);
+  if (method === 'GET' && path === '/v1/market/me') return myMarket(env, user);
+  if (method === 'POST' && path === '/v1/market/seller/onboard') return sellerOnboard(env, user);
+  if (method === 'POST' && path === '/v1/market/seller/refresh') return sellerRefresh(env, user);
+  if (path === '/v1/market/listings') {
+    if (method === 'GET') return listListings(request, env, user);
+    if (method === 'POST') return createListing(request, env, user);
+  }
+  const listing = path.match(/^\/v1\/market\/listings\/(l_[\w-]{1,32})(?:\/(photos\/\d{1,2}|publish|buy))?$/);
+  if (listing) {
+    const [, id, sub] = listing;
+    if (!sub) {
+      if (method === 'GET') return getListingDetail(env, user, id);
+      if (method === 'PATCH') return updateListing(request, env, user, id);
+      if (method === 'DELETE') return removeListing(env, user, id);
+    } else if (sub.startsWith('photos/')) {
+      const n = Number(sub.slice(7));
+      if (method === 'PUT') return putListingPhoto(request, env, user, id, n);
+      if (method === 'GET') return getListingPhoto(env, user, id, n);
+    } else if (method === 'POST' && sub === 'publish') return publishListing(env, user, id);
+    else if (method === 'POST' && sub === 'buy') return buyListing(env, user, id);
+  }
+  const order = path.match(/^\/v1\/market\/orders\/(o_[\w-]{1,32})(?:\/([a-z_]+)(?:\/(\d{1,2}))?)?$/);
+  if (order) {
+    const [, id, sub, n] = order;
+    if (!sub && method === 'GET') return orderDetail(env, user, id);
+    if (sub === 'messages' && (method === 'GET' || method === 'POST')) return orderMessages(request, env, user, id);
+    if (sub === 'rating' && method === 'POST') return rateOrder(request, env, user, id);
+    if (sub === 'claim_photos' && n && method === 'PUT') return putClaimPhoto(request, env, user, id, Number(n));
+    if (sub && !n && method === 'POST') return orderAction(request, env, user, id, sub);
+  }
   throw new HttpError(404, 'not_found_error', 'Nicht gefunden.');
 }
 
@@ -88,5 +161,9 @@ export default {
       console.error(e);
       return errorResponse(new HttpError(500, 'api_error', 'Serverfehler. Bitte später erneut versuchen.'));
     }
+  },
+  // Marktplatz-Fristen (Auto-Freigabe, Auszahlung, Stornos) alle 15 Minuten, siehe wrangler.toml.
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runMarketJobs(env));
   },
 } satisfies ExportedHandler<Env>;

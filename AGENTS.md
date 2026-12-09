@@ -50,6 +50,11 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   `startShopTryOn({ imageUri, product })` bzw. `/shop?image=…&product=<JSON>`) → ein Claude-Aufruf (`shop-check`: Teil, Shop-Angaben,
   Urteil gegen `wardrobeDigest`) → Anprobe mit passenden eigenen Teilen. Gemeinsamer Typ `ShopProductInfo` in `src/domain/shopProduct.ts`,
   lokale Kennzahlen (kombinierbar, Ähnliches) in `src/domain/shopCheck.ts`.
+- Marktplatz (ausgeschaltet bis genug Nutzer): Regeln, Gebühren (10 % + 0,50 € vom Verkäufer) und Fristen der Treuhand in
+  `src/domain/market.ts` (App **und** Server), Matching nur in der App (`src/domain/marketMatch.ts`). Server: `server/src/market.ts`
+  (Inserate, Kauf, Reklamation, Sperren, Zeitjob alle 15 Min.) + `server/src/stripe.ts` (Stripe Connect, Geld liegt nie bei uns).
+  Schalter: `MARKET_ENABLED = "1"` in `server/wrangler.toml` (oder Konto-IDs in `MARKET_TESTERS`); die App zeigt Einstiege nur,
+  wenn `/v1/market/status` „enabled“ meldet. Für echte Zahlungen fehlen noch die Secrets `STRIPE_SECRET_KEY` und `STRIPE_WEBHOOK_SECRET`.
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.

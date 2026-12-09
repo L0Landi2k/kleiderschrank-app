@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
@@ -7,6 +8,7 @@ import { Button, Card, Chip, Txt } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import { BRAND_TIER_LABEL, CONDITION_LABEL, estimateResale, formatRange, listingText } from '@/domain/resale';
 import type { Garment } from '@/domain/types';
+import { useMarketEnabled } from '@/services/market';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -37,6 +39,8 @@ export function ResaleCard({ garment }: { garment: Garment }) {
   const [copied, setCopied] = useState(false);
   const [soldText, setSoldText] = useState('');
   const listing = listingText(garment);
+  const market = useMarketEnabled();
+  const router = useRouter();
 
   const share = async () => {
     const message = `${listing.title}\n\n${listing.body}\n\nPreis: ${listing.price} €`;
@@ -100,6 +104,15 @@ export function ResaleCard({ garment }: { garment: Garment }) {
                 Preisvorschlag: {listing.price} €
               </Txt>
             </View>
+            {market ? (
+              <Button
+                testID="resale-market"
+                small
+                icon="storefront-outline"
+                label="Im Kleiderschrank-Marktplatz verkaufen"
+                onPress={() => router.push({ pathname: '/market/sell', params: { garment: garment.id } } as never)}
+              />
+            ) : null}
             <Button
               testID="resale-share"
               small
