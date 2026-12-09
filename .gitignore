@@ -46,3 +46,6 @@ example
 .env
 .env.*
 !.env.example
+
+# Symlinks auf node_modules (Worktrees)
+node_modules
