@@ -118,6 +118,11 @@ export default function RootLayout() {
           <Stack.Screen name="plans" />
           <Stack.Screen name="shop/index" />
           <Stack.Screen name="shop/[id]" />
+          <Stack.Screen name="market/index" />
+          <Stack.Screen name="market/[id]" />
+          <Stack.Screen name="market/sell" />
+          <Stack.Screen name="market/mine" />
+          <Stack.Screen name="market/order/[id]" />
           <Stack.Screen name="occasion/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
         <BackgroundRemoverHost />
