@@ -3,6 +3,7 @@ import { PLANS } from '../../src/domain/plans';
 import { authenticate, createAnonymous, createRecoveryCode, deleteAccount, linkDevice, recover } from './auth';
 import { getBackup, listBackupFiles, putBackup } from './backup';
 import { adminSetPlan, revenueCatWebhook } from './billing';
+import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listInbox, pairExtension, postInbox, unpairExtensions } from './inbox';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
 import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
@@ -30,6 +31,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'POST' && path === '/v1/auth/recover') return recover(request, env);
   if (method === 'POST' && path === '/v1/webhooks/revenuecat') return revenueCatWebhook(request, env);
   if (method === 'POST' && path === '/v1/admin/plan') return adminSetPlan(request, env);
+  // Browser-Erweiterung: koppeln und senden (eigenes Token, siehe inbox.ts)
+  if (method === 'POST' && path === '/v1/extension/pair') return pairExtension(request, env);
+  if (method === 'POST' && path === '/v1/inbox') return postInbox(request, env);
 
   const user = await authenticate(request, env);
 
@@ -53,6 +57,16 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'POST' && path === '/v1/garments/sync') return syncGarments(request, env, user);
   const garment = path.match(/^\/v1\/garments\/([\w-]{1,64})$/);
   if (method === 'DELETE' && garment) return deleteGarment(env, user, garment[1]);
+
+  if (method === 'POST' && path === '/v1/extension/pair-code') return createPairCode(env, user);
+  if (path === '/v1/extension') {
+    if (method === 'GET') return extensionStatus(env, user);
+    if (method === 'DELETE') return unpairExtensions(env, user);
+  }
+  if (method === 'GET' && path === '/v1/inbox') return listInbox(env, user);
+  const inbox = path.match(/^\/v1\/inbox\/(i_[\w-]{1,32})(\/image)?$/);
+  if (inbox && method === 'GET' && inbox[2]) return getInboxImage(env, user, inbox[1]);
+  if (inbox && method === 'DELETE' && !inbox[2]) return deleteInboxItem(env, user, inbox[1]);
 
   if (method === 'GET' && path === '/v1/backup/files') return listBackupFiles(env, user);
   const backup = path.match(/^\/v1\/backup\/(state|files\/[^/]+)$/);

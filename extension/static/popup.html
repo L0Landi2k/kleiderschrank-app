@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kleiderschrank-Anprobe</title>
+    <style>
+      :root { --bg: #f7f4ef; --ink: #2b2420; --muted: #7a6e64; --accent: #6b4f3a; --line: #e4ddd3; --error: #b3261e; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #1d1916; --ink: #f1ebe4; --muted: #a99d92; --accent: #d9b99b; --line: #3a332d; } }
+      body { margin: 0; width: 320px; font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); }
+      main { padding: 16px; display: grid; gap: 12px; }
+      h1 { font: 600 17px/1.2 Georgia, 'Times New Roman', serif; margin: 0; }
+      p { margin: 0; color: var(--muted); }
+      input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; }
+      #code { font: 600 20px/1 ui-monospace, monospace; letter-spacing: 3px; text-transform: uppercase; text-align: center; }
+      button { min-height: 44px; border: 0; border-radius: 22px; background: var(--accent); color: var(--bg); font: 600 14px system-ui, sans-serif; cursor: pointer; }
+      button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+      details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+      details input { margin-top: 6px; font-size: 12px; }
+      .status { font-size: 13px; color: var(--muted); min-height: 1em; }
+      .status.error { color: var(--error); }
+      ol { margin: 0; padding-left: 18px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>An Anprobe senden</h1>
+      <section id="unpaired" hidden>
+        <ol>
+          <li>In der App: Profil → Browser-Erweiterung → „Code anzeigen“</li>
+          <li>Code hier eingeben</li>
+        </ol>
+        <input id="code" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" aria-label="Kopplungscode" />
+        <button id="pair" aria-label="Mit der App koppeln">Koppeln</button>
+      </section>
+      <section id="paired" hidden>
+        <p>Gekoppelt. Im Shop mit Rechtsklick auf ein Produktbild klicken und „An Kleiderschrank-Anprobe senden“ wählen. Das Teil erscheint in der App unter „Aus dem Shop“.</p>
+        <p id="last"></p>
+        <button id="unpair" class="secondary" aria-label="Erweiterung entkoppeln">Entkoppeln</button>
+      </section>
+      <div id="status" class="status" role="status"></div>
+      <details id="advanced">
+        <summary>Server</summary>
+        <input id="api" placeholder="https://…workers.dev" aria-label="Server-Adresse" />
+      </details>
+    </main>
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>

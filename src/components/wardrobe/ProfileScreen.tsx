@@ -11,6 +11,7 @@ import { describeAiError, getAiClient } from '@/services/ai/client';
 import { needsStudio } from '@/services/studio';
 import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
 import { AccountSection } from '@/components/account/AccountSection';
+import { ExtensionSection } from '@/components/shop/ExtensionSection';
 import { PlanSection } from '@/components/account/PlanSection';
 import { SummaryCard } from '@/components/account/SummaryCard';
 import { isBackendMode } from '@/services/backend/api';
@@ -75,6 +76,9 @@ export function ProfileScreen() {
         {backend ? (
           <>
             <StudioSection />
+            <Section title="Browser-Erweiterung">
+              <ExtensionSection />
+            </Section>
             <Section title="Konto">
               <AccountSection />
             </Section>

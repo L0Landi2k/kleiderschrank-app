@@ -144,3 +144,35 @@ export async function deleteAccount(): Promise<void> {
   await apiJson<{ deleted: boolean }>('/v1/me', { method: 'DELETE' });
   await resetToken();
 }
+
+// ---------------------------------------------------------------------------
+// Browser-Erweiterung „An Anprobe senden“ (Server: server/src/inbox.ts)
+
+/** 8-stelliger Kopplungscode, 10 Minuten gültig. */
+export const createExtensionCode = () => apiJson<{ code: string; expiresAt: number }>('/v1/extension/pair-code', { method: 'POST' });
+
+export const fetchExtensionStatus = () => apiJson<{ paired: number; lastUsedAt: number | null }>('/v1/extension');
+
+export const unpairExtensions = () => apiJson<{ paired: number }>('/v1/extension', { method: 'DELETE' });
+
+export interface InboxItem {
+  id: string;
+  createdAt: number;
+  mimeType: string;
+  /** ShopProductInfo, so wie die Erweiterung sie gelesen hat. */
+  product: Record<string, unknown>;
+}
+
+export const fetchShopInbox = () => apiJson<{ items: InboxItem[] }>('/v1/inbox');
+
+/** Bild eines Eingangs als Data-URI. */
+export async function fetchInboxImage(item: InboxItem): Promise<string> {
+  const res = await apiFetch(`/v1/inbox/${encodeURIComponent(item.id)}/image`);
+  if (!res.ok) throw await errorFrom(res);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:${item.mimeType};base64,${btoa(s)}`;
+}
+
+export const deleteInboxItem = (id: string) => apiJson<{ deleted: boolean }>(`/v1/inbox/${encodeURIComponent(id)}`, { method: 'DELETE' });

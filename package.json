@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@imgly/background-removal": "^1.7.0",
+    "@types/chrome": "^0.3.9",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "esbuild": "^0.28.2",
@@ -62,7 +63,9 @@
     "lint": "expo lint",
     "build:bgworker": "node tools/bgworker/build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "build:extension": "node extension/build.mjs",
+    "typecheck:extension": "tsc --noEmit -p extension"
   },
   "private": true,
   "jest": {
