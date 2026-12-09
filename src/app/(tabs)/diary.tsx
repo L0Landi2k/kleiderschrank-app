@@ -7,6 +7,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
+import { TripEntry } from '@/components/trip/TripEntry';
 import { MONTHS_DE, WEEKDAYS_SHORT_MON, daysBetweenIso, formatLongDate, parseIsoDate } from '@/components/outfit/dates';
 import { Button, Divider, EmptyState, Header, IconButton, Screen, SectionTitle, Txt, type IconName } from '@/components/ui';
 import { formatPrice, isoDate } from '@/domain/catalog';
@@ -290,6 +291,9 @@ export default function DiaryScreen() {
             </ScrollView>
           </>
         ) : null}
+
+        {/* Koffer packen: fester Einstieg unter dem Tag */}
+        <TripEntry />
 
         <Divider style={styles.divider} />
 

@@ -1,0 +1,179 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { GarmentImage } from '@/components/GarmentImage';
+import { TextField } from '@/components/wardrobe/fields';
+import { IconButton, Notice, Txt } from '@/components/ui';
+import { categoryLabel } from '@/domain/catalog';
+import { packGroups, packProgress } from '@/domain/trip';
+import type { Garment, Trip, WardrobeType } from '@/domain/types';
+import { colors, radius, spacing } from '@/theme';
+
+import { daysLabel } from './format';
+
+/** Abhak-Kreis: leer = noch nicht gepackt, schwarz mit Haken = gepackt. */
+function Check({ on }: { on: boolean }) {
+  return <View style={[styles.check, on && styles.checkOn]}>{on ? <Ionicons name="checkmark" size={16} color={colors.onAccent} /> : null}</View>;
+}
+
+/**
+ * Packliste einer Reise: Fortschritt, Teile nach Kategorie (mit „an 3 Tagen“) und „Außerdem“
+ * (vorgeschlagen, abhakbar, löschbar, eigene Einträge).
+ */
+export function PackList({
+  trip,
+  garments,
+  wardrobeType,
+  onTogglePiece,
+  onToggleExtra,
+  onAddExtra,
+  onRemoveExtra,
+}: {
+  trip: Trip;
+  garments: Garment[];
+  wardrobeType?: WardrobeType;
+  onTogglePiece: (id: string) => void;
+  onToggleExtra: (id: string) => void;
+  onAddExtra: (label: string) => void;
+  onRemoveExtra: (id: string) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const groups = packGroups(trip, garments);
+  const progress = packProgress(trip);
+  const all = progress.total > 0 && progress.done === progress.total;
+  const n = trip.days.length;
+
+  const add = () => {
+    if (!draft.trim()) return;
+    onAddExtra(draft);
+    setDraft('');
+  };
+
+  return (
+    <View style={styles.wrap} testID="pack-list">
+      <View style={styles.progress}>
+        <View style={styles.progressHead}>
+          <Txt variant="title" testID="pack-progress">
+            {progress.done} von {progress.total} gepackt
+          </Txt>
+          <Txt variant="caption">{groups.reduce((a, g) => a + g.items.length, 0)} Teile für {daysLabel(n)}</Txt>
+        </View>
+        <View style={styles.bar}>
+          <View style={[styles.barFill, { width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }]} />
+        </View>
+      </View>
+      {all ? (
+        <View testID="pack-all-done">
+          <Notice tone="success" icon="checkmark-circle" text="Alles gepackt. Gute Reise." style={styles.flush} />
+        </View>
+      ) : null}
+
+      {groups.map((group) => (
+        <View key={group.category} style={styles.group}>
+          <Txt variant="label" style={styles.groupTitle}>
+            {categoryLabel(group.category, wardrobeType)}
+          </Txt>
+          {group.items.map(({ garment, days, packed }) => {
+            const note = garment.archivedAt ? 'Aussortiert' : days === n && n > 1 ? `Alle ${n} Tage` : daysLabel(days);
+            return (
+              <Pressable
+                key={garment.id}
+                testID={`pack-item-${garment.id}`}
+                accessibilityRole="checkbox"
+                accessibilityLabel={`${garment.name}, ${note}`}
+                accessibilityState={{ checked: packed }}
+                onPress={() => onTogglePiece(garment.id)}
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+                <Check on={packed} />
+                <View style={[styles.thumb, packed && styles.thumbDone]}>
+                  <GarmentImage garment={garment} aspect={1} padding="10%" />
+                </View>
+                <View style={styles.rowText}>
+                  <Txt numberOfLines={1} style={packed && styles.doneText}>
+                    {garment.name}
+                  </Txt>
+                  <Txt variant="caption" style={garment.archivedAt ? styles.archived : undefined}>
+                    {note}
+                  </Txt>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+
+      <View style={styles.group}>
+        <Txt variant="label" style={styles.groupTitle}>
+          Außerdem
+        </Txt>
+        {trip.extras.map((e) => (
+          <View key={e.id} style={styles.extraRow}>
+            <Pressable
+              testID={`pack-extra-${e.id}`}
+              accessibilityRole="checkbox"
+              accessibilityLabel={e.label}
+              accessibilityState={{ checked: e.packed }}
+              onPress={() => onToggleExtra(e.id)}
+              style={({ pressed }) => [styles.extraMain, pressed && styles.rowPressed]}>
+              <Check on={e.packed} />
+              <Txt style={[{ flex: 1 }, e.packed && styles.doneText]} numberOfLines={2}>
+                {e.label}
+              </Txt>
+            </Pressable>
+            <IconButton
+              testID={`pack-extra-remove-${e.id}`}
+              icon="close"
+              size={16}
+              color={colors.textFaint}
+              label={`${e.label} entfernen`}
+              onPress={() => onRemoveExtra(e.id)}
+            />
+          </View>
+        ))}
+        <TextField
+          testID="pack-extra-input"
+          accessibilityLabel="Eigenes zur Packliste hinzufügen"
+          value={draft}
+          onChangeText={setDraft}
+          placeholder="Eigenes hinzufügen, z. B. Ladekabel"
+          returnKeyType="done"
+          onSubmitEditing={add}
+          style={styles.addField}
+          right={draft.trim() ? <IconButton testID="pack-extra-add" icon="add-circle" size={22} label="Hinzufügen" onPress={add} /> : null}
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: spacing.lg },
+  flush: { marginHorizontal: 0 },
+  progress: { gap: spacing.sm },
+  progressHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md },
+  bar: { height: 4, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden' },
+  barFill: { height: 4, borderRadius: radius.pill, backgroundColor: colors.highlight },
+  group: { gap: spacing.xxs },
+  groupTitle: { paddingBottom: spacing.xs, color: colors.textMuted },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.xs, borderRadius: radius.sm },
+  rowPressed: { opacity: 0.6 },
+  thumb: { width: 52, height: 52, borderRadius: radius.sm, overflow: 'hidden' },
+  rowText: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  doneText: { color: colors.textMuted },
+  thumbDone: { opacity: 0.45 },
+  archived: { color: colors.warningText },
+  check: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  extraRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  extraMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 },
+  addField: { marginTop: spacing.sm },
+});

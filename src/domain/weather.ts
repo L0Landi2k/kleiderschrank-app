@@ -223,3 +223,34 @@ export function cityRegion(city: WeatherCity): string {
 export function weatherFor(days: readonly DayWeather[], date: string): DayWeather | undefined {
   return days.find((d) => d.date === date);
 }
+
+// ── Ohne Vorhersage: nach Jahreszeit ─────────────────────────────────────────
+
+/** Breitengrad, bis zu dem es keine ausgeprägten Jahreszeiten gibt (Wendekreise). */
+const TROPICS_LAT = 23.5;
+
+/** Kalender-Jahreszeit am Ort: auf der Südhalbkugel umgedreht, in den Tropen immer Sommer. */
+export function localSeason(date: string, lat: number): Season {
+  if (Math.abs(lat) < TROPICS_LAT) return 'summer';
+  const season = seasonOf(new Date(2000, monthOf(date), 15));
+  if (lat >= 0) return season;
+  const flip: Record<Season, Season> = { spring: 'autumn', summer: 'winter', autumn: 'spring', winter: 'summer' };
+  return flip[season];
+}
+
+const SEASON_NAME: Record<Season, string> = { spring: 'Frühling', summer: 'Sommer', autumn: 'Herbst', winter: 'Winter' };
+
+/**
+ * Rat für einen Tag ohne Vorhersage (zu weit weg oder offline): nur nach Jahreszeit am Ziel.
+ * Kein Regen angenommen; Jacke im Herbst und Winter Pflicht, im Frühling optional.
+ */
+export function seasonalAdvice(date: string, lat: number): WeatherAdvice {
+  const season = localSeason(date, lat);
+  const outer: OuterNeed = season === 'winter' || season === 'autumn' ? 'required' : season === 'spring' ? 'optional' : 'none';
+  return { season, outer, rain: false, line: `Geplant nach Jahreszeit: ${SEASON_NAME[season]}` };
+}
+
+/** „Winter“, „Sommer“ … für Hinweise. */
+export function seasonName(season: Season): string {
+  return SEASON_NAME[season];
+}

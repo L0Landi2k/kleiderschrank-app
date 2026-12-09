@@ -705,7 +705,7 @@ function weatherOuterMode(outer: OuterMode, rule: OccasionRule): OuterMode {
 }
 
 /** Offene Schuhe, die bei Regen unpraktisch sind (Begriffe wie bei Anlass-Ausschlüssen). */
-const RAIN_UNSUITABLE_SHOES = ['sandalen', 'espadrille', 'pantolette', 'mule', 'peeptoe', 'peep-toe', 'slingback'];
+export const RAIN_UNSUITABLE_SHOES = ['sandalen', 'espadrille', 'pantolette', 'mule', 'peeptoe', 'peep-toe', 'slingback'];
 /** Abzug in der Schuhauswahl bei Regen: weich, offene Schuhe kommen nur, wenn nichts anderes da ist. */
 const RAIN_SHOE_PENALTY = 12;
 

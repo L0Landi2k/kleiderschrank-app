@@ -3,6 +3,9 @@ import { describe, expect, it } from '@jest/globals';
 import {
   cityRegion,
   isWet,
+  localSeason,
+  seasonalAdvice,
+  seasonName,
   parseForecast,
   parseGeocoding,
   weatherAdvice,
@@ -139,5 +142,26 @@ describe('weatherAdvice', () => {
 
   it('fasst den Tag kurz zusammen', () => {
     expect(weatherSummary(day({ tempMax: 6.4, tempMin: 2.1, code: 61 }))).toBe('6° / 2° · Regen');
+  });
+});
+
+describe('seasonalAdvice / localSeason', () => {
+  it('nimmt die Kalender-Jahreszeit auf der Nordhalbkugel', () => {
+    expect(localSeason('2026-12-20', 52.5)).toBe('winter');
+    expect(seasonalAdvice('2026-12-20', 52.5)).toMatchObject({ season: 'winter', outer: 'required', rain: false });
+  });
+  it('dreht die Jahreszeit auf der Südhalbkugel um', () => {
+    expect(localSeason('2026-12-20', -33.9)).toBe('summer');
+    expect(seasonalAdvice('2026-12-20', -33.9).outer).toBe('none');
+    expect(localSeason('2026-07-10', -37.8)).toBe('winter');
+    expect(localSeason('2026-04-10', -37.8)).toBe('autumn');
+  });
+  it('kennt in den Tropen nur Sommer', () => {
+    expect(localSeason('2026-01-10', 13.7)).toBe('summer');
+    expect(localSeason('2026-07-10', -8.4)).toBe('summer');
+  });
+  it('sagt ehrlich, dass nach Jahreszeit geplant ist', () => {
+    expect(seasonalAdvice('2026-04-10', 48.1).line).toBe('Geplant nach Jahreszeit: Frühling');
+    expect(seasonName('autumn')).toBe('Herbst');
   });
 });
