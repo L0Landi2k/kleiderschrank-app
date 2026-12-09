@@ -7,11 +7,13 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
+import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
 import { MONTHS_DE, WEEKDAYS_SHORT_MON, daysBetweenIso, formatLongDate, parseIsoDate } from '@/components/outfit/dates';
-import { Button, Divider, EmptyState, Header, IconButton, Screen, SectionTitle, Txt, type IconName } from '@/components/ui';
+import { Button, Divider, EmptyState, Header, IconButton, Screen, SectionTitle, TextLink, Txt, type IconName } from '@/components/ui';
 import { formatPrice, isoDate } from '@/domain/catalog';
 import { USAGE_DAYS, recentCombos, wardrobeInsights, wearStreak } from '@/domain/habit';
 import { occasionLabel } from '@/domain/occasions';
+import { recapTier } from '@/domain/monthRecap';
 import { isPlanValid } from '@/domain/planning';
 import { staleGarments } from '@/domain/rotation';
 import type { Garment, Outfit, PlannedOutfit, WearEntry } from '@/domain/types';
@@ -35,6 +37,7 @@ export default function DiaryScreen() {
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const removePlan = useWardrobe((s) => s.removePlan);
   const staleDays = useReminders((s) => s.staleDays);
+  const recapMonth = useRecapOffer();
 
   const now = new Date();
   const today = isoDate(now);
@@ -67,6 +70,8 @@ export default function DiaryScreen() {
     });
 
   const monthEntries = wearLog.filter((w) => w.date.startsWith(monthPrefix));
+  // Rückblick für den angezeigten Monat, sobald dort etwas eingetragen ist.
+  const showRecapLink = monthPrefix <= today.slice(0, 7) && recapTier(monthEntries, monthPrefix, today) !== 'empty';
   const selectedEntries = entriesByDate.get(selected) ?? [];
 
   // Geplante Outfits: nur heute und künftig, nur gültige (alle Teile da, nichts aussortiert).
@@ -138,6 +143,11 @@ export default function DiaryScreen() {
     <Screen>
       <Header title="Tagebuch" subtitle="Was du getragen hast" />
       <ScrollView contentContainerStyle={styles.scroll} testID="diary-scroll">
+        {recapMonth ? (
+          <View style={styles.recapTeaser}>
+            <RecapTeaser month={recapMonth} testID="recap-teaser-diary" />
+          </View>
+        ) : null}
         {/* Monatskalender */}
         <View style={styles.monthBar}>
           <IconButton testID="month-prev" icon="chevron-back" size={18} label="Vorheriger Monat" onPress={() => shiftMonth(-1)} />
@@ -146,6 +156,17 @@ export default function DiaryScreen() {
           </Txt>
           <IconButton testID="month-next" icon="chevron-forward" size={18} label="Nächster Monat" onPress={() => shiftMonth(1)} />
         </View>
+        {showRecapLink ? (
+          <View style={styles.recapLink}>
+            <TextLink
+              testID="month-recap"
+              label={monthPrefix === today.slice(0, 7) ? 'Zwischenstand ansehen' : 'Monatsrückblick ansehen'}
+              accessibilityLabel={`Monatsrückblick ${MONTHS_DE[month.m]} ${month.y} öffnen`}
+              color={colors.highlight}
+              onPress={() => router.push(`/recap/${monthPrefix}` as never)}
+            />
+          </View>
+        ) : null}
         <View style={styles.calendar}>
           {WEEKDAYS_SHORT_MON.map((d) => (
             <View key={d} style={styles.weekday}>
@@ -551,6 +572,8 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: spacing.lg },
   hint: { paddingHorizontal: spacing.lg },
   pickHint: { paddingTop: spacing.md, paddingBottom: spacing.sm },
+  recapTeaser: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  recapLink: { alignItems: 'center', paddingBottom: spacing.sm },
 
   // Kalender
   monthBar: {

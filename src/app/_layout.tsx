@@ -124,6 +124,7 @@ export default function RootLayout() {
           <Stack.Screen name="market/mine" />
           <Stack.Screen name="market/order/[id]" />
           <Stack.Screen name="occasion/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="recap/[month]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
         <BackgroundRemoverHost />
         <UpdateBanner visible={update.ready} onApply={update.apply} />

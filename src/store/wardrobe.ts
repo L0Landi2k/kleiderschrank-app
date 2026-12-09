@@ -38,6 +38,8 @@ interface WardrobeData {
   lastSuggested: Record<string, string>;
   /** Vorausgeplante Outfits (höchstens eines je Tag). */
   planned: PlannedOutfit[];
+  /** Zuletzt geöffneter oder weggeklickter Monatsrückblick ('YYYY-MM'). */
+  recapSeen?: string;
 }
 
 /** Arten, die als Tasche gelten (für Teile, die vor der Kategorie „Taschen“ als Accessoire angelegt wurden). */
@@ -78,6 +80,9 @@ interface WardrobeState extends WardrobeData {
   planOutfit: (plan: { date: string; garmentIds: string[]; occasion?: OccasionId }) => PlannedOutfit;
   removePlan: (id: string) => void;
 
+  /** Monatsrückblick gesehen (geöffnet oder Hinweis weggeklickt): Hinweis verschwindet. */
+  markRecapSeen: (month: string) => void;
+
   /** Bewertung eines Vorschlags; passt das gelernte Stilprofil an. */
   recordFeedback: (feedback: Omit<OutfitFeedback, 'at'>) => void;
 
@@ -96,6 +101,7 @@ const EMPTY: WardrobeData = {
   customOccasions: [],
   lastSuggested: {},
   planned: [],
+  recapSeen: undefined,
 };
 
 /** Alle Bilddateien eines Teils (ohne Duplikate). */
@@ -271,6 +277,11 @@ export const useWardrobe = create<WardrobeState>()(
         }));
       },
 
+      markRecapSeen: (month) => {
+        const seen = get().recapSeen;
+        if (!seen || seen < month) set({ recapSeen: month });
+      },
+
       resetAll: () => {
         for (const g of get().garments) for (const uri of imageFiles(g)) void deleteImage(uri);
         void deleteImage(get().profile.mannequinUri);
@@ -294,7 +305,7 @@ export const useWardrobe = create<WardrobeState>()(
         return persisted as never;
       },
       storage: createJSONStorage(() => kvStorage),
-      partialize: ({ garments, outfits, wearLog, feedback, prefs, profile, customOccasions, lastSuggested, planned }) => ({
+      partialize: ({ garments, outfits, wearLog, feedback, prefs, profile, customOccasions, lastSuggested, planned, recapSeen }) => ({
         garments,
         outfits,
         wearLog,
@@ -304,6 +315,7 @@ export const useWardrobe = create<WardrobeState>()(
         customOccasions,
         lastSuggested,
         planned,
+        recapSeen,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {

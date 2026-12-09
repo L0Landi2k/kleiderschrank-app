@@ -7,6 +7,7 @@ import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { ReminderOffer } from '@/components/outfit/ReminderOffer';
+import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
 import { WeatherRow } from '@/components/outfit/WeatherRow';
 import { Button, Chip, EmptyState, Header, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
@@ -49,6 +50,7 @@ export default function TodayScreen() {
   const planned = useWardrobe((s) => s.planned);
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const removePlan = useWardrobe((s) => s.removePlan);
+  const recapMonth = useRecapOffer();
   // Testphase vorbei: Vorschläge gibt es nur mit Abo, der Schrank bleibt sichtbar.
   const trialOver = !!useTrial()?.expired;
 
@@ -252,7 +254,8 @@ export default function TodayScreen() {
             onDismiss={dismissSetup}
           />
           <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
-          <ReminderOffer show={wearLog.length > 0} />
+          {/* Monatsrückblick in der ersten Woche; solange er da ist, wartet das Erinnerungsangebot. */}
+          {recapMonth ? <RecapTeaser month={recapMonth} testID="recap-teaser-today" /> : <ReminderOffer show={wearLog.length > 0} />}
         </View>
         {todayPlan ? (
           <PlannedCard
