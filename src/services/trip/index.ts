@@ -141,7 +141,14 @@ export async function checkTripForecast(trip: Trip, options?: { force?: boolean 
   );
   if (!fresh?.length) return null;
   const changed = changedDays(trip.days, fresh, trip.city.lat);
-  const action = changed.length ? forecastAction(trip, today) : 'apply';
+  let action = changed.length ? forecastAction(trip, today) : 'apply';
+  if (action === 'ask') {
+    // Nur fragen, wenn „Anpassen“ wirklich etwas am Koffer ändern würde.
+    const { pool, prefs, opts } = context();
+    const adapted = adaptTripToForecast(trip, fresh, changed, pool, prefs, opts);
+    const same = adapted.days.every((d, i) => d.garmentIds.join('|') === trip.days[i]?.garmentIds.join('|'));
+    if (same) action = 'apply';
+  }
   if (action === 'apply') {
     useTrips.getState().updateTripWeather(trip.id, applyForecast(trip.days, fresh), Date.now());
     return null;

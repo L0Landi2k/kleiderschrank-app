@@ -149,7 +149,7 @@ const SECOND_SHOES_FROM_DAYS = 3;
  * Schuhe, die bei Regen im Koffer nichts taugen: offene Schuhe wie in der Engine, dazu luftige
  * Materialien (perforiert, Canvas, Mesh, Leinen) – auf Reisen gibt es keine Ausweichschuhe zu Hause.
  */
-export const TRIP_RAIN_UNSUITABLE_SHOES: readonly string[] = [...RAIN_UNSUITABLE_SHOES, 'perforiert', 'canvas', 'mesh', 'leinen', 'stoffschuh'];
+export const TRIP_RAIN_UNSUITABLE_SHOES: readonly string[] = [...RAIN_UNSUITABLE_SHOES, 'perforiert', 'canvas', 'mesh', 'leinen', 'stoffschuh', 'nubuk', 'wildleder', 'velours'];
 
 /** Jacken, die Regen abkönnen; gibt es eine, kommt sie an Regentagen statt Blazer und Strick mit. */
 export const RAIN_OUTERWEAR: readonly string[] = ['nylon', 'regen', 'trench', 'parka', 'wasserdicht', 'windbreaker', 'softshell', 'funktion', 'anorak', 'wachs', 'gummi'];

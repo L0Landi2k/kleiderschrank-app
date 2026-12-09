@@ -411,8 +411,8 @@ export function TripScreen({ id }: { id: string }) {
             })}
             <Button
               testID="trip-adopt"
-              label={adoptedNow ? 'Im Kalender' : trip.adoptedAt ? 'Erneut in den Kalender übernehmen' : 'Outfits in den Kalender übernehmen'}
-              icon={adoptedNow ? 'checkmark-circle-outline' : 'calendar-outline'}
+              label={adoptedNow || trip.adoptedAt ? 'Im Kalender' : 'Outfits in den Kalender übernehmen'}
+              icon={adoptedNow || trip.adoptedAt ? 'checkmark-circle-outline' : 'calendar-outline'}
               variant="secondary"
               onPress={() => void adopt()}
             />

@@ -19,7 +19,6 @@ interface TripsState {
   removeTrip: (id: string) => void;
   togglePacked: (tripId: string, garmentId: string) => void;
   /** Outfit eines Tages ersetzen (von Hand gewählt = `locked`), optional mit anderem Anlass. */
-  setTripDay: (tripId: string, date: string, patch: Partial<Pick<TripDay, 'garmentIds' | 'occasion' | 'locked'>>) => void;
   toggleExtra: (tripId: string, extraId: string) => void;
   addExtra: (tripId: string, label: string) => void;
   removeExtra: (tripId: string, extraId: string) => void;
@@ -47,10 +46,6 @@ export const useTrips = create<TripsState>()(
             ...t,
             packed: t.packed.includes(garmentId) ? t.packed.filter((x) => x !== garmentId) : [...t.packed, garmentId],
           })),
-        })),
-      setTripDay: (tripId, date, patch) =>
-        set((s) => ({
-          trips: patchTrip(s.trips, tripId, (t) => ({ ...t, days: t.days.map((d) => (d.date === date ? { ...d, ...patch } : d)) })),
         })),
       toggleExtra: (tripId, extraId) =>
         set((s) => ({
