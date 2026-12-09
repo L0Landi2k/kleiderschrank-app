@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 
@@ -13,6 +14,9 @@ let worker;
 let mock;
 let mockMode = 'ok';
 let priceSearches = 0;
+/** Aufrufe an den Stripe-Mock (Pfad + Formular). */
+const stripeCalls = [];
+let stripeAccountSeq = 0;
 const WEBHOOK_AUTH = 'Bearer test-webhook';
 
 before(async () => {
@@ -27,6 +31,18 @@ before(async () => {
         return res.end('{"error":{"message":"boom"}}');
       }
       res.writeHead(200, { 'content-type': 'application/json' });
+      if (req.headers.authorization === 'Bearer sk_stripe_test') {
+        const form = Object.fromEntries(new URLSearchParams(body));
+        stripeCalls.push({ path: req.url, form });
+        if (req.url === '/v1/accounts') return res.end(JSON.stringify({ id: `acct_${++stripeAccountSeq}` }));
+        if (req.url.startsWith('/v1/accounts/')) return res.end(JSON.stringify({ id: req.url.slice(13), payouts_enabled: true }));
+        if (req.url === '/v1/account_links') return res.end(JSON.stringify({ url: 'https://connect.stripe.test/onboard' }));
+        if (req.url === '/v1/checkout/sessions') return res.end(JSON.stringify({ id: `cs_${form['metadata[order_id]']}`, url: 'https://checkout.stripe.test/pay' }));
+        if (req.url === '/v1/refunds') return res.end(JSON.stringify({ id: `re_${stripeCalls.length}` }));
+        if (req.url === '/v1/transfers') return res.end(JSON.stringify({ id: `tr_${stripeCalls.length}` }));
+        res.writeHead(404);
+        return res.end('{}');
+      }
       if (req.url.startsWith('/v1/messages')) {
         assert.equal(req.headers['x-api-key'], 'sk-test');
         if (body.includes('"web_search"')) {
@@ -55,6 +71,10 @@ before(async () => {
       GEMINI_API_KEY: 'g-test',
       REVENUECAT_WEBHOOK_AUTH: WEBHOOK_AUTH,
       ADMIN_TOKEN: 'admin-test',
+      MARKET_ENABLED: '1',
+      STRIPE_SECRET_KEY: 'sk_stripe_test',
+      STRIPE_WEBHOOK_SECRET: 'whsec_test',
+      STRIPE_BASE_URL: base,
     },
   });
 });
@@ -402,4 +422,198 @@ test('Neupreis-Suche: einmal je Marke + Art für alle Konten, ohne Marke abgeleh
   assert.equal(priceSearches, before);
   assert.equal((await call('/v1/prices/lookup', { token: a.token, method: 'POST', body: { ...item, brand: '' } })).status, 400);
   assert.equal((await call('/v1/prices/lookup', { method: 'POST', body: item })).status, 401);
+});
+
+// ── Marktplatz ─────────────────────────────────────────────────────────────────
+
+const ADMIN = { authorization: 'Bearer admin-test' };
+const HOUR = 3_600_000;
+
+async function grant(userId, plan = 'plus') {
+  const r = await call('/v1/admin/plan', { method: 'POST', headers: ADMIN, body: { userId, plan } });
+  assert.equal(r.status, 200);
+}
+
+async function stripeEvent(type, object) {
+  const payload = JSON.stringify({ type, data: { object } });
+  const t = Math.floor(Date.now() / 1000);
+  const sig = createHmac('sha256', 'whsec_test').update(`${t}.${payload}`).digest('hex');
+  const res = await worker.fetch('/v1/webhooks/stripe', { method: 'POST', headers: { 'stripe-signature': `t=${t},v1=${sig}` }, body: payload });
+  return res.status;
+}
+
+async function putPhoto(path, token) {
+  const res = await worker.fetch(path, { method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': 'image/jpeg' }, body: new Uint8Array(500).fill(7) });
+  return res.status;
+}
+
+const TRAITS = {
+  category: 'tops',
+  subcategory: 'T-Shirt',
+  name: 'Weißes T-Shirt',
+  colors: [{ name: 'white', hex: '#FFFFFF', share: 1 }],
+  styleTags: ['sportlich'],
+  formality: 2,
+  size: 'M',
+  brand: 'Nike',
+  condition: 'very_good',
+};
+
+async function publishedListing(seller, priceCents = 2500) {
+  const created = await call('/v1/market/listings', { token: seller.token, method: 'POST', body: { title: 'Weißes Nike-Shirt', priceCents, shippingCents: 500, traits: TRAITS } });
+  assert.equal(created.status, 201, JSON.stringify(created.json));
+  const id = created.json.listing.id;
+  for (const n of [0, 1, 2, 3]) assert.equal(await putPhoto(`/v1/market/listings/${id}/photos/${n}`, seller.token), 200);
+  const pub = await call(`/v1/market/listings/${id}/publish`, { token: seller.token, method: 'POST' });
+  assert.equal(pub.status, 200, JSON.stringify(pub.json));
+  return id;
+}
+
+/** Kauf bis „bezahlt“. */
+async function paidOrder(buyer, listingId) {
+  const buy = await call(`/v1/market/listings/${listingId}/buy`, { token: buyer.token, method: 'POST' });
+  assert.equal(buy.status, 201, JSON.stringify(buy.json));
+  assert.equal(await stripeEvent('checkout.session.completed', { id: `cs_${buy.json.orderId}`, payment_status: 'paid', payment_intent: `pi_${buy.json.orderId}` }), 200);
+  return buy.json.orderId;
+}
+
+const act = (who, orderId, action, body) => call(`/v1/market/orders/${orderId}/${action}`, { token: who.token, method: 'POST', body: body ?? {} });
+const runJobs = (now) => call('/v1/admin/market/run', { method: 'POST', headers: ADMIN, body: { now } });
+const orderStatus = async (who, id) => (await call(`/v1/market/orders/${id}`, { token: who.token })).json.order.status;
+
+test('Marktplatz: Abo-Pflicht, Pflichtfotos, Kauf mit Treuhand und Auszahlung nach Freigabe', async () => {
+  const seller = await newAccount();
+  const buyer = await newAccount();
+  const free = await newAccount();
+
+  const status = await call('/v1/market/status', { token: free.token });
+  assert.equal(status.json.enabled, true);
+  assert.equal(status.json.canTrade, false);
+  const denied = await call('/v1/market/listings', { token: free.token, method: 'POST', body: { title: 'Shirt', priceCents: 1000, shippingCents: 0, traits: TRAITS } });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.json.error.type, 'market_subscription');
+
+  await grant(seller.userId);
+  await grant(buyer.userId);
+
+  // Ohne echte Fotos keine Veröffentlichung
+  const draft = await call('/v1/market/listings', { token: seller.token, method: 'POST', body: { title: 'Shirt', priceCents: 1000, shippingCents: 0, traits: TRAITS } });
+  assert.equal((await call(`/v1/market/listings/${draft.json.listing.id}/publish`, { token: seller.token, method: 'POST' })).json.error.type, 'photos_missing');
+  // Kontaktdaten in der Beschreibung werden abgelehnt
+  const sneaky = await call('/v1/market/listings', { token: seller.token, method: 'POST', body: { title: 'Shirt', description: 'Zahl per PayPal', priceCents: 1000, shippingCents: 0, traits: TRAITS } });
+  assert.equal(sneaky.json.error.type, 'contact_info');
+
+  const listingId = await publishedListing(seller);
+  const feed = await call('/v1/market/listings', { token: buyer.token });
+  assert.ok(feed.json.listings.some((l) => l.id === listingId));
+  assert.equal(feed.json.listings.find((l) => l.id === listingId).traits.brand, 'Nike');
+  assert.ok(!(await call('/v1/market/listings', { token: seller.token })).json.listings.some((l) => l.id === listingId));
+
+  // Kaufen: reserviert, zweiter Kauf scheitert, falsche Webhook-Signatur wird abgelehnt
+  const buy = await call(`/v1/market/listings/${listingId}/buy`, { token: buyer.token, method: 'POST' });
+  assert.equal(buy.json.checkoutUrl, 'https://checkout.stripe.test/pay');
+  assert.equal((await call(`/v1/market/listings/${listingId}/buy`, { token: buyer.token, method: 'POST' })).status, 409);
+  const bad = await worker.fetch('/v1/webhooks/stripe', { method: 'POST', headers: { 'stripe-signature': 't=1,v1=00' }, body: '{}' });
+  assert.equal(bad.status, 401);
+  const orderId = buy.json.orderId;
+  assert.equal(await stripeEvent('checkout.session.completed', { id: `cs_${orderId}`, payment_status: 'paid', payment_intent: 'pi_1' }), 200);
+  assert.equal(await orderStatus(buyer, orderId), 'paid');
+
+  // Chat ohne Kontaktdaten
+  assert.equal((await call(`/v1/market/orders/${orderId}/messages`, { token: buyer.token, method: 'POST', body: { text: 'Meine IBAN: DE89 3704 0044 0532 0130 00' } })).json.error.type, 'contact_info');
+  const msgs = await call(`/v1/market/orders/${orderId}/messages`, { token: seller.token, method: 'POST', body: { text: 'Geht morgen raus!' } });
+  assert.equal(msgs.json.messages.length, 1);
+
+  // Nur der Verkäufer versendet, nur mit Sendungsnummer
+  assert.equal((await act(buyer, orderId, 'ship', { tracking: '00340434' })).status, 409);
+  assert.equal((await act(seller, orderId, 'ship', {})).status, 400);
+  assert.equal((await act(seller, orderId, 'ship', { tracking: '00340434161094' })).json.order.status, 'shipped');
+  assert.equal((await act(buyer, orderId, 'accept')).json.order.status, 'released');
+
+  // Auszahlung erst mit eingerichtetem Verkäuferkonto und erst 24 h nach Freigabe
+  assert.equal((await runJobs(Date.now() + 2 * HOUR)).json.changed, 0);
+  await runJobs(Date.now() + 25 * HOUR);
+  assert.equal(await orderStatus(seller, orderId), 'released');
+  const onboard = await call('/v1/market/seller/onboard', { token: seller.token, method: 'POST' });
+  assert.equal(onboard.json.url, 'https://connect.stripe.test/onboard');
+  assert.equal((await call('/v1/market/seller/refresh', { token: seller.token, method: 'POST' })).json.payoutsEnabled, true);
+  await runJobs(Date.now() + 25 * HOUR);
+  assert.equal(await orderStatus(seller, orderId), 'paid_out');
+  const t = stripeCalls.filter((c) => c.path === '/v1/transfers').at(-1);
+  // 25 € + 5 € Versand − (2,50 € + 0,50 €)
+  assert.equal(t.form.amount, '2700');
+  assert.equal((await call('/v1/market/me', { token: seller.token })).json.listings.find((l) => l.id === listingId).status, 'sold');
+  assert.equal((await call(`/v1/market/listings/${listingId}`, { token: buyer.token })).json.seller.completedSales, 1);
+});
+
+test('Marktplatz: Reklamation mit Fotos, Schweigen des Verkäufers, Preisnachlass', async () => {
+  const seller = await newAccount();
+  const buyer = await newAccount();
+  await grant(seller.userId);
+  await grant(buyer.userId);
+  const orderId = await paidOrder(buyer, await publishedListing(seller, 4000));
+  await act(seller, orderId, 'ship', { tracking: 'JJD000390007' });
+
+  assert.equal((await act(buyer, orderId, 'claim', { reason: 'damaged', text: 'Loch im Ärmel' })).json.error.type, 'photos_missing');
+  for (const n of [1, 2]) assert.equal(await putPhoto(`/v1/market/orders/${orderId}/claim_photos/${n}`, buyer.token), 200);
+  assert.equal((await act(buyer, orderId, 'claim', { reason: 'damaged', text: 'Loch im Ärmel' })).json.order.status, 'claimed');
+
+  // 48 Stunden keine Antwort = anerkannt
+  await runJobs(Date.now() + 49 * HOUR);
+  assert.equal(await orderStatus(seller, orderId), 'claim_valid');
+  assert.equal((await act(seller, orderId, 'offer_discount', { percent: 95 })).status, 400);
+  assert.equal((await act(seller, orderId, 'offer_discount', { percent: 25 })).json.order.status, 'offer_discount');
+  const accepted = await act(buyer, orderId, 'discount_accept');
+  assert.equal(accepted.json.order.status, 'released');
+  assert.equal(accepted.json.order.refundedCents, 1000);
+  assert.equal(accepted.json.order.payoutCents, 3000 + 500 - 350);
+  assert.equal(stripeCalls.filter((c) => c.path === '/v1/refunds').at(-1).form.amount, '1000');
+});
+
+test('Marktplatz: Widerspruch, Rücknahme und Fristen', async () => {
+  const seller = await newAccount();
+  const buyer = await newAccount();
+  await grant(seller.userId);
+  await grant(buyer.userId);
+
+  // Nicht versendet: nach 5 Tagen storniert und voll erstattet, Inserat wieder aktiv
+  const l1 = await publishedListing(seller, 1500);
+  const o1 = await paidOrder(buyer, l1);
+  await runJobs(Date.now() + 5 * 24 * HOUR + 1000);
+  assert.equal(await orderStatus(buyer, o1), 'cancelled');
+  assert.equal(stripeCalls.filter((c) => c.path === '/v1/refunds').at(-1).form.amount, '2000');
+  assert.equal((await call(`/v1/market/listings/${l1}`, { token: buyer.token })).json.listing.status, 'active');
+
+  // Widerspruch → Support gibt Käufer recht → Rücknahme → Erstattung nach Bestätigung
+  const o2 = await paidOrder(buyer, l1);
+  await act(seller, o2, 'ship', { tracking: 'JJD000390008' });
+  await act(buyer, o2, 'claim', { reason: 'not_arrived', text: 'Paket nie angekommen' });
+  assert.equal((await act(seller, o2, 'claim_dispute', { note: 'Laut DHL zugestellt' })).json.order.status, 'disputed');
+  const cases = await call('/v1/admin/market/claims', { headers: ADMIN });
+  assert.ok(cases.json.cases.some((c) => c.id === o2));
+  assert.equal((await call(`/v1/admin/market/claims/${o2}`, { method: 'POST', headers: ADMIN, body: { valid: true } })).status, 200);
+  await act(seller, o2, 'offer_return');
+  await act(buyer, o2, 'return_ship', { tracking: 'JJD000390009' });
+  assert.equal((await act(seller, o2, 'return_received')).json.order.status, 'refunded');
+  const report = await call(`/v1/admin/market/orders/${o2}/report`, { headers: ADMIN });
+  assert.ok(report.json.events.length >= 6);
+});
+
+test('Marktplatz: Sofortsperre bei Betrug erstattet offene Verkäufe und sperrt das Gerät', async () => {
+  const seller = await newAccount({ device: 'scammer-device-1' });
+  const buyer = await newAccount();
+  await grant(seller.userId);
+  await grant(buyer.userId);
+  const o = await paidOrder(buyer, await publishedListing(seller, 3000));
+  await act(seller, o, 'ship', { tracking: 'BRICK0000001' });
+
+  assert.equal((await call('/v1/admin/market/ban', { method: 'POST', headers: ADMIN, body: { userId: seller.userId, reason: 'Ziegelstein statt Pullover' } })).json.refunded, 1);
+  assert.equal(await orderStatus(buyer, o), 'refunded');
+  const again = await call('/v1/market/listings', { token: seller.token, method: 'POST', body: { title: 'Shirt', priceCents: 1000, shippingCents: 0, traits: TRAITS } });
+  assert.equal(again.json.error.type, 'market_banned');
+
+  // Neues Konto auf demselben Gerät ist ebenfalls gesperrt
+  const second = await newAccount({ device: 'scammer-device-1' });
+  await grant(second.userId);
+  assert.equal((await call('/v1/market/status', { token: second.token })).json.denial, 'banned');
 });

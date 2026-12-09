@@ -11,6 +11,7 @@ import { describeAiError, getAiClient } from '@/services/ai/client';
 import { needsStudio } from '@/services/studio';
 import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
 import { AccountSection } from '@/components/account/AccountSection';
+import { useMarketEnabled } from '@/services/market';
 import { ExtensionSection } from '@/components/shop/ExtensionSection';
 import { PlanSection } from '@/components/account/PlanSection';
 import { SummaryCard } from '@/components/account/SummaryCard';
@@ -76,6 +77,7 @@ export function ProfileScreen() {
         {backend ? (
           <>
             <StudioSection />
+            <MarketSection />
             <Section title="Browser-Erweiterung">
               <ExtensionSection />
             </Section>
@@ -102,6 +104,20 @@ export function ProfileScreen() {
         <AboutSection />
       </KeyboardScroll>
     </Screen>
+  );
+}
+
+/** Marktplatz: nur sichtbar, wenn der Server ihn für dieses Konto eingeschaltet hat. */
+function MarketSection() {
+  const router = useRouter();
+  if (!useMarketEnabled()) return null;
+  return (
+    <Section title="Marktplatz">
+      <Txt variant="small" muted>
+        Aussortiertes verkaufen und Teile anderer finden, die zu deinem Stil passen. Mit Käuferschutz und Anprobe auf deinem Modell.
+      </Txt>
+      <Button testID="profile-market" small variant="secondary" icon="storefront-outline" label="Marktplatz öffnen" onPress={() => router.push('/market' as never)} />
+    </Section>
   );
 }
 

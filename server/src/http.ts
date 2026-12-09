@@ -11,6 +11,15 @@ export interface Env {
   ADMIN_TOKEN?: string;
   ANTHROPIC_BASE_URL: string;
   GEMINI_BASE_URL: string;
+  /** Marktplatz: "1" = für alle an. Sonst nur für die Konto-IDs in MARKET_TESTERS (kommagetrennt). */
+  MARKET_ENABLED?: string;
+  MARKET_TESTERS?: string;
+  /** Stripe Connect (Geheimnisse). Ohne Schlüssel lehnt der Server Käufe mit 503 ab. */
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  STRIPE_BASE_URL?: string;
+  /** Rücksprung nach Bezahlung und Verkäufer-Einrichtung (Web-Seite oder App-Link). */
+  MARKET_RETURN_URL?: string;
 }
 
 export const CORS: Record<string, string> = {
