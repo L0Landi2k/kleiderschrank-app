@@ -10,6 +10,7 @@ import { ReminderOffer } from '@/components/outfit/ReminderOffer';
 import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
 import { WeatherRow } from '@/components/outfit/WeatherRow';
+import { TripTeaser } from '@/components/trip/TripTeaser';
 import { Button, Chip, EmptyState, Header, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
@@ -253,6 +254,7 @@ export default function TodayScreen() {
             onOpen={() => router.push('/weather' as never)}
             onDismiss={dismissSetup}
           />
+          <TripTeaser />
           <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
           {/* Monatsrückblick in der ersten Woche; solange er da ist, wartet das Erinnerungsangebot. */}
           {recapMonth ? <RecapTeaser month={recapMonth} testID="recap-teaser-today" /> : <ReminderOffer show={wearLog.length > 0} />}

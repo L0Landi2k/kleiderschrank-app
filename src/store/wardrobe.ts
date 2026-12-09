@@ -22,6 +22,7 @@ import {
   type WearEntry,
 } from '@/domain/types';
 import { releaseGarmentSlot } from '@/store/account';
+import { useTrips } from '@/store/trips';
 import { deleteImage, rebaseImageUri } from '@/services/storage/images';
 import { kvStorage } from '@/services/storage/kv';
 
@@ -149,6 +150,7 @@ export const useWardrobe = create<WardrobeState>()(
             .filter((o) => o.garmentIds.length > 0),
           planned: dropGarmentsFromPlans(s.planned, new Set([id])),
         }));
+        useTrips.getState().dropGarments(new Set([id]));
       },
 
       toggleFavorite: (id) =>
@@ -275,6 +277,7 @@ export const useWardrobe = create<WardrobeState>()(
             .filter((w) => w.garmentIds.length > 0),
           planned: dropGarmentsFromPlans(s.planned, demoIds),
         }));
+        useTrips.getState().dropGarments(demoIds);
       },
 
       markRecapSeen: (month) => {
@@ -288,6 +291,7 @@ export const useWardrobe = create<WardrobeState>()(
         void deleteImage(get().profile.avatarUri);
         void deleteImage(get().profile.avatarBackUri);
         set({ ...EMPTY });
+        useTrips.getState().reset();
       },
     }),
     {
