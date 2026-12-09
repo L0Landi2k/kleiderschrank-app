@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { needsPriceLookup, parsePriceAnswer, priceLookupInput, priceLookupKey, priceLookupRequest } from '../newPrice';
-import { estimateResale } from '../resale';
+import { estimateResale, newPriceLine, sourceHost } from '../resale';
 
 const shirt = { category: 'tops' as const, wearCount: 0 };
 
@@ -79,5 +79,19 @@ describe('Neupreis-Suche', () => {
     expect(parsePriceAnswer('{"price_eur": null, "source_url": ""}', 'tops')).toEqual({});
     expect(parsePriceAnswer('{"price_eur": 1, "source_url": ""}', 'tops')).toEqual({});
     expect(parsePriceAnswer('kein JSON', 'tops')).toEqual({});
+  });
+});
+
+describe('Neupreis-Anzeige', () => {
+  it('zeigt den gefundenen Neupreis mit Spanne und Quelle', () => {
+    const check = { key: 'k', at: 0, price: 80, low: 59, high: 99, source: 'https://www.zalando.de/hemd' };
+    const e = estimateResale({ category: 'tops', wearCount: 0, brand: 'Profuomo', condition: 'very_good', newPriceCheck: check });
+    expect(newPriceLine(e, check)).toBe('Neupreis laut Onlinesuche: ca. 80 € (59–99 €)');
+    expect(sourceHost(check.source)).toBe('zalando.de');
+  });
+
+  it('nennt auch Kaufpreis und Schätzungen mit Betrag', () => {
+    expect(newPriceLine({ basis: 'purchase', newPrice: 60 })).toBe('Dein Kaufpreis: 60 €');
+    expect(newPriceLine({ basis: 'table', newPrice: 20 })).toContain('20 €');
   });
 });

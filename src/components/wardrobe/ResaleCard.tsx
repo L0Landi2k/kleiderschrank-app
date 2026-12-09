@@ -6,7 +6,7 @@ import { Platform, Share, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Chip, Txt } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
-import { BRAND_TIER_LABEL, CONDITION_LABEL, estimateResale, formatRange, listingText } from '@/domain/resale';
+import { BRAND_TIER_LABEL, CONDITION_LABEL, estimateResale, formatRange, listingText, newPriceLine, sourceHost } from '@/domain/resale';
 import type { Garment } from '@/domain/types';
 import { useMarketEnabled } from '@/services/market';
 import { useWardrobe } from '@/store/wardrobe';
@@ -22,13 +22,6 @@ const PLATFORMS = [
   { id: 'kleinanzeigen', label: 'Kleinanzeigen', url: 'https://www.kleinanzeigen.de/p-anzeige-aufgeben-schritt2.html' },
 ] as const;
 
-const BASIS_TEXT = {
-  purchase: 'Grundlage: dein Kaufpreis',
-  web: 'Grundlage: Neupreis laut Onlinesuche',
-  ai: 'Grundlage: üblicher Neupreis der Marke',
-  table: 'Grundlage: typischer Neupreis für diese Art',
-} as const;
-
 /**
  * Wertschätzung eines Teils. Im Schrank eine kompakte Zeile („Wert ca. 10–16 €“);
  * bei aussortierten Teilen zusätzlich die Verkaufshilfe mit fertigem Anzeigentext.
@@ -39,6 +32,7 @@ export function ResaleCard({ garment }: { garment: Garment }) {
   const [copied, setCopied] = useState(false);
   const [soldText, setSoldText] = useState('');
   const listing = listingText(garment);
+  const source = garment.newPriceCheck?.source;
   const market = useMarketEnabled();
   const router = useRouter();
 
@@ -77,9 +71,22 @@ export function ResaleCard({ garment }: { garment: Garment }) {
         <Ionicons name="pricetag-outline" size={22} color={colors.highlight} />
       </View>
       <Txt variant="caption">
-        {[`Zustand ${CONDITION_LABEL[estimate.condition]}`, BRAND_TIER_LABEL[estimate.tier], BASIS_TEXT[estimate.basis]].join(' · ')}. Vorsichtige Schätzung für
-        den Verkauf aus zweiter Hand, keine Garantie.
+        {[`Zustand ${CONDITION_LABEL[estimate.condition]}`, BRAND_TIER_LABEL[estimate.tier]].join(' · ')}. Vorsichtige Schätzung für den Verkauf aus zweiter
+        Hand, keine Garantie.
       </Txt>
+      <View style={styles.newPrice}>
+        <Txt variant="caption" testID="resale-new-price" style={{ flexShrink: 1 }}>
+          {newPriceLine(estimate, garment.newPriceCheck)}
+        </Txt>
+        {estimate.basis === 'web' && source ? (
+          <Chip
+            testID="resale-new-price-source"
+            icon="open-outline"
+            label={sourceHost(source) ?? 'Quelle'}
+            onPress={() => void Linking.openURL(source).catch(() => undefined)}
+          />
+        ) : null}
+      </View>
       {garment.conditionNotes ? <Txt variant="caption">Aufgefallen: {garment.conditionNotes}</Txt> : null}
 
       {archived ? (
@@ -148,5 +155,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   listing: { gap: spacing.xs, padding: spacing.md, backgroundColor: colors.bg, borderRadius: radius.md },
   platforms: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  newPrice: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   soldRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });
