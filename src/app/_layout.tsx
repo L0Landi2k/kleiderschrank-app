@@ -128,6 +128,7 @@ export default function RootLayout() {
           <Stack.Screen name="trip/[id]" />
           <Stack.Screen name="occasion/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="recap/[month]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="chat" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
         <BackgroundRemoverHost />
         <UpdateBanner visible={update.ready} onApply={update.apply} />

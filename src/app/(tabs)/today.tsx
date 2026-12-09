@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstanc
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { TrialEnded, TrialNotice } from '@/components/account/Trial';
+import { ChatEntry } from '@/components/chat/ChatEntry';
 import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
@@ -275,6 +276,7 @@ export default function TodayScreen() {
           {!recapMonth ? <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} /> : null}
           {!recapMonth && !teaserTrip ? <ReminderOffer show={wearLog.length > 0} /> : null}
         </View>
+        <ChatEntry style={styles.chatEntry} />
         {todayPlan ? (
           <PlannedCard
             testID="planned-today"
@@ -389,5 +391,6 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: spacing.lg },
   status: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   planned: { marginHorizontal: spacing.lg, marginTop: spacing.lg },
+  chatEntry: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   notice: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
 });

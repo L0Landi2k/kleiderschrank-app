@@ -281,6 +281,13 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
                 icon="body-outline"
                 onPress={() => openTab('/(tabs)/studio', { garments: garment.id })}
               />
+              <Button
+                testID="garment-ask"
+                variant="ghost"
+                label="Dazu fragen"
+                icon="sparkles-outline"
+                onPress={() => router.push({ pathname: '/chat', params: { garment: garment.id } } as never)}
+              />
             </>
           )}
         </View>
