@@ -104,7 +104,7 @@ function Hero({ recap, today }: { recap: MonthRecap; today: string }) {
   return (
     <Section index={0} style={styles.hero}>
       <Kicker>{`${monthName(recap.month)} ${recap.month.slice(0, 4)}`}</Kicker>
-      <Txt variant="display" testID="recap-title" style={styles.heroTitle}>
+      <Txt variant="displayLarge" testID="recap-title">
         {recapTitle(recap, today)}
       </Txt>
       <Txt variant="small" muted>
@@ -117,7 +117,7 @@ function Hero({ recap, today }: { recap: MonthRecap; today: string }) {
 function Figure({ value, label, testID }: { value: number | string; label: string; testID: string }) {
   return (
     <View style={styles.figure} testID={testID}>
-      <Txt variant="display" numberOfLines={1} adjustsFontSizeToFit style={styles.figureValue}>
+      <Txt variant="displayLarge" numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Txt>
       <Txt variant="caption" numberOfLines={2}>
@@ -192,11 +192,12 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
         <View style={styles.figures}>
           <Figure testID="recap-outfits" value={recap.outfits} label={recap.outfits === 1 ? 'Outfit' : 'Outfits'} />
           <Figure testID="recap-pieces" value={recap.piecesWorn} label="verschiedene Teile" />
+          {/* Dritte Zahl: Serie; ohne Serie die neuen Teile (nicht noch einmal die Tage aus der Unterzeile), sonst nur zwei. */}
           {recap.longestRun >= 2 ? (
             <Figure testID="recap-run" value={recap.longestRun} label="Tage in Folge" />
-          ) : (
-            <Figure testID="recap-days" value={recap.daysLogged} label="Tage eingetragen" />
-          )}
+          ) : recap.newPieces.length ? (
+            <Figure testID="recap-new-count" value={recap.newPieces.length} label={recap.newPieces.length === 1 ? 'neues Teil' : 'neue Teile'} />
+          ) : null}
         </View>
         {recap.previous ? (
           <View style={styles.trend} testID="recap-previous">
@@ -265,7 +266,7 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
                     {recap.topColor.label}
                   </Txt>
                 </View>
-                <Txt variant="caption">{Math.round(recap.topColor.share * 100)} % deiner Einsätze</Txt>
+                <Txt variant="caption">bei {Math.round(recap.topColor.share * 100)} % von allem, was du getragen hast</Txt>
               </View>
             ) : null}
             {recap.usage && recap.usage.worn > 0 ? (
@@ -428,12 +429,10 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing.xxl * 2, width: '100%', maxWidth: READING_WIDTH, alignSelf: 'center' },
   section: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.md },
   hero: { paddingTop: spacing.md, gap: spacing.sm },
-  heroTitle: { fontSize: 40, lineHeight: 46 },
   kicker: { color: colors.highlight },
 
   figures: { flexDirection: 'row', paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong },
   figure: { flex: 1, minWidth: 0, gap: spacing.xxs },
-  figureValue: { fontSize: 44, lineHeight: 50 },
   trend: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 
   podium: { flexDirection: 'row', gap: spacing.md },
@@ -467,8 +466,9 @@ const styles = StyleSheet.create({
   cardThumb: { width: 64, height: 64, borderRadius: radius.sm, overflow: 'hidden' },
   strong: { fontWeight: '600' },
 
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  gridItem: { width: '30%', flexGrow: 1, maxWidth: '33%' },
+  // Feste Drittel (Rand über Innenabstand): eine einzelne Kachel in der letzten Reihe bleibt so breit wie die anderen.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md, marginHorizontal: -spacing.md / 2 },
+  gridItem: { width: '33.333%', paddingHorizontal: spacing.md / 2 },
   tileImage: { borderRadius: radius.sm },
   tileName: { marginTop: spacing.xs, color: colors.text },
   link: { color: colors.highlight, fontWeight: '600' },

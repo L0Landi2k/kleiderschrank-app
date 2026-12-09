@@ -27,7 +27,7 @@ export function RecapPoster({ recap, garments }: { recap: MonthRecap; garments: 
         <Txt variant="label" style={styles.kicker}>
           {recap.running ? 'Mein Monat bisher' : 'Mein Monat im Schrank'}
         </Txt>
-        <Txt variant="display" style={styles.month} numberOfLines={1} adjustsFontSizeToFit>
+        <Txt variant="displayLarge" numberOfLines={1} adjustsFontSizeToFit>
           {monthName(recap.month)}
         </Txt>
         <Txt variant="caption" style={styles.year}>
@@ -70,7 +70,6 @@ const styles = StyleSheet.create({
   },
   head: { gap: spacing.xxs },
   kicker: { color: colors.highlight },
-  month: { fontSize: 52, lineHeight: 58 },
   year: { color: colors.highlight, letterSpacing: 1.2 },
   pieces: { flexDirection: 'row', gap: spacing.sm },
   piece: { flex: 1, width: 'auto', borderRadius: radius.sm },
@@ -79,5 +78,5 @@ const styles = StyleSheet.create({
   figureFirst: { paddingLeft: 0 },
   figureDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.borderStrong },
   figureLabel: { color: colors.text },
-  wordmark: { color: colors.textMuted, textAlign: 'center', fontSize: 10, letterSpacing: 3 },
+  wordmark: { color: colors.textMuted, textAlign: 'center' },
 });

@@ -17,6 +17,13 @@ function Check({ on }: { on: boolean }) {
   return <View style={[styles.check, on && styles.checkOn]}>{on ? <Ionicons name="checkmark" size={16} color={colors.onAccent} /> : null}</View>;
 }
 
+/** „9 Teile + 4 Extras“ – passt sichtbar zu „0 von 13 gepackt“. */
+function packSummary(pieces: number, extras: number): string {
+  const p = pieces === 1 ? '1 Teil' : `${pieces} Teile`;
+  if (!extras) return p;
+  return `${p} + ${extras === 1 ? '1 Extra' : `${extras} Extras`}`;
+}
+
 /**
  * Packliste einer Reise: Fortschritt, Teile nach Kategorie (mit „an 3 Tagen“) und „Außerdem“
  * (vorgeschlagen, abhakbar, löschbar, eigene Einträge).
@@ -57,7 +64,9 @@ export function PackList({
           <Txt variant="title" testID="pack-progress">
             {progress.done} von {progress.total} gepackt
           </Txt>
-          <Txt variant="caption">{groups.reduce((a, g) => a + g.items.length, 0)} Teile für {daysLabel(n)}</Txt>
+          <Txt variant="caption" testID="pack-summary">
+            {packSummary(groups.reduce((a, g) => a + g.items.length, 0), trip.extras.length)}
+          </Txt>
         </View>
         <View style={styles.bar}>
           <View style={[styles.barFill, { width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }]} />

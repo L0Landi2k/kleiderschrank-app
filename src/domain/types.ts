@@ -412,4 +412,8 @@ export interface Trip {
   weatherAt?: number;
   /** Startwert der Zusammenstellung („Neu mischen“ zählt hoch). */
   seed: number;
+  /** Outfits wurden in den Kalender übernommen (ms): spätere Änderungen ziehen die Pläne nach. */
+  adoptedAt?: number;
+  /** Tag (YYYY-MM-DD), an dem zuletzt „Koffer anpassen?“ gefragt wurde – höchstens einmal täglich. */
+  askedOn?: string;
 }

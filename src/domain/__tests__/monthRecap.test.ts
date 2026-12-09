@@ -130,6 +130,13 @@ describe('monthRecap – Inhalte', () => {
     expect(monthRecap(g.slice(0, 4), days('2026-11', 4, 'a'), '2026-11', '2026-12-03').usage).toBeUndefined();
   });
 
+  it('Nutzung: Getragenes zählt zum Schrank, auch wenn es erst später erfasst wurde', () => {
+    const g = [...['a', 'b', 'c', 'd', 'e'].map((id) => garment(id)), garment('late', { createdAt: at('2026-12-02') })];
+    const r = monthRecap(g, days('2026-11', 4, 'a', 'late'), '2026-11', '2026-12-03');
+    expect(r.piecesWorn).toBe(2);
+    expect(r.usage).toEqual({ worn: 2, total: 6, share: 2 / 6 });
+  });
+
   it('bester Kauf braucht Preis und drei Einsätze', () => {
     const g = [
       garment('cheap', { price: 20, wearCount: 2 }),

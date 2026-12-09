@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { router } from 'expo-router';
 
 import { PlannedCard } from '@/components/outfit/PlannedCard';
@@ -35,6 +35,7 @@ const SEASON_ICON = { winter: 'thermometer-outline', autumn: 'leaf-outline', spr
 
 /** Herkunft des Wetters in einem ehrlichen Satz. */
 function sourceLabel(trip: Trip, today: string): string {
+  if (trip.end < today) return 'Wetter während der Reise';
   const forecast = trip.days.filter((d) => d.source === 'forecast');
   if (forecast.length === trip.days.length) return `Vorhersage für ${trip.city.name}`;
   const season = seasonName(tripDayAdvice(trip.days[trip.days.length - 1], trip.city.lat).season);
@@ -80,8 +81,12 @@ function WeatherStrip({ trip }: { trip: Trip }) {
 }
 
 /** Eine Reise: Kopf mit Wetter, dann Packliste oder Outfits je Tag. */
+/** So lange zeigt „Übernehmen“ seine Bestätigung. */
+const CONFIRM_MS = 3000;
+
 export function TripScreen({ id }: { id: string }) {
   const trip = useTrip(id);
+  const hydrated = useTrips((s) => s.hydrated);
   const garments = useWardrobe((s) => s.garments);
   const customOccasions = useWardrobe((s) => s.customOccasions);
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
@@ -99,9 +104,15 @@ export function TripScreen({ id }: { id: string }) {
   const [message, setMessage] = useState<{ tone: 'success' | 'info'; text: string } | null>(null);
   const [shown, setShown] = useState<Record<string, string[]>>({});
   const [occasionFor, setOccasionFor] = useState<string | null>(null);
+  /** Tag, für den „Anderes Outfit“ nichts Neues mehr fand (Hinweis direkt in der Karte). */
+  const [exhausted, setExhausted] = useState<string | null>(null);
+  const [adoptedNow, setAdoptedNow] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
-  // Beim Öffnen die Vorhersage nachladen; der Koffer ändert sich nie ohne Rückfrage.
+  // Beim Öffnen (sobald die Reisen geladen sind) die Vorhersage nachladen.
+  // Vor der Abreise ändert sich der Koffer nie ohne Rückfrage.
   useEffect(() => {
+    if (!hydrated) return;
     const t = useTrips.getState().trips.find((x) => x.id === id);
     if (!t) return;
     let alive = true;
@@ -111,7 +122,25 @@ export function TripScreen({ id }: { id: string }) {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, hydrated]);
+
+  // Bestätigung am Knopf „Übernehmen“ nach ein paar Sekunden zurücksetzen.
+  useEffect(() => {
+    if (!adoptedNow) return;
+    const timer = setTimeout(() => setAdoptedNow(false), CONFIRM_MS);
+    return () => clearTimeout(timer);
+  }, [adoptedNow]);
+
+  if (!hydrated) {
+    return (
+      <Screen>
+        <TripTopBar title="Koffer" fallback="/trip" />
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.text} />
+        </View>
+      </Screen>
+    );
+  }
 
   if (!trip) {
     return (
@@ -142,7 +171,7 @@ export function TripScreen({ id }: { id: string }) {
     const diff = adaptTrip(trip, update);
     setUpdate(null);
     const parts = [diff.added.length ? `Neu dabei: ${names(diff.added)}` : '', diff.removed.length ? `Bleibt zu Hause: ${names(diff.removed)}` : ''].filter(Boolean);
-    setMessage({ tone: 'success', text: parts.length ? `Koffer angepasst. ${parts.join('. ')}.` : 'Koffer angepasst. Die Teile bleiben dieselben.' });
+    announce({ tone: 'success', text: parts.length ? `Koffer angepasst. ${parts.join('. ')}.` : 'Koffer angepasst. Die Teile bleiben dieselben.' });
   };
 
   const keep = () => {
@@ -151,11 +180,23 @@ export function TripScreen({ id }: { id: string }) {
     setUpdate(null);
   };
 
+  /** Hinweis oben zeigen und dorthin scrollen, damit er auch nach Aktionen weiter unten sichtbar ist. */
+  const announce = (m: { tone: 'success' | 'info'; text: string }) => {
+    setMessage(m);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
   const reshuffle = () => {
     setMenuOpen(false);
     reshuffleTrip(trip);
     setShown({});
-    setMessage({ tone: 'info', text: 'Neu gemischt. Abgehaktes und von dir gewählte Tage bleiben.' });
+    setExhausted(null);
+    announce({
+      tone: 'info',
+      text: trip.adoptedAt
+        ? 'Neu gemischt, auch im Kalender. Abgehaktes und von dir gewählte Tage bleiben.'
+        : 'Neu gemischt. Abgehaktes und von dir gewählte Tage bleiben.',
+    });
   };
 
   const remove = async () => {
@@ -172,11 +213,12 @@ export function TripScreen({ id }: { id: string }) {
     const list = [...(shown[day.date] ?? []), ...(before ? [before] : [])];
     const ids = swapTripDay(trip, day.date, list, occasion);
     if (!ids && !occasion) {
-      // Alles gezeigt: wieder von vorn beginnen.
+      // Alles gezeigt: wieder von vorn beginnen. Der Hinweis steht in der Karte, wo getippt wurde.
       setShown((s) => ({ ...s, [day.date]: [] }));
-      setMessage({ tone: 'info', text: `Für ${shortDate(day.date)} gibt es keine weiteren Outfits. Nochmal tippen beginnt von vorn.` });
+      setExhausted(day.date);
       return;
     }
+    setExhausted(null);
     setShown((s) => ({ ...s, [day.date]: list }));
   };
 
@@ -190,8 +232,7 @@ export function TripScreen({ id }: { id: string }) {
       );
       if (!ok) return;
     }
-    const n = adoptTripPlans(trip);
-    setMessage({ tone: 'success', text: n === 1 ? '1 Outfit steht jetzt im Kalender.' : `${n} Outfits stehen jetzt im Kalender.` });
+    if (adoptTripPlans(trip) > 0) setAdoptedNow(true);
   };
 
   const changed = update ? update.fresh.filter((d) => update.changed.includes(d.date)) : [];
@@ -219,7 +260,7 @@ export function TripScreen({ id }: { id: string }) {
         </>
       ) : null}
 
-      <ScrollView contentContainerStyle={styles.content} testID="trip-scroll">
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} testID="trip-scroll">
         <View style={styles.head}>
           <Txt variant="label" style={{ color: colors.highlight }}>
             {countdown(trip.start, trip.end, today)}
@@ -247,7 +288,7 @@ export function TripScreen({ id }: { id: string }) {
           <Notice
             tone="warning"
             icon="partly-sunny-outline"
-            text={`Die Vorhersage ist da: ${forecastHeadline(changed)}. Koffer anpassen?`}
+            text={`${update.news === 'changed' ? 'Die Vorhersage hat sich geändert' : 'Die Vorhersage ist da'}: ${forecastHeadline(changed)}. Koffer anpassen?`}
             style={styles.block}
             action={
               <View style={styles.noticeActions}>
@@ -342,6 +383,11 @@ export function TripScreen({ id }: { id: string }) {
                       onPress={() => setOccasionFor((x) => (x === d.date ? null : d.date))}
                     />
                   </View>
+                  {exhausted === d.date ? (
+                    <Txt variant="caption" testID={`trip-exhausted-${d.date}`}>
+                      Keine weiteren Outfits für diesen Tag. Nochmal tippen beginnt von vorn.
+                    </Txt>
+                  ) : null}
                   {occasionFor === d.date ? (
                     <View style={styles.occasionChips}>
                       {occasions.map((o) => (
@@ -363,9 +409,17 @@ export function TripScreen({ id }: { id: string }) {
                 </PlannedCard>
               );
             })}
-            <Button testID="trip-adopt" label="Outfits in den Kalender übernehmen" icon="calendar-outline" variant="secondary" onPress={() => void adopt()} />
-            <Txt variant="caption" center>
-              Dann stehen sie im Tagebuch und morgens unter „Heute“.
+            <Button
+              testID="trip-adopt"
+              label={adoptedNow ? 'Im Kalender' : trip.adoptedAt ? 'Erneut in den Kalender übernehmen' : 'Outfits in den Kalender übernehmen'}
+              icon={adoptedNow ? 'checkmark-circle-outline' : 'calendar-outline'}
+              variant="secondary"
+              onPress={() => void adopt()}
+            />
+            <Txt variant="caption" center testID="trip-adopt-hint">
+              {trip.adoptedAt
+                ? 'Steht im Tagebuch und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.'
+                : 'Dann stehen sie im Tagebuch und morgens unter „Heute“.'}
             </Txt>
           </View>
         )}
@@ -375,6 +429,7 @@ export function TripScreen({ id }: { id: string }) {
 }
 
 const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingBottom: spacing.xxl * 2, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   head: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.xs },
   weather: { marginTop: spacing.lg, gap: spacing.sm },

@@ -10,6 +10,16 @@ import { colors, radius, spacing } from '@/theme';
 
 import { formatRange } from './format';
 
+/**
+ * Öffnet „Koffer packen“: ohne Reisen gleich das Anlegen, mit genau einer kommenden die Reise selbst,
+ * sonst die Liste. Gemeinsam für Tagebuch (Karte und Kopf) und Profil.
+ */
+export function openTripPlanner() {
+  const trips = useTrips.getState().trips;
+  const next = sortTrips(trips, isoDate()).upcoming[0];
+  router.push((next && trips.length === 1 ? `/trip/${next.id}` : trips.length ? '/trip' : '/trip/new') as never);
+}
+
 /** Fester Einstieg im Tagebuch: „Koffer packen“, mit der nächsten Reise, falls geplant. */
 export function TripEntry() {
   const trips = useTrips((s) => s.trips);
@@ -19,7 +29,7 @@ export function TripEntry() {
       testID="diary-trip-entry"
       accessibilityRole="button"
       accessibilityLabel={next ? `Koffer packen. Nächste Reise: ${next.city.name}` : 'Koffer packen: Outfits und Packliste für eine Reise'}
-      onPress={() => router.push((next && trips.length === 1 ? `/trip/${next.id}` : trips.length ? '/trip' : '/trip/new') as never)}
+      onPress={openTripPlanner}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfacePressed }]}>
       <View style={styles.icon}>
         <Ionicons name="briefcase-outline" size={20} color={colors.highlight} />
@@ -27,7 +37,7 @@ export function TripEntry() {
       <View style={{ flex: 1, gap: 1 }}>
         <Txt variant="title">Koffer packen</Txt>
         <Txt variant="caption" numberOfLines={1}>
-          {next ? `${next.city.name} · ${formatRange(next.start, next.end)}` : 'Outfits und Packliste passend zum Wetter am Ziel'}
+          {next ? `${next.city.name} · ${formatRange(next.start, next.end)}` : 'Outfits und Packliste zum Wetter'}
         </Txt>
       </View>
       <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />

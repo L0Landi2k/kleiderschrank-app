@@ -8,7 +8,7 @@ import { HabitCard } from '@/components/outfit/HabitCard';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
-import { TripEntry } from '@/components/trip/TripEntry';
+import { openTripPlanner, TripEntry } from '@/components/trip/TripEntry';
 import { MONTHS_DE, WEEKDAYS_SHORT_MON, daysBetweenIso, formatLongDate, parseIsoDate } from '@/components/outfit/dates';
 import { Button, Divider, EmptyState, Header, IconButton, Screen, SectionTitle, TextLink, Txt, type IconName } from '@/components/ui';
 import { formatPrice, isoDate } from '@/domain/catalog';
@@ -72,7 +72,11 @@ export default function DiaryScreen() {
 
   const monthEntries = wearLog.filter((w) => w.date.startsWith(monthPrefix));
   // Rückblick für den angezeigten Monat, sobald dort etwas eingetragen ist.
-  const showRecapLink = monthPrefix <= today.slice(0, 7) && recapTier(monthEntries, monthPrefix, today) !== 'empty';
+  // Laufender Monat: erst ab vollem Rückblick und nicht, solange der Hinweis auf den Vormonat steht –
+  // sonst konkurrieren in der ersten Woche zwei Rückblick-Einstiege.
+  const running = monthPrefix === today.slice(0, 7);
+  const tier = monthPrefix <= today.slice(0, 7) ? recapTier(monthEntries, monthPrefix, today) : 'empty';
+  const showRecapLink = running ? tier === 'full' && !recapMonth : tier !== 'empty';
   const selectedEntries = entriesByDate.get(selected) ?? [];
 
   // Geplante Outfits: nur heute und künftig, nur gültige (alle Teile da, nichts aussortiert).
@@ -142,7 +146,11 @@ export default function DiaryScreen() {
 
   return (
     <Screen>
-      <Header title="Tagebuch" subtitle="Was du getragen hast" />
+      <Header
+        title="Tagebuch"
+        subtitle="Was du getragen hast"
+        right={<IconButton testID="diary-trips" icon="briefcase-outline" label="Koffer packen" onPress={openTripPlanner} />}
+      />
       <ScrollView contentContainerStyle={styles.scroll} testID="diary-scroll">
         {recapMonth ? (
           <View style={styles.recapTeaser}>

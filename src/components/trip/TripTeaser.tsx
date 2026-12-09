@@ -6,15 +6,20 @@ import { Txt } from '@/components/ui';
 import { daysBetweenIso } from '@/components/outfit/dates';
 import { isoDate } from '@/domain/catalog';
 import { packProgress, upcomingTrip } from '@/domain/trip';
+import type { Trip } from '@/domain/types';
 import { useTrips } from '@/store/trips';
 import { colors, radius, spacing } from '@/theme';
 
-/** Anstoß auf „Heute“: eine Reise beginnt in den nächsten 14 Tagen oder läuft gerade. */
-export function TripTeaser() {
+/** Reise, die „Heute“ gerade anstößt (beginnt in den nächsten 14 Tagen oder läuft), erst nach dem Laden. */
+export function useTeaserTrip(): Trip | undefined {
+  const hydrated = useTrips((s) => s.hydrated);
   const trips = useTrips((s) => s.trips);
+  return hydrated ? upcomingTrip(trips, isoDate()) : undefined;
+}
+
+/** Anstoß auf „Heute“: eine Reise beginnt in den nächsten 14 Tagen oder läuft gerade. */
+export function TripTeaser({ trip }: { trip: Trip }) {
   const today = isoDate();
-  const trip = upcomingTrip(trips, today);
-  if (!trip) return null;
   const p = packProgress(trip);
   const n = daysBetweenIso(today, trip.start);
   const title =

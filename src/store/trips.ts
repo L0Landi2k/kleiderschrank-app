@@ -13,6 +13,8 @@ import { kvStorage } from '@/services/storage/kv';
  */
 interface TripsState {
   trips: Trip[];
+  /** Gespeicherte Reisen sind geladen (Web lädt asynchron aus IndexedDB). */
+  hydrated: boolean;
   saveTrip: (trip: Trip) => void;
   removeTrip: (id: string) => void;
   togglePacked: (tripId: string, garmentId: string) => void;
@@ -21,6 +23,8 @@ interface TripsState {
   toggleExtra: (tripId: string, extraId: string) => void;
   addExtra: (tripId: string, label: string) => void;
   removeExtra: (tripId: string, extraId: string) => void;
+  /** Merkfelder einer Reise setzen (Kalender übernommen, zuletzt gefragt). */
+  markTrip: (tripId: string, patch: Partial<Pick<Trip, 'adoptedAt' | 'askedOn'>>) => void;
   /** Neue Tage (Wetter und ggf. Outfits) übernehmen. */
   updateTripWeather: (tripId: string, days: TripDay[], weatherAt: number) => void;
   /** Teile aus allen Reisen entfernen (Teil gelöscht). */
@@ -34,6 +38,7 @@ export const useTrips = create<TripsState>()(
   persist(
     (set) => ({
       trips: [],
+      hydrated: false,
       saveTrip: (trip) => set((s) => ({ trips: upsertTrip(s.trips, trip, isoDate()) })),
       removeTrip: (id) => set((s) => ({ trips: s.trips.filter((t) => t.id !== id) })),
       togglePacked: (tripId, garmentId) =>
@@ -63,6 +68,7 @@ export const useTrips = create<TripsState>()(
       },
       removeExtra: (tripId, extraId) =>
         set((s) => ({ trips: patchTrip(s.trips, tripId, (t) => ({ ...t, extras: t.extras.filter((e) => e.id !== extraId) })) })),
+      markTrip: (tripId, patch) => set((s) => ({ trips: patchTrip(s.trips, tripId, (t) => ({ ...t, ...patch })) })),
       updateTripWeather: (tripId, days, weatherAt) =>
         set((s) => ({ trips: patchTrip(s.trips, tripId, (t) => ({ ...t, days, weatherAt })) })),
       dropGarments: (ids) => set((s) => ({ trips: dropGarmentsFromTrips(s.trips, ids) })),
@@ -75,6 +81,8 @@ export const useTrips = create<TripsState>()(
       partialize: ({ trips }) => ({ trips }),
       onRehydrateStorage: () => (state) => {
         if (state) state.trips ??= [];
+        // Auch bei Fehlern: ohne Flag bliebe die Reise-Ansicht ewig beim Laden.
+        useTrips.setState({ hydrated: true });
       },
     },
   ),

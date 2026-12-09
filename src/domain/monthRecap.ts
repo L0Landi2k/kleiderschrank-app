@@ -127,9 +127,10 @@ export function monthRecap(garments: readonly Garment[], wearLog: readonly WearE
   const topColor = top ? { name: top[0], label: COLOR_INFO[top[0]].label, hex: COLOR_INFO[top[0]].hex, share: top[1] / wearSum } : undefined;
 
   // Schrank im Monat: bis Monatsende angelegt und nicht schon vor Monatsbeginn aussortiert.
+  // Was im Monat getragen wurde, gehörte dazu – auch wenn es erst später erfasst wurde.
   const day = (ms: number) => isoDate(new Date(ms));
   const created = (g: Garment) => day(g.createdAt);
-  const owned = garments.filter((g) => created(g) <= last && !(g.archivedAt && day(g.archivedAt) < first));
+  const owned = garments.filter((g) => wears.has(g.id) || (created(g) <= last && !(g.archivedAt && day(g.archivedAt) < first)));
   const wornOwned = owned.filter((g) => wears.has(g.id)).length;
   const usage = owned.length >= USAGE_MIN_TOTAL ? { worn: wornOwned, total: owned.length, share: wornOwned / owned.length } : undefined;
 

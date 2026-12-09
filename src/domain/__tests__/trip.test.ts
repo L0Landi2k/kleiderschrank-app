@@ -2,8 +2,11 @@ import { describe, expect, it } from '@jest/globals';
 
 import { DEMO_ITEMS } from '@/services/demo/demoData';
 
+import { forWardrobe } from '../gender';
+import { matchesAnyTerm } from '../occasions';
 import { suggestOutfits } from '../outfitEngine';
 import {
+  adaptTripToForecast,
   applyForecast,
   buildCapsule,
   CAPSULE_CAPS,
@@ -11,14 +14,18 @@ import {
   defaultExtras,
   dropGarmentsFromTrips,
   fillTrip,
+  forecastAction,
   forecastHeadline,
+  forecastNews,
   nextOutfitFor,
   packGroups,
   packProgress,
   planTripDays,
   refreshExtras,
   tripDates,
+  tripDayWeather,
   TRIP_MAX_DAYS,
+  TRIP_RAIN_UNSUITABLE_SHOES,
   tripLength,
   upcomingTrip,
   upsertTrip,
@@ -179,6 +186,88 @@ describe('buildCapsule', () => {
     const locked = ['d27', 'd13', 'd20'];
     const c = buildCapsule(garments, EMPTY_PREFS, [{ ...days[0], lockedIds: locked }, ...days.slice(1)], { seed: 1 });
     expect(c.days[0].garmentIds).toEqual(locked);
+  });
+});
+
+describe('Kapsel wirkt glaubwürdig (Lissabon, 5 Tage, Abend, zwei Regentage)', () => {
+  const garments = forWardrobe(demoWardrobe(), 'women');
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const dates = tripDates('2026-12-08', '2026-12-12');
+  const wet = new Set(['2026-12-11', '2026-12-12']);
+  const forecast = dates.map((d, i) =>
+    mild(d, { tempMax: 14 + (i % 4), tempMin: 9, ...(wet.has(d) ? { rainProbability: 80, code: 61 } : {}) }),
+  );
+  const t = fillTrip(trip({ start: dates[0], end: dates[4], days: planTripDays(dates, ['casual', 'evening'], forecast) }), garments, EMPTY_PREFS, {
+    bagMode: 'preferred',
+  });
+  const cat = (ids: string[], c: string) => ids.map((id) => byId.get(id)!).filter((g) => g.category === c);
+
+  it('packt mindestens zwei Paar Schuhe', () => {
+    const shoes = new Set(t.days.flatMap((d) => cat(d.garmentIds, 'shoes').map((g) => g.id)));
+    expect(shoes.size).toBeGreaterThanOrEqual(2);
+  });
+
+  it('nimmt am Abend eine Tasche mit', () => {
+    const evening = t.days.find((d) => d.occasion === 'evening')!;
+    expect(cat(evening.garmentIds, 'bags')).toHaveLength(1);
+  });
+
+  it('keine luftigen Schuhe an Regentagen', () => {
+    for (const d of t.days.filter((x) => wet.has(x.date))) {
+      for (const s of cat(d.garmentIds, 'shoes')) expect(matchesAnyTerm(s, TRIP_RAIN_UNSUITABLE_SHOES)).toBe(false);
+    }
+  });
+
+  it('trägt kein Unterteil an jedem Tag', () => {
+    const counts = new Map<string, number>();
+    for (const d of t.days) for (const g of [...cat(d.garmentIds, 'bottoms'), ...cat(d.garmentIds, 'tops')]) counts.set(g.id, (counts.get(g.id) ?? 0) + 1);
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('Anpassen an neue Vorhersage', () => {
+  const garments = forWardrobe(demoWardrobe(), 'women');
+  const dates = tripDates('2026-12-14', '2026-12-16');
+  const before = fillTrip(trip({ start: dates[0], end: dates[2], days: planTripDays(dates, ['casual'], dates.map((d) => mild(d))) }), garments, EMPTY_PREFS);
+
+  it('behält Tage, deren Outfit zum neuen Wetter noch passt', () => {
+    // Nur ein Grad kälter, aber als „geändert“ gemeldet: das Outfit passt weiter und bleibt.
+    const fresh = dates.map((d) => mild(d, { tempMax: 15 }));
+    const after = adaptTripToForecast(before, fresh, dates, garments, EMPTY_PREFS);
+    expect(after.days.map((d) => d.garmentIds)).toEqual(before.days.map((d) => d.garmentIds));
+    expect(after.days.every((d) => !d.locked)).toBe(true);
+    expect(after.days[0].weather?.tempMax).toBe(15);
+  });
+
+  it('wählt nur Tage neu, die nicht mehr passen', () => {
+    const cold = mild(dates[1], { tempMax: 2, tempMin: -3, rainProbability: 90, code: 63 });
+    const fresh = [mild(dates[0]), cold, mild(dates[2])];
+    const after = adaptTripToForecast(before, fresh, [dates[1]], garments, EMPTY_PREFS);
+    expect(after.days[0].garmentIds).toEqual(before.days[0].garmentIds);
+    expect(after.days[2].garmentIds).toEqual(before.days[2].garmentIds);
+    const weather = tripDayWeather(after.days[1], LISBON.lat);
+    expect(weather.outer).toBe('required');
+    const byId = new Map(garments.map((g) => [g.id, g]));
+    expect(after.days[1].garmentIds.some((id) => byId.get(id)!.category === 'outerwear')).toBe(true);
+  });
+});
+
+describe('Nachfragen bei neuer Vorhersage', () => {
+  it('übernimmt unterwegs still, fragt vorher höchstens einmal am Tag', () => {
+    expect(forecastAction({ start: '2026-12-08' }, '2026-12-08')).toBe('apply');
+    expect(forecastAction({ start: '2026-12-08', askedOn: '2026-12-09' }, '2026-12-10')).toBe('apply');
+    expect(forecastAction({ start: '2026-12-08' }, '2026-12-03')).toBe('ask');
+    expect(forecastAction({ start: '2026-12-08', askedOn: '2026-12-03' }, '2026-12-03')).toBe('wait');
+    expect(forecastAction({ start: '2026-12-08', askedOn: '2026-12-02' }, '2026-12-03')).toBe('ask');
+  });
+
+  it('unterscheidet erste Vorhersage und Änderung', () => {
+    const days: TripDay[] = [
+      { date: '2026-12-14', occasion: 'casual', garmentIds: [], source: 'season' },
+      { date: '2026-12-15', occasion: 'casual', garmentIds: [], weather: mild('2026-12-15'), source: 'forecast' },
+    ];
+    expect(forecastNews(days, ['2026-12-14'])).toBe('first');
+    expect(forecastNews(days, ['2026-12-14', '2026-12-15'])).toBe('changed');
   });
 });
 

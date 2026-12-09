@@ -64,6 +64,8 @@ export const FONT_ASSETS = { [SERIF_FONT]: require('../../assets/fonts/DMSerifDi
 export const type = {
   /** Screen-Titel. */
   display: { fontFamily: SERIF_FONT, fontSize: 32, lineHeight: 38, fontWeight: '400', letterSpacing: -0.2, color: colors.text },
+  /** Große Zahlen und Titel in Rückblick und Poster (Bühne statt Liste). */
+  displayLarge: { fontFamily: SERIF_FONT, fontSize: 42, lineHeight: 48, fontWeight: '400', letterSpacing: -0.4, color: colors.text },
   /** Große Überschrift in Inhalten (Detail, leere Zustände, Karten). */
   headline: { fontFamily: SERIF_FONT, fontSize: 24, lineHeight: 30, fontWeight: '400', color: colors.text },
   title: { fontFamily: sansMedium, fontSize: 17, lineHeight: 23, fontWeight: '600', color: colors.text },
