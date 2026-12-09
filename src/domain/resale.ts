@@ -1,4 +1,5 @@
 import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO } from './catalog';
+import type { NewPriceCheck } from './newPrice';
 import type { BrandTier, Category, Condition, Garment } from './types';
 
 /**
@@ -147,6 +148,33 @@ export function estimateResale(g: ResaleFields): ResaleEstimate {
   const low = roundPrice(value * 0.8);
   const high = Math.max(low + 1, roundPrice(value * 1.2));
   return { low, high, mid: Math.min(high, Math.max(low, mid)), condition, tier, newPrice, basis };
+}
+
+const euro = (v: number) => `${Math.round(v).toLocaleString('de-DE')} €`;
+
+/**
+ * Zeile zum Neupreis für die Anzeige, z. B. „Neupreis laut Onlinesuche: ca. 80 € (59–99 €)“.
+ * Der Betrag ist der, mit dem gerechnet wurde.
+ */
+export function newPriceLine(e: Pick<ResaleEstimate, 'basis' | 'newPrice'>, check?: Pick<NewPriceCheck, 'low' | 'high'>): string {
+  switch (e.basis) {
+    case 'purchase':
+      return `Dein Kaufpreis: ${euro(e.newPrice)}`;
+    case 'web': {
+      const range = check?.low != null && check?.high != null && check.high > check.low ? ` (${euro(check.low).replace(' €', '')}–${euro(check.high)})` : '';
+      return `Neupreis laut Onlinesuche: ca. ${euro(e.newPrice)}${range}`;
+    }
+    case 'ai':
+      return `Geschätzter Neupreis der Marke: ca. ${euro(e.newPrice)}`;
+    default:
+      return `Typischer Neupreis für diese Art: ca. ${euro(e.newPrice)}`;
+  }
+}
+
+/** Kurzer Seitenname einer Quelle, z. B. „zalando.de“. */
+export function sourceHost(url: string | undefined): string | undefined {
+  const m = url?.match(/^https:\/\/(?:www\.)?([^/?#]+)/i);
+  return m?.[1];
 }
 
 /** „ca. 10–16 €“ */
