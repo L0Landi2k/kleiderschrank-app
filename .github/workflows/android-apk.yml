@@ -161,9 +161,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096
           script: |
             adb install kleiderschrank-prototyp.apk
-            maestro test .maestro/smoke.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat.txt; exit 1)
+            maestro test .maestro/smoke.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat.txt; grep -E 'AndroidRuntime|ReactNativeJS|FATAL|Expo|Widget' shots/logcat.txt | tail -60; exit 1)
             adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Schau mal: https://www2.hm.com/de_de/index.html'" -n app.kleiderschrank.mobile/.MainActivity
-            maestro test .maestro/share-in.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat-share.txt; exit 1)
+            maestro test .maestro/share-in.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat-share.txt; grep -E 'AndroidRuntime|ReactNativeJS|FATAL|Expo|Widget' shots/logcat-share.txt | tail -60; exit 1)
 
       - name: Screenshots einsammeln
         if: always()
