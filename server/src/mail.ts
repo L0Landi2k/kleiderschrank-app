@@ -229,6 +229,8 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify(mailExtractionRequest(prepared.text)),
+        // Hängt die KI, darf der Mail-Handler nicht offen bleiben (Kontingent wird im catch zurückgegeben).
+        signal: AbortSignal.timeout(25_000),
       });
       if (!res.ok) {
         console.error('Bestellmail: KI-Fehler', res.status, (await res.text()).slice(0, 300));
@@ -272,8 +274,14 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
   let items = 0;
   let skipped = 0;
   // Bilder in Gruppen zu IMAGE_CONCURRENCY parallel laden, dann der Reihe nach ablegen (Reihenfolge der Mail bleibt).
+  // Gesamtfrist für Bilder: danach zählen die übrigen Teile als übersprungen.
+  const imageDeadline = Date.now() + 20_000;
   for (let start = 0; start < candidates.length; start += IMAGE_CONCURRENCY) {
     const group = candidates.slice(start, start + IMAGE_CONCURRENCY);
+    if (Date.now() > imageDeadline) {
+      skipped += group.length;
+      continue;
+    }
     const images = free > 0 ? await Promise.all(group.map((c) => (c.imageUrl ? loadImage(env, c.imageUrl, email.attachments) : null))) : group.map(() => null);
     for (const [i, c] of group.entries()) {
       const image = free > 0 ? images[i] : null;

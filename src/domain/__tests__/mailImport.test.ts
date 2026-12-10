@@ -96,11 +96,11 @@ describe('ownedToUntick', () => {
 describe('Vorbelegung aus „Teilen“ (sharedProductPreset, sanitizePreset)', () => {
   it('übernimmt Name, Marke, Euro-Preis und Produktseite', () => {
     const preset = sharedProductPreset({ name: 'Wickelkleid', brand: 'Mango', price: 59.99, currency: 'EUR' }, 'https://shop.example/p/kleid');
-    expect(preset).toEqual({ name: 'Wickelkleid', brand: 'Mango', price: 59.99, sourceUrl: 'https://shop.example/p/kleid' });
+    expect(preset).toEqual({ name: 'Wickelkleid', brand: 'Mango', price: 59.99, sourceUrl: 'https://shop.example/p/kleid', condition: 'like_new' });
     // Produktseite aus den Shop-Angaben geht vor dem geteilten (Kurz-)Link
     expect(sharedProductPreset({ name: 'Rock', url: 'https://shop.example/p/rock' }, 'https://kurz.example/x')?.sourceUrl).toBe('https://shop.example/p/rock');
     // Andere Währung: kein Kaufpreis
-    expect(sharedProductPreset({ name: 'Bluse', price: 80, currency: 'CHF' }, undefined)).toEqual({ name: 'Bluse' });
+    expect(sharedProductPreset({ name: 'Bluse', price: 80, currency: 'CHF' }, undefined)).toEqual({ name: 'Bluse', condition: 'like_new' });
     expect(sharedProductPreset(undefined, undefined)).toBeUndefined();
   });
 

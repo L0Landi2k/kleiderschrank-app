@@ -198,12 +198,14 @@ export function sanitizePreset(raw: unknown): GarmentPreset | undefined {
 
 /** Vorbelegung aus einem geteilten Produktlink (Name, Marke, Preis in Euro, Produktseite). */
 export function sharedProductPreset(product: ShopProductInfo | undefined, url: string | undefined): GarmentPreset | undefined {
-  return sanitizePreset({
+  const preset = sanitizePreset({
     name: product?.name,
     brand: product?.brand,
     price: product?.price != null && (product.currency ?? 'EUR') === 'EUR' ? product.price : undefined,
     sourceUrl: product?.url ?? url,
   });
+  // Ware aus dem Shop: neu, also wie neu (wie bei Bestellmails).
+  return preset ? { ...preset, condition: 'like_new' } : undefined;
 }
 
 export function mailItemPreset(item: MailItem): GarmentPreset {
@@ -337,7 +339,7 @@ export function mailLogLine(e: MailLogEntry): string {
     case 'limit':
       return 'Heute schon viele Mails – bitte morgen noch einmal weiterleiten';
     case 'trial':
-      return 'Testphase vorbei – mit einem Abo liest die App deine Bestellungen weiter aus.';
+      return 'Testphase vorbei';
     case 'verify':
       return e.code ? `Gmail-Bestätigungscode: ${e.code}` : 'Bestätigungsmail von Gmail erhalten';
     default:
