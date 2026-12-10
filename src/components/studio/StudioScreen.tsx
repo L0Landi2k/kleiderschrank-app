@@ -738,7 +738,7 @@ function ActionPill({
         style,
       ]}>
       {icon ? <Ionicons name={icon} size={16} color={fg} /> : null}
-      <Txt variant="button" numberOfLines={1} style={[styles.actionText, { color: fg }]}>
+      <Txt variant="button" numberOfLines={2} style={[styles.actionText, { color: fg }]}>
         {label}
       </Txt>
     </Pressable>
@@ -869,13 +869,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xs + 2,
     paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
     borderRadius: radius.pill,
     borderWidth: 1,
   },
   actionPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
   actionSecondary: { backgroundColor: colors.bg, borderColor: colors.borderStrong },
   actionDisabled: { backgroundColor: colors.surface, borderColor: colors.surface },
-  actionText: { fontSize: 14 },
+  // Zwei Zeilen erlaubt: Übersetzungen (z. B. Französisch, Polnisch) sind oft länger als das Deutsche.
+  actionText: { fontSize: 13, lineHeight: 16, textAlign: 'center', flexShrink: 1 },
   ghost: { position: 'absolute', left: 0, top: 0, width: GHOST.width, height: GHOST.height, opacity: 0.92 },
   ghostImage: { width: '100%', height: '100%' },
 });

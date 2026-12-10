@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Badge, Txt, type IconName } from '@/components/ui';
-import { t } from '@/i18n';
+import { t, tp } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /** Auswahl nach Mehrfachauswahl in der Galerie: Schnell-Import oder jedes Foto einzeln prüfen. */
@@ -22,7 +22,7 @@ export function ImportChoiceStep({
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Txt variant="label" muted>
-        {t('{count} Fotos ausgewählt', { count })}
+        {tp(count, '{count} Fotos ausgewählt', '{count} Fotos ausgewählt')}
       </Txt>
       <Txt variant="display">{t('Wie möchtest du sie hinzufügen?')}</Txt>
 

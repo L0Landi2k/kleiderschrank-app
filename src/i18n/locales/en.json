@@ -23,6 +23,10 @@
   "one": "1 photo no longer fits in your wardrobe.",
   "other": "{count} photos no longer fit in your wardrobe."
  },
+ "1 Foto ‖ {count} Fotos": {
+  "one": "1 photo",
+  "other": "{count} photos"
+ },
  "1 Outfit ‖ {count} Outfits": {
   "one": "1 outfit",
   "other": "{count} outfits"
@@ -2049,8 +2053,10 @@
   "other": "{count} images"
  },
  "{count} Bilder – sie landen als neue Teile im Schrank.": "{count} images – they'll be added to your wardrobe as new items.",
- "{count} Fotos": "{count} photos",
- "{count} Fotos ausgewählt": "{count} photos selected",
+ "{count} Fotos ausgewählt ‖ {count} Fotos ausgewählt": {
+  "one": "{count} photo selected",
+  "other": "{count} photos selected"
+ },
  "{count} Freundin eingeladen ‖ {count} Freundinnen eingeladen": {
   "one": "{count} friend invited",
   "other": "{count} friends invited"

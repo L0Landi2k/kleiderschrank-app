@@ -34,7 +34,7 @@ export function SetupCard({ garments, onAdd }: { garments: Garment[]; onAdd: () 
           accessibilityValue={{ min: 0, max: 100, now: Math.round(p.progress * 100) }}>
           <View style={[styles.fill, { width: `${Math.max(2, Math.round(p.progress * 100))}%` }]} />
         </View>
-        <Txt variant="caption" numberOfLines={1} style={styles.next}>
+        <Txt variant="caption" numberOfLines={2} style={styles.next}>
           {t('Noch {pieces} bis „{title}“', { pieces, title: p.next.title })}
         </Txt>
         {gap ? (
@@ -64,8 +64,8 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, gap: spacing.xs },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md },
-  label: { color: colors.highlight },
-  count: { fontWeight: '600', flexShrink: 1 },
+  label: { color: colors.highlight, flexShrink: 1 },
+  count: { fontWeight: '600', flexShrink: 0 },
   track: { height: 3, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden', marginVertical: spacing.xxs },
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.highlight },
   next: { color: colors.text },

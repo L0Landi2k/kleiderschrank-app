@@ -17,7 +17,7 @@ import {
   type ClaimReason,
   type OrderAction,
 } from '@/domain/market';
-import { t } from '@/i18n';
+import { t, tp } from '@/i18n';
 import {
   errorText,
   fetchMessages,
@@ -192,7 +192,7 @@ export function OrderScreen() {
             <Txt variant="small">
               {CLAIM_REASON_LABEL[data.claim.reason]}: {data.claim.text}
             </Txt>
-            <Txt variant="caption">{t('{count} Fotos', { count: data.claim.photo_count })}</Txt>
+            <Txt variant="caption">{tp(data.claim.photo_count, '1 Foto', '{count} Fotos')}</Txt>
             {data.claim.seller_note ? <Txt variant="caption">{t('Verkäufer: {note}', { note: data.claim.seller_note })}</Txt> : null}
           </Card>
         ) : null}
