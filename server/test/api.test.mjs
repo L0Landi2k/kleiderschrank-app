@@ -2,18 +2,24 @@
 // Start: npm test (im Ordner server)
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 
 import { unstable_dev } from 'wrangler';
 
+import { IMAGE_PORT, isMailExtraction, mailMessage, serveImage } from './fixtures/mailMock.mjs';
+
 const PERSIST = '.wrangler-test';
 let worker;
 let mock;
 let mockMode = 'ok';
 let priceSearches = 0;
+/** Bestellmails: Aufrufe an die KI und zuletzt gesehener Text. */
+let mailCalls = 0;
+let lastMailText = '';
+let images;
 /** Aufrufe an den Stripe-Mock (Pfad + Formular). */
 const stripeCalls = [];
 let stripeAccountSeq = 0;
@@ -45,6 +51,12 @@ before(async () => {
       }
       if (req.url.startsWith('/v1/messages')) {
         assert.equal(req.headers['x-api-key'], 'sk-test');
+        const parsed = JSON.parse(body);
+        if (isMailExtraction(parsed)) {
+          mailCalls++;
+          lastMailText = parsed.messages[0].content;
+          return res.end(JSON.stringify(mailMessage(parsed)));
+        }
         if (body.includes('"web_search"')) {
           priceSearches++;
           const text = 'Bei Zalando gefunden.\n{"price_eur": 79.95, "low_eur": 59, "high_eur": 99, "source_url": "https://www.zalando.de/hemd"}';
@@ -59,6 +71,8 @@ before(async () => {
     });
   });
   await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+  images = createServer(serveImage);
+  await new Promise((r) => images.listen(IMAGE_PORT, '127.0.0.1', r));
   const base = `http://127.0.0.1:${mock.address().port}`;
   worker = await unstable_dev('src/index.ts', {
     experimental: { disableExperimentalWarning: true },
@@ -75,6 +89,8 @@ before(async () => {
       STRIPE_SECRET_KEY: 'sk_stripe_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
       STRIPE_BASE_URL: base,
+      MAIL_DOMAIN: 'mail.test',
+      ALLOW_INSECURE_FETCH: '1',
     },
   });
 });
@@ -82,6 +98,7 @@ before(async () => {
 after(async () => {
   await worker?.stop();
   mock?.close();
+  images?.close();
   rmSync(PERSIST, { recursive: true, force: true });
 });
 
@@ -750,4 +767,150 @@ test('Marktplatz: Sofortsperre bei Betrug erstattet offene Verkäufe und sperrt 
   const second = await newAccount({ device: 'scammer-device-1' });
   await grant(second.userId);
   assert.equal((await call('/v1/market/status', { token: second.token })).json.denial, 'banned');
+});
+
+test('Bestellmails: Adresse, Auslesen, Eingang, Grenzen, Konto löschen, Funktion aus', async () => {
+  mockMode = 'ok';
+  const { token, userId } = await newAccount();
+  const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+  const ingest = async (to, raw, from = 'anna@example.com') => {
+    const res = await worker.fetch(`/v1/admin/mail/ingest?to=${encodeURIComponent(to)}`, {
+      method: 'POST',
+      body: raw,
+      headers: { authorization: 'Bearer admin-test', 'x-mail-from': from, 'content-type': 'message/rfc822' },
+    });
+    return { status: res.status, json: await res.json() };
+  };
+  const mailItems = async () => (await call('/v1/inbox', { token })).json.items.filter((i) => i.source === 'mail');
+
+  // Status ohne Adresse, dann anlegen
+  assert.deepEqual((await call('/v1/mail', { token })).json, { enabled: true, address: null, recent: [] });
+  const created = await call('/v1/mail/address', { token, method: 'POST' });
+  assert.equal(created.status, 201);
+  const address = created.json.address;
+  assert.match(address, /^schrank-[a-hjkmnp-z2-9]{8}@mail\.test$/);
+  assert.equal((await call('/v1/mail', { token })).json.address, address);
+
+  // Testeingang nur mit Admin-Token
+  assert.equal((await worker.fetch(`/v1/admin/mail/ingest?to=${address}`, { method: 'POST', body: 'x', headers: { authorization: 'Bearer falsch' } })).status, 401);
+  // Unbekannte Adresse bzw. fremde Domain
+  assert.equal((await ingest('schrank-aaaaaaaa@mail.test', fixture('zalando.eml'))).json.status, 'unknown');
+  assert.equal((await ingest(address.replace('mail.test', 'other.test'), fixture('zalando.eml'))).json.status, 'unknown');
+
+  // Zalando-ähnlich (quoted-printable): drei Teile mit Bild, Logo/Pixel/Social/Empfehlung nicht
+  const z = await ingest(address.toUpperCase(), fixture('zalando.eml'));
+  assert.equal(z.status, 200);
+  assert.deepEqual(z.json, { status: 'ok', items: 3, skipped: 0, shop: 'Zalando' });
+  assert.equal(mailCalls, 1);
+  // Persönliche Angaben gehen nicht an die KI; Bilder und Links nur als Nummern
+  assert.ok(!lastMailText.includes('anna.beispiel@example.com'));
+  assert.ok(!lastMailText.includes('170 1234567'));
+  assert.ok(!lastMailText.includes('DE89'));
+  assert.ok(!lastMailText.includes('http'));
+  assert.ok(!lastMailText.includes('color:red'));
+  let items = await mailItems();
+  assert.equal(items.length, 3);
+  const pullover = items.find((i) => i.product.name.startsWith('Feinstrick'));
+  assert.deepEqual(pullover.product, {
+    name: 'Feinstrick-Pullover mit V-Ausschnitt',
+    brand: 'Esprit',
+    url: 'https://shop.example/p/pullover-123',
+    price: 39.99,
+    currency: 'EUR',
+    colors: ['Dunkelgrau'],
+    size: 'M',
+    quantity: 1,
+    shop: 'Zalando',
+    orderedAt: '2026-11-28',
+  });
+  assert.ok(pullover.batch);
+  const img = await worker.fetch(`/v1/inbox/${pullover.id}/image`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.ok((await img.arrayBuffer()).byteLength > 1000);
+  // Dieselbe Mail noch einmal: nichts doppelt
+  assert.deepEqual((await ingest(address, fixture('zalando.eml'))).json, { status: 'ok', items: 0, skipped: 0, shop: 'Zalando' });
+  assert.equal((await mailItems()).length, 3);
+
+  // Gmail-Weiterleitung (base64): ein Bild fehlt → übersprungen und gezählt
+  assert.deepEqual((await ingest(address, fixture('gmail-zara.eml'))).json, { status: 'ok', items: 1, skipped: 1, shop: 'Zara' });
+  // Bild als Anhang (cid:)
+  assert.deepEqual((await ingest(address, fixture('cid-image.eml'))).json, { status: 'ok', items: 1, skipped: 0, shop: 'COS' });
+  // JSON-LD: ohne KI; CHF-Preis wird nicht als Kaufpreis übernommen
+  const callsBefore = mailCalls;
+  assert.deepEqual((await ingest(address, fixture('jsonld-order.eml'))).json, { status: 'ok', items: 2, skipped: 0, shop: 'Mango' });
+  assert.equal(mailCalls, callsBefore);
+  items = await mailItems();
+  assert.equal(items.length, 7);
+  const bluse = items.find((i) => i.product.name.startsWith('Spitzenbluse'));
+  assert.equal(bluse.product.price, undefined);
+  assert.equal(bluse.product.currency, 'CHF');
+  assert.equal(items.find((i) => i.product.name.startsWith('Tweed')).product.orderedAt, '2026-11-25');
+  // Newsletter: keine Bestellung, nichts im Eingang
+  assert.deepEqual((await ingest(address, fixture('newsletter.eml'))).json, { status: 'no_order', items: 0, skipped: 0 });
+  // Gmail-Bestätigung: Code im Protokoll, zählt nicht
+  assert.equal((await ingest(address, fixture('gmail-verify.eml'), 'forwarding-noreply@google.com')).json.status, 'verify');
+  // Kaputte Mail
+  assert.equal((await ingest(address, new Uint8Array([0xff, 0xfe, 0x00]))).json.status, 'no_order');
+  // Zu groß
+  assert.equal((await ingest(address, 'X'.repeat(5 * 1024 * 1024 + 10))).status, 413);
+
+  const status = (await call('/v1/mail', { token })).json;
+  assert.equal(status.recent.length, 5);
+  assert.deepEqual(status.recent[1], { at: status.recent[1].at, status: 'verify', items: 0, skipped: 0, shop: null, code: '834201775' });
+  assert.equal(status.recent[2].status, 'no_order');
+
+  // Erweiterungs-Eingang zählt getrennt; App-Liste bringt source mit
+  assert.ok((await call('/v1/inbox', { token })).json.items.every((i) => i.source === 'mail'));
+
+  // Abgeholt: löschen wie bisher
+  assert.equal((await call(`/v1/inbox/${pullover.id}`, { token, method: 'DELETE' })).status, 200);
+  assert.equal((await mailItems()).length, 6);
+
+  // Tagesgrenze: 10 Mails je Tag (bisher gezählt: Zalando ×2, Zara, COS, Mango, Newsletter, kaputt = 7)
+  for (let i = 0; i < 3; i++) assert.equal((await ingest(address, fixture('newsletter.eml'))).json.status, 'no_order');
+  assert.equal((await ingest(address, fixture('newsletter.eml'))).json.status, 'limit');
+
+  // Erneuern: alte Adresse nimmt nichts mehr an
+  const rotated = (await call('/v1/mail/address', { token, method: 'POST' })).json.address;
+  assert.notEqual(rotated, address);
+  assert.equal((await ingest(address, fixture('zalando.eml'))).json.status, 'unknown');
+  // Abschalten
+  assert.equal((await call('/v1/mail/address', { token, method: 'DELETE' })).status, 200);
+  assert.equal((await call('/v1/mail', { token })).json.address, null);
+  assert.equal((await ingest(rotated, fixture('zalando.eml'))).json.status, 'unknown');
+
+  // Testphase vorbei: keine Verarbeitung (Status „limit“)
+  const late = await newAccount();
+  const lateAddress = (await call('/v1/mail/address', { token: late.token, method: 'POST' })).json.address;
+  assert.equal((await admin({ userId: late.userId, plan: 'free', trialStartedAt: Date.now() - 15 * 86400_000 })).status, 200);
+  assert.equal((await ingest(lateAddress, fixture('zalando.eml'))).json.status, 'limit');
+
+  // Konto löschen räumt Adresse und Protokoll ab
+  const fresh = (await call('/v1/mail/address', { token, method: 'POST' })).json.address;
+  assert.equal((await call('/v1/me', { token, method: 'DELETE' })).status, 200);
+  assert.equal((await ingest(fresh, fixture('newsletter.eml'))).json.status, 'unknown');
+  const left = execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--json', '--command',
+    `SELECT (SELECT COUNT(*) FROM mail_aliases WHERE user_id = '${userId}') + (SELECT COUNT(*) FROM mail_log WHERE user_id = '${userId}') + (SELECT COUNT(*) FROM shop_inbox WHERE user_id = '${userId}') AS n`], { env: { ...process.env, CI: '1' } }).toString();
+  assert.equal(JSON.parse(left)[0].results[0].n, 0);
+
+  // Funktion aus (MAIL_DOMAIN leer): kein Hinweis, keine Adresse, kein Eingang
+  const OFF = '.wrangler-test-mailoff';
+  rmSync(OFF, { recursive: true, force: true });
+  execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'kleiderschrank', '--local', '--persist-to', OFF], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+  const off = await unstable_dev('src/index.ts', {
+    experimental: { disableExperimentalWarning: true },
+    persistTo: OFF,
+    logLevel: 'error',
+    vars: { ANTHROPIC_BASE_URL: 'http://127.0.0.1:9', GEMINI_BASE_URL: 'http://127.0.0.1:9', ADMIN_TOKEN: 'admin-test', MAIL_DOMAIN: '' },
+  });
+  try {
+    const acc = await (await off.fetch('/v1/auth/anonymous', { method: 'POST' })).json();
+    const auth = { authorization: `Bearer ${acc.token}` };
+    assert.deepEqual(await (await off.fetch('/v1/mail', { headers: auth })).json(), { enabled: false, address: null, recent: [] });
+    assert.equal((await off.fetch('/v1/mail/address', { method: 'POST', headers: auth })).status, 404);
+    assert.equal((await off.fetch('/v1/admin/mail/ingest?to=schrank-aaaaaaaa@mail.test', { method: 'POST', body: 'x', headers: { authorization: 'Bearer admin-test' } })).status, 404);
+  } finally {
+    await off.stop();
+    rmSync(OFF, { recursive: true, force: true });
+  }
 });

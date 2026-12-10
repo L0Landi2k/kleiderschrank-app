@@ -7,12 +7,19 @@ name = "kleiderschrank-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
+# Bestellmails weiterleiten (src/mail.ts): Sobald eine eigene Domain als Zone bei Cloudflare liegt und
+# Email Routing aktiv ist, hier die Sammeladresse eintragen (nur die Zone selbst, keine Subdomain) und unten
+# MAIL_DOMAIN auf dieselbe Domain setzen. workers.dev kann keine Mails empfangen.
+# addresses = ["*@deine-domain.de"]
+
 [vars]
 ANTHROPIC_BASE_URL = "https://api.anthropic.com"
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com"
 # Marktplatz: aus, bis genug Nutzer da sind ("1" = an). Tester: Konto-IDs kommagetrennt.
 MARKET_ENABLED = "0"
 MARKET_TESTERS = ""
+# Bestellmails: Domain der persönlichen Adressen (schrank-xxxxxxxx@MAIL_DOMAIN). Leer = Funktion aus, die App zeigt nichts.
+MAIL_DOMAIN = ""
 
 # Zeitjob für Marktplatz-Fristen (tut nichts, solange es keine Bestellungen gibt)
 [triggers]

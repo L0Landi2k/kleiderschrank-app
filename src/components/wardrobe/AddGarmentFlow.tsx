@@ -5,6 +5,7 @@ import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
 import { prewarmRemover } from '@/services/background/remover';
+import { useMailEnabled } from '@/services/mail/import';
 import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImport';
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields, type PipelineStage } from '@/services/garmentPipeline';
 import { isStudioAvailable } from '@/services/studio';
@@ -48,6 +49,7 @@ export function AddGarmentFlow() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | undefined>();
   const [picking, setPicking] = useState(false);
+  const mailEnabled = useMailEnabled();
   // Laufnummer: Ergebnisse abgebrochener Verarbeitungen werden verworfen.
   const runRef = useRef(0);
 
@@ -232,6 +234,7 @@ export function AddGarmentFlow() {
           onLibrary={pickLibrary}
           message={phase.message}
           busy={picking}
+          onOrderMail={mailEnabled ? () => router.replace('/mail-import' as never) : undefined}
           messageAction={
             phase.limitReached ? (
               <Button testID="limit-open-plans" variant="secondary" small label="Abo-Stufen ansehen" onPress={() => router.push('/plans' as never)} />

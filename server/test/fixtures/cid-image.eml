@@ -1,0 +1,58 @@
+From: COS <order@cos.example>
+To: schrank@mail.test
+Subject: =?utf-8?q?Bestellbest=C3=A4tigung?=
+Date: Sun, 30 Nov 2025 10:53:20 -0000
+MIME-Version: 1.0
+Content-Type: multipart/related;
+ boundary="===============5059288074738059931=="
+
+--===============5059288074738059931==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><h1>COS</h1><p>Deine Bestellung ist best=C3=A4tigt.</p><table><tr=
+><td><img src=3D"cid:artikel1@cos" width=3D"120" alt=3D"Wollmantel"></td><td>=
+<p><b>COS</b></p><p>Wollmantel</p><p>Farbe: Camel</p><p>Gr=C3=B6=C3=9Fe: 36</=
+p><p>Menge: 1</p><p>250,00 =E2=82=AC</p></td></tr></table></body></html>
+
+--===============5059288074738059931==
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: inline; filename="artikel1.png"
+Content-ID: <artikel1@cos>
+MIME-Version: 1.0
+
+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
+
+--===============5059288074738059931==--

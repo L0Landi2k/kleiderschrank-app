@@ -138,6 +138,7 @@ export default function RootLayout() {
           <Stack.Screen name="recap/[month]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="restore" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="chat" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="mail-import" />
         </Stack>
         <BackgroundRemoverHost />
         <UpdateBanner visible={update.ready} onApply={update.apply} />

@@ -20,6 +20,10 @@ export interface Env {
   STRIPE_BASE_URL?: string;
   /** Rücksprung nach Bezahlung und Verkäufer-Einrichtung (Web-Seite oder App-Link). */
   MARKET_RETURN_URL?: string;
+  /** Bestellmails: Domain der persönlichen Adressen (Email Routing). Leer = Funktion aus. */
+  MAIL_DOMAIN?: string;
+  /** Nur Tests: Bilder von lokalen Testservern über http laden. */
+  ALLOW_INSECURE_FETCH?: string;
 }
 
 export const CORS: Record<string, string> = {

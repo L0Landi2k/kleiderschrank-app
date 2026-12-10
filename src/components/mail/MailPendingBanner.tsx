@@ -1,0 +1,50 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Txt } from '@/components/ui';
+import { useMail } from '@/services/mail/import';
+import { colors, GUTTER, radius, spacing } from '@/theme';
+
+/** Schmaler Hinweis im Schrank: Teile aus einer weitergeleiteten Bestellung warten auf Auswahl. */
+export function MailPendingBanner() {
+  const router = useRouter();
+  const count = useMail((s) => s.items.length);
+  if (!count) return null;
+  const text = count === 1 ? '1 bestelltes Teil wartet' : `${count} bestellte Teile warten`;
+  return (
+    <Pressable
+      testID="mail-pending-banner"
+      accessibilityRole="button"
+      accessibilityLabel={`${text}. Ansehen`}
+      onPress={() => router.push('/mail-import' as never)}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
+      <Ionicons name="mail-unread-outline" size={20} color={colors.highlight} />
+      <View style={styles.text}>
+        <Txt variant="small" style={styles.title}>
+          {text}
+        </Txt>
+      </View>
+      <Txt variant="label" style={{ color: colors.highlight }}>
+        Ansehen
+      </Txt>
+      <Ionicons name="chevron-forward" size={16} color={colors.highlight} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: GUTTER,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    minHeight: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.highlightBg,
+  },
+  text: { flex: 1 },
+  title: { fontWeight: '600', color: colors.text },
+});

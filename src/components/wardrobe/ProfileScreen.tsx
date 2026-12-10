@@ -14,6 +14,7 @@ import { AccountSection } from '@/components/account/AccountSection';
 import { BackupSection } from '@/components/backup/BackupSection';
 import { useMarketEnabled } from '@/services/market';
 import { ExtensionSection } from '@/components/shop/ExtensionSection';
+import { MailSection } from '@/components/mail/MailSection';
 import { PlanSection } from '@/components/account/PlanSection';
 import { SummaryCard } from '@/components/account/SummaryCard';
 import { openTripPlanner } from '@/components/trip/TripEntry';
@@ -94,6 +95,7 @@ export function ProfileScreen() {
             <Section title="Browser-Erweiterung">
               <ExtensionSection />
             </Section>
+            <MailSection />
             <Section title="Konto">
               <AccountSection />
             </Section>

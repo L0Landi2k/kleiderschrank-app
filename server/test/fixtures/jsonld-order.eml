@@ -1,0 +1,21 @@
+From: Mango <order@mango.example>
+To: schrank@mail.test
+Subject: =?utf-8?q?Bestellbest=C3=A4tigung?= M-77
+Date: Sun, 30 Nov 2025 10:53:20 -0000
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><head><script type=3D"application/ld+json">{"@context":"http://schema.o=
+rg","@type":"Order","merchant":{"@type":"Organization","name":"Mango"},"order=
+Number":"M-77","orderDate":"2026-11-25T10:00:00+01:00",
+"acceptedOffer":[{"@type":"Offer","itemOffered":{"@type":"Product","name":"Tw=
+eed-Jacke mit Kontrastbesatz","brand":{"@type":"Brand","name":"Mango"},"color=
+":"Creme","size":"M","url":"https://shop.mango.example/tweed-jacke","image":"=
+http://127.0.0.1:18431/img/d10.png"},"price":"89.99","priceCurrency":"EUR","e=
+ligibleQuantity":{"@type":"QuantitativeValue","value":1}},
+{"@type":"Offer","itemOffered":{"@type":"Product","name":"Spitzenbluse mit Bu=
+bikragen","brand":"Mango","url":"https://shop.mango.example/bluse","image":"h=
+ttp://127.0.0.1:18431/img/d08.png"},"price":"39.99","priceCurrency":"CHF"}]}<=
+/script></head><body><p>Danke f=C3=BCr deine Bestellung bei Mango.</p></body>=
+</html>

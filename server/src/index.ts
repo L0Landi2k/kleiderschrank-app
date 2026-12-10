@@ -32,6 +32,7 @@ import {
   stripeWebhook,
   updateListing,
 } from './market';
+import { adminIngestMail, createMailAddress, deleteMailAddress, mailStatus, receiveMail } from './mail';
 import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
@@ -45,6 +46,7 @@ import { deleteGarment, quotaStatus, syncGarments } from './quota';
  * - Abos: Status per RevenueCat-Webhook
  * - Cloud-Sicherung: Schrank und Bilder in R2
  * - Marktplatz mit Käuferschutz (ausgeschaltet bis MARKET_ENABLED, siehe market.ts)
+ * - Bestellmails weiterleiten → Teile (ausgeschaltet bis MAIL_DOMAIN, siehe mail.ts)
  */
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -67,6 +69,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'GET' && path === '/v1/admin/market/claims') return adminClaims(request, env);
   if (method === 'POST' && path === '/v1/admin/market/ban') return adminBan(request, env);
   if (method === 'POST' && path === '/v1/admin/market/run') return adminRunJobs(request, env);
+  // Bestellmails: Testeingang (nur mit ADMIN_TOKEN und MAIL_DOMAIN), siehe mail.ts
+  if (method === 'POST' && path === '/v1/admin/mail/ingest') return adminIngestMail(request, env);
   const adminClaim = path.match(/^\/v1\/admin\/market\/claims\/(o_[\w-]{1,32})$/);
   if (method === 'POST' && adminClaim) return adminDecideClaim(request, env, adminClaim[1]);
   const adminRep = path.match(/^\/v1\/admin\/market\/orders\/(o_[\w-]{1,32})\/report$/);
@@ -104,6 +108,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   const inbox = path.match(/^\/v1\/inbox\/(i_[\w-]{1,32})(\/image)?$/);
   if (inbox && method === 'GET' && inbox[2]) return getInboxImage(env, user, inbox[1]);
   if (inbox && method === 'DELETE' && !inbox[2]) return deleteInboxItem(env, user, inbox[1]);
+
+  if (method === 'GET' && path === '/v1/mail') return mailStatus(env, user);
+  if (path === '/v1/mail/address') {
+    if (method === 'POST') return createMailAddress(env, user);
+    if (method === 'DELETE') return deleteMailAddress(env, user);
+  }
 
   if (path.startsWith('/v1/market/')) return marketRoute(request, env, user, path, method);
 
@@ -171,5 +181,9 @@ export default {
   // Marktplatz-Fristen (Auto-Freigabe, Auszahlung, Stornos) alle 15 Minuten, siehe wrangler.toml.
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(runMarketJobs(env));
+  },
+  // Bestellmails über Cloudflare Email Routing (Adressen siehe wrangler.toml, `addresses`).
+  async email(message: ForwardableEmailMessage, env: Env, ctx: ExecutionContext): Promise<void> {
+    await receiveMail(message, env, ctx);
   },
 } satisfies ExportedHandler<Env>;

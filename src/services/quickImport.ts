@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { applyPreset, type GarmentPreset } from '@/domain/mailImport';
+
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields } from '@/services/garmentPipeline';
 import { isStudioAvailable } from '@/services/studio';
 import { enqueueStudio } from '@/services/studio/queue';
@@ -18,6 +20,12 @@ export interface QuickImportAsset {
   uri: string;
   width?: number;
   height?: number;
+  /** Angaben, die die Erkennung überschreiben (z. B. Name, Marke, Größe, Kaufpreis aus einer Bestellmail). */
+  preset?: GarmentPreset;
+  /** Teil angelegt. */
+  onImported?: (garmentId: string) => void;
+  /** Nicht angelegt (Fehler, abgebrochen oder Schrank voll). */
+  onFailed?: () => void;
 }
 
 export interface QuickImportState {
@@ -66,6 +74,7 @@ export function enqueueQuickImport(assets: QuickImportAsset[]): void {
 /** Bricht ab: das gerade laufende Foto wird noch fertig, der Rest entfällt. */
 export function cancelQuickImport(): void {
   const dropped = pending.length;
+  dropAll(pending);
   pending = [];
   useQuickImport.setState((s) => ({ total: s.total - dropped }));
 }
@@ -73,15 +82,20 @@ export function cancelQuickImport(): void {
 /** Ergebnis ausblenden. */
 export function resetQuickImport(): void {
   if (active) return;
+  dropAll(pending);
   pending = [];
   useQuickImport.setState({ ...INITIAL });
+}
+
+function dropAll(assets: QuickImportAsset[]): void {
+  for (const a of assets) a.onFailed?.();
 }
 
 function ownCount(): number {
   return useWardrobe.getState().garments.filter((g) => !g.demo).length;
 }
 
-async function importOne(asset: QuickImportAsset): Promise<void> {
+async function importOne(asset: QuickImportAsset): Promise<string> {
   let draft: GarmentDraft | undefined;
   try {
     draft = await processGarmentPhoto(asset.uri, { width: asset.width || undefined, height: asset.height || undefined });
@@ -89,9 +103,11 @@ async function importOne(asset: QuickImportAsset): Promise<void> {
       // Ohne Erkennung wären alle Angaben leer: lieber nicht ungeprüft anlegen.
       throw new Error(draft.warning ?? 'Automatische Erkennung fehlgeschlagen.');
     }
-    const fields: GarmentFields = { ...draft.fields, name: draft.fields.name.trim() || draft.fields.subcategory.trim() || 'Neues Teil' };
+    const { purchaseDate, ...preset } = asset.preset ?? {};
+    const merged: GarmentFields = applyPreset(draft.fields, preset);
+    const fields: GarmentFields = { ...merged, name: merged.name.trim() || merged.subcategory.trim() || 'Neues Teil' };
     const garment = await draftToGarment(draft, fields);
-    useWardrobe.getState().addGarment({ ...garment, needsReview: true });
+    useWardrobe.getState().addGarment({ ...garment, ...(purchaseDate ? { purchaseDate } : {}), needsReview: true });
   } catch (e) {
     if (draft) releaseGarmentSlot(draft.id);
     throw e;
@@ -99,6 +115,7 @@ async function importOne(asset: QuickImportAsset): Promise<void> {
   // Wie beim manuellen Speichern: Shop-Foto im Hintergrund, Kontostand auffrischen.
   if (useSettings.getState().studioAuto && isStudioAvailable() && shopPhotosLeft() > 0) enqueueStudio([draft.id]);
   void useAccount.getState().refresh();
+  return draft.id;
 }
 
 async function run(): Promise<void> {
@@ -112,21 +129,25 @@ async function run(): Promise<void> {
       // Schrankgröße der Abo-Stufe vor jedem Teil prüfen.
       if (!canAddGarment(ownCount()).ok) {
         const rest = pending.length + 1;
+        dropAll([next, ...pending]);
         pending = [];
         useQuickImport.setState((s) => ({ skippedForLimit: s.skippedForLimit + rest }));
         break;
       }
       try {
-        await importOne(next);
+        const id = await importOne(next);
         failsInARow = 0;
         useQuickImport.setState((s) => ({ done: s.done + 1 }));
+        next.onImported?.(id);
       } catch (e) {
         failsInARow++;
+        next.onFailed?.();
         const message = e instanceof Error && e.message ? e.message : 'Das Foto konnte nicht verarbeitet werden.';
         useQuickImport.setState((s) => ({ failed: s.failed + 1, lastError: message }));
         if (failsInARow >= MAX_FAILS_IN_A_ROW && pending.length) {
           // Vermutlich ein grundsätzliches Problem: keine weiteren Anfragen verschwenden.
           const rest = pending.length;
+          dropAll(pending);
           pending = [];
           useQuickImport.setState((s) => ({ failed: s.failed + rest }));
         }

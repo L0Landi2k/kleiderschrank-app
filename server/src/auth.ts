@@ -230,6 +230,8 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     env.DB.prepare('DELETE FROM ext_tokens WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM shop_inbox WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM backup_files WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM mail_aliases WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM mail_log WHERE user_id = ?').bind(user.id),
     // Marktplatz: Inserate verschwinden; Bestellungen und Sperren bleiben (Nachweis- und Aufbewahrungspflicht).
     env.DB.prepare("UPDATE listings SET status = 'removed' WHERE seller_id = ? AND status IN ('draft', 'active')").bind(user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
