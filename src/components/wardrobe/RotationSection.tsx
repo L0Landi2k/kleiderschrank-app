@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, RadioRow, ToggleRow, Txt, type IconName } from '@/components/ui';
+import { Button, Notice, RadioRow, TextLink, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import { formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
 import { activeGarments, archivedGarments, STALE_DAY_OPTIONS, staleGarments } from '@/domain/rotation';
+import { calendarAvailable, calendarPermission, requestCalendar } from '@/services/calendar';
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
 import { useReminders } from '@/store/reminders';
+import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -184,6 +187,68 @@ export function OccasionsSection() {
         />
       ))}
       <Button testID="profile-occasion-add" small variant="secondary" label="Anlass anlegen" icon="add" onPress={() => router.push('/occasion/new')} />
+      <CalendarToggle />
+    </>
+  );
+}
+
+/** Kalender-Vorschläge (nur in der App ab 0.2.0): Termine lesen, um auf „Heute“ den Anlass vorzuschlagen. */
+function CalendarToggle() {
+  const on = useSettings((s) => s.calendarHints);
+  const setCalendarHints = useSettings((s) => s.setCalendarHints);
+  const [denied, setDenied] = useState(false);
+  const available = calendarAvailable();
+
+  // Eingeschaltet, aber in den Systemeinstellungen entzogen: Hinweis statt stiller Funktionslosigkeit.
+  useEffect(() => {
+    if (!available || !on) return;
+    let alive = true;
+    void calendarPermission().then((p) => {
+      if (alive) setDenied(p === 'denied');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [available, on]);
+
+  if (!available) return null;
+
+  const toggle = async (value: boolean) => {
+    if (!value) {
+      setDenied(false);
+      await setCalendarHints(false);
+      return;
+    }
+    const granted = await requestCalendar();
+    if (!granted) setDenied((await calendarPermission()) === 'denied');
+    await setCalendarHints(granted);
+  };
+
+  return (
+    <>
+      <ToggleRow
+        testID="profile-calendar"
+        label="Anlass aus dem Kalender vorschlagen"
+        hint="Liest nur Titel und Uhrzeit deiner Termine. Alles bleibt auf deinem Handy, gewechselt wird nur auf Tippen."
+        value={on && !denied}
+        onChange={(v) => void toggle(v)}
+      />
+      {denied ? (
+        <Notice
+          tone="info"
+          icon="calendar-outline"
+          text="Der Kalenderzugriff ist in den Einstellungen deines Handys ausgeschaltet."
+          style={styles.flush}
+          action={
+            <TextLink
+              testID="profile-calendar-settings"
+              label="Erlauben"
+              accessibilityLabel="In den Einstellungen erlauben"
+              onPress={() => void Linking.openSettings()}
+            />
+          }
+        />
+      ) : null}
     </>
   );
 }
@@ -214,6 +279,7 @@ const styles = StyleSheet.create({
   sub: { marginTop: spacing.sm },
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   linkValue: { flex: 1, textAlign: 'right' },
+  flush: { marginHorizontal: 0 },
   hours: { flexDirection: 'row', gap: spacing.sm },
   hour: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.surface },
   hourActive: { backgroundColor: colors.accent },

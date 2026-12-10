@@ -13,3 +13,7 @@ export async function readShared(): Promise<SharedInput[]> {
 }
 
 export function clearShared(): void {}
+
+export async function downloadSharedImage(url: string): Promise<string> {
+  return url;
+}

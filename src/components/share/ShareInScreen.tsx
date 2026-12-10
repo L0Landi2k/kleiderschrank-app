@@ -1,0 +1,272 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Button, EmptyState, IconButton, Notice, Screen, Txt } from '@/components/ui';
+import { WardrobeTypeChooser } from '@/components/wardrobe/WardrobeTypeChooser';
+import { formatPrice } from '@/domain/catalog';
+import type { ShopProductInfo } from '@/domain/shopProduct';
+import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImport';
+import { downloadSharedImage, readShared, shareInAvailable, type SharedInput } from '@/services/shareIn';
+import { resolveLink } from '@/services/shareIn/resolve';
+import { isShopTryOnAvailable, startShopTryOn } from '@/services/shop/tryOn';
+import { useSettings } from '@/store/settings';
+import { useWardrobe } from '@/store/wardrobe';
+import { colors, MAX_CONTENT_WIDTH, radius, spacing, TILE_ASPECT } from '@/theme';
+
+type State =
+  | { kind: 'reading' }
+  | { kind: 'empty' }
+  | { kind: 'images'; uris: string[] }
+  | { kind: 'resolving'; url: string }
+  | { kind: 'product'; url: string; imageUrl: string; product: ShopProductInfo }
+  | { kind: 'noImage'; url: string; product?: ShopProductInfo };
+
+const NO_IMAGE = 'Hier kommen wir nicht an das Bild. Teile stattdessen einen Screenshot.';
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\d*\./, '');
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * „Teilen → Kleiderschrank“ (Android): Ein Bild oder ein Produktlink kommt aus einer anderen App.
+ * Vorschau, dann „Anprobieren“ (Shop-Anprobe) oder „In den Schrank“ (Teil hinzufügen).
+ */
+export function ShareInScreen() {
+  const hydrated = useWardrobe((s) => s.hydrated);
+  const settingsLoaded = useSettings((s) => s.loaded);
+  const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
+  const setProfile = useWardrobe((s) => s.setProfile);
+  // Schlüssel beobachten, damit „Anprobieren“ nach dem Laden erscheint.
+  useSettings((s) => s.apiKey);
+  useSettings((s) => s.geminiKey);
+  const available = shareInAvailable();
+  const [state, setState] = useState<State>({ kind: 'reading' });
+  const [busy, setBusy] = useState<'tryon' | 'wardrobe' | null>(null);
+  const [error, setError] = useState<string | undefined>();
+  const started = useRef(false);
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  // Erst lesen, wenn Schrank und Einstellungen geladen sind (sonst fehlen Schranktyp und Schlüssel).
+  useEffect(() => {
+    if (!available || !hydrated || !settingsLoaded || started.current) return;
+    started.current = true;
+    void (async () => {
+      const items: SharedInput[] = await readShared().catch(() => []);
+      const images = items.filter((i): i is Extract<SharedInput, { kind: 'image' }> => i.kind === 'image').map((i) => i.uri);
+      const link = items.find((i): i is Extract<SharedInput, { kind: 'link' }> => i.kind === 'link');
+      if (images.length) {
+        setState({ kind: 'images', uris: images });
+      } else if (link) {
+        setState({ kind: 'resolving', url: link.url });
+        try {
+          const page = await resolveLink(link.url);
+          setState(page.imageUrl ? { kind: 'product', url: link.url, imageUrl: page.imageUrl, product: page.product } : { kind: 'noImage', url: link.url, product: page.product });
+        } catch {
+          setState({ kind: 'noImage', url: link.url });
+        }
+      } else {
+        setState({ kind: 'empty' });
+      }
+    })();
+  }, [available, hydrated, settingsLoaded]);
+
+  /** Lokale Bild-URIs (Produktbild aus dem Link vorher laden). */
+  const localImages = async (): Promise<string[]> => {
+    if (state.kind === 'images') return state.uris;
+    if (state.kind === 'product') return [await downloadSharedImage(state.imageUrl)];
+    return [];
+  };
+
+  const tryOn = async () => {
+    setBusy('tryon');
+    setError(undefined);
+    try {
+      const product = state.kind === 'product' ? state.product : undefined;
+      const [imageUri] = await localImages();
+      const id = await startShopTryOn({ imageUri, product });
+      router.replace(`/shop/${id}` as never);
+    } catch (e) {
+      setError(`Das hat nicht geklappt. ${e instanceof Error ? e.message : ''}`.trim());
+      setBusy(null);
+    }
+  };
+
+  const toWardrobe = async () => {
+    setBusy('wardrobe');
+    setError(undefined);
+    try {
+      const uris = await localImages();
+      if (uris.length >= 2 && isQuickImportAvailable()) {
+        // Mehrere Bilder: im Hintergrund erkennen, der Schrank zeigt den Fortschritt.
+        enqueueQuickImport(uris.map((uri) => ({ uri })));
+        router.replace('/');
+      } else {
+        router.replace({ pathname: '/add', params: { images: JSON.stringify(uris) } } as never);
+      }
+    } catch (e) {
+      setError(`Das Bild konnte nicht geladen werden. ${e instanceof Error ? e.message : ''}`.trim());
+      setBusy(null);
+    }
+  };
+
+  const top = (
+    <View style={styles.topBar}>
+      <IconButton testID="share-in-close" icon="close" size={26} label="Schließen" onPress={close} style={styles.close} />
+      <Txt variant="label" style={styles.topTitle} numberOfLines={1}>
+        Geteilt
+      </Txt>
+      <View style={styles.close} />
+    </View>
+  );
+
+  let body;
+  if (!available) {
+    body = (
+      <EmptyState
+        icon="share-outline"
+        title="Nicht verfügbar"
+        text="Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf."
+        action={<Button testID="share-in-home" label="Zur Startseite" icon="home-outline" onPress={() => router.replace('/')} />}
+      />
+    );
+  } else if (!hydrated || !settingsLoaded || state.kind === 'reading' || state.kind === 'resolving') {
+    body = (
+      <View style={styles.center} testID="share-in-loading">
+        <ActivityIndicator color={colors.text} />
+        <Txt variant="small" muted center>
+          {state.kind === 'resolving' ? `Wir sehen uns die Seite an … (${hostOf(state.url)})` : 'Einen Moment …'}
+        </Txt>
+      </View>
+    );
+  } else if (!wardrobeType) {
+    body = (
+      <ScrollView contentContainerStyle={styles.content}>
+        <Txt variant="headline">Wessen Kleiderschrank?</Txt>
+        <Txt muted>Einmal festlegen, danach geht es mit dem geteilten Bild weiter.</Txt>
+        <WardrobeTypeChooser testIDPrefix="share-in-type" value={undefined} onChange={(type) => setProfile({ wardrobeType: type })} />
+      </ScrollView>
+    );
+  } else if (state.kind === 'empty') {
+    body = (
+      <EmptyState
+        icon="image-outline"
+        title="Nichts angekommen"
+        text="Teile ein Foto, einen Screenshot oder den Link einer Produktseite mit dem Kleiderschrank. Videos gehen nicht."
+        action={<Button testID="share-in-home" label="Zur Startseite" icon="home-outline" onPress={() => router.replace('/')} />}
+      />
+    );
+  } else if (state.kind === 'noImage') {
+    body = (
+      <EmptyState
+        icon="link-outline"
+        title={state.product?.name ?? hostOf(state.url)}
+        text={NO_IMAGE}
+        action={<Button testID="share-in-home" variant="secondary" label="Schließen" onPress={close} />}
+      />
+    );
+  } else {
+    const uris = state.kind === 'images' ? state.uris : [state.imageUrl];
+    const product = state.kind === 'product' ? state.product : undefined;
+    const single = uris.length === 1;
+    const canTryOn = single && isShopTryOnAvailable();
+    const meta = product ? [product.brand, product.price != null ? formatPrice(product.price) : undefined].filter(Boolean).join(' · ') : '';
+    body = (
+      <ScrollView contentContainerStyle={styles.content} testID="share-in-preview">
+        <View style={single ? styles.singleWrap : styles.grid}>
+          {uris.map((uri, i) => (
+            <View key={uri} style={single ? styles.single : styles.thumb}>
+              <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={`Geteiltes Bild ${i + 1}`} />
+            </View>
+          ))}
+        </View>
+        {product?.name ? (
+          <View style={styles.productText}>
+            <Txt variant="title" center numberOfLines={2}>
+              {product.name}
+            </Txt>
+            {meta ? (
+              <Txt variant="small" muted center>
+                {meta}
+              </Txt>
+            ) : null}
+            {state.kind === 'product' ? <Txt variant="caption">{hostOf(state.url)}</Txt> : null}
+          </View>
+        ) : (
+          <Txt variant="small" muted center>
+            {single ? 'Was möchtest du damit machen?' : `${uris.length} Bilder – sie landen als neue Teile im Schrank.`}
+          </Txt>
+        )}
+        {error ? <Notice tone="error" icon="alert-circle-outline" text={error} style={styles.flush} /> : null}
+        <View style={styles.actions}>
+          {canTryOn ? (
+            <Button
+              testID="share-in-tryon"
+              label="Anprobieren"
+              icon="sparkles-outline"
+              loading={busy === 'tryon'}
+              disabled={!!busy}
+              onPress={() => void tryOn()}
+            />
+          ) : null}
+          <Button
+            testID="share-in-wardrobe"
+            variant={canTryOn ? 'secondary' : 'primary'}
+            label={single ? 'In den Schrank' : `${uris.length} Teile in den Schrank`}
+            icon="add"
+            loading={busy === 'wardrobe'}
+            disabled={!!busy}
+            onPress={() => void toWardrobe()}
+          />
+        </View>
+        {canTryOn ? (
+          <View style={styles.hint}>
+            <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
+            <Txt variant="caption" style={{ flex: 1 }}>
+              Anprobieren: Wir zeigen das Teil mit deinen Sachen und sagen, ob es zu deinem Schrank passt.
+            </Txt>
+          </View>
+        ) : null}
+      </ScrollView>
+    );
+  }
+
+  return (
+    <Screen edges={['top', 'bottom', 'left', 'right']}>
+      <View testID="share-in-screen" style={{ flex: 1 }}>
+        {top}
+        {body}
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.sm,
+    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  close: { width: 44, height: 44 },
+  topTitle: { flex: 1, textAlign: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
+  content: { padding: spacing.lg, gap: spacing.lg, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  singleWrap: { alignItems: 'center' },
+  single: { width: '72%', aspectRatio: TILE_ASPECT, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.tile },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
+  thumb: { width: '31%', aspectRatio: TILE_ASPECT, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.tile },
+  productText: { gap: spacing.xs, alignItems: 'center' },
+  actions: { gap: spacing.sm },
+  hint: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+  flush: { marginHorizontal: 0 },
+});

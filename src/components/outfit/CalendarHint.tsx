@@ -1,0 +1,139 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { IconButton, TextLink, Txt } from '@/components/ui';
+import { pickDayOccasion, type CalendarEventLite, type DayPick } from '@/domain/calendarOccasion';
+import { occasionLabel } from '@/domain/occasions';
+import type { OccasionId } from '@/domain/types';
+import { calendarAvailable, calendarPermission, eventsBetween, requestCalendar } from '@/services/calendar';
+import { useSettings } from '@/store/settings';
+import { useWardrobe } from '@/store/wardrobe';
+import { colors, spacing } from '@/theme';
+
+/** Ab so vielen Tagen mit der App kommt das Angebot (oder früher, nach dem ersten Eintrag). */
+const OFFER_AFTER_DAYS = 3;
+
+function time(d: Date): string {
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/**
+ * Heutige Termine (nur wenn eingeschaltet und erlaubt), beim Öffnen von „Heute“ neu gelesen.
+ * Liefert den Anlass-Vorschlag des Tages oder null.
+ */
+export function useCalendarToday(): DayPick | null {
+  const on = useSettings((s) => s.calendarHints);
+  const customs = useWardrobe((s) => s.customOccasions);
+  const [events, setEvents] = useState<CalendarEventLite[] | null>(null);
+
+  useFocusEffect(() => {
+    if (!on || !calendarAvailable()) {
+      setEvents(null);
+      return;
+    }
+    let alive = true;
+    void (async () => {
+      // Erlaubnis entzogen: Zeile verschwindet einfach.
+      if ((await calendarPermission()) !== 'granted') {
+        if (alive) setEvents(null);
+        return;
+      }
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(start.getTime() + 86_400_000);
+      const list = await eventsBetween(start, end).catch(() => []);
+      if (alive) setEvents(list);
+    })();
+    return () => {
+      alive = false;
+    };
+  });
+
+  return events ? pickDayOccasion(events, new Date(), customs) : null;
+}
+
+/** Eine schmale Zeile unter den Anlass-Chips: „Heute im Kalender: Dinner 19:30 · Ausgehen übernehmen“. */
+export function CalendarLine({
+  pick,
+  current,
+  onApply,
+  style,
+}: {
+  pick: DayPick | null;
+  current: OccasionId;
+  onApply: (id: OccasionId) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const customs = useWardrobe((s) => s.customOccasions);
+  if (!pick || pick.occasion === current) return null;
+  const label = occasionLabel(pick.occasion, customs);
+  if (!label) return null;
+  const what = pick.start ? `${pick.keyword} ${time(pick.start)}` : pick.keyword;
+  return (
+    <Pressable
+      testID="calendar-line"
+      accessibilityRole="button"
+      accessibilityLabel={`Heute im Kalender: ${what}. Anlass ${label} übernehmen`}
+      onPress={() => onApply(pick.occasion)}
+      style={({ pressed }) => [styles.line, pressed && { opacity: 0.6 }, style]}>
+      <Ionicons name="calendar-outline" size={15} color={colors.highlight} />
+      <Txt variant="small" numberOfLines={1} style={styles.text}>
+        Heute im Kalender: {what}
+        <Txt variant="small" style={styles.action}>
+          {' · '}
+          {label} übernehmen
+        </Txt>
+      </Txt>
+    </Pressable>
+  );
+}
+
+/** Steht das einmalige Kalender-Angebot an? Nur in der neuen App, nach ein paar Tagen bzw. dem ersten Eintrag. */
+export function useCalendarOfferDue(blocked: boolean): boolean {
+  const asked = useSettings((s) => s.calendarAsked);
+  const loaded = useSettings((s) => s.loaded);
+  const wearCount = useWardrobe((s) => s.wearLog.length);
+  const firstAdded = useWardrobe((s) => s.garments.reduce((min, g) => (g.demo ? min : Math.min(min, g.createdAt)), Number.POSITIVE_INFINITY));
+  if (blocked || !loaded || asked || !calendarAvailable()) return false;
+  const daysWithApp = Number.isFinite(firstAdded) ? (Date.now() - firstAdded) / 86_400_000 : 0;
+  return wearCount > 0 || daysWithApp >= OFFER_AFTER_DAYS;
+}
+
+/**
+ * Einmaliges Angebot als schmale Zeile (keine zusätzliche Karte auf „Heute“). Der Systemdialog
+ * kommt erst nach „Verbinden“.
+ */
+export function CalendarOffer({ style }: { style?: StyleProp<ViewStyle> }) {
+  const setCalendarHints = useSettings((s) => s.setCalendarHints);
+  const [busy, setBusy] = useState(false);
+
+  const connect = async () => {
+    setBusy(true);
+    const granted = await requestCalendar();
+    await setCalendarHints(granted);
+    setBusy(false);
+  };
+
+  return (
+    <View style={[styles.offer, style]} testID="calendar-offer">
+      <Ionicons name="calendar-outline" size={16} color={colors.highlight} style={styles.offerIcon} />
+      <View style={styles.offerText}>
+        <Txt variant="small">Anlass aus deinem Kalender vorschlagen?</Txt>
+        <Txt variant="caption">Termine bleiben auf deinem Handy.</Txt>
+      </View>
+      <TextLink testID="calendar-offer-connect" label="Verbinden" disabled={busy} onPress={() => void connect()} color={colors.highlight} />
+      <IconButton testID="calendar-offer-dismiss" icon="close" size={18} label="Nicht jetzt" onPress={() => void setCalendarHints(false)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  text: { flex: 1, color: colors.text },
+  action: { color: colors.highlight, fontWeight: '600' },
+  offer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  offerIcon: { marginTop: spacing.xxs },
+  offerText: { flex: 1, minWidth: 0 },
+});

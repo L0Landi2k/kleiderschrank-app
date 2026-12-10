@@ -86,6 +86,17 @@ export async function readShared(): Promise<SharedInput[]> {
   return out;
 }
 
+/** Lädt ein Produktbild aus einem geteilten Link in den Cache (für Schrank und Anprobe). */
+export async function downloadSharedImage(url: string): Promise<string> {
+  const dir = (FileSystem.cacheDirectory ?? '') + 'share-in/';
+  const info = await FileSystem.getInfoAsync(dir);
+  if (!info.exists) await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+  const ext = /\.png($|\?)/i.test(url) ? 'png' : /\.webp($|\?)/i.test(url) ? 'webp' : 'jpg';
+  const res = await FileSystem.downloadAsync(url, `${dir}${newId('in_')}.${ext}`);
+  if (res.status < 200 || res.status >= 300) throw new Error(`Das Bild konnte nicht geladen werden (${res.status}).`);
+  return res.uri;
+}
+
 /** Leert die Ablage von expo-sharing (erst nachdem die Bilder kopiert sind). */
 export function clearShared(): void {
   try {

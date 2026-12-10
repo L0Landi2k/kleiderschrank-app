@@ -11,6 +11,7 @@ import { confirmAction } from '@/components/wardrobe/confirm';
 import { formatPrice } from '@/domain/catalog';
 import { fitLines, sizeRecommendation } from '@/domain/shopProduct';
 import type { Garment } from '@/domain/types';
+import { shareFile, shareFileAvailable } from '@/services/shareImage';
 import {
   adoptShopItem,
   dressAlone,
@@ -248,6 +249,17 @@ function Stage({ item }: { item: ShopTryOn }) {
         accessibilityLabel={item.tryOnUri ? 'Anprobe an deinem Modell' : 'Screenshot'}
         testID={item.tryOnUri ? 'shop-tryon-image' : undefined}
       />
+      {item.tryOnUri && item.status === 'done' && shareFileAvailable() ? (
+        <IconButton
+          testID="shop-share"
+          icon="share-outline"
+          size={20}
+          label="Anprobe-Bild teilen"
+          floating
+          style={styles.stageShare}
+          onPress={() => void shareFile(item.tryOnUri!, 'Anprobe teilen').catch(() => undefined)}
+        />
+      ) : null}
       {item.status === 'analyzing' ? (
         <View style={styles.stageOverlay}>
           <ActivityIndicator color={colors.onAccent} />
@@ -296,6 +308,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.md, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   stage: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.tile },
   stageOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg },
+  stageShare: { position: 'absolute', top: spacing.sm, right: spacing.sm },
   stageBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay, padding: spacing.lg },
   actionsRow: { flexDirection: 'row', gap: spacing.sm },
   strip: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },

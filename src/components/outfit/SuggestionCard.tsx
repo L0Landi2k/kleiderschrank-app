@@ -4,7 +4,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Badge, Button, Chip, IconButton, Txt } from '@/components/ui';
 import type { DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
 import { dailyLookIncluded } from '@/store/account';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, sizes, spacing } from '@/theme';
 
 import { OutfitCollage } from './OutfitCollage';
 import { PieceStrip } from './PieceStrip';
@@ -36,6 +36,7 @@ export function SuggestionCard({
   onSave,
   onPlan,
   onStudio,
+  onShare,
 }: {
   suggestion: OutfitSuggestion;
   /** Aufgelöste Teile in Anzeigereihenfolge. */
@@ -58,6 +59,8 @@ export function SuggestionCard({
   /** Für morgen planen bzw. den Plan wieder entfernen. */
   onPlan: () => void;
   onStudio: () => void;
+  /** Outfit als Karte teilen. */
+  onShare?: () => void;
 }) {
   // Auf breiten Fenstern (Tablet/Web) flacher, damit die Collage nicht den Bildschirm füllt.
   const { width } = useWindowDimensions();
@@ -92,6 +95,17 @@ export function SuggestionCard({
           onPress={onSave}
           style={styles.save}
         />
+        {onShare ? (
+          <IconButton
+            testID={`share-${index}`}
+            icon="share-outline"
+            size={20}
+            label="Outfit teilen"
+            floating
+            onPress={onShare}
+            style={styles.share}
+          />
+        ) : null}
       </View>
 
       <View style={styles.body}>
@@ -197,6 +211,7 @@ const styles = StyleSheet.create({
   split: { flexDirection: 'row', gap: 3, borderRadius: radius.md, overflow: 'hidden' },
   half: { flex: 1, width: 'auto', height: '100%' },
   save: { position: 'absolute', top: spacing.sm, right: spacing.sm },
+  share: { position: 'absolute', top: spacing.sm + sizes.icon + spacing.xs, right: spacing.sm },
   body: { paddingTop: spacing.md, gap: spacing.md },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   reasons: { marginTop: -spacing.sm },
