@@ -118,7 +118,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   compactText: { flex: 1, gap: 1 },
-  compactHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  // Schmale Bildschirme: Punkte rutschen unter den Titel, statt ihn abzuschneiden.
+  compactHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: spacing.sm, rowGap: spacing.xxs },
   compactTitle: { fontWeight: '600', flexShrink: 1 },
   weekInline: { flexDirection: 'row', gap: 5 },
   flameSmall: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },

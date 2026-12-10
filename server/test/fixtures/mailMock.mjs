@@ -47,8 +47,23 @@ export function mailMessage(body) {
   return { id: 'msg_mail', model: 'claude-haiku-5-5', content: [{ type: 'text', text: JSON.stringify(mailAnswer(body)) }], usage: { input_tokens: 4000, output_tokens: 200 } };
 }
 
-/** Bilder: /img/dNN.png aus den Demo-Teilen, alles andere 404. */
+/** Bilder: /img/dNN.png aus den Demo-Teilen, /img/huge.png übergroß, alles andere 404. */
 export function serveImage(req, res) {
+  // Übergroßes Bild ohne content-length (chunked), 9 MB in Stücken zu 64 KB.
+  if (req.url === '/img/huge.png') {
+    res.writeHead(200, { 'content-type': 'image/png' });
+    const chunk = Buffer.alloc(64 * 1024, 1);
+    let sent = 0;
+    const pump = () => {
+      while (sent < 9 * 1024 * 1024) {
+        sent += chunk.length;
+        if (!res.write(chunk)) return res.once('drain', pump);
+      }
+      res.end();
+    };
+    res.on('error', () => {});
+    return pump();
+  }
   const name = (req.url.match(/^\/img\/(d\d{2}\.png)/) ?? [])[1];
   if (!name) {
     res.writeHead(404);

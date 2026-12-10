@@ -8,6 +8,16 @@ import type { ShopProductInfo } from './shopProduct';
  * alles läuft am Ende durch `sanitizeShopProduct`, das Bild nur als http(s)-Adresse.
  */
 
+/**
+ * Liegt die Datei im Ablageordner für geteilte Bilder? (`/add?images=` nimmt nur solche an, damit kein
+ * fremder Link beliebige Dateien oder Adressen in den Schrank holt.)
+ */
+export function isInsideDir(uri: string, dir: string): boolean {
+  if (!dir || !uri.startsWith(dir)) return false;
+  const rest = uri.slice(dir.length);
+  return rest.length > 0 && !rest.includes('/') && !rest.includes('\\') && !/%2f|%5c/i.test(rest) && rest !== '..' && rest !== '.';
+}
+
 /** Erste http(s)-Adresse im Text („Schau mal: https://… via App“). Satzzeichen am Ende fallen weg. */
 export function extractUrl(text: string | null | undefined): string | undefined {
   if (!text) return undefined;

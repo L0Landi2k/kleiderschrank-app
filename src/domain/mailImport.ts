@@ -1,6 +1,6 @@
 import { sanitizeShopProduct } from './shopInbox';
 import type { ShopProductInfo } from './shopProduct';
-import type { Garment } from './types';
+import { CONDITIONS, type Condition, type Garment } from './types';
 
 /**
  * „Bestellbestätigung weiterleiten“: Die Nutzerin leitet die Mail eines Shops an ihre persönliche
@@ -35,7 +35,8 @@ export interface MailItem extends ShopProductInfo {
   orderedAt?: string;
 }
 
-export type MailStatus = 'ok' | 'no_order' | 'unknown' | 'limit' | 'failed' | 'verify';
+/** `trial`: Testphase vorbei, ohne Abo wird nichts mehr ausgelesen (getrennt von der Tagesgrenze `limit`). */
+export type MailStatus = 'ok' | 'no_order' | 'unknown' | 'limit' | 'trial' | 'failed' | 'verify';
 
 /** Ein Eintrag „zuletzt empfangen“ (ohne Inhalt der Mail). */
 export interface MailLogEntry {
@@ -121,15 +122,89 @@ export function dedupeMailItems<T extends Pick<MailItem, 'url' | 'name' | 'size'
   return out;
 }
 
-/** Liegt der Artikel schon im Schrank? (gleiche Produktseite in den Notizen) */
-export function isInWardrobe(item: Pick<MailItem, 'url'>, garments: readonly Pick<Garment, 'notes'>[]): boolean {
+/**
+ * Liegt der Artikel schon im Schrank? Gleiche Produktseite in `sourceUrl`; ältere Teile aus Bestellmails
+ * haben die Adresse noch in den Notizen.
+ */
+export function isInWardrobe(item: Pick<MailItem, 'url'>, garments: readonly Pick<Garment, 'notes' | 'sourceUrl'>[]): boolean {
   if (!item.url) return false;
   const key = normalizeUrl(item.url);
-  return garments.some((g) => !!g.notes && g.notes.split(/\s+/).some((w) => /^https?:\/\//i.test(w) && normalizeUrl(w) === key));
+  return garments.some(
+    (g) =>
+      (!!g.sourceUrl && normalizeUrl(g.sourceUrl) === key) ||
+      (!!g.notes && g.notes.split(/\s+/).some((w) => /^https?:\/\//i.test(w) && normalizeUrl(w) === key)),
+  );
+}
+
+/**
+ * Neu eingetroffene Teile in der Auswahlliste: welche sind schon im Schrank und sollen nicht vorab angehakt sein?
+ * null, wenn nichts Neues dazugekommen ist (dann bleibt die Auswahl der Nutzerin unangetastet).
+ */
+export function ownedToUntick<T extends { id: string }>(
+  items: readonly T[],
+  seen: ReadonlySet<string>,
+  owned: (item: T) => boolean,
+): { seen: Set<string>; untick: string[] } | null {
+  const fresh = items.filter((i) => !seen.has(i.id));
+  if (!fresh.length) return null;
+  return { seen: new Set([...seen, ...fresh.map((i) => i.id)]), untick: fresh.filter(owned).map((i) => i.id) };
+}
+
+/** Nur http(s)-Adressen taugen als Shop-Link (sonst undefined). */
+export function safeSourceUrl(url: unknown): string | undefined {
+  if (typeof url !== 'string' || url.length > 2000) return undefined;
+  try {
+    const u = new URL(url.trim());
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Vorbelegung eines Schrankteils aus der Bestellung; überschreibt die Erkennung aus dem Foto. */
-export type GarmentPreset = Partial<Pick<Garment, 'name' | 'brand' | 'size' | 'price' | 'estNewPrice' | 'condition' | 'notes' | 'purchaseDate'>>;
+export type GarmentPreset = Partial<Pick<Garment, 'name' | 'brand' | 'size' | 'price' | 'estNewPrice' | 'condition' | 'notes' | 'purchaseDate' | 'sourceUrl'>>;
+
+/**
+ * Vorbelegung aus fremder Quelle (Route-Parameter `/add?preset=…`) prüfen: nur bekannte Felder mit richtigem Typ,
+ * Längen begrenzt. Kaputtes oder Leeres ergibt undefined.
+ */
+export function sanitizePreset(raw: unknown): GarmentPreset | undefined {
+  let o: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      o = JSON.parse(raw);
+    } catch {
+      return undefined;
+    }
+  }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return undefined;
+  const r = o as Record<string, unknown>;
+  const out: GarmentPreset = {};
+  const name = str(r.name, 80);
+  if (name) out.name = name;
+  const brand = str(r.brand, 60);
+  if (brand) out.brand = brand;
+  const size = str(r.size, 20);
+  if (size) out.size = size;
+  if (typeof r.price === 'number' && Number.isFinite(r.price) && r.price > 0 && r.price < 100_000) out.price = Math.round(r.price * 100) / 100;
+  if (typeof r.estNewPrice === 'number' && Number.isFinite(r.estNewPrice) && r.estNewPrice > 0 && r.estNewPrice < 100_000) out.estNewPrice = Math.round(r.estNewPrice);
+  if (typeof r.condition === 'string' && (CONDITIONS as readonly string[]).includes(r.condition)) out.condition = r.condition as Condition;
+  const date = str(r.purchaseDate, 10);
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) out.purchaseDate = date;
+  const url = safeSourceUrl(r.sourceUrl);
+  if (url) out.sourceUrl = url;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Vorbelegung aus einem geteilten Produktlink (Name, Marke, Preis in Euro, Produktseite). */
+export function sharedProductPreset(product: ShopProductInfo | undefined, url: string | undefined): GarmentPreset | undefined {
+  return sanitizePreset({
+    name: product?.name,
+    brand: product?.brand,
+    price: product?.price != null && (product.currency ?? 'EUR') === 'EUR' ? product.price : undefined,
+    sourceUrl: product?.url ?? url,
+  });
+}
 
 export function mailItemPreset(item: MailItem): GarmentPreset {
   const preset: GarmentPreset = { condition: 'like_new' };
@@ -140,7 +215,8 @@ export function mailItemPreset(item: MailItem): GarmentPreset {
     preset.price = item.price;
     preset.estNewPrice = Math.round(item.price);
   }
-  if (item.url) preset.notes = item.url;
+  const url = safeSourceUrl(item.url);
+  if (url) preset.sourceUrl = url;
   if (item.orderedAt) preset.purchaseDate = item.orderedAt;
   return preset;
 }
@@ -260,6 +336,8 @@ export function mailLogLine(e: MailLogEntry): string {
       return 'Keine Bestellung erkannt';
     case 'limit':
       return 'Heute schon viele Mails – bitte morgen noch einmal weiterleiten';
+    case 'trial':
+      return 'Testphase vorbei – mit einem Abo liest die App deine Bestellungen weiter aus.';
     case 'verify':
       return e.code ? `Gmail-Bestätigungscode: ${e.code}` : 'Bestätigungsmail von Gmail erhalten';
     default:

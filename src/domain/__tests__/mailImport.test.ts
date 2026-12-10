@@ -11,6 +11,10 @@ import {
   parseMailAnswer,
   sanitizeMailItem,
   sanitizeMailItems,
+  ownedToUntick,
+  safeSourceUrl,
+  sanitizePreset,
+  sharedProductPreset,
   stripTracking,
   MAX_MAIL_ITEMS,
 } from '../mailImport';
@@ -70,6 +74,49 @@ describe('Abgleich', () => {
     expect(isInWardrobe({ url: 'https://s.example/p/8' }, garments)).toBe(false);
     expect(isInWardrobe({}, garments)).toBe(false);
   });
+
+  it('liest den Shop-Link aus sourceUrl (Notizen nur noch für ältere Teile)', () => {
+    const garments = [{ sourceUrl: 'https://shop.example/p/hose-789?utm_source=mail' }, { notes: 'Lieblingsjeans' }];
+    expect(isInWardrobe({ url: 'https://shop.example/p/hose-789' }, garments)).toBe(true);
+    expect(isInWardrobe({ url: 'https://SHOP.example/p/hose-789/' }, garments)).toBe(true);
+    expect(isInWardrobe({ url: 'https://shop.example/p/hose-790' }, garments)).toBe(false);
+  });
+});
+
+describe('ownedToUntick', () => {
+  const owned = (i: { id: string; own?: boolean }) => !!i.own;
+  it('hakt nur neu eingetroffene Teile ab, die schon im Schrank sind', () => {
+    const first = ownedToUntick([{ id: 'a' }, { id: 'b', own: true }], new Set(), owned);
+    expect(first).toEqual({ seen: new Set(['a', 'b']), untick: ['b'] });
+    expect(ownedToUntick([{ id: 'a' }, { id: 'b', own: true }], first!.seen, owned)).toBeNull();
+    expect(ownedToUntick([{ id: 'a' }, { id: 'c', own: true }, { id: 'd' }], first!.seen, owned)).toEqual({ seen: new Set(['a', 'b', 'c', 'd']), untick: ['c'] });
+  });
+});
+
+describe('Vorbelegung aus „Teilen“ (sharedProductPreset, sanitizePreset)', () => {
+  it('übernimmt Name, Marke, Euro-Preis und Produktseite', () => {
+    const preset = sharedProductPreset({ name: 'Wickelkleid', brand: 'Mango', price: 59.99, currency: 'EUR' }, 'https://shop.example/p/kleid');
+    expect(preset).toEqual({ name: 'Wickelkleid', brand: 'Mango', price: 59.99, sourceUrl: 'https://shop.example/p/kleid' });
+    // Produktseite aus den Shop-Angaben geht vor dem geteilten (Kurz-)Link
+    expect(sharedProductPreset({ name: 'Rock', url: 'https://shop.example/p/rock' }, 'https://kurz.example/x')?.sourceUrl).toBe('https://shop.example/p/rock');
+    // Andere Währung: kein Kaufpreis
+    expect(sharedProductPreset({ name: 'Bluse', price: 80, currency: 'CHF' }, undefined)).toEqual({ name: 'Bluse' });
+    expect(sharedProductPreset(undefined, undefined)).toBeUndefined();
+  });
+
+  it('prüft den Routen-Parameter streng', () => {
+    const raw = JSON.stringify({ name: 'x'.repeat(200), price: -3, sourceUrl: 'javascript:alert(1)', condition: 'kaputt', notes: 'egal', purchaseDate: '2026-11-20' });
+    expect(sanitizePreset(raw)).toEqual({ name: 'x'.repeat(80), purchaseDate: '2026-11-20' });
+    expect(sanitizePreset('{kaputt')).toBeUndefined();
+    expect(sanitizePreset('[]')).toBeUndefined();
+    expect(sanitizePreset(JSON.stringify({ brand: 'COS', price: 49.95, condition: 'like_new' }))).toEqual({ brand: 'COS', price: 49.95, condition: 'like_new' });
+  });
+
+  it('safeSourceUrl lässt nur http(s) durch', () => {
+    expect(safeSourceUrl('https://shop.example/p/1')).toBe('https://shop.example/p/1');
+    expect(safeSourceUrl('file:///etc/passwd')).toBeUndefined();
+    expect(safeSourceUrl(42)).toBeUndefined();
+  });
 });
 
 describe('mailItemPreset und applyPreset', () => {
@@ -81,7 +128,7 @@ describe('mailItemPreset und applyPreset', () => {
       size: '36',
       price: 250,
       estNewPrice: 250,
-      notes: 'https://cos.example/m',
+      sourceUrl: 'https://cos.example/m',
       purchaseDate: '2026-11-20',
     });
     expect(mailItemPreset({ name: 'Schal', price: 0 })).toEqual({ condition: 'like_new', name: 'Schal' });
@@ -138,6 +185,9 @@ describe('mailLogLine', () => {
     expect(mailLogLine({ ...base, status: 'no_order' })).toBe('Keine Bestellung erkannt');
     expect(mailLogLine({ ...base, status: 'verify', code: '123456' })).toBe('Gmail-Bestätigungscode: 123456');
     expect(mailLogLine({ ...base, status: 'failed' })).toBe('Mail konnte nicht gelesen werden');
+    // Testphase vorbei ist kein Tageslimit
+    expect(mailLogLine({ ...base, status: 'trial' })).toMatch(/^Testphase vorbei/);
+    expect(mailLogLine({ ...base, status: 'limit' })).toMatch(/morgen/);
   });
 });
 

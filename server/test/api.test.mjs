@@ -533,6 +533,8 @@ test('Browser-Erweiterung: koppeln, senden, abholen, entkoppeln', async () => {
   assert.equal(sent.status, 201);
   assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageBase64: 'AAAA', mimeType: 'text/html' } })).status, 400);
   assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageUrl: 'http://example.com/a.jpg' } })).status, 400);
+  // Zu großes Bild ohne content-length (chunked): Abbruch beim Lesen statt alles in den Speicher
+  assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageUrl: `http://127.0.0.1:${IMAGE_PORT}/img/huge.png` } })).status, 413);
 
   const list = await call('/v1/inbox', { token });
   assert.equal(list.status, 200);
@@ -849,6 +851,8 @@ test('Bestellmails: Adresse, Auslesen, Eingang, Grenzen, Konto löschen, Funktio
   assert.deepEqual((await ingest(address, fixture('newsletter.eml'))).json, { status: 'no_order', items: 0, skipped: 0 });
   // Gmail-Bestätigung: Code im Protokoll, zählt nicht
   assert.equal((await ingest(address, fixture('gmail-verify.eml'), 'forwarding-noreply@google.com')).json.status, 'verify');
+  // Umschlag-Absender ist eine Bounce-Adresse, nur die Kopfzeile „From“ nennt forwarding-noreply@google.com
+  assert.equal((await ingest(address, fixture('gmail-verify.eml'), 'bounce+abc123=mail.test@bounces.google.com')).json.status, 'verify');
   // Kaputte Mail
   assert.equal((await ingest(address, new Uint8Array([0xff, 0xfe, 0x00]))).json.status, 'no_order');
   // Zu groß
@@ -857,7 +861,8 @@ test('Bestellmails: Adresse, Auslesen, Eingang, Grenzen, Konto löschen, Funktio
   const status = (await call('/v1/mail', { token })).json;
   assert.equal(status.recent.length, 5);
   assert.deepEqual(status.recent[1], { at: status.recent[1].at, status: 'verify', items: 0, skipped: 0, shop: null, code: '834201775' });
-  assert.equal(status.recent[2].status, 'no_order');
+  assert.deepEqual(status.recent[2], { at: status.recent[2].at, status: 'verify', items: 0, skipped: 0, shop: null, code: '834201775' });
+  assert.equal(status.recent[3].status, 'no_order');
 
   // Erweiterungs-Eingang zählt getrennt; App-Liste bringt source mit
   assert.ok((await call('/v1/inbox', { token })).json.items.every((i) => i.source === 'mail'));
@@ -879,11 +884,12 @@ test('Bestellmails: Adresse, Auslesen, Eingang, Grenzen, Konto löschen, Funktio
   assert.equal((await call('/v1/mail', { token })).json.address, null);
   assert.equal((await ingest(rotated, fixture('zalando.eml'))).json.status, 'unknown');
 
-  // Testphase vorbei: keine Verarbeitung (Status „limit“)
+  // Testphase vorbei: keine Verarbeitung (eigener Status „trial“, nicht die Tagesgrenze)
   const late = await newAccount();
   const lateAddress = (await call('/v1/mail/address', { token: late.token, method: 'POST' })).json.address;
   assert.equal((await admin({ userId: late.userId, plan: 'free', trialStartedAt: Date.now() - 15 * 86400_000 })).status, 200);
-  assert.equal((await ingest(lateAddress, fixture('zalando.eml'))).json.status, 'limit');
+  assert.equal((await ingest(lateAddress, fixture('zalando.eml'))).json.status, 'trial');
+  assert.equal((await call('/v1/mail', { token: late.token })).json.recent[0].status, 'trial');
 
   // Konto löschen räumt Adresse und Protokoll ab
   const fresh = (await call('/v1/mail/address', { token, method: 'POST' })).json.address;

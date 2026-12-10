@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { IconButton, TextLink, Txt } from '@/components/ui';
+import { Button, IconButton, Txt } from '@/components/ui';
 import { pickDayOccasion, type CalendarEventLite, type DayPick } from '@/domain/calendarOccasion';
 import { occasionLabel } from '@/domain/occasions';
 import type { OccasionId } from '@/domain/types';
@@ -116,16 +116,27 @@ export function CalendarOffer({ style }: { style?: StyleProp<ViewStyle> }) {
     setBusy(false);
   };
 
+  // Eine Zeile: Symbol, kurzer Text, „Verbinden“ rechts, X.
   return (
     <View style={[styles.offer, style]} testID="calendar-offer">
-      <Ionicons name="calendar-outline" size={16} color={colors.highlight} style={styles.offerIcon} />
+      <Ionicons name="calendar-outline" size={18} color={colors.highlight} />
       <View style={styles.offerText}>
-        <Txt variant="small">
-          Anlass aus deinem Kalender vorschlagen? <Txt variant="small" muted>Termine bleiben auf deinem Handy.</Txt>
+        <Txt variant="small" style={styles.offerTitle}>
+          Anlass aus dem Kalender?
         </Txt>
-        <TextLink testID="calendar-offer-connect" label="Verbinden" disabled={busy} onPress={() => void connect()} color={colors.highlight} />
+        <Txt variant="caption" numberOfLines={2}>
+          Termine bleiben auf dem Handy.
+        </Txt>
       </View>
-      <IconButton testID="calendar-offer-dismiss" icon="close" size={18} label="Nicht jetzt" onPress={() => void setCalendarHints(false)} />
+      <Button
+        testID="calendar-offer-connect"
+        small
+        variant="secondary"
+        label="Verbinden"
+        loading={busy}
+        onPress={() => void connect()}
+      />
+      <IconButton testID="calendar-offer-dismiss" icon="close" size={18} label="Nicht jetzt" color={colors.textMuted} onPress={() => void setCalendarHints(false)} />
     </View>
   );
 }
@@ -134,7 +145,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   text: { flex: 1, color: colors.text },
   action: { color: colors.highlight, fontWeight: '600' },
-  offer: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  offerIcon: { marginTop: spacing.xxs },
-  offerText: { flex: 1, minWidth: 0, gap: spacing.xs, alignItems: 'flex-start' },
+  offer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  offerText: { flex: 1, minWidth: 0 },
+  offerTitle: { color: colors.text, fontWeight: '600' },
 });

@@ -183,7 +183,7 @@ export default {
     ctx.waitUntil(runMarketJobs(env));
   },
   // Bestellmails über Cloudflare Email Routing (Adressen siehe wrangler.toml, `addresses`).
-  async email(message: ForwardableEmailMessage, env: Env, ctx: ExecutionContext): Promise<void> {
-    await receiveMail(message, env, ctx);
+  async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
+    await receiveMail(message, env);
   },
 } satisfies ExportedHandler<Env>;

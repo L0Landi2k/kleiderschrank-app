@@ -4,13 +4,18 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Txt } from '@/components/ui';
 import { useMail } from '@/services/mail/import';
+import { hasQuickImportStatus, useQuickImport } from '@/services/quickImport';
 import { colors, GUTTER, radius, spacing } from '@/theme';
 
-/** Schmaler Hinweis im Schrank: Teile aus einer weitergeleiteten Bestellung warten auf Auswahl. */
+/**
+ * Schmaler Hinweis im Schrank: Teile aus einer weitergeleiteten Bestellung warten auf Auswahl.
+ * Solange der Schnell-Import läuft bzw. sein Ergebnis zeigt, bleibt der Hinweis weg (nur eine Meldung zur Zeit).
+ */
 export function MailPendingBanner() {
   const router = useRouter();
   const count = useMail((s) => s.items.length);
-  if (!count) return null;
+  const importing = useQuickImport(hasQuickImportStatus);
+  if (!count || importing) return null;
   const text = count === 1 ? '1 bestelltes Teil wartet' : `${count} bestellte Teile warten`;
   return (
     <Pressable

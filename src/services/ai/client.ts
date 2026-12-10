@@ -68,5 +68,8 @@ export function describeAiError(error: unknown): string {
   if (error instanceof Anthropic.APIConnectionTimeoutError) return 'Die KI-Analyse hat zu lange gedauert. Bitte erneut versuchen.';
   if (error instanceof Anthropic.APIConnectionError) return 'Keine Verbindung zur KI. Bitte Internetverbindung prüfen.';
   if (error instanceof Anthropic.APIError) return `KI-Fehler (${error.status ?? '?'}). Bitte später erneut versuchen.`;
+  // Technische Fehler aus fetch/JSON („Failed to fetch“, „Failed to parse URL …“, „Unexpected token“) nicht roh auf Englisch zeigen.
+  if (error instanceof TypeError) return 'Die KI war gerade nicht erreichbar. Bitte später erneut versuchen.';
+  if (error instanceof SyntaxError) return 'Die Antwort der KI war unvollständig. Bitte erneut versuchen.';
   return error instanceof Error ? error.message : 'Unbekannter Fehler bei der KI-Analyse.';
 }

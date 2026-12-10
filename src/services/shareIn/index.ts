@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import * as FileSystem from 'expo-file-system/legacy';
 
-import { extractUrl } from '@/domain/sharedLink';
+import { extractUrl, isInsideDir } from '@/domain/sharedLink';
 import { newId } from '@/domain/id';
 
 /**
@@ -33,9 +33,16 @@ export function shareInAvailable(): boolean {
   return lib() != null;
 }
 
+const shareDir = () => (FileSystem.cacheDirectory ?? '') + 'share-in/';
+
+/** Stammt die Datei aus der Ablage für geteilte Bilder? Nur solche nimmt `/add?images=` an. */
+export function isSharedImageUri(uri: string): boolean {
+  return !!FileSystem.cacheDirectory && isInsideDir(uri, shareDir());
+}
+
 /** Ablage für geteilte Bilder, bis sie in den Schrank oder die Anprobe übernommen sind. */
 async function keep(uri: string, mimeType: string | null | undefined): Promise<string> {
-  const dir = (FileSystem.cacheDirectory ?? '') + 'share-in/';
+  const dir = shareDir();
   const info = await FileSystem.getInfoAsync(dir);
   if (!info.exists) await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
   const ext = /png/i.test(mimeType ?? '') ? 'png' : /webp/i.test(mimeType ?? '') ? 'webp' : 'jpg';
@@ -88,7 +95,7 @@ export async function readShared(): Promise<SharedInput[]> {
 
 /** Lädt ein Produktbild aus einem geteilten Link in den Cache (für Schrank und Anprobe). */
 export async function downloadSharedImage(url: string): Promise<string> {
-  const dir = (FileSystem.cacheDirectory ?? '') + 'share-in/';
+  const dir = shareDir();
   const info = await FileSystem.getInfoAsync(dir);
   if (!info.exists) await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
   const ext = /\.png($|\?)/i.test(url) ? 'png' : /\.webp($|\?)/i.test(url) ? 'webp' : 'jpg';

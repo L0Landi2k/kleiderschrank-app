@@ -101,13 +101,14 @@ async function importOne(asset: QuickImportAsset): Promise<string> {
     draft = await processGarmentPhoto(asset.uri, { width: asset.width || undefined, height: asset.height || undefined });
     if (!draft.aiOk) {
       // Ohne Erkennung wären alle Angaben leer: lieber nicht ungeprüft anlegen.
-      throw new Error(draft.warning ?? 'Automatische Erkennung fehlgeschlagen.');
+      throw new Error(`Die automatische Erkennung hat nicht geklappt.${draft.aiError ? ` ${draft.aiError}` : ''}`);
     }
-    const { purchaseDate, ...preset } = asset.preset ?? {};
+    // Kaufdatum und Shop-Link sind keine Formularfelder: direkt am Teil setzen.
+    const { purchaseDate, sourceUrl, ...preset } = asset.preset ?? {};
     const merged: GarmentFields = applyPreset(draft.fields, preset);
     const fields: GarmentFields = { ...merged, name: merged.name.trim() || merged.subcategory.trim() || 'Neues Teil' };
     const garment = await draftToGarment(draft, fields);
-    useWardrobe.getState().addGarment({ ...garment, ...(purchaseDate ? { purchaseDate } : {}), needsReview: true });
+    useWardrobe.getState().addGarment({ ...garment, ...(purchaseDate ? { purchaseDate } : {}), ...(sourceUrl ? { sourceUrl } : {}), needsReview: true });
   } catch (e) {
     if (draft) releaseGarmentSlot(draft.id);
     throw e;

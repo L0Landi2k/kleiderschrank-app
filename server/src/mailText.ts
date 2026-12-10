@@ -86,6 +86,9 @@ const PERSONAL = [
   /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}/, // IBAN
   /\b(iban|bic|kontonummer|blz)\b/i,
   /(liefer|rechnungs|versand)adresse|anschrift/i,
+  // Anrede mit Namen („Hallo Anna,“, „Liebe Frau Muster“, „Sehr geehrter Herr …“, „Hi Anna!“)
+  /^(hallo|liebe[rs]?|liebe\/r|sehr geehrte[rs]?|guten (tag|morgen|abend)|dear|moin|servus)\b.{0,60}$/i,
+  /^(hi|hey|hello)\b[^|]{0,50}[,!]$/i,
   /\b\d{5}\s+[A-ZÄÖÜ][a-zäöüß]+/, // PLZ + Ort
   /[a-zäöüß](straße|strasse|str\.|weg|allee|platz|gasse|ring|damm)\s*\d+/i, // Straße + Hausnummer
 ];
@@ -150,9 +153,13 @@ export function prepareMail(html: string | undefined, text: string | undefined):
   return { text: joined, images, links, jsonLd };
 }
 
-/** Gmail-Weiterleitung einrichten: Bestätigungsmail von Google mit Code. */
-export function gmailVerification(from: string, subject: string, text: string): { code: string | null } | null {
-  if (!/forwarding-noreply@google\.com/i.test(from)) return null;
+/**
+ * Gmail-Weiterleitung einrichten: Bestätigungsmail von Google mit Code.
+ * `from`: alle bekannten Absender (Umschlag und Kopfzeile „From“) – der Umschlag ist bei Google oft eine Bounce-Adresse.
+ */
+export function gmailVerification(from: string | readonly string[], subject: string, text: string): { code: string | null } | null {
+  const senders = typeof from === 'string' ? [from] : from;
+  if (!senders.some((f) => /forwarding-noreply(\+[^@\s]*)?@google\.com/i.test(f))) return null;
   const m = subject.match(/\(#(\d{6,12})\)/) ?? text.match(/(?:confirmation code|best[äa]tigungscode)\D{0,20}(\d{6,12})/i);
   return { code: m ? m[1] : null };
 }

@@ -65,8 +65,6 @@ export default function TodayScreen() {
   const recapMonth = useRecapOffer();
   // Erinnerungs-Angebot (einmalig, nach dem ersten Eintrag) steht an der Stelle der Serie.
   const reminderDue = useReminderOfferDue(wearLog.length > 0);
-  // Kalender: höchstens eine schmale Zeile unter den Anlässen (keine weitere Karte); Angebot nicht zeitgleich mit dem Erinnerungs-Angebot.
-  const calendarOfferDue = useCalendarOfferDue(reminderDue);
   const calendarPick = useCalendarToday();
   const signedOut = useBackup((s) => s.signedOut) && isBackendMode();
   // Testphase vorbei: Vorschläge gibt es nur mit Abo, der Schrank bleibt sichtbar.
@@ -88,6 +86,10 @@ export default function TodayScreen() {
   const travelling = tripDay && teaserTrip ? teaserTrip : undefined;
   const todayWeather = tripDay?.weather ?? homeWeather;
   const weatherCity = travelling ? travelling.city : city;
+  // Kalender: höchstens eine schmale Zeile unter den Anlässen. Das einmalige Angebot wartet, solange das
+  // Erinnerungs-Angebot oder der Hinweis „Ort festlegen“ steht, und nimmt dann den Platz der Serie ein.
+  const weatherPrompt = !weatherCity && !setupDismissed;
+  const calendarOfferDue = useCalendarOfferDue(reminderDue || weatherPrompt);
   const advice = todayWeather ? weatherAdvice(todayWeather) : undefined;
   const cityKey = city ? `${city.lat},${city.lon}` : '';
   const runningTripId = teaserTrip && teaserTrip.start <= today ? teaserTrip.id : '';
@@ -293,7 +295,7 @@ export default function TodayScreen() {
             <RecapTeaser month={recapMonth} testID="recap-teaser-today" />
           ) : reminderDue ? (
             <ReminderOffer show />
-          ) : (
+          ) : calendarOfferDue ? null : (
             <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
           )}
         </View>

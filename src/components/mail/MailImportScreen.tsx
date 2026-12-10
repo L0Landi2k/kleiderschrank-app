@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, AppState, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, Card, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { confirmAction } from '@/components/wardrobe/confirm';
 import { formatPrice } from '@/domain/catalog';
-import { isInWardrobe, mailLogLine, type MailLogEntry } from '@/domain/mailImport';
+import { isInWardrobe, mailLogLine, ownedToUntick, type MailLogEntry } from '@/domain/mailImport';
 import { acceptMailItems, createAddress, deleteAddress, dismissMailItems, refreshMailStatus, useMail, type PendingMailItem } from '@/services/mail/import';
 import { isQuickImportAvailable } from '@/services/quickImport';
 import { pullShopInbox } from '@/services/shop/inbox';
@@ -16,7 +16,7 @@ import { colors, GUTTER, radius, sizes, spacing } from '@/theme';
 
 import { COPY_ADDRESS_DONE, COPY_ADDRESS_ICON, COPY_ADDRESS_LABEL, copyAddress } from './copyAddress';
 
-const PRIVACY = 'Wir lesen nur die bestellten Artikel aus. Die Mail selbst wird nicht gespeichert.';
+const PRIVACY = 'Wir lesen die bestellten Artikel automatisch (per KI) aus. Die Mail selbst wird nicht gespeichert.';
 /** Solange der Screen offen ist, so oft nach neuen Mails sehen. */
 const POLL_MS = 10_000;
 
@@ -39,21 +39,20 @@ export function MailImportScreen() {
     setChecking(false);
   };
 
+  // Beim Öffnen nachsehen; mit Adresse regelmäßig, aber nur solange der Screen sichtbar und die App im Vordergrund ist
+  // (die Mail kommt meist in Sekunden).
+  const address = status?.address ?? null;
   useFocusEffect(() => {
     void refreshMailStatus();
     void pullShopInbox(true, false);
-  });
-
-  // Während die Adresse frisch ist und noch nichts da ist: regelmäßig nachsehen (die Mail kommt meist in Sekunden).
-  const address = status?.address ?? null;
-  useEffect(() => {
     if (!address) return;
     const timer = setInterval(() => {
+      if (AppState.currentState !== 'active') return;
       void refreshMailStatus();
       void pullShopInbox(false, false);
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [address]);
+  });
 
   let body;
   if (!status) {
@@ -179,6 +178,15 @@ function Waiting({
           />
           <Button testID="mail-add-photo" small variant="outline" icon="camera-outline" label="Foto stattdessen hinzufügen" onPress={() => router.push('/add')} />
         </View>
+      ) : null}
+      {fresh && last.status === 'trial' ? (
+        <Notice
+          style={styles.notice}
+          tone="info"
+          icon="time-outline"
+          text={mailLogLine(last)}
+          action={<TextLink testID="mail-trial-plans" label="Abo" accessibilityLabel="Abo-Stufen ansehen" onPress={() => router.push('/plans' as never)} />}
+        />
       ) : null}
       {fresh && last.status === 'verify' && last.code ? (
         <Notice style={styles.notice} tone="success" icon="key-outline" text={`Gmail-Bestätigungscode: ${last.code}. Trag ihn in Gmail unter „Weiterleitung“ ein.`} />
@@ -339,9 +347,16 @@ function AddressActions() {
 function PendingList({ items, address, onDone }: { items: PendingMailItem[]; address: string; onDone: () => void }) {
   const router = useRouter();
   const garments = useWardrobe((s) => s.garments);
-  // Schon im Schrank (gleiche Produktseite): nicht vorab angehakt.
-  const [unticked, setUnticked] = useState<Set<string>>(() => new Set(items.filter((i) => isInWardrobe(i.item, garments)).map((i) => i.id)));
+  // Schon im Schrank (gleiche Produktseite): nicht vorab angehakt – auch bei Teilen, die erst während des Ansehens eintreffen.
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
+  const [unticked, setUnticked] = useState<ReadonlySet<string>>(() => new Set());
+  const arrived = ownedToUntick(items, seen, (i) => isInWardrobe(i.item, garments));
+  if (arrived) {
+    setSeen(arrived.seen);
+    if (arrived.untick.length) setUnticked(new Set([...unticked, ...arrived.untick]));
+  }
   const ticked = items.filter((i) => !unticked.has(i.id));
+  const rest = items.filter((i) => unticked.has(i.id));
   const own = garments.filter((g) => !g.demo).length;
   const room = canAddGarment(own);
   const canImport = isQuickImportAvailable();
@@ -355,11 +370,13 @@ function PendingList({ items, address, onDone }: { items: PendingMailItem[]; add
   const shops = [...new Set(items.map((i) => i.item.shop).filter(Boolean))];
   const batches = new Set(items.map((i) => i.batch ?? i.id)).size;
   const n = ticked.length;
+  // Übernehmen: angehakte in den Schrank, nicht angehakte verwerfen – sonst meldet sich der Rest immer wieder.
   const accept = () => {
-    if (acceptMailItems(ticked.map((i) => i.id))) onDone();
+    if (!acceptMailItems(ticked.map((i) => i.id))) return;
+    if (rest.length) void dismissMailItems(rest.map((i) => i.id));
+    onDone();
   };
   const dismissRest = async () => {
-    const rest = items.filter((i) => unticked.has(i.id));
     const ok = await confirmAction(
       rest.length === 1 ? '1 Teil verwerfen?' : `${rest.length} Teile verwerfen?`,
       'Die nicht angehakten Teile werden aus der Liste entfernt.',
@@ -381,9 +398,9 @@ function PendingList({ items, address, onDone }: { items: PendingMailItem[]; add
             <PendingRow key={p.id} pending={p} checked={!unticked.has(p.id)} owned={isInWardrobe(p.item, garments)} onToggle={() => toggle(p.id)} />
           ))}
         </View>
-        {unticked.size ? (
+        {rest.length ? (
           <View style={styles.actions}>
-            <TextLink testID="mail-dismiss-rest" label={`Nicht angehakte verwerfen (${unticked.size})`} onPress={() => void dismissRest()} />
+            <TextLink testID="mail-dismiss-rest" label={`Nicht angehakte verwerfen (${rest.length})`} onPress={() => void dismissRest()} />
           </View>
         ) : null}
         <Privacy />
@@ -409,6 +426,11 @@ function PendingList({ items, address, onDone }: { items: PendingMailItem[]; add
           disabled={n === 0 || !room.ok || !canImport}
           onPress={accept}
         />
+        {n > 0 && rest.length ? (
+          <Txt variant="caption" center testID="mail-accept-hint">
+            {rest.length === 1 ? 'Das nicht angehakte Teil wird dabei verworfen.' : `Die ${rest.length} nicht angehakten Teile werden dabei verworfen.`}
+          </Txt>
+        ) : null}
       </View>
     </View>
   );

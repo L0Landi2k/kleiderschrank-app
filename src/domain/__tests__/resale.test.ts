@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { formatPrice } from '../catalog';
 import { needsPriceLookup, parsePriceAnswer, priceLookupInput, priceLookupKey, priceLookupRequest } from '../newPrice';
 import { estimateResale, newPriceLine, sourceHost } from '../resale';
 
@@ -91,7 +92,9 @@ describe('Neupreis-Anzeige', () => {
   });
 
   it('nennt auch Kaufpreis und Schätzungen mit Betrag', () => {
-    expect(newPriceLine({ basis: 'purchase', newPrice: 60 })).toBe('Dein Kaufpreis: 60 €');
+    // Kaufpreis wie in Kachel und Detailkopf mit Cent (formatPrice), kein gerundetes „35 €“.
+    expect(newPriceLine({ basis: 'purchase', newPrice: 34.95 })).toBe(`Dein Kaufpreis: ${formatPrice(34.95)}`);
+    expect(newPriceLine({ basis: 'purchase', newPrice: 34.95 })).toMatch(/34,95/);
     expect(newPriceLine({ basis: 'table', newPrice: 20 })).toContain('20 €');
   });
 });

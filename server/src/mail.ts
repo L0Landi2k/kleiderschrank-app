@@ -40,6 +40,8 @@ import { decrement, increment } from './quota';
 /** Größte angenommene Mail. */
 export const MAX_MAIL_BYTES = 5 * 1024 * 1024;
 const LOG_KEEP = 20;
+/** So viele Produktbilder gleichzeitig laden. */
+const IMAGE_CONCURRENCY = 4;
 /** Ohne leicht verwechselbare Zeichen (l, 1, i, o, 0). */
 const ALIAS_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
@@ -122,7 +124,7 @@ export async function adminIngestMail(request: Request, env: Env): Promise<Respo
 }
 
 /** Eingang aus Email Routing (index.ts → email()). Unbekannte Adressen und zu große Mails werden abgewiesen. */
-export async function receiveMail(message: ForwardableEmailMessage, env: Env, ctx: ExecutionContext): Promise<void> {
+export async function receiveMail(message: ForwardableEmailMessage, env: Env): Promise<void> {
   if (!mailEnabled(env)) {
     message.setReject('Unknown address');
     return;
@@ -137,11 +139,13 @@ export async function receiveMail(message: ForwardableEmailMessage, env: Env, ct
     return;
   }
   const raw = new Uint8Array(await new Response(message.raw).arrayBuffer());
-  ctx.waitUntil(
-    ingestMail(env, { userId, from: message.from, raw }).catch((e) => {
-      console.error('Bestellmail nicht verarbeitet', e);
-    }),
-  );
+  // Direkt abwarten statt waitUntil: Der Email-Handler bleibt so lange aktiv, bis alles im Eingang liegt
+  // (waitUntil darf nach dem Ende des Handlers abgebrochen werden). Bilder laden mit Zeitlimit, siehe fetchImage.
+  try {
+    await ingestMail(env, { userId, from: message.from, raw });
+  } catch (e) {
+    console.error('Bestellmail nicht verarbeitet', e);
+  }
 }
 
 export interface IngestResult {
@@ -182,13 +186,15 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
   } catch {
     return log({ status: 'failed', items: 0, skipped: 0 });
   }
-  const from = input.from || (email.from && 'address' in email.from ? (email.from.address ?? '') : '');
+  const headerFrom = email.from && 'address' in email.from ? (email.from.address ?? '') : '';
 
-  // Gmail-Weiterleitung einrichten: Code anzeigen, zählt nicht als Bestellung.
-  const verify = gmailVerification(from, email.subject ?? '', email.text ?? '');
+  // Gmail-Weiterleitung einrichten: Code anzeigen, zählt nicht als Bestellung. Der Umschlag-Absender ist bei
+  // Google oft eine Bounce-Adresse, deshalb beide prüfen (Umschlag und Kopfzeile „From“).
+  const subject = email.subject ?? '';
+  const verify = gmailVerification([input.from, headerFrom], subject, email.text ?? '');
   if (verify) return log({ status: 'verify', items: 0, skipped: 0 }, verify.code);
 
-  if (user.trialExpired) return log({ status: 'limit', items: 0, skipped: 0 });
+  if (user.trialExpired) return log({ status: 'trial', items: 0, skipped: 0 });
   const day = dayKey();
   const month = periodKey();
   if (!(await increment(env, userId, 'mailImports', day, MAIL_IMPORTS_PER_DAY))) return log({ status: 'limit', items: 0, skipped: 0 });
@@ -265,19 +271,24 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
   let free = MAX_PENDING_MAIL_ITEMS - pending.length;
   let items = 0;
   let skipped = 0;
-  for (const c of candidates) {
-    const image = free > 0 && c.imageUrl ? await loadImage(env, c.imageUrl, email.attachments) : null;
-    if (!image) {
-      skipped++;
-      continue;
+  // Bilder in Gruppen zu IMAGE_CONCURRENCY parallel laden, dann der Reihe nach ablegen (Reihenfolge der Mail bleibt).
+  for (let start = 0; start < candidates.length; start += IMAGE_CONCURRENCY) {
+    const group = candidates.slice(start, start + IMAGE_CONCURRENCY);
+    const images = free > 0 ? await Promise.all(group.map((c) => (c.imageUrl ? loadImage(env, c.imageUrl, email.attachments) : null))) : group.map(() => null);
+    for (const [i, c] of group.entries()) {
+      const image = free > 0 ? images[i] : null;
+      if (!image) {
+        skipped++;
+        continue;
+      }
+      const id = randomToken('i_', 9);
+      await env.BACKUP.put(`${userId}/inbox/${id}`, image.bytes, { httpMetadata: { contentType: image.mimeType } });
+      await env.DB.prepare('INSERT INTO shop_inbox (id, user_id, created_at, product, mime_type, source, batch) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, userId, Date.now(), JSON.stringify(c.item), image.mimeType, 'mail', batch)
+        .run();
+      items++;
+      free--;
     }
-    const id = randomToken('i_', 9);
-    await env.BACKUP.put(`${userId}/inbox/${id}`, image.bytes, { httpMetadata: { contentType: image.mimeType } });
-    await env.DB.prepare('INSERT INTO shop_inbox (id, user_id, created_at, product, mime_type, source, batch) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, userId, Date.now(), JSON.stringify(c.item), image.mimeType, 'mail', batch)
-      .run();
-    items++;
-    free--;
   }
   return log({ status: 'ok', items, skipped, shop });
 }

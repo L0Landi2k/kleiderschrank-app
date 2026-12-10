@@ -7,6 +7,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, EmptyState, IconButton, Notice, Screen, Txt } from '@/components/ui';
 import { WardrobeTypeChooser } from '@/components/wardrobe/WardrobeTypeChooser';
 import { formatPrice } from '@/domain/catalog';
+import { sharedProductPreset } from '@/domain/mailImport';
 import type { ShopProductInfo } from '@/domain/shopProduct';
 import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImport';
 import { downloadSharedImage, readShared, shareInAvailable, type SharedInput } from '@/services/shareIn';
@@ -104,12 +105,14 @@ export function ShareInScreen() {
     setError(undefined);
     try {
       const uris = await localImages();
+      // Produktlink: Name, Marke, Preis und Shop-Link vorbelegen (überschreiben die Erkennung aus dem Foto).
+      const preset = state.kind === 'product' ? sharedProductPreset(state.product, state.url) : undefined;
       if (uris.length >= 2 && isQuickImportAvailable()) {
         // Mehrere Bilder: im Hintergrund erkennen, der Schrank zeigt den Fortschritt.
         enqueueQuickImport(uris.map((uri) => ({ uri })));
         router.replace('/');
       } else {
-        router.replace({ pathname: '/add', params: { images: JSON.stringify(uris) } } as never);
+        router.replace({ pathname: '/add', params: { images: JSON.stringify(uris), ...(preset ? { preset: JSON.stringify(preset) } : {}) } } as never);
       }
     } catch (e) {
       setError(`Das Bild konnte nicht geladen werden. ${e instanceof Error ? e.message : ''}`.trim());

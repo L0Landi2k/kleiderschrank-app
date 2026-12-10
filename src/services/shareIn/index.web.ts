@@ -14,6 +14,11 @@ export async function readShared(): Promise<SharedInput[]> {
 
 export function clearShared(): void {}
 
+/** Web: keine Ablage für geteilte Bilder, also nimmt `/add?images=` nichts an. */
+export function isSharedImageUri(_uri: string): boolean {
+  return false;
+}
+
 export async function downloadSharedImage(url: string): Promise<string> {
   return url;
 }

@@ -110,7 +110,38 @@ export function isFetchableUrl(url: URL, env: Env): boolean {
   return true;
 }
 
-/** Bild laden (höchstens drei Weiterleitungen, jede geprüft). */
+/** Zeitlimit je Abruf (inklusive Lesen des Inhalts). */
+const FETCH_TIMEOUT_MS = 8000;
+
+/**
+ * Inhalt lesen, aber höchstens `max` Bytes: Ohne content-length (chunked) wird sonst alles in den Speicher geladen.
+ * Darüber wird der Abruf abgebrochen.
+ */
+export async function readLimited(res: Response, max: number): Promise<Uint8Array> {
+  if (!res.body) return new Uint8Array(0);
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      throw new HttpError(413, 'request_too_large', 'Bild zu groß.');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out;
+}
+
+/** Bild laden (höchstens drei Weiterleitungen, jede geprüft; je Abruf höchstens 8 s). */
 export async function fetchImage(env: Env, url: string): Promise<{ bytes: Uint8Array; mimeType: string }> {
   let parsed: URL;
   try {
@@ -120,7 +151,16 @@ export async function fetchImage(env: Env, url: string): Promise<{ bytes: Uint8A
   }
   for (let hop = 0; ; hop++) {
     if (!isFetchableUrl(parsed, env)) throw new HttpError(400, 'invalid_request_error', 'Nur https-Bilder.');
-    const res = await fetch(parsed.toString(), { headers: { accept: 'image/avif,image/webp,image/jpeg,image/png,*/*;q=0.5' }, redirect: 'manual' });
+    let res: Response;
+    try {
+      res = await fetch(parsed.toString(), {
+        headers: { accept: 'image/avif,image/webp,image/jpeg,image/png,*/*;q=0.5' },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+    } catch {
+      throw new HttpError(422, 'image_fetch_error', 'Das Bild konnte nicht geladen werden.');
+    }
     const location = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && location && hop < 3) {
       parsed = new URL(location, parsed);
@@ -131,8 +171,13 @@ export async function fetchImage(env: Env, url: string): Promise<{ bytes: Uint8A
     if (!IMAGE_TYPES.includes(mimeType)) throw new HttpError(422, 'image_fetch_error', 'Die Adresse liefert kein Bild.');
     const length = Number(res.headers.get('content-length') ?? 0);
     if (length > MAX_IMAGE_BYTES) throw new HttpError(413, 'request_too_large', 'Bild zu groß.');
-    const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.byteLength > MAX_IMAGE_BYTES) throw new HttpError(413, 'request_too_large', 'Bild zu groß.');
+    let buf: Uint8Array;
+    try {
+      buf = await readLimited(res, MAX_IMAGE_BYTES);
+    } catch (e) {
+      if (e instanceof HttpError) throw e;
+      throw new HttpError(422, 'image_fetch_error', 'Das Bild konnte nicht geladen werden.');
+    }
     return { bytes: buf, mimeType };
   }
 }

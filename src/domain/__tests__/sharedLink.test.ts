@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { extractUrl, parseSharedPage } from '../sharedLink';
+import { extractUrl, isInsideDir, parseSharedPage } from '../sharedLink';
 
 describe('extractUrl', () => {
   test('findet die Adresse im geteilten Text', () => {
@@ -79,5 +79,19 @@ describe('parseSharedPage', () => {
   test('JSON-LD-Bild als Ersatz für og:image', () => {
     const html = '<script type="application/ld+json">{"@type":"Product","name":"Rock","image":[{"url":"https://cdn.shop.de/r.jpg"}]}</script>';
     expect(parseSharedPage(html, 'https://shop.de/').imageUrl).toBe('https://cdn.shop.de/r.jpg');
+  });
+});
+
+describe('isInsideDir', () => {
+  const dir = 'file:///data/user/0/app/cache/share-in/';
+  test('nur Dateien direkt im Ablageordner', () => {
+    expect(isInsideDir(`${dir}in_abc.jpg`, dir)).toBe(true);
+    expect(isInsideDir(`${dir}../secrets.db`, dir)).toBe(false);
+    expect(isInsideDir(`${dir}sub/x.jpg`, dir)).toBe(false);
+    expect(isInsideDir(`${dir}..%2Fx.jpg`, dir)).toBe(false);
+    expect(isInsideDir('https://evil.example/x.jpg', dir)).toBe(false);
+    expect(isInsideDir('content://media/external/images/1', dir)).toBe(false);
+    expect(isInsideDir(dir, dir)).toBe(false);
+    expect(isInsideDir(`${dir}x.jpg`, '')).toBe(false);
   });
 });

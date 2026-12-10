@@ -127,6 +127,14 @@ describe('Sicherungs-Stand', () => {
     expect(strip(back.wardrobe)).toEqual(expected);
   });
 
+  it('Shop-Link (sourceUrl) überlebt Sicherung und Wiederherstellung', () => {
+    const w = wardrobe();
+    w.garments[0] = { ...w.garments[0], sourceUrl: 'https://shop.example/p/hose-789' };
+    const { snapshot } = buildSnapshot({ wardrobe: w, trips, installId: 'i_1', savedAt: 5 }, nameOf);
+    const back = applySnapshot(JSON.parse(JSON.stringify(snapshot)), (name) => 'file:///neu/' + name);
+    expect(back.wardrobe.garments[0].sourceUrl).toBe('https://shop.example/p/hose-789');
+  });
+
   it('fehlende Datei: Feld fällt weg statt toter Adresse, Hauptbild weicht aus', () => {
     const original = wardrobe();
     // Hauptbild eigene Datei (nicht gleich dem Freisteller), Studio-Variante vorhanden
