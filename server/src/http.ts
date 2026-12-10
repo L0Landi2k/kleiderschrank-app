@@ -22,6 +22,16 @@ export interface Env {
   MARKET_RETURN_URL?: string;
   /** Bestellmails: Domain der persönlichen Adressen (Email Routing). Leer = Funktion aus. */
   MAIL_DOMAIN?: string;
+  /** Freundinnen-Abstimmung und Einladungsbonus: "1" = für alle an. Sonst nur für die Konto-IDs in POLLS_TESTERS. */
+  POLLS_ENABLED?: string;
+  POLLS_TESTERS?: string;
+  /** Öffentliche Adresse der Abstimmungsseiten (leer = Adresse des Workers), z. B. https://kleiderschrank.app */
+  POLLS_PUBLIC_URL?: string;
+  /** Link zur App im Store (für Einladungstexte; leer = ohne Link). */
+  APP_URL?: string;
+  /** Impressum und Datenschutz für öffentliche Seiten (leer = Platzhalter auf kleiderschrank.app). */
+  LEGAL_IMPRINT_URL?: string;
+  LEGAL_PRIVACY_URL?: string;
   /** Nur Tests: Bilder von lokalen Testservern über http laden. */
   ALLOW_INSECURE_FETCH?: string;
 }

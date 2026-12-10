@@ -74,6 +74,12 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (Inserate, Kauf, Reklamation, Sperren, Zeitjob alle 15 Min.) + `server/src/stripe.ts` (Stripe Connect, Geld liegt nie bei uns).
   Schalter: `MARKET_ENABLED = "1"` in `server/wrangler.toml` (oder Konto-IDs in `MARKET_TESTERS`); die App zeigt Einstiege nur,
   wenn `/v1/market/status` „enabled“ meldet. Für echte Zahlungen fehlen noch die Secrets `STRIPE_SECRET_KEY` und `STRIPE_WEBHOOK_SECRET`.
+- Freundinnen-Abstimmung + Einladungsbonus (aus bis zum Store-Start): Regeln in `src/domain/polls.ts` (App **und** Server), Server
+  `server/src/polls.ts` (Migration 0009): `/v1/polls`, öffentliche Seite `/p/<id>` (HTML ohne Skript, Bilder `/p/<id>/img/<n>`,
+  Stimme per Formular, Cookie + IP-Bremse), Ablauf im Zeitjob (7 Tage, dann Bilder/Stimmen weg), Einladungscode `/v1/referral`
+  (Bonus = Extra-Anproben `bonusTryOns` in `quota.ts`, erst ab 5 erkannten Teilen, einmal je Gerät). Hochgeladen werden nur
+  freigestellte Teil-Bilder + Collage-Positionen (`src/domain/collage.ts`). App: `src/services/polls`, `src/components/poll/`, Routen `/poll`.
+  Schalter: `POLLS_ENABLED = "1"` (oder `POLLS_TESTERS`); die App zeigt Einstiege nur, wenn `/v1/polls/status` „enabled“ meldet.
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.

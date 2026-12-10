@@ -13,6 +13,8 @@ import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/stu
 import { AccountSection } from '@/components/account/AccountSection';
 import { BackupSection } from '@/components/backup/BackupSection';
 import { useMarketEnabled } from '@/services/market';
+import { InviteSection } from '@/components/poll/InviteSection';
+import { usePollsEnabled } from '@/services/polls';
 import { ExtensionSection } from '@/components/shop/ExtensionSection';
 import { ExpandRow } from '@/components/ExpandRow';
 import { MailSection } from '@/components/mail/MailSection';
@@ -88,6 +90,7 @@ export function ProfileScreen() {
           <>
             <StudioSection />
             <MarketSection />
+            <InviteBlock />
             <ShopSourcesSection />
             <Section title="Konto">
               <AccountSection />
@@ -125,6 +128,16 @@ function MarketSection() {
         Aussortiertes verkaufen und Teile anderer finden, die zu deinem Stil passen. Mit Käuferschutz und Anprobe auf deinem Modell.
       </Txt>
       <Button testID="profile-market" small variant="secondary" icon="storefront-outline" label="Marktplatz öffnen" onPress={() => router.push('/market' as never)} />
+    </Section>
+  );
+}
+
+/** Einladungsbonus: nur sichtbar, wenn der Server Abstimmungen und Einladungen für dieses Konto anschaltet. */
+function InviteBlock() {
+  if (!usePollsEnabled()) return null;
+  return (
+    <Section title="Freundin einladen">
+      <InviteSection />
     </Section>
   );
 }

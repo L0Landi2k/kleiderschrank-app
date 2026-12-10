@@ -2,8 +2,9 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 
 import { formatLongDate } from '@/components/outfit/dates';
-import { Button, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
+import { Button, Divider, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
+import { usePollsEnabled } from '@/services/polls';
 import { colors, shadow, spacing } from '@/theme';
 
 import { outfitShareText } from './outfitText';
@@ -24,21 +25,37 @@ export function OutfitShareSheet({
   garments,
   title,
   occasion,
+  onAskFriends,
 }: {
   visible: boolean;
   onClose: () => void;
   garments: Garment[];
   title: string;
   occasion: string;
+  /** „Freundinnen fragen“ (Abstimmung); erscheint nur, wenn die Funktion an ist. */
+  onAskFriends?: () => void;
 }) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      {visible ? <Sheet onClose={onClose} garments={garments} title={title} occasion={occasion} /> : null}
+      {visible ? <Sheet onClose={onClose} garments={garments} title={title} occasion={occasion} onAskFriends={onAskFriends} /> : null}
     </Modal>
   );
 }
 
-function Sheet({ onClose, garments, title, occasion }: { onClose: () => void; garments: Garment[]; title: string; occasion: string }) {
+function Sheet({
+  onClose,
+  garments,
+  title,
+  occasion,
+  onAskFriends,
+}: {
+  onClose: () => void;
+  garments: Garment[];
+  title: string;
+  occasion: string;
+  onAskFriends?: () => void;
+}) {
+  const polls = usePollsEnabled();
   const date = formatLongDate(new Date());
   const poster = usePosterShare(POSTER_ASPECT);
   const [textDone, setTextDone] = useState<'shared' | 'copied' | null>(null);
@@ -93,6 +110,16 @@ function Sheet({ onClose, garments, title, occasion }: { onClose: () => void; ga
         <Txt variant="caption" center style={styles.privacy}>
           {poster.available ? 'Ohne Preise. Geteilt wird nur dieses Bild.' : 'Ohne Preise.'}
         </Txt>
+        {polls && onAskFriends ? (
+          <View style={styles.ask} testID="outfit-share-ask">
+            <Divider />
+            <Txt variant="button">Unsicher, welches es wird?</Txt>
+            <Txt variant="small" muted>
+              Lass deine Freundinnen zwischen diesem und anderen Outfits abstimmen – per Link, ohne App.
+            </Txt>
+            <Button testID="outfit-share-ask-friends" label="Freundinnen fragen" icon="people-outline" variant="secondary" onPress={onAskFriends} />
+          </View>
+        ) : null}
       </ScrollView>
     </Screen>
   );
@@ -114,4 +141,5 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   privacy: { color: colors.textFaint },
   flush: { marginHorizontal: 0 },
+  ask: { gap: spacing.sm, marginTop: spacing.sm },
 });

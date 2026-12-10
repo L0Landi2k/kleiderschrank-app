@@ -1,6 +1,7 @@
 import { PLANS, trialStatus, type BillingPeriod, type PlanId } from '../../src/domain/plans';
 
 import { HttpError, json, randomToken, readJson, sha256, type Env } from './http';
+import { deleteAccountStatements as pollStatements } from './polls';
 
 /**
  * Anmeldung: Beim ersten Start legt die App ein anonymes Konto an und bekommt
@@ -234,6 +235,8 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     env.DB.prepare('DELETE FROM mail_log WHERE user_id = ?').bind(user.id),
     // Marktplatz: Inserate verschwinden; Bestellungen und Sperren bleiben (Nachweis- und Aufbewahrungspflicht).
     env.DB.prepare("UPDATE listings SET status = 'removed' WHERE seller_id = ? AND status IN ('draft', 'active')").bind(user.id),
+    // Abstimmungen und Einladungen (Bilder liegen unter <konto-id>/polls/ und sind oben schon weg).
+    ...pollStatements(env, user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
   ]);
   return json(200, { deleted: true });

@@ -12,6 +12,7 @@ import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { ReminderOffer, useReminderOfferDue } from '@/components/outfit/ReminderOffer';
 import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
+import { openPollCreator } from '@/components/poll/PollCreateScreen';
 import { OutfitShareSheet } from '@/components/share/OutfitShareSheet';
 import { WeatherRow } from '@/components/outfit/WeatherRow';
 import { TripTeaser, useTeaserTrip } from '@/components/trip/TripTeaser';
@@ -407,6 +408,13 @@ export default function TodayScreen() {
         garments={shareFor ? shareFor.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g) : []}
         title={shareFor?.title ?? ''}
         occasion={rule.label}
+        onAskFriends={() => {
+          if (!shareFor) return;
+          // Dieses Outfit vorgewählt, die übrigen Vorschläge von heute zur Auswahl.
+          const others = visible.filter((s) => s.key !== shareFor.key);
+          setShareFor(null);
+          openPollCreator([shareFor, ...others].map((s) => ({ ids: s.garmentIds, title: s.title })));
+        }}
       />
     </Screen>
   );

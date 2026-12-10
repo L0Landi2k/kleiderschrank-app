@@ -1,0 +1,66 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { TextLink, Txt } from '@/components/ui';
+import { pollResults, votesLabel } from '@/domain/polls';
+import { fetchPolls, usePolls, usePollsEnabled } from '@/services/polls';
+import { colors, radius, spacing } from '@/theme';
+
+import { openPollCreator } from './PollCreateScreen';
+
+/** „Freundinnen fragen“ neben „Gespeicherte Outfits“ – nur, wenn die Funktion an ist und es zwei Outfits gibt. */
+export function AskFriendsLink({ outfitCount }: { outfitCount: number }) {
+  if (!usePollsEnabled() || outfitCount < 2) return null;
+  return <TextLink testID="diary-ask-friends" label="Freundinnen fragen" accessibilityLabel="Freundinnen fragen, welches Outfit" onPress={() => openPollCreator()} />;
+}
+
+/** Zeile „Abstimmungen“ im Tagebuch – nur, wenn an und schon eine Abstimmung existiert. */
+export function PollsRow() {
+  const enabled = usePollsEnabled();
+  const polls = usePolls((s) => s.polls);
+  useEffect(() => {
+    if (enabled) void fetchPolls().catch(() => undefined);
+  }, [enabled]);
+  if (!enabled || !polls?.length) return null;
+  const running = polls.filter((p) => !p.closed);
+  const votes = running.reduce((n, p) => n + pollResults(p.options.map((o) => o.votes)).total, 0);
+  const value = running.length ? `${running.length} ${running.length === 1 ? 'läuft' : 'laufen'} · ${votesLabel(votes)}` : `${polls.length} beendet`;
+  return (
+    <Pressable
+      testID="diary-polls"
+      accessibilityRole="button"
+      accessibilityLabel={`Abstimmungen, ${value}`}
+      onPress={() => router.push('/poll' as never)}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfacePressed }]}>
+      <View style={styles.icon}>
+        <Ionicons name="people-outline" size={18} color={colors.text} />
+      </View>
+      <View style={styles.body}>
+        <Txt variant="button">Abstimmungen</Txt>
+        <Txt variant="caption" numberOfLines={1}>
+          {value}
+        </Txt>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  icon: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  body: { flex: 1 },
+});

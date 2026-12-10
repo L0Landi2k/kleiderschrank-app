@@ -1,0 +1,243 @@
+/**
+ * Freundinnen-Abstimmung „Welches Outfit?“ und Einladungsbonus – Regeln für App **und** Server.
+ *
+ * Eine Abstimmung hat 2–4 Outfits. Jedes Outfit besteht aus freigestellten Teil-Bildern und ihren
+ * Positionen in der Collage (Prozent, gerechnet mit `layoutCollage`), damit die öffentliche Seite
+ * genauso aussieht wie die Karte in der App – ohne Foto der Nutzerin, ohne Preise, ohne Namen.
+ * Nach `POLL.ttlDays` Tagen löscht der Server Bilder und Stimmen.
+ */
+
+export const POLL = {
+  minOptions: 2,
+  maxOptions: 4,
+  maxQuestion: 80,
+  maxTitle: 40,
+  ttlDays: 7,
+  /** Nach Ablauf sieht die Erstellerin das Ergebnis (ohne Bilder) noch so lange in der App. */
+  keepResultsDays: 30,
+  /** Verschiedene Teil-Bilder je Abstimmung (gleiche Teile in mehreren Outfits zählen einmal). */
+  maxImages: 20,
+  maxSlotsPerOption: 8,
+  /** Längste Bildseite beim Hochladen (Pixel). */
+  imageMaxSide: 700,
+  maxImageBytes: 900 * 1024,
+  maxTotalBytes: 8 * 1024 * 1024,
+  /** Gleichzeitig laufende Abstimmungen je Konto und neue je Tag. */
+  maxActive: 5,
+  maxPerDay: 10,
+  /** Stimmen aus demselben Netz (gehashte IP) je Abstimmung – WG/Familie ja, Massenklicks nein. */
+  votesPerIp: 8,
+  /** Stimmen je IP-Adresse und Stunde über alle Abstimmungen. */
+  votesPerIpHour: 60,
+} as const;
+
+export const DEFAULT_POLL_QUESTION = 'Welches Outfit soll ich anziehen?';
+
+/** Buchstaben der Optionen (Anzeige in App und Seite). */
+export const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
+
+export interface PollSlot {
+  /** Index ins Bilder-Array der Abstimmung. */
+  img: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface PollOptionInput {
+  title: string;
+  /** Teil-IDs (nur für die Erstellerin: Ergebnis in der App zeigen, Gewinner anziehen). */
+  garmentIds: string[];
+  slots: PollSlot[];
+}
+
+export interface PollInput {
+  question: string;
+  options: PollOptionInput[];
+  /** Anzahl hochgeladener Bilder. */
+  imageCount: number;
+}
+
+/** Steuerzeichen und doppelte Leerzeichen entfernen, kürzen. */
+export function cleanText(value: unknown, max: number): string {
+  if (typeof value !== 'string') return '';
+  // eslint-disable-next-line no-control-regex
+  const flat = value.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+  return [...flat].slice(0, max).join('').trim();
+}
+
+const clampPct = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(110, Math.max(-10, v)) * 100) / 100 : null);
+
+const GARMENT_ID = /^[\w-]{1,64}$/;
+
+export type PollInputError = 'options_count' | 'option_empty' | 'too_many_slots' | 'bad_slot' | 'images' | 'duplicate_options';
+
+export const POLL_INPUT_MESSAGE: Record<PollInputError, string> = {
+  options_count: `Wähle ${POLL.minOptions} bis ${POLL.maxOptions} Outfits.`,
+  option_empty: 'Ein Outfit hat keine Teile.',
+  too_many_slots: 'Ein Outfit hat zu viele Teile.',
+  bad_slot: 'Ein Bild liegt außerhalb der Karte.',
+  images: 'Die Bilder passen nicht zu den Outfits.',
+  duplicate_options: 'Zwei Outfits sind gleich. Wähle verschiedene.',
+};
+
+/**
+ * Eingabe prüfen und bereinigen (Server vor dem Speichern, App vor dem Hochladen).
+ * Jedes Bild muss von mindestens einem Outfit benutzt werden.
+ */
+export function validatePollInput(raw: unknown): { ok: true; value: PollInput } | { ok: false; error: PollInputError } {
+  const body = (raw ?? {}) as { question?: unknown; options?: unknown; imageCount?: unknown };
+  const imageCount = typeof body.imageCount === 'number' && Number.isInteger(body.imageCount) ? body.imageCount : -1;
+  if (imageCount < 1 || imageCount > POLL.maxImages) return { ok: false, error: 'images' };
+  if (!Array.isArray(body.options) || body.options.length < POLL.minOptions || body.options.length > POLL.maxOptions) return { ok: false, error: 'options_count' };
+  const used = new Set<number>();
+  const options: PollOptionInput[] = [];
+  const keys = new Set<string>();
+  for (const [i, o] of (body.options as unknown[]).entries()) {
+    const opt = (o ?? {}) as { title?: unknown; garmentIds?: unknown; slots?: unknown };
+    if (!Array.isArray(opt.slots) || opt.slots.length === 0) return { ok: false, error: 'option_empty' };
+    if (opt.slots.length > POLL.maxSlotsPerOption) return { ok: false, error: 'too_many_slots' };
+    const slots: PollSlot[] = [];
+    for (const s of opt.slots as unknown[]) {
+      const slot = (s ?? {}) as Record<string, unknown>;
+      const img = slot.img;
+      const left = clampPct(slot.left);
+      const top = clampPct(slot.top);
+      const width = clampPct(slot.width);
+      const height = clampPct(slot.height);
+      if (typeof img !== 'number' || !Number.isInteger(img) || img < 0 || img >= imageCount) return { ok: false, error: 'images' };
+      if (left == null || top == null || width == null || height == null || width <= 0 || height <= 0) return { ok: false, error: 'bad_slot' };
+      used.add(img);
+      slots.push({ img, left, top, width, height });
+    }
+    const garmentIds = Array.isArray(opt.garmentIds) ? (opt.garmentIds as unknown[]).filter((g): g is string => typeof g === 'string' && GARMENT_ID.test(g)).slice(0, POLL.maxSlotsPerOption) : [];
+    const key = slots
+      .map((s) => s.img)
+      .sort((a, b) => a - b)
+      .join(',');
+    if (keys.has(key)) return { ok: false, error: 'duplicate_options' };
+    keys.add(key);
+    options.push({ title: cleanText(opt.title, POLL.maxTitle) || `Outfit ${OPTION_LETTERS[i]}`, garmentIds, slots });
+  }
+  if (used.size !== imageCount) return { ok: false, error: 'images' };
+  return { ok: true, value: { question: cleanText(body.question, POLL.maxQuestion) || DEFAULT_POLL_QUESTION, options, imageCount } };
+}
+
+export interface PollResults {
+  counts: number[];
+  total: number;
+  /** Ganze Prozent, Summe genau 100 (bei 0 Stimmen alle 0). */
+  percents: number[];
+  /** Optionen mit den meisten Stimmen (leer ohne Stimmen; mehrere bei Gleichstand). */
+  leaders: number[];
+}
+
+/** Ergebnis aus den Stimmen je Option (Prozente nach größtem Rest, damit die Summe 100 ergibt). */
+export function pollResults(rawCounts: readonly number[]): PollResults {
+  const counts = rawCounts.map((c) => (Number.isFinite(c) && c > 0 ? Math.floor(c) : 0));
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return { counts, total, percents: counts.map(() => 0), leaders: [] };
+  const exact = counts.map((c) => (c * 100) / total);
+  const percents = exact.map(Math.floor);
+  let rest = 100 - percents.reduce((a, b) => a + b, 0);
+  const order = exact.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (const { i } of order) {
+    if (rest <= 0) break;
+    percents[i]++;
+    rest--;
+  }
+  const max = Math.max(...counts);
+  return { counts, total, percents, leaders: counts.flatMap((c, i) => (c === max ? [i] : [])) };
+}
+
+export const pollExpiresAt = (createdAt: number) => createdAt + POLL.ttlDays * 86_400_000;
+
+/** „noch 6 Tage“, „noch 5 Std.“, „noch wenige Minuten“ oder „beendet“. */
+export function pollTimeLeft(expiresAt: number, now = Date.now()): string {
+  const ms = expiresAt - now;
+  if (ms <= 0) return 'beendet';
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours >= 48) return `noch ${Math.floor(hours / 24)} Tage`;
+  if (hours >= 24) return 'noch 1 Tag';
+  if (hours >= 1) return `noch ${hours} Std.`;
+  return 'noch wenige Minuten';
+}
+
+export const votesLabel = (n: number) => (n === 1 ? '1 Stimme' : `${n} Stimmen`);
+
+// ── Einladungsbonus ──────────────────────────────────────────────────────────────
+
+export const REFERRAL = {
+  /** Bonus für beide: zusätzliche Anproben (einmalig). */
+  bonusTryOns: 5,
+  /** Erst gutgeschrieben, wenn die Eingeladene so viele eigene Teile im Schrank hat. */
+  minGarments: 5,
+  /** Code nur in den ersten Tagen nach Kontoanlage einlösbar. */
+  redeemWindowDays: 30,
+  /** Höchstens so viele Gutschriften für eine Einladende. */
+  maxCreditsPerInviter: 20,
+  codeLength: 6,
+} as const;
+
+/** Lesbares Alphabet ohne verwechselbare Zeichen (wie beim Wiederherstellungscode). */
+export const REFERRAL_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function normalizeReferralCode(value: unknown): string {
+  return typeof value === 'string' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+}
+
+export const isReferralCodeShape = (code: string) =>
+  code.length === REFERRAL.codeLength && [...code].every((c) => REFERRAL_ALPHABET.includes(c));
+
+export type ReferralDenial = 'own_code' | 'already' | 'too_late' | 'no_device' | 'device_used' | 'same_device';
+
+export const REFERRAL_DENIAL_MESSAGE: Record<ReferralDenial, string> = {
+  own_code: 'Das ist dein eigener Code. Gib ihn einer Freundin.',
+  already: 'Du hast schon einen Einladungscode eingelöst.',
+  too_late: `Einladungscodes lassen sich nur in den ersten ${REFERRAL.redeemWindowDays} Tagen nach dem Start einlösen.`,
+  no_device: 'Bitte die App einmal schließen und neu öffnen, dann noch einmal versuchen.',
+  device_used: 'Auf diesem Handy wurde schon ein Einladungscode eingelöst.',
+  same_device: 'Einladungen gelten nur für ein anderes Handy.',
+};
+
+/** Darf diese Nutzerin den Code einlösen? null = ja. Reihenfolge = was sie zuerst ändern kann. */
+export function referralDenial(input: {
+  inviterId: string;
+  inviteeId: string;
+  inviteeCreatedAt: number;
+  alreadyRedeemed: boolean;
+  inviteeDevice: string | null;
+  inviterDevice: string | null;
+  deviceUsed: boolean;
+  now?: number;
+}): ReferralDenial | null {
+  const now = input.now ?? Date.now();
+  if (input.inviterId === input.inviteeId) return 'own_code';
+  if (input.alreadyRedeemed) return 'already';
+  if (now - input.inviteeCreatedAt > REFERRAL.redeemWindowDays * 86_400_000) return 'too_late';
+  if (!input.inviteeDevice) return 'no_device';
+  if (input.inviterDevice && input.inviterDevice === input.inviteeDevice) return 'same_device';
+  if (input.deviceUsed) return 'device_used';
+  return null;
+}
+
+/** Bonus fällig? (Eingeladene hat genug eigene Teile, noch nicht gutgeschrieben.) */
+export const referralDue = (garments: number, credited: boolean) => !credited && garments >= REFERRAL.minGarments;
+
+/** Text zum Weitergeben des eigenen Codes. */
+export function referralShareText(code: string, appUrl?: string | null): string {
+  const lines = [
+    `Ich plane meine Outfits mit der App „Kleiderschrank“. Mit meinem Code ${code} bekommen wir beide ${REFERRAL.bonusTryOns} Anproben extra.`,
+    'Einlösen im Profil unter „Einladungscode eingeben“.',
+  ];
+  if (appUrl) lines.push(appUrl);
+  return lines.join('\n');
+}
+
+/** Text zum Teilen der Abstimmung (mit Einladungscode als Fußzeile, wenn vorhanden). */
+export function pollShareText(input: { question: string; url: string; code?: string | null }): string {
+  const lines = [input.question, `Tipp kurz auf deinen Favoriten (ohne App, ohne Anmeldung): ${input.url}`];
+  if (input.code) lines.push('', `Selbst ausprobieren? App „Kleiderschrank“, Code ${input.code} = ${REFERRAL.bonusTryOns} Anproben extra.`);
+  return lines.join('\n');
+}

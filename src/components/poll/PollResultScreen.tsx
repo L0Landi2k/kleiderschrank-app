@@ -1,0 +1,239 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+
+import { TopBar } from '@/components/market/parts';
+import { OutfitCollage } from '@/components/outfit/OutfitCollage';
+import { shareText } from '@/components/share/shareText';
+import { Badge, Button, EmptyState, Notice, Screen, TextLink, Txt } from '@/components/ui';
+import { confirmAction } from '@/components/wardrobe/confirm';
+import { isoDate } from '@/domain/catalog';
+import { OPTION_LETTERS, pollResults, pollShareText, pollTimeLeft, votesLabel } from '@/domain/polls';
+import { addDays } from '@/domain/rotation';
+import type { Garment } from '@/domain/types';
+import { deletePoll, errorText, fetchPoll, usePolls, type Poll } from '@/services/polls';
+import { useWardrobe } from '@/store/wardrobe';
+import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
+
+/** Ergebnis einer Abstimmung: Balken je Outfit, Favorit anziehen oder planen, Link teilen, löschen. */
+export function PollResultScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const garments = useWardrobe((s) => s.garments);
+  const logWear = useWardrobe((s) => s.logWear);
+  const planOutfit = useWardrobe((s) => s.planOutfit);
+  const code = usePolls((s) => s.code);
+  const [poll, setPoll] = useState<Poll | null>(null);
+  const [error, setError] = useState<string | undefined>();
+  const [loading, setLoading] = useState(true);
+  const [done, setDone] = useState<'worn' | 'planned' | null>(null);
+  const [shared, setShared] = useState<'shared' | 'copied' | null>(null);
+
+  const load = async () => {
+    if (typeof id !== 'string') return;
+    setLoading(true);
+    setError(undefined);
+    try {
+      setPoll(await fetchPoll(id));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, [id]);
+
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const resolve = (ids: string[]) => ids.map((g) => byId.get(g)).filter((g): g is Garment => !!g);
+
+  if (!poll) {
+    return (
+      <Screen>
+        <TopBar title="Abstimmung" testID="poll" fallback="/poll" />
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.textMuted} />
+          </View>
+        ) : (
+          <EmptyState icon="people-outline" title="Nicht mehr da" text={error ?? 'Diese Abstimmung wurde gelöscht.'} />
+        )}
+      </Screen>
+    );
+  }
+
+  const r = pollResults(poll.options.map((o) => o.votes));
+  // Favorit: eindeutig vorn. Bei Gleichstand entscheidet die Nutzerin selbst.
+  const winner = r.leaders.length === 1 ? poll.options[r.leaders[0]] : null;
+  const winnerItems = winner ? resolve(winner.garmentIds) : [];
+  const winnerComplete = !!winner && winnerItems.length === winner.garmentIds.length && winnerItems.length > 0;
+
+  const remove = async () => {
+    if (!(await confirmAction('Abstimmung löschen?', 'Der Link funktioniert danach nicht mehr. Bilder und Stimmen werden sofort gelöscht.', 'Löschen'))) return;
+    try {
+      await deletePoll(poll.id);
+      if (router.canGoBack()) router.back();
+      else router.replace('/poll' as never);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const share = async () => setShared(await shareText(pollShareText({ question: poll.question, url: poll.url, code })));
+
+  return (
+    <Screen>
+      <TopBar title="Abstimmung" testID="poll" fallback="/poll" />
+      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />} testID="poll-scroll">
+        <View style={styles.head}>
+          <Txt variant="label" style={styles.kicker}>
+            {poll.closed ? 'Beendet' : `Läuft ${pollTimeLeft(poll.expiresAt)}`}
+          </Txt>
+          <Txt variant="headline">{poll.question}</Txt>
+          <Txt variant="caption" testID="poll-total">
+            {votesLabel(r.total)}
+          </Txt>
+        </View>
+
+        {error ? <Notice tone="error" icon="alert-circle-outline" text={error} style={styles.flush} /> : null}
+        {r.total === 0 && !poll.closed ? (
+          <Notice icon="paper-plane-outline" tone="info" text="Noch keine Stimmen. Teile den Link mit deinen Freundinnen – abstimmen geht ohne App." style={styles.flush} />
+        ) : null}
+
+        <View style={styles.list}>
+          {poll.options.map((o, i) => {
+            const items = resolve(o.garmentIds);
+            const lead = r.total > 0 && r.leaders.includes(i);
+            return (
+              <View key={i} style={styles.row} testID={`poll-option-${i}`}>
+                <View style={styles.thumb}>
+                  {items.length ? <OutfitCollage garments={items} aspect={3 / 4} style={styles.collage} /> : <View style={[styles.collage, styles.placeholder]} />}
+                  <View style={styles.letter}>
+                    <Txt variant="caption" style={styles.letterText}>
+                      {OPTION_LETTERS[i]}
+                    </Txt>
+                  </View>
+                </View>
+                <View style={styles.rowBody}>
+                  <View style={styles.titleRow}>
+                    <Txt variant="button" numberOfLines={2} style={styles.title}>
+                      {o.title}
+                    </Txt>
+                    {lead ? <Badge label={r.leaders.length > 1 ? 'Gleichstand' : 'Favorit'} tone={r.leaders.length > 1 ? 'highlight' : 'success'} icon="heart" /> : null}
+                  </View>
+                  <View
+                    style={styles.bar}
+                    accessible
+                    accessibilityRole="progressbar"
+                    accessibilityLabel={`${o.title}: ${r.percents[i]} Prozent, ${votesLabel(r.counts[i])}`}>
+                    <View style={[styles.barFill, lead && styles.barLead, { width: `${r.percents[i]}%` }]} />
+                  </View>
+                  <View style={styles.nums}>
+                    <Txt variant="title">{r.percents[i]} %</Txt>
+                    <Txt variant="caption">{votesLabel(r.counts[i])}</Txt>
+                  </View>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+
+        {winnerComplete && winner ? (
+          <View style={styles.winner}>
+            <Txt variant="label">Favorit: {winner.title}</Txt>
+            {done ? (
+              <Notice
+                tone="success"
+                icon="checkmark-circle-outline"
+                text={done === 'worn' ? 'Für heute im Tagebuch eingetragen.' : 'Für morgen eingeplant.'}
+                style={styles.flush}
+              />
+            ) : (
+              <View style={styles.actions}>
+                <Button
+                  testID="poll-wear"
+                  label="Heute anziehen"
+                  icon="checkmark"
+                  style={styles.action}
+                  onPress={() => {
+                    logWear({ garmentIds: winner.garmentIds });
+                    setDone('worn');
+                  }}
+                />
+                <Button
+                  testID="poll-plan"
+                  label="Für morgen planen"
+                  icon="calendar-outline"
+                  variant="secondary"
+                  style={styles.action}
+                  onPress={() => {
+                    planOutfit({ date: addDays(isoDate(), 1), garmentIds: winner.garmentIds });
+                    setDone('planned');
+                  }}
+                />
+              </View>
+            )}
+          </View>
+        ) : null}
+
+        <View style={styles.footer}>
+          {!poll.closed ? (
+            <Button
+              testID="poll-reshare"
+              label={shared === 'copied' ? 'Link kopiert' : shared === 'shared' ? 'Geteilt' : 'Link noch einmal teilen'}
+              icon={shared ? 'checkmark' : 'share-outline'}
+              variant="outline"
+              onPress={() => void share()}
+            />
+          ) : (
+            <Txt variant="caption" center>
+              Bilder und Stimmen sind gelöscht. Das Ergebnis bleibt noch einige Wochen hier sichtbar.
+            </Txt>
+          )}
+          <View style={styles.links}>
+            <TextLink testID="poll-refresh" label="Aktualisieren" onPress={() => void load()} />
+            <TextLink testID="poll-delete" label="Abstimmung löschen" color={colors.dislike} onPress={() => void remove()} />
+          </View>
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl * 2, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  head: { gap: spacing.xs },
+  kicker: { color: colors.highlight },
+  list: { gap: spacing.lg },
+  row: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
+  thumb: { width: 96 },
+  collage: { borderRadius: radius.sm },
+  placeholder: { aspectRatio: 3 / 4, backgroundColor: colors.tile },
+  letter: {
+    position: 'absolute',
+    top: spacing.xs,
+    left: spacing.xs,
+    width: 22,
+    height: 22,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.bg,
+  },
+  letterText: { color: colors.text, fontWeight: '600' },
+  rowBody: { flex: 1, gap: spacing.sm },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  title: { flexShrink: 1 },
+  bar: { height: 8, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden' },
+  barFill: { height: 8, borderRadius: radius.pill, backgroundColor: colors.textFaint },
+  barLead: { backgroundColor: colors.accent },
+  nums: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  winner: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.highlightBg },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  action: { flexGrow: 1 },
+  footer: { gap: spacing.lg },
+  links: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.md },
+  flush: { marginHorizontal: 0 },
+});
