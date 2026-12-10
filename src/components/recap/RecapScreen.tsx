@@ -6,7 +6,9 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { GarmentImage } from '@/components/GarmentImage';
 import { openTab } from '@/components/nav';
-import { Button, ColorDot, Divider, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
+import { POSTER_ASPECT } from '@/components/share/OutfitPoster';
+import { usePosterShare } from '@/components/share/usePosterShare';
+import { Button, ColorDot, Divider, EmptyState, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import { formatPrice, isoDate } from '@/domain/catalog';
 import { isMonth, monthOf, monthRecap, shiftMonth, type MonthRecap } from '@/domain/monthRecap';
 import { formatRange } from '@/domain/resale';
@@ -388,6 +390,8 @@ function MiniRow({ garments, prefix }: { garments: Garment[]; prefix: string }) 
 function ShareBlock({ recap, byId, today, top }: { recap: MonthRecap; byId: Map<string, Garment>; today: string; top: Garment[] }) {
   const [done, setDone] = useState(false);
   const web = Platform.OS === 'web';
+  // Neue APK: die Karte selbst als Bild teilen; sonst (alte APK, Web) wie bisher als Text.
+  const poster = usePosterShare(POSTER_ASPECT);
 
   const share = async () => {
     const message = recapShareText(recap, byId, today);
@@ -403,20 +407,45 @@ function ShareBlock({ recap, byId, today, top }: { recap: MonthRecap; byId: Map<
     }
   };
 
+  const textLabel = done ? (web ? 'Text kopiert' : 'Geteilt') : web ? 'Rückblick als Text kopieren' : 'Rückblick als Text teilen';
+
   return (
     <View style={styles.share}>
       <Kicker>Zum Teilen</Kicker>
-      <RecapPoster recap={recap} garments={top} />
-      <Txt variant="caption" center>
-        Als Bild teilen: einfach einen Screenshot dieser Karte machen.
-      </Txt>
-      <Button
-        testID="recap-share"
-        label={done ? (web ? 'Text kopiert' : 'Geteilt') : web ? 'Rückblick als Text kopieren' : 'Rückblick als Text teilen'}
-        icon={done ? 'checkmark' : web ? 'copy-outline' : 'share-outline'}
-        variant="outline"
-        onPress={() => void share()}
-      />
+      {/* Deckender Rahmen: das Bild bekommt weiße statt durchsichtiger Ecken. */}
+      <View ref={poster.ref} collapsable={false} style={styles.posterFrame}>
+        <RecapPoster recap={recap} garments={top} />
+      </View>
+      {poster.available ? (
+        <>
+          {poster.state === 'error' ? (
+            <Notice tone="error" icon="alert-circle-outline" text="Das Bild konnte nicht erstellt werden. Teile den Rückblick als Text." style={styles.flush} />
+          ) : null}
+          <Button
+            testID="recap-share-image"
+            label={poster.state === 'done' ? 'Geteilt' : 'Als Bild teilen'}
+            icon={poster.state === 'done' ? 'checkmark' : 'share-outline'}
+            loading={poster.state === 'busy'}
+            onPress={() => void poster.share('Rückblick teilen')}
+          />
+          <View style={styles.center}>
+            <TextLink testID="recap-share" label={textLabel} onPress={() => void share()} />
+          </View>
+        </>
+      ) : (
+        <>
+          <Txt variant="caption" center>
+            Als Bild teilen: einfach einen Screenshot dieser Karte machen.
+          </Txt>
+          <Button
+            testID="recap-share"
+            label={textLabel}
+            icon={done ? 'checkmark' : web ? 'copy-outline' : 'share-outline'}
+            variant="outline"
+            onPress={() => void share()}
+          />
+        </>
+      )}
     </View>
   );
 }
@@ -481,4 +510,7 @@ const styles = StyleSheet.create({
   outlook: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.highlightBg },
   divider: { marginBottom: spacing.lg },
   share: { gap: spacing.md },
+  posterFrame: { backgroundColor: colors.bg },
+  center: { alignItems: 'center' },
+  flush: { marginHorizontal: 0 },
 });

@@ -1,5 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -32,6 +32,21 @@ const MAX_BATCH = 20;
 /** Höchstzahl Fotos aus der Galerie (Schnell-Import). */
 const MAX_LIBRARY = 30;
 
+/** Bilder aus „Teilen → Kleiderschrank“ (`/add?images=<JSON-Liste lokaler URIs>`). */
+function sharedAssets(raw: string | undefined): ImagePicker.ImagePickerAsset[] {
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw) as unknown;
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((u): u is string => typeof u === 'string' && /^(file|content|https?):/i.test(u))
+      .slice(0, MAX_BATCH)
+      .map((uri) => ({ uri, width: 0, height: 0 }));
+  } catch {
+    return [];
+  }
+}
+
 /** Freie Plätze im Schrank laut Abo-Stufe (ohne Backend unbegrenzt). */
 function currentRoom(own: number): number {
   const plan = currentPlan();
@@ -52,6 +67,8 @@ export function AddGarmentFlow() {
   const mailEnabled = useMailEnabled();
   // Laufnummer: Ergebnisse abgebrochener Verarbeitungen werden verworfen.
   const runRef = useRef(0);
+  const params = useLocalSearchParams<{ images?: string }>();
+  const sharedHandled = useRef(false);
 
   useEffect(() => {
     prewarmRemover();
@@ -208,6 +225,19 @@ export function AddGarmentFlow() {
     setQueue([]);
     setPhase({ kind: 'pick' });
   };
+
+  // Geteilte Bilder: direkt verarbeiten (ein Bild) bzw. Schnell-Import anbieten (mehrere).
+  useEffect(() => {
+    if (sharedHandled.current) return;
+    const assets = sharedAssets(typeof params.images === 'string' ? params.images : undefined);
+    if (!assets.length) return;
+    sharedHandled.current = true;
+    if (assets.length >= 2 && isQuickImportAvailable()) {
+      if (ownIfRoom() != null) setPhase({ kind: 'choose', assets });
+    } else start(assets);
+    // Nur beim Öffnen auswerten.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.images]);
 
   const current = queue[index];
   const counter = queue.length > 1 && phase.kind !== 'pick' && phase.kind !== 'choose' ? `Teil ${index + 1} von ${queue.length}` : '';

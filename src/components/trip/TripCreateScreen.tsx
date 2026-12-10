@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 
@@ -8,14 +8,19 @@ import { Button, Chip, EmptyState, Notice, Screen, SectionTitle, TextLink, Txt, 
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { missingForOutfits } from '@/domain/outfitEngine';
-import { TRIP_MAX_DAYS, tripLength } from '@/domain/trip';
+import { tripCalendarDays, type TripCalendarDay } from '@/domain/calendarOccasion';
+import { occasionLabel } from '@/domain/occasions';
+import { addDays } from '@/domain/rotation';
+import { TRIP_MAX_DAYS, tripDates, tripLength } from '@/domain/trip';
 import type { OccasionId } from '@/domain/types';
 import { cityRegion, type WeatherCity } from '@/domain/weather';
+import { calendarAvailable, calendarPermission, eventsBetween } from '@/services/calendar';
 import { createTrip } from '@/services/trip';
+import { useSettings } from '@/store/settings';
 import { useActiveGarments, useOccasions, useWardrobe } from '@/store/wardrobe';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
-import { daysLabel, formatRange } from './format';
+import { daysLabel, formatRange, weekdayShort } from './format';
 import { RangeCalendar, type DateRange } from './RangeCalendar';
 import { TripTopBar } from './TripTopBar';
 
@@ -29,6 +34,34 @@ export function TripCreateScreen() {
   const [range, setRange] = useState<DateRange>({});
   const [chosen, setChosen] = useState<OccasionId[]>(['casual']);
   const [busy, setBusy] = useState(false);
+
+  const customOccasions = useWardrobe((s) => s.customOccasions);
+  const calendarOn = useSettings((s) => s.calendarHints);
+  // Termine im Reisezeitraum (z. B. „Hochzeit“ am Samstag): Anlass vorwählen und am richtigen Tag einplanen.
+  const [calendarDays, setCalendarDays] = useState<TripCalendarDay[]>([]);
+  const rangeKey = range.start ? `${range.start}|${range.end ?? range.start}` : '';
+  useEffect(() => {
+    if (!rangeKey || !calendarOn || !calendarAvailable()) {
+      setCalendarDays([]);
+      return;
+    }
+    let alive = true;
+    void (async () => {
+      if ((await calendarPermission()) !== 'granted') return;
+      const [first, last] = rangeKey.split('|');
+      const dates = tripDates(first, last);
+      const events = await eventsBetween(new Date(`${first}T00:00:00`), new Date(`${addDays(dates[dates.length - 1], 1)}T00:00:00`)).catch(() => []);
+      if (!alive) return;
+      const days = tripCalendarDays(events, dates, customOccasions);
+      setCalendarDays(days);
+      if (days.length) setChosen((list) => [...new Set([...list, ...days.map((d) => d.occasion)])]);
+    })();
+    return () => {
+      alive = false;
+    };
+    // Nur bei neuem Zeitraum lesen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rangeKey, calendarOn]);
 
   const hydrated = useWardrobe((s) => s.hydrated);
   // Vor dem Laden des Schranks nicht „zu wenig Teile“ aufblitzen lassen.
@@ -57,7 +90,9 @@ export function TripCreateScreen() {
     if (!city || !range.start) return;
     setBusy(true);
     try {
-      const trip = await createTrip({ city, start: range.start, end: range.end ?? range.start, occasions: chosen });
+      // Nur Kalender-Tage, deren Anlass noch gewählt ist (abgewählt = verteilen wie sonst).
+      const fixedOccasions = Object.fromEntries(calendarDays.filter((d) => chosen.includes(d.occasion)).map((d) => [d.date, d.occasion]));
+      const trip = await createTrip({ city, start: range.start, end: range.end ?? range.start, occasions: chosen, fixedOccasions });
       router.replace(`/trip/${trip.id}` as never);
     } finally {
       setBusy(false);
@@ -112,6 +147,19 @@ export function TripCreateScreen() {
         ) : null}
 
         <SectionTitle style={styles.section}>Wofür packst du?</SectionTitle>
+        {calendarDays.length ? (
+          <View style={styles.rangeLine} testID="trip-calendar-line">
+            <Ionicons name="calendar-outline" size={16} color={colors.highlight} />
+            <Txt variant="small" style={{ flex: 1 }}>
+              In dieser Zeit im Kalender:{' '}
+              {calendarDays
+                .slice(0, 3)
+                .map((d) => `${d.keyword} (${weekdayShort(d.date)})`)
+                .join(', ')}
+              {calendarDays.length > 3 ? ' …' : ''}. {calendarDays.length === 1 ? `${occasionLabel(calendarDays[0].occasion, customOccasions)} planen wir für diesen Tag ein.` : 'Wir planen die Anlässe für diese Tage ein.'}
+            </Txt>
+          </View>
+        ) : null}
         <View style={styles.chips}>
           {occasions.map((o) => (
             <Chip

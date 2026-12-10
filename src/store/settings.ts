@@ -27,6 +27,7 @@ const KEY_MODEL = 'ai_model';
 const KEY_GEMINI = 'gemini_api_key';
 const KEY_STUDIO_QUALITY = 'studio_quality';
 const KEY_STUDIO_AUTO = 'studio_auto';
+const KEY_CALENDAR = 'calendar_hints';
 
 /**
  * Shop-Fotos: Google-Bildmodell. „auto“ = Nano Banana 2.1, Claude prüft das
@@ -50,12 +51,18 @@ interface SettingsState {
   studioQuality: StudioQuality;
   /** Neue Teile nach dem Speichern automatisch in Shop-Fotos umwandeln. */
   studioAuto: boolean;
+  /** Anlass aus dem Kalender vorschlagen (nur dieses Gerät, nicht in der Sicherung). */
+  calendarHints: boolean;
+  /** Das Kalender-Angebot auf „Heute“ wurde beantwortet oder weggeklickt. */
+  calendarAsked: boolean;
   load: () => Promise<void>;
   setApiKey: (key: string) => Promise<void>;
   setModel: (model: AiModelId) => Promise<void>;
   setGeminiKey: (key: string) => Promise<void>;
   setStudioQuality: (q: StudioQuality) => Promise<void>;
   setStudioAuto: (on: boolean) => Promise<void>;
+  /** Kalender-Vorschläge an/aus; jede Antwort (auch „Nicht jetzt“ = aus) zählt als gefragt. */
+  setCalendarHints: (on: boolean) => Promise<void>;
 }
 
 export const useSettings = create<SettingsState>((set) => ({
@@ -65,14 +72,17 @@ export const useSettings = create<SettingsState>((set) => ({
   geminiKey: DEV_GEMINI_KEY,
   studioQuality: 'auto',
   studioAuto: true,
+  calendarHints: false,
+  calendarAsked: false,
   load: async () => {
-    const [key, model, gemini, quality, auto] = await Promise.all([
+    const [key, model, gemini, quality, auto, calendar] = await Promise.all([
       getSecret(KEY_API),
       getSecret(KEY_MODEL),
       getSecret(KEY_GEMINI),
       getSecret(KEY_STUDIO_QUALITY),
       getSecret(KEY_STUDIO_AUTO),
-    ]).catch(() => [null, null, null, null, null]);
+      getSecret(KEY_CALENDAR),
+    ]).catch(() => [null, null, null, null, null, null]);
     set({
       loaded: true,
       apiKey: key || DEV_KEY,
@@ -81,6 +91,9 @@ export const useSettings = create<SettingsState>((set) => ({
       // Mit Backend entscheidet die App die Qualität (Kosten sind im Abo eingepreist).
       studioQuality: !isBackendMode() && (quality === 'best' || quality === 'fast') ? quality : 'auto',
       studioAuto: auto !== 'off',
+      // „on“ / „off“ = beantwortet; leer = noch nie gefragt.
+      calendarHints: calendar === 'on',
+      calendarAsked: calendar === 'on' || calendar === 'off',
     });
   },
   setApiKey: async (key) => {
@@ -104,6 +117,10 @@ export const useSettings = create<SettingsState>((set) => ({
   setStudioAuto: async (studioAuto) => {
     await setSecret(KEY_STUDIO_AUTO, studioAuto ? 'on' : 'off');
     set({ studioAuto });
+  },
+  setCalendarHints: async (calendarHints) => {
+    await setSecret(KEY_CALENDAR, calendarHints ? 'on' : 'off');
+    set({ calendarHints, calendarAsked: true });
   },
 }));
 

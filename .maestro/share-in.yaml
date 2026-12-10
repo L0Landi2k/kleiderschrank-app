@@ -1,0 +1,16 @@
+# Teilen → Kleiderschrank: läuft nach smoke.yaml. Der Workflow schickt vorher per
+# adb einen Link (ACTION_SEND, text/plain) an die App; hier wird nur geprüft, dass die
+# Teilen-Ansicht erscheint. Maestro selbst kann keine adb-Befehle ausführen.
+appId: app.kleiderschrank.mobile
+---
+- extendedWaitUntil:
+    visible:
+      id: 'share-in-screen'
+    timeout: 30000
+- takeScreenshot: 06-teilen
+- extendedWaitUntil:
+    visible:
+      id: 'share-in-close'
+    timeout: 20000
+- tapOn:
+    id: 'share-in-close'

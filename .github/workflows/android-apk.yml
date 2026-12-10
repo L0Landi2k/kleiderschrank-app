@@ -2,10 +2,17 @@ name: Android-Testversion (APK)
 
 # Baut bei jedem Push auf main eine installierbare APK und legt sie unter
 # Releases → „Prototyp (aktuell)“ ab. Kein Expo-Konto nötig.
+# Von Hand (z. B. für einen Zweig) gestartet, bleibt die APK nur ein Artefakt am Lauf –
+# Update und Release nur mit „publish“.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Als Update ausliefern und Release „Prototyp (aktuell)“ ersetzen'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -14,6 +21,7 @@ jobs:
   # Schneller Weg: Prüfen und den Stand sofort als Update an die installierte App ausliefern.
   # Läuft immer zu Ende, auch wenn kurz darauf der nächste Push kommt.
   update:
+    if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -103,6 +111,7 @@ jobs:
           path: kleiderschrank-prototyp.apk
 
       - name: Release „Prototyp (aktuell)“ aktualisieren
+        if: github.event_name == 'push' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -153,6 +162,8 @@ jobs:
           script: |
             adb install kleiderschrank-prototyp.apk
             maestro test .maestro/smoke.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat.txt; exit 1)
+            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Schau mal: https://www2.hm.com/de_de/index.html'" -n app.kleiderschrank.mobile/.MainActivity
+            maestro test .maestro/share-in.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat-share.txt; exit 1)
 
       - name: Screenshots einsammeln
         if: always()
