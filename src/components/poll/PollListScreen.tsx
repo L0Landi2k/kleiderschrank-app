@@ -7,7 +7,7 @@ import { TopBar } from '@/components/market/parts';
 import { Button, EmptyState, Notice, Screen, Txt } from '@/components/ui';
 import { pollResults, pollTimeLeft, votesLabel } from '@/domain/polls';
 import { errorText, fetchPolls, usePolls, usePollsEnabled } from '@/services/polls';
-import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
+import { colors, iconSize, MAX_CONTENT_WIDTH, radius, sizes, spacing } from '@/theme';
 
 import { openPollCreator } from './PollCreateScreen';
 
@@ -62,7 +62,7 @@ export function PollListScreen() {
                   {leader ? ` · vorn: ${leader}` : ''} · {p.closed ? 'beendet' : pollTimeLeft(p.expiresAt)}
                 </Txt>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+              <Ionicons name="chevron-forward" size={iconSize.sm} color={colors.textFaint} />
             </Pressable>
           );
         })}
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 64,
+    minHeight: sizes.listRowTall,
     padding: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.surface,

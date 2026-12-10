@@ -77,9 +77,12 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Freundinnen-Abstimmung + Einladungsbonus (aus bis zum Store-Start): Regeln in `src/domain/polls.ts` (App **und** Server), Server
   `server/src/polls.ts` (Migration 0009): `/v1/polls`, öffentliche Seite `/p/<id>` (HTML ohne Skript, Bilder `/p/<id>/img/<n>`,
   Stimme per Formular, Cookie + IP-Bremse), Ablauf im Zeitjob (7 Tage, dann Bilder/Stimmen weg), Einladungscode `/v1/referral`
-  (Bonus = Extra-Anproben `bonusTryOns` in `quota.ts`, erst ab 5 erkannten Teilen, einmal je Gerät). Hochgeladen werden nur
+  (Bonus = Extra-Anproben `bonusTryOns` in `quota.ts`, erst ab 5 erkannten Teilen und 24 Std. Kontoalter, einmal je Gerät; Einladende
+  höchstens 10-mal über den Lebenszeit-Zähler `referralCredits`, nie über die löschbaren `referrals`-Zeilen zählen). Teilen-Text zeigt
+  die App vor dem Senden, Einladungscode nur per Schalter. Hochgeladen werden nur
   freigestellte Teil-Bilder + Collage-Positionen (`src/domain/collage.ts`). App: `src/services/polls`, `src/components/poll/`, Routen `/poll`.
-  Schalter: `POLLS_ENABLED = "1"` (oder `POLLS_TESTERS`); die App zeigt Einstiege nur, wenn `/v1/polls/status` „enabled“ meldet.
+  Schalter: `POLLS_ENABLED = "1"` (oder `POLLS_TESTERS`) **und** `LEGAL_IMPRINT_URL` + `LEGAL_PRIVACY_URL` gesetzt (sonst Status aus mit
+  `reason: legal_missing`, `/p/*` = 503); Secret `POLL_IP_SECRET` für die IP-Hashes. Die App zeigt Einstiege nur, wenn `/v1/polls/status` „enabled“ meldet.
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.

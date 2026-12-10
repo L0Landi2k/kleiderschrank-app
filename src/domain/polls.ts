@@ -118,10 +118,26 @@ export function validatePollInput(raw: unknown): { ok: true; value: PollInput } 
       .join(',');
     if (keys.has(key)) return { ok: false, error: 'duplicate_options' };
     keys.add(key);
-    options.push({ title: cleanText(opt.title, POLL.maxTitle) || `Outfit ${OPTION_LETTERS[i]}`, garmentIds, slots });
+    options.push({ title: cleanText(opt.title, POLL.maxTitle), garmentIds, slots });
   }
   if (used.size !== imageCount) return { ok: false, error: 'images' };
-  return { ok: true, value: { question: cleanText(body.question, POLL.maxQuestion) || DEFAULT_POLL_QUESTION, options, imageCount } };
+  const titles = publicPollTitles(options.map((o) => o.title));
+  return {
+    ok: true,
+    value: { question: cleanText(body.question, POLL.maxQuestion) || DEFAULT_POLL_QUESTION, options: options.map((o, i) => ({ ...o, title: titles[i] })), imageCount },
+  };
+}
+
+/**
+ * Titel, wie sie auf der Seite und in der App stehen: Leere werden zu „Outfit B“. Heißen zwei gleich
+ * (Vorschläge heißen oft gleich), tragen alle „Outfit A/B/C…“ – sonst wäre „Outfit B“ neben zwei
+ * „Blaues Kleid“ verwirrend.
+ */
+export function publicPollTitles(raw: readonly string[]): string[] {
+  const letter = (i: number) => `Outfit ${OPTION_LETTERS[i] ?? i + 1}`;
+  const filled = raw.map((t, i) => cleanText(t, POLL.maxTitle) || letter(i));
+  const keys = filled.map((t) => t.toLocaleLowerCase('de'));
+  return new Set(keys).size === keys.length ? filled : filled.map((_, i) => letter(i));
 }
 
 export interface PollResults {
@@ -175,8 +191,10 @@ export const REFERRAL = {
   minGarments: 5,
   /** Code nur in den ersten Tagen nach Kontoanlage einlösbar. */
   redeemWindowDays: 30,
-  /** Höchstens so viele Gutschriften für eine Einladende. */
-  maxCreditsPerInviter: 20,
+  /** Höchstens so viele Gutschriften für eine Einladende (Zähler auf Lebenszeit, auch wenn Eingeladene ihr Konto löschen). */
+  maxCreditsPerInviter: 10,
+  /** Gutschrift erst, wenn das Konto der Eingeladenen so alt ist (gegen schnell angelegte Wegwerf-Konten). */
+  minAccountAgeHours: 24,
   codeLength: 6,
 } as const;
 
@@ -222,8 +240,12 @@ export function referralDenial(input: {
   return null;
 }
 
-/** Bonus fällig? (Eingeladene hat genug eigene Teile, noch nicht gutgeschrieben.) */
-export const referralDue = (garments: number, credited: boolean) => !credited && garments >= REFERRAL.minGarments;
+/** Ab wann darf frühestens gutgeschrieben werden (Kontoalter der Eingeladenen)? */
+export const referralReadyAt = (inviteeCreatedAt: number) => inviteeCreatedAt + REFERRAL.minAccountAgeHours * 3_600_000;
+
+/** Bonus fällig? (Eingeladene hat genug eigene Teile, ihr Konto ist alt genug, noch nicht gutgeschrieben.) */
+export const referralDue = (input: { garments: number; credited: boolean; inviteeCreatedAt: number; now?: number }) =>
+  !input.credited && input.garments >= REFERRAL.minGarments && (input.now ?? Date.now()) >= referralReadyAt(input.inviteeCreatedAt);
 
 /** Text zum Weitergeben des eigenen Codes. */
 export function referralShareText(code: string, appUrl?: string | null): string {
@@ -235,9 +257,12 @@ export function referralShareText(code: string, appUrl?: string | null): string 
   return lines.join('\n');
 }
 
-/** Text zum Teilen der Abstimmung (mit Einladungscode als Fußzeile, wenn vorhanden). */
-export function pollShareText(input: { question: string; url: string; code?: string | null }): string {
+/**
+ * Text zum Teilen der Abstimmung. Der Einladungscode kommt nur dazu, wenn die Nutzerin das ausdrücklich
+ * einschaltet (`withCode`); die App zeigt den Text vorher genau so an.
+ */
+export function pollShareText(input: { question: string; url: string; code?: string | null; withCode?: boolean }): string {
   const lines = [input.question, `Tipp kurz auf deinen Favoriten (ohne App, ohne Anmeldung): ${input.url}`];
-  if (input.code) lines.push('', `Selbst ausprobieren? App „Kleiderschrank“, Code ${input.code} = ${REFERRAL.bonusTryOns} Anproben extra.`);
+  if (input.withCode && input.code) lines.push('', `Selbst ausprobieren? App „Kleiderschrank“, Code ${input.code} = ${REFERRAL.bonusTryOns} Anproben extra.`);
   return lines.join('\n');
 }

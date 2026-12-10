@@ -1,4 +1,4 @@
 .wrangler/
-.wrangler-test/
+.wrangler-test*/
 node_modules/
 .wrangler-e2e/

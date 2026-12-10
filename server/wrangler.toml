@@ -2,6 +2,7 @@
 # Deploy läuft über GitHub Actions (.github/workflows/server.yml).
 # Geheimnisse (nie hier eintragen): ANTHROPIC_API_KEY, GEMINI_API_KEY, REVENUECAT_WEBHOOK_AUTH,
 #   später für den Marktplatz: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
+#   für die Abstimmungen (empfohlen): POLL_IP_SECRET (Zusatz für IP-Hashes; ohne ihn dient ANTHROPIC_API_KEY dazu)
 #   npx wrangler secret put ANTHROPIC_API_KEY
 name = "kleiderschrank-api"
 main = "src/index.ts"
@@ -24,7 +25,7 @@ POLLS_TESTERS = ""
 # Öffentliche Adresse der Abstimmungsseiten /p/<id> (leer = Adresse des Workers). Store-Link für Einladungen (leer = ohne).
 POLLS_PUBLIC_URL = ""
 APP_URL = ""
-# Impressum/Datenschutz auf öffentlichen Seiten (leer = Platzhalter kleiderschrank.app/impressum bzw. /datenschutz).
+# Impressum/Datenschutz auf öffentlichen Seiten. Pflicht: Fehlt eines, bleiben Abstimmungen aus (Status „aus“, /p/* = 503 „noch nicht verfügbar“).
 LEGAL_IMPRINT_URL = ""
 LEGAL_PRIVACY_URL = ""
 # Bestellmails: Domain der persönlichen Adressen (schrank-xxxxxxxx@MAIL_DOMAIN). Leer = Funktion aus, die App zeigt nichts.

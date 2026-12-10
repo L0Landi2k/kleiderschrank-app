@@ -8,12 +8,13 @@ import { shareText } from '@/components/share/shareText';
 import { Badge, Button, EmptyState, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import { confirmAction } from '@/components/wardrobe/confirm';
 import { isoDate } from '@/domain/catalog';
+import { outfitKey } from '@/domain/outfitEngine';
 import { OPTION_LETTERS, pollResults, pollShareText, pollTimeLeft, votesLabel } from '@/domain/polls';
 import { addDays } from '@/domain/rotation';
 import type { Garment } from '@/domain/types';
-import { deletePoll, errorText, fetchPoll, usePolls, type Poll } from '@/services/polls';
+import { deletePoll, errorText, fetchPoll, type Poll } from '@/services/polls';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
+import { colors, fontWeight, MAX_CONTENT_WIDTH, radius, sizes, spacing, TILE_ASPECT } from '@/theme';
 
 /** Ergebnis einer Abstimmung: Balken je Outfit, Favorit anziehen oder planen, Link teilen, löschen. */
 export function PollResultScreen() {
@@ -21,11 +22,11 @@ export function PollResultScreen() {
   const garments = useWardrobe((s) => s.garments);
   const logWear = useWardrobe((s) => s.logWear);
   const planOutfit = useWardrobe((s) => s.planOutfit);
-  const code = usePolls((s) => s.code);
+  const wearLog = useWardrobe((s) => s.wearLog);
+  const planned = useWardrobe((s) => s.planned);
   const [poll, setPoll] = useState<Poll | null>(null);
   const [error, setError] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
-  const [done, setDone] = useState<'worn' | 'planned' | null>(null);
   const [shared, setShared] = useState<'shared' | 'copied' | null>(null);
 
   const load = async () => {
@@ -68,6 +69,12 @@ export function PollResultScreen() {
   const winner = r.leaders.length === 1 ? poll.options[r.leaders[0]] : null;
   const winnerItems = winner ? resolve(winner.garmentIds) : [];
   const winnerComplete = !!winner && winnerItems.length === winner.garmentIds.length && winnerItems.length > 0;
+  // Schon eingetragen/geplant? Aus Tagebuch und Plänen gelesen, damit nichts doppelt landet (auch nach Neustart).
+  const today = isoDate();
+  const tomorrow = addDays(today, 1);
+  const winnerKey = winner ? outfitKey(winner.garmentIds) : '';
+  const wornToday = !!winner && wearLog.some((w) => w.date === today && outfitKey(w.garmentIds) === winnerKey);
+  const plannedTomorrow = !!winner && planned.some((p) => p.date === tomorrow && outfitKey(p.garmentIds) === winnerKey);
 
   const remove = async () => {
     if (!(await confirmAction('Abstimmung löschen?', 'Der Link funktioniert danach nicht mehr. Bilder und Stimmen werden sofort gelöscht.', 'Löschen'))) return;
@@ -80,7 +87,8 @@ export function PollResultScreen() {
     }
   };
 
-  const share = async () => setShared(await shareText(pollShareText({ question: poll.question, url: poll.url, code })));
+  // Nur Frage und Link – den Einladungscode hängt die Nutzerin nur beim ersten Teilen bewusst an.
+  const share = async () => setShared(await shareText(pollShareText({ question: poll.question, url: poll.url })));
 
   return (
     <Screen>
@@ -108,7 +116,7 @@ export function PollResultScreen() {
             return (
               <View key={i} style={styles.row} testID={`poll-option-${i}`}>
                 <View style={styles.thumb}>
-                  {items.length ? <OutfitCollage garments={items} aspect={3 / 4} style={styles.collage} /> : <View style={[styles.collage, styles.placeholder]} />}
+                  {items.length ? <OutfitCollage garments={items} aspect={TILE_ASPECT} style={styles.collage} /> : <View style={[styles.collage, styles.placeholder]} />}
                   <View style={styles.letter}>
                     <Txt variant="caption" style={styles.letterText}>
                       {OPTION_LETTERS[i]}
@@ -142,38 +150,35 @@ export function PollResultScreen() {
         {winnerComplete && winner ? (
           <View style={styles.winner}>
             <Txt variant="label">Favorit: {winner.title}</Txt>
-            {done ? (
-              <Notice
-                tone="success"
-                icon="checkmark-circle-outline"
-                text={done === 'worn' ? 'Für heute im Tagebuch eingetragen.' : 'Für morgen eingeplant.'}
-                style={styles.flush}
-              />
-            ) : (
+            {wornToday ? (
+              <Notice tone="success" icon="checkmark-circle-outline" text="Für heute im Tagebuch eingetragen." style={styles.flush} />
+            ) : null}
+            {plannedTomorrow ? (
+              <Notice tone="success" icon="calendar-outline" text="Für morgen eingeplant." style={styles.flush} />
+            ) : null}
+            {!wornToday || !plannedTomorrow ? (
               <View style={styles.actions}>
-                <Button
-                  testID="poll-wear"
-                  label="Heute anziehen"
-                  icon="checkmark"
-                  style={styles.action}
-                  onPress={() => {
-                    logWear({ garmentIds: winner.garmentIds });
-                    setDone('worn');
-                  }}
-                />
-                <Button
-                  testID="poll-plan"
-                  label="Für morgen planen"
-                  icon="calendar-outline"
-                  variant="secondary"
-                  style={styles.action}
-                  onPress={() => {
-                    planOutfit({ date: addDays(isoDate(), 1), garmentIds: winner.garmentIds });
-                    setDone('planned');
-                  }}
-                />
+                {!wornToday ? (
+                  <Button
+                    testID="poll-wear"
+                    label="Heute anziehen"
+                    icon="checkmark"
+                    style={styles.action}
+                    onPress={() => logWear({ garmentIds: winner.garmentIds })}
+                  />
+                ) : null}
+                {!plannedTomorrow ? (
+                  <Button
+                    testID="poll-plan"
+                    label="Für morgen planen"
+                    icon="calendar-outline"
+                    variant="secondary"
+                    style={styles.action}
+                    onPress={() => planOutfit({ date: tomorrow, garmentIds: winner.garmentIds })}
+                  />
+                ) : null}
               </View>
-            )}
+            ) : null}
           </View>
         ) : null}
 
@@ -208,26 +213,26 @@ const styles = StyleSheet.create({
   kicker: { color: colors.highlight },
   list: { gap: spacing.lg },
   row: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
-  thumb: { width: 96 },
+  thumb: { width: sizes.thumb },
   collage: { borderRadius: radius.sm },
-  placeholder: { aspectRatio: 3 / 4, backgroundColor: colors.tile },
+  placeholder: { aspectRatio: TILE_ASPECT, backgroundColor: colors.tile },
   letter: {
     position: 'absolute',
     top: spacing.xs,
     left: spacing.xs,
-    width: 22,
-    height: 22,
+    width: sizes.badgeSmall,
+    height: sizes.badgeSmall,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bg,
   },
-  letterText: { color: colors.text, fontWeight: '600' },
+  letterText: { color: colors.text, fontWeight: fontWeight.semibold },
   rowBody: { flex: 1, gap: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   title: { flexShrink: 1 },
-  bar: { height: 8, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden' },
-  barFill: { height: 8, borderRadius: radius.pill, backgroundColor: colors.textFaint },
+  bar: { height: sizes.bar, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden' },
+  barFill: { height: sizes.bar, borderRadius: radius.pill, backgroundColor: colors.textFaint },
   barLead: { backgroundColor: colors.accent },
   nums: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   winner: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.highlightBg },

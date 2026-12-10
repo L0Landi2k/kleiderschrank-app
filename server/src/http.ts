@@ -29,9 +29,11 @@ export interface Env {
   POLLS_PUBLIC_URL?: string;
   /** Link zur App im Store (für Einladungstexte; leer = ohne Link). */
   APP_URL?: string;
-  /** Impressum und Datenschutz für öffentliche Seiten (leer = Platzhalter auf kleiderschrank.app). */
+  /** Impressum und Datenschutz für öffentliche Seiten. Fehlt eines, bleiben Abstimmungen aus (Seiten 503, Status „aus“). */
   LEGAL_IMPRINT_URL?: string;
   LEGAL_PRIVACY_URL?: string;
+  /** Geheimer Zusatz für die IP-Hashes der Abstimmungen (Secret; fehlt er, dient ANTHROPIC_API_KEY als Zusatz). */
+  POLL_IP_SECRET?: string;
   /** Nur Tests: Bilder von lokalen Testservern über http laden. */
   ALLOW_INSECURE_FETCH?: string;
 }

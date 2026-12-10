@@ -12,6 +12,7 @@ import {
   pollTimeLeft,
   referralDenial,
   referralDue,
+  referralReadyAt,
   validatePollInput,
   votesLabel,
   type PollOptionInput,
@@ -19,7 +20,7 @@ import {
 
 import { codeAttemptBrake, type User } from './auth';
 import { HttpError, json, randomToken, readJson, safeEqual, sha256, type Env } from './http';
-import { activeItems, grantBonusTryOns } from './quota';
+import { activeItems, counter, decrement, grantBonusTryOns, increment } from './quota';
 
 /**
  * Freundinnen-Abstimmung „Welches Outfit?“ und Einladungsbonus.
@@ -29,8 +30,10 @@ import { activeItems, grantBonusTryOns } from './quota';
  *   eine leichte Seite (ohne Skript, ohne fremde Quellen) zum Abstimmen. Ohne Foto der Nutzerin, ohne Preise.
  * - Eine Stimme je Browser (Cookie) und höchstens POLL.votesPerIp je Netz; IP-Bremse je Stunde.
  * - Nach 7 Tagen löscht der Zeitjob Bilder und Stimmen; der Endstand bleibt der Erstellerin noch 30 Tage.
+ * - Ohne LEGAL_IMPRINT_URL und LEGAL_PRIVACY_URL bleibt alles aus (öffentliche Seiten 503, Status „aus“).
  * - Einladungscode je Konto; Bonus (Extra-Anproben für beide) erst, wenn die Eingeladene genug eigene
- *   Teile hat, einmal je Gerät.
+ *   Teile hat und ihr Konto einen Tag alt ist, einmal je Gerät; je Einladende höchstens
+ *   REFERRAL.maxCreditsPerInviter-mal auf Lebenszeit (Zähler, nicht die – löschbaren – Einladungszeilen).
  */
 
 // ── Schalter ────────────────────────────────────────────────────────────────────
@@ -44,14 +47,24 @@ export function pollsEnabledFor(env: Env, userId: string | null): boolean {
     .includes(userId);
 }
 
+/** Öffentliche Seiten brauchen echte Links zu Impressum und Datenschutz – ohne sie bleibt die Funktion aus. */
+export const legalReady = (env: Env) => !!env.LEGAL_IMPRINT_URL?.trim() && !!env.LEGAL_PRIVACY_URL?.trim();
+
 function gate(env: Env, user: User): void {
   if (!pollsEnabledFor(env, user.id)) throw new HttpError(404, 'polls_disabled', 'Diese Funktion gibt es noch nicht.');
+  if (!legalReady(env)) throw new HttpError(503, 'polls_unavailable', 'Abstimmungen sind noch nicht verfügbar.', { reason: 'legal_missing' });
 }
 
 /** GET /v1/polls/status – ist die Funktion für dieses Konto an? */
 export function pollsStatus(env: Env, user: User): Response {
-  const enabled = pollsEnabledFor(env, user.id);
-  return json(200, { enabled, referral: enabled, appUrl: enabled ? env.APP_URL || null : null });
+  const on = pollsEnabledFor(env, user.id);
+  const enabled = on && legalReady(env);
+  return json(200, {
+    enabled,
+    referral: enabled,
+    appUrl: enabled ? env.APP_URL || null : null,
+    ...(on && !enabled ? { reason: 'legal_missing' } : {}),
+  });
 }
 
 // ── Zeilen ──────────────────────────────────────────────────────────────────────
@@ -96,6 +109,10 @@ async function countsOf(env: Env, poll: PollRow): Promise<number[]> {
 
 const isOver = (poll: PollRow, now = Date.now()) => !!poll.closed || poll.expires_at <= now;
 
+/** Zähler „neue Abstimmungen“ je Kalendertag (UTC) in `counters`. */
+const POLLS_CREATED = 'pollsCreated';
+const createdDay = (now: number) => `day:${new Date(now).toISOString().slice(0, 10)}`;
+
 // ── App: anlegen, ansehen, löschen ──────────────────────────────────────────────
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -134,24 +151,31 @@ export async function createPoll(request: Request, env: Env, user: User): Promis
   if (images.reduce((n, i) => n + i.bytes.byteLength, 0) > POLL.maxTotalBytes) throw new HttpError(413, 'request_too_large', 'Die Bilder sind zusammen zu groß.');
 
   const now = Date.now();
-  const usage = await env.DB.prepare(
-    `SELECT SUM(CASE WHEN closed = 0 AND expires_at > ?2 THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN created_at > ?3 THEN 1 ELSE 0 END) AS today
-     FROM polls WHERE user_id = ?1`,
-  )
-    .bind(user.id, now, now - 86_400_000)
-    .first<{ active: number | null; today: number | null }>();
+  const usage = await env.DB.prepare('SELECT COUNT(*) AS active FROM polls WHERE user_id = ? AND closed = 0 AND expires_at > ?')
+    .bind(user.id, now)
+    .first<{ active: number | null }>();
   if ((usage?.active ?? 0) >= POLL.maxActive) {
     throw new HttpError(429, 'poll_limit', `Es laufen schon ${POLL.maxActive} Abstimmungen. Lösche eine oder warte, bis eine endet.`);
   }
-  if ((usage?.today ?? 0) >= POLL.maxPerDay) throw new HttpError(429, 'poll_limit', 'Für heute sind es genug Abstimmungen. Morgen geht es weiter.');
+  // Neue je Tag über einen Zähler, damit Anlegen und gleich wieder Löschen die Grenze nicht umgeht.
+  const day = createdDay(now);
+  if (!(await increment(env, user.id, POLLS_CREATED, day, POLL.maxPerDay))) {
+    throw new HttpError(429, 'poll_limit', 'Für heute sind es genug Abstimmungen. Morgen geht es weiter.');
+  }
 
   const id = randomToken('', 9);
-  await Promise.all(images.map((img, n) => env.BACKUP.put(imageKey(user.id, id, n), img.bytes, { httpMetadata: { contentType: img.mime } })));
-  const expiresAt = pollExpiresAt(now);
-  await env.DB.prepare(`INSERT INTO polls (id, user_id, created_at, expires_at, question, options, image_count) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .bind(id, user.id, now, expiresAt, check.value.question, JSON.stringify(check.value.options), images.length)
-    .run();
-  return json(201, { id, url: pollUrl(env, request, id), expiresAt });
+  try {
+    await Promise.all(images.map((img, n) => env.BACKUP.put(imageKey(user.id, id, n), img.bytes, { httpMetadata: { contentType: img.mime } })));
+    const expiresAt = pollExpiresAt(now);
+    await env.DB.prepare(`INSERT INTO polls (id, user_id, created_at, expires_at, question, options, image_count) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .bind(id, user.id, now, expiresAt, check.value.question, JSON.stringify(check.value.options), images.length)
+      .run();
+    return json(201, { id, url: pollUrl(env, request, id), expiresAt });
+  } catch (e) {
+    // Nichts angelegt: der Versuch zählt nicht.
+    await decrement(env, user.id, POLLS_CREATED, day);
+    throw e;
+  }
 }
 
 function pollOut(env: Env, request: Request, poll: PollRow, counts: number[]) {
@@ -214,6 +238,8 @@ export async function runPollJobs(env: Env, now = Date.now()): Promise<{ closed:
     ]);
   }
   const removed = await env.DB.prepare('DELETE FROM polls WHERE closed = 1 AND expires_at <= ?').bind(now - POLL.keepResultsDays * 86_400_000).run();
+  // Tageszähler älter als zwei Tage braucht niemand mehr.
+  await env.DB.prepare('DELETE FROM counters WHERE key = ? AND period < ?').bind(POLLS_CREATED, createdDay(now - 2 * 86_400_000)).run();
   return { closed: results.length, removed: removed.meta.changes ?? 0 };
 }
 
@@ -260,9 +286,15 @@ function cookieOf(request: Request): string | null {
 
 const voterHash = (pollId: string, voter: string) => sha256(`vote:${pollId}:${voter}`);
 
-async function ipHash(request: Request, pollId: string): Promise<string> {
-  return sha256(`pollip:${pollId}:${request.headers.get('cf-connecting-ip') ?? 'local'}`);
+/** HMAC-SHA-256 mit geheimem Zusatz: IP-Hashes lassen sich ohne das Secret nicht durchprobieren. */
+async function pepperedHash(env: Env, text: string): Promise<string> {
+  const secret = env.POLL_IP_SECRET || env.ANTHROPIC_API_KEY || '';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(`polls:${secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+const ipHash = (env: Env, request: Request, pollId: string) => pepperedHash(env, `pollip:${pollId}:${request.headers.get('cf-connecting-ip') ?? 'local'}`);
 
 /** Bereits abgestimmt? Liefert die gewählte Option. */
 async function myVote(env: Env, request: Request, pollId: string): Promise<number | null> {
@@ -277,7 +309,7 @@ const STYLE = `
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
-.wrap{max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .wrap.wide{max-width:1040px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
 .brand{font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.22em;text-transform:uppercase}
@@ -309,20 +341,22 @@ button.card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .mine{position:absolute;top:10px;right:10px;background:var(--like);color:#fff;font-size:11px;font-weight:600;border-radius:999px;padding:5px 9px;letter-spacing:.02em}
 .mine-card{border-color:var(--like);box-shadow:0 0 0 1px var(--like)}
 .note{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin:0 0 18px;font-size:14px}
-.trust{margin-top:28px;padding-top:18px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;display:grid;gap:6px}
+.trust{margin:28px 0 22px;padding-top:18px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;display:grid;gap:6px}
 .trust b{color:var(--text);font-weight:600}
-footer{margin-top:22px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--faint)}
+footer{margin-top:auto;padding-top:22px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--faint)}
 footer a{color:var(--muted);text-decoration:none;padding:12px 0;margin:-12px 0}
 footer a:hover{text-decoration:underline}
-.center{text-align:center;padding-top:12vh}
+.again{margin-top:18px;text-align:center;font-size:14px}
+.again a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.center{text-align:center;padding:12vh 0 32px}
 .center .lead{margin-left:auto;margin-right:auto}
 .mark{width:56px;height:56px;border-radius:50%;background:var(--hlbg);color:var(--hl);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-family:Georgia,serif;font-size:26px}
 `;
 
+/** Nur echte Links (legalReady); ohne sie gibt es keine öffentliche Abstimmungsseite. */
 function legalLinks(env: Env): string {
-  const imprint = env.LEGAL_IMPRINT_URL || 'https://kleiderschrank.app/impressum';
-  const privacy = env.LEGAL_PRIVACY_URL || 'https://kleiderschrank.app/datenschutz';
-  return `<a href="${esc(imprint)}" rel="noopener">Impressum</a><a href="${esc(privacy)}" rel="noopener">Datenschutz</a>`;
+  if (!legalReady(env)) return '';
+  return `<a href="${esc(env.LEGAL_IMPRINT_URL!.trim())}" rel="noopener">Impressum</a><a href="${esc(env.LEGAL_PRIVACY_URL!.trim())}" rel="noopener">Datenschutz</a>`;
 }
 
 function page(env: Env, opts: { title: string; body: string; wide?: boolean; head?: string; status?: number; headers?: Record<string, string> }): Response {
@@ -347,6 +381,10 @@ function messagePage(env: Env, status: number, title: string, text: string, mark
   });
 }
 
+/** Funktion an, aber Impressum/Datenschutz fehlen noch: freundlich vertrösten statt Seite ohne Pflichtangaben. */
+const unavailablePage = (env: Env) =>
+  messagePage(env, 503, 'Noch nicht verfügbar', 'Abstimmungen gibt es hier bald. Schau gern später noch einmal vorbei.', '…');
+
 const goneTitle = 'Diese Abstimmung ist beendet';
 const goneText = 'Abstimmungen laufen sieben Tage, danach werden Bilder und Stimmen gelöscht. Danke, dass du vorbeischaust!';
 const missingTitle = 'Abstimmung nicht gefunden';
@@ -356,6 +394,7 @@ const missingText = 'Vielleicht wurde sie schon gelöscht, oder im Link fehlt ei
 async function publicPoll(env: Env, id: string): Promise<PollRow | Response> {
   const poll = await loadPoll(env, id);
   if (!poll || !pollsEnabledFor(env, poll.user_id)) return messagePage(env, 404, missingTitle, missingText, '?');
+  if (!legalReady(env)) return unavailablePage(env);
   if (isOver(poll)) return messagePage(env, 410, goneTitle, goneText, '♡');
   return poll;
 }
@@ -377,26 +416,28 @@ export async function pollPage(request: Request, env: Env, id: string): Promise<
   const options = JSON.parse(poll.options) as PollOptionInput[];
   const mine = await myVote(env, request, poll.id);
   const url = new URL(request.url);
+  // „Stimme ändern“: dieselbe Auswahl wie beim ersten Mal, die bisherige Wahl ist markiert.
+  const changing = mine !== null && url.searchParams.get('aendern') === '1';
   const notice = url.searchParams.get('e') === 'limit' ? '<p class="note" role="status">Aus diesem Netz wurde schon sehr oft abgestimmt. Danke trotzdem!</p>' : '';
   const n = options.length;
   const left = pollTimeLeft(poll.expires_at);
   const head = `
 <meta property="og:title" content="${esc(poll.question)}">
-<meta property="og:description" content="Tipp auf deinen Favoriten – ohne App, ohne Anmeldung.">
-<meta property="og:image" content="${esc(`${publicBase(env, request)}/p/${poll.id}/img/0`)}">`;
+<meta property="og:description" content="Tipp auf deinen Favoriten – ohne App, ohne Anmeldung.">`;
 
   let main: string;
-  if (mine === null) {
+  if (mine === null || changing) {
     const cards = options
       .map((o, i) => {
         const letter = OPTION_LETTERS[i];
-        return `<button class="card" type="submit" name="option" value="${i}" aria-label="Für Outfit ${letter} stimmen: ${esc(o.title)}">${collage(poll, o, letter)}<div class="meta"><span class="title">${esc(o.title)}</span></div><span class="cta" aria-hidden="true">Für ${letter} stimmen</span></button>`;
+        const own = changing && i === mine;
+        return `<button class="card${own ? ' mine-card' : ''}" type="submit" name="option" value="${i}" aria-label="Für Outfit ${letter} stimmen: ${esc(o.title)}${own ? ' (bisher deine Wahl)' : ''}">${collage(poll, o, letter, own ? '<span class="mine">Bisher</span>' : '')}<div class="meta"><span class="title">${esc(o.title)}</span></div><span class="cta" aria-hidden="true">Für ${letter} stimmen</span></button>`;
       })
       .join('');
-    main = `<p class="kicker">Deine Meinung zählt</p>
+    main = `<p class="kicker">${changing ? 'Stimme ändern' : 'Deine Meinung zählt'}</p>
 <h1>${esc(poll.question)}</h1>
-<p class="lead">Tipp auf das Outfit, das dir am besten gefällt. Danach siehst du, wie die anderen abgestimmt haben.</p>
-${notice}<form method="post" action="/p/${poll.id}/vote" class="grid n${n}">${cards}</form>`;
+<p class="lead">${changing ? 'Tipp auf dein neues Lieblings-Outfit. Deine Stimme zählt weiter nur einmal.' : 'Tipp auf das Outfit, das dir am besten gefällt. Danach siehst du, wie die anderen abgestimmt haben.'}</p>
+${notice}<form method="post" action="/p/${poll.id}/vote" class="grid n${n}">${cards}</form>${changing ? `<p class="again"><a href="/p/${poll.id}">Abbrechen</a></p>` : ''}`;
   } else {
     const r = pollResults(await countsOf(env, poll));
     const cards = options
@@ -410,7 +451,8 @@ ${notice}<form method="post" action="/p/${poll.id}/vote" class="grid n${n}">${ca
     main = `<p class="kicker">Danke für deine Stimme</p>
 <h1>${esc(poll.question)}</h1>
 <p class="lead">${votesLabel(r.total)} bisher. Das Ergebnis sieht auch die Person, die gefragt hat – deinen Namen nicht.</p>
-${notice}<div class="grid n${n}">${cards}</div>`;
+${notice}<div class="grid n${n}">${cards}</div>
+<p class="again"><a href="/p/${poll.id}?aendern=1">Stimme ändern</a></p>`;
   }
 
   const body = `<header class="top"><span class="brand">Kleiderschrank</span><span class="pill">${esc(left === 'beendet' ? left : `Läuft ${left}`)}</span></header>
@@ -425,7 +467,9 @@ ${main}
 /** GET /p/<id>/img/<n> – Teil-Bild einer laufenden Abstimmung. */
 export async function pollImage(env: Env, id: string, n: number): Promise<Response> {
   const poll = await loadPoll(env, id);
-  if (!poll || !pollsEnabledFor(env, poll.user_id) || isOver(poll) || n < 0 || n >= poll.image_count) return new Response('Nicht gefunden', { status: 404 });
+  if (!poll || !pollsEnabledFor(env, poll.user_id) || !legalReady(env) || isOver(poll) || n < 0 || n >= poll.image_count) {
+    return new Response('Nicht gefunden', { status: 404 });
+  }
   const object = await env.BACKUP.get(imageKey(poll.user_id, poll.id, n));
   if (!object) return new Response('Nicht gefunden', { status: 404 });
   return new Response(object.body, {
@@ -448,22 +492,26 @@ async function voteBrake(request: Request, env: Env): Promise<boolean> {
     `INSERT INTO signups (ip_hash, day, count) VALUES (?1, ?2, 1)
      ON CONFLICT (ip_hash, day) DO UPDATE SET count = count + 1 RETURNING count`,
   )
-    .bind(await sha256(`vote:${hour}:${ip}`), `vote:${hour}`)
+    .bind(await pepperedHash(env, `vote:${hour}:${ip}`), `vote:${hour}`)
     .first<{ count: number }>();
   return (row?.count ?? 0) <= POLL.votesPerIpHour;
 }
 
-type VoteResult = 'ok' | 'already' | 'limit';
+type VoteResult = 'ok' | 'already' | 'changed' | 'limit';
 
 /**
  * POST /p/<id>/vote – Formular (option=<n>, Antwort: zurück zur Seite) oder JSON ({option}, Antwort: Ergebnis).
- * Eine Stimme je Browser; höchstens POLL.votesPerIp je Netz und Abstimmung.
+ * Eine Stimme je Browser (mit demselben Cookie lässt sie sich ändern); höchstens POLL.votesPerIp je Netz und
+ * Abstimmung. Bei „limit“ gibt es keine Zahlen (sonst ließe sich das Ergebnis ohne Stimme ablesen).
  */
 export async function pollVote(request: Request, env: Env, id: string): Promise<Response> {
   const wantsJson = (request.headers.get('content-type') ?? '').includes('application/json');
   const poll = await loadPoll(env, id);
   if (!poll || !pollsEnabledFor(env, poll.user_id)) {
     return wantsJson ? json(404, { type: 'error', error: { type: 'not_found_error', message: missingTitle } }) : messagePage(env, 404, missingTitle, missingText, '?');
+  }
+  if (!legalReady(env)) {
+    return wantsJson ? json(503, { type: 'error', error: { type: 'polls_unavailable', message: 'Abstimmungen sind noch nicht verfügbar.' } }) : unavailablePage(env);
   }
   if (isOver(poll)) return wantsJson ? json(410, { type: 'error', error: { type: 'poll_closed', message: goneTitle } }) : messagePage(env, 410, goneTitle, goneText, '♡');
 
@@ -487,12 +535,16 @@ export async function pollVote(request: Request, env: Env, id: string): Promise<
   const fresh = !voter;
   voter ??= randomToken('', 18);
   const vHash = await voterHash(poll.id, voter);
-  const iHash = await ipHash(request, poll.id);
+  const iHash = await ipHash(env, request, poll.id);
 
   let result: VoteResult;
-  const existing = await env.DB.prepare('SELECT option FROM poll_votes WHERE poll_id = ? AND voter_hash = ?').bind(poll.id, vHash).first();
-  if (existing) result = 'already';
-  else {
+  const existing = await env.DB.prepare('SELECT option FROM poll_votes WHERE poll_id = ? AND voter_hash = ?').bind(poll.id, vHash).first<{ option: number }>();
+  if (existing && existing.option === option) result = 'already';
+  else if (existing) {
+    // Meinung geändert: dieselbe Stimme, andere Option (zählt nicht doppelt, keine neue Netz-Stimme).
+    await env.DB.prepare('UPDATE poll_votes SET option = ?, at = ? WHERE poll_id = ? AND voter_hash = ?').bind(option, Date.now(), poll.id, vHash).run();
+    result = 'changed';
+  } else {
     const fromIp = await env.DB.prepare('SELECT COUNT(*) AS n FROM poll_votes WHERE poll_id = ? AND ip_hash = ?').bind(poll.id, iHash).first<{ n: number }>();
     if ((fromIp?.n ?? 0) >= POLL.votesPerIp || !(await voteBrake(request, env))) result = 'limit';
     else {
@@ -507,8 +559,9 @@ export async function pollVote(request: Request, env: Env, id: string): Promise<
   const cookie = `${COOKIE}=${voter}; Path=/p/; Max-Age=${(POLL.ttlDays + 1) * 86_400}; HttpOnly; SameSite=Lax${secure}`;
   const headers: Record<string, string> = result === 'limit' && fresh ? {} : { 'set-cookie': cookie };
   if (wantsJson) {
+    if (result === 'limit') return json(429, { result }, headers);
     const r = pollResults(await countsOf(env, poll));
-    return json(result === 'limit' ? 429 : 200, { result, counts: r.counts, total: r.total }, headers);
+    return json(200, { result, counts: r.counts, total: r.total }, headers);
   }
   const target = `/p/${id}${result === 'limit' ? '?e=limit' : ''}`;
   return new Response(null, { status: 303, headers: { location: target, 'cache-control': 'no-store', ...headers } });
@@ -534,25 +587,27 @@ async function ensureCode(env: Env, user: User): Promise<string> {
   throw new HttpError(500, 'api_error', 'Code konnte nicht erstellt werden. Bitte später erneut versuchen.');
 }
 
+/** Gutschriften der Einladenden auf Lebenszeit (counters, Periode „lifetime“). Bleibt, auch wenn Eingeladene ihr Konto löschen. */
+const REFERRAL_CREDITS = 'referralCredits';
+
 /**
- * Bonus gutschreiben, sobald die Eingeladene genug eigene Teile hat (einmal; die Einladende höchstens
- * REFERRAL.maxCreditsPerInviter-mal). Läuft beim Abruf von /v1/me und /v1/referral.
+ * Bonus gutschreiben, sobald die Eingeladene genug eigene Teile hat und ihr Konto mindestens
+ * REFERRAL.minAccountAgeHours alt ist (einmal). Die Einladende bekommt höchstens REFERRAL.maxCreditsPerInviter
+ * Gutschriften auf Lebenszeit – gezählt im Zähler, nicht an den Einladungszeilen (die beim Löschen der
+ * Eingeladenen verschwinden). Läuft beim Abruf von /v1/me und /v1/referral, also auch Tage später.
  */
 export async function settleReferral(env: Env, user: User): Promise<void> {
   if (!pollsEnabledFor(env, user.id)) return;
   const row = await env.DB.prepare('SELECT inviter_id, credited_at FROM referrals WHERE invitee_id = ?').bind(user.id).first<{ inviter_id: string; credited_at: number | null }>();
   if (!row || row.credited_at) return;
-  if (!referralDue(await activeItems(env, user.id), false)) return;
+  if (!referralDue({ garments: await activeItems(env, user.id), credited: false, inviteeCreatedAt: user.createdAt })) return;
   const res = await env.DB.prepare('UPDATE referrals SET credited_at = ? WHERE invitee_id = ? AND credited_at IS NULL').bind(Date.now(), user.id).run();
   if (!res.meta.changes) return;
   await grantBonusTryOns(env, user.id, REFERRAL.bonusTryOns);
-  const inviter = await env.DB.prepare(
-    `SELECT (SELECT COUNT(*) FROM referrals WHERE inviter_id = ?1 AND credited_at IS NOT NULL) AS credits,
-            (SELECT COUNT(*) FROM users WHERE id = ?1) AS present`,
-  )
-    .bind(row.inviter_id)
-    .first<{ credits: number; present: number }>();
-  if (inviter?.present && inviter.credits <= REFERRAL.maxCreditsPerInviter) await grantBonusTryOns(env, row.inviter_id, REFERRAL.bonusTryOns);
+  const present = await env.DB.prepare('SELECT 1 AS x FROM users WHERE id = ?').bind(row.inviter_id).first();
+  if (present && (await increment(env, row.inviter_id, REFERRAL_CREDITS, 'lifetime', REFERRAL.maxCreditsPerInviter))) {
+    await grantBonusTryOns(env, row.inviter_id, REFERRAL.bonusTryOns);
+  }
 }
 
 async function referralOut(env: Env, user: User): Promise<Record<string, unknown>> {
@@ -566,13 +621,19 @@ async function referralOut(env: Env, user: User): Promise<Record<string, unknown
   const own = await env.DB.prepare('SELECT credited_at FROM referrals WHERE invitee_id = ?').bind(user.id).first<{ credited_at: number | null }>();
   const garments = own && !own.credited_at ? await activeItems(env, user.id) : 0;
   const inWindow = Date.now() - user.createdAt <= REFERRAL.redeemWindowDays * 86_400_000;
+  const credits = await counter(env, user.id, REFERRAL_CREDITS, 'lifetime');
   return {
     code,
     bonusTryOns: REFERRAL.bonusTryOns,
     minGarments: REFERRAL.minGarments,
     invited: stats?.credited ?? 0,
     pendingInvites: stats?.pending ?? 0,
-    redeemed: own ? { status: own.credited_at ? 'credited' : 'pending', garments } : null,
+    /** Eigene Gutschriften erreicht: weitere Einladungen bringen der Freundin noch den Bonus, mir nicht mehr. */
+    maxCredits: REFERRAL.maxCreditsPerInviter,
+    capReached: credits >= REFERRAL.maxCreditsPerInviter,
+    redeemed: own
+      ? { status: own.credited_at ? 'credited' : 'pending', garments, ...(own.credited_at ? {} : { readyAt: referralReadyAt(user.createdAt) }) }
+      : null,
     canRedeem: !own && inWindow,
     appUrl: env.APP_URL || null,
   };

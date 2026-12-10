@@ -6,14 +6,14 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { TopBar } from '@/components/market/parts';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { shareText } from '@/components/share/shareText';
-import { Button, EmptyState, Notice, Screen, Txt, type IconName } from '@/components/ui';
+import { Button, EmptyState, Notice, Screen, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { TextField } from '@/components/wardrobe/fields';
 import { outfitKey } from '@/domain/outfitEngine';
-import { DEFAULT_POLL_QUESTION, OPTION_LETTERS, POLL, pollShareText } from '@/domain/polls';
+import { DEFAULT_POLL_QUESTION, OPTION_LETTERS, POLL, REFERRAL, pollShareText, publicPollTitles } from '@/domain/polls';
 import type { Garment } from '@/domain/types';
 import { createPoll, errorText, fetchReferral, usePolls, usePollsEnabled } from '@/services/polls';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
-import { colors, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
+import { colors, fontWeight, iconSize, MAX_CONTENT_WIDTH, opacity, radius, shadow, sizes, spacing, stroke, TILE_ASPECT } from '@/theme';
 
 /** Vorschlag aus „Heute“ (per Route übergeben): Teil-IDs und Titel. */
 export interface PollCandidateParam {
@@ -49,18 +49,6 @@ export function openPollCreator(candidates: PollCandidateParam[] = []) {
 
 type Step = 'pick' | 'consent' | 'done';
 
-/** Titel für die Seite: doppelte (Vorschläge heißen oft gleich) und leere werden zu „Outfit B“ usw. */
-function uniqueTitles(chosen: Candidate[]): string[] {
-  const seen = new Set<string>();
-  return chosen.map((c, i) => {
-    const title = c.title.trim();
-    const key = title.toLowerCase();
-    if (!title || seen.has(key) || chosen.some((o, j) => j !== i && o.title.trim().toLowerCase() === key)) return `Outfit ${OPTION_LETTERS[i]}`;
-    seen.add(key);
-    return title;
-  });
-}
-
 /**
  * „Freundinnen fragen“: 2–4 Outfits wählen, Frage formulieren, bewusst zustimmen, dann den Link selbst
  * teilen. Nichts verlässt das Handy ohne „Link erstellen“, nichts wird ohne „Link teilen“ verschickt.
@@ -94,6 +82,8 @@ export function PollCreateScreen() {
   const [error, setError] = useState<string | undefined>();
   const [created, setCreated] = useState<{ id: string; url: string } | null>(null);
   const [shared, setShared] = useState<'shared' | 'copied' | null>(null);
+  /** Einladungscode an die Nachricht hängen – nur wenn die Nutzerin das ausdrücklich möchte. */
+  const [withCode, setWithCode] = useState(false);
 
   useEffect(() => {
     if (enabled && !usePolls.getState().code) void fetchReferral().catch(() => undefined);
@@ -102,6 +92,9 @@ export function PollCreateScreen() {
   const chosen = selected.map((k) => candidates.find((c) => c.key === k)).filter((c): c is Candidate => !!c);
   const full = chosen.length >= POLL.maxOptions;
   const finalQuestion = question.trim() || DEFAULT_POLL_QUESTION;
+  // Titel genau so, wie sie auf der Seite stehen (gleiche Regel wie auf dem Server).
+  const titles = publicPollTitles(chosen.map((c) => c.title));
+  const message = created ? pollShareText({ question: finalQuestion, url: created.url, code, withCode }) : '';
 
   const toggle = (key: string) => {
     setSelected((s) => (s.includes(key) ? s.filter((k) => k !== key) : s.length >= POLL.maxOptions ? s : [...s, key]));
@@ -113,7 +106,7 @@ export function PollCreateScreen() {
     try {
       const res = await createPoll({
         question: finalQuestion,
-        options: uniqueTitles(chosen).map((title, i) => ({ title, garments: chosen[i].garments })),
+        options: titles.map((title, i) => ({ title, garments: chosen[i].garments })),
       });
       setCreated(res);
       setStep('done');
@@ -126,7 +119,7 @@ export function PollCreateScreen() {
 
   const share = async () => {
     if (!created) return;
-    setShared(await shareText(pollShareText({ question: finalQuestion, url: created.url, code })));
+    setShared(await shareText(message));
   };
 
   if (!enabled) {
@@ -180,12 +173,23 @@ export function PollCreateScreen() {
             <Txt variant="headline">{finalQuestion}</Txt>
             <View style={styles.previewRow}>
               {chosen.map((c, i) => (
-                <View key={c.key} style={styles.previewTile}>
-                  <OutfitCollage garments={c.garments} aspect={3 / 4} style={styles.collage} />
-                  <LetterBadge letter={OPTION_LETTERS[i]} />
+                <View key={c.key} style={styles.previewTile} testID={`poll-consent-option-${i}`}>
+                  <View>
+                    <OutfitCollage garments={c.garments} aspect={TILE_ASPECT} style={styles.collage} />
+                    <LetterBadge letter={OPTION_LETTERS[i]} />
+                  </View>
+                  <Txt variant="caption" numberOfLines={2} style={styles.previewTitle}>
+                    {titles[i]}
+                  </Txt>
                 </View>
               ))}
             </View>
+            {titles.some((t, i) => chosen[i].title.trim() && t !== chosen[i].title.trim()) ? (
+              <Txt variant="caption" testID="poll-titles-hint">
+                Einige Outfits heißen gleich. Damit niemand durcheinanderkommt, stehen sie als Outfit{' '}
+                {titles.map((_, i) => OPTION_LETTERS[i]).join(', ')} auf der Seite.
+              </Txt>
+            ) : null}
             <View style={styles.points}>
               <Point icon="link-outline" title="Ein Link für deine Freundinnen" text="Wer den Link hat, sieht diese Outfits und kann abstimmen – ohne App und ohne Anmeldung." />
               <Point icon="shirt-outline" title="Nur deine Teile" text="Freigestellt auf hellem Grund. Kein Foto von dir, keine Preise, kein Name." />
@@ -197,7 +201,7 @@ export function PollCreateScreen() {
         {step === 'done' && created ? (
           <View style={styles.done} testID="poll-done">
             <View style={styles.doneMark}>
-              <Ionicons name="checkmark" size={28} color={colors.like} />
+              <Ionicons name="checkmark" size={iconSize.lg} color={colors.like} />
             </View>
             <Txt variant="headline" center>
               Deine Abstimmung ist bereit
@@ -205,11 +209,28 @@ export function PollCreateScreen() {
             <Txt variant="body" muted center>
               Schick den Link an deine Freundinnen. Das Ergebnis siehst du hier in der App.
             </Txt>
-            <View style={styles.linkBox}>
-              <Txt variant="small" selectable numberOfLines={1} testID="poll-url">
-                {created.url}
+            <View style={styles.messageBox} testID="poll-message">
+              <Txt variant="label" style={styles.messageLabel}>
+                Diese Nachricht wird geteilt
+              </Txt>
+              <Txt variant="small" selectable testID="poll-message-text">
+                {message}
               </Txt>
             </View>
+            {code ? (
+              <View style={styles.codeToggle}>
+                <ToggleRow
+                  testID="poll-with-code"
+                  label="Einladungscode anhängen"
+                  hint={`Wer die App mit deinem Code ausprobiert, bekommt ${REFERRAL.bonusTryOns} Anproben extra – du auch.`}
+                  value={withCode}
+                  onChange={(v) => {
+                    setWithCode(v);
+                    setShared(null);
+                  }}
+                />
+              </View>
+            ) : null}
             <Txt variant="caption" center>
               Läuft {POLL.ttlDays} Tage. Später findest du sie im Tagebuch unter „Abstimmungen“.
             </Txt>
@@ -289,9 +310,9 @@ function CandidateGroup({
               accessibilityState={{ checked: on, disabled: blocked }}
               disabled={blocked}
               onPress={() => onToggle(c.key)}
-              style={({ pressed }) => [styles.candidate, pressed && { opacity: 0.85 }, blocked && { opacity: 0.4 }]}>
+              style={({ pressed }) => [styles.candidate, pressed && styles.pressed, blocked && styles.blocked]}>
               <View style={[styles.tileFrame, on && styles.tileFrameOn]}>
-                <OutfitCollage garments={c.garments} aspect={3 / 4} style={styles.collage} />
+                <OutfitCollage garments={c.garments} aspect={TILE_ASPECT} style={styles.collage} />
                 {on ? <LetterBadge letter={OPTION_LETTERS[index]} dark /> : <View style={styles.emptyCheck} />}
               </View>
               <Txt variant="small" numberOfLines={1} style={styles.candidateName}>
@@ -319,7 +340,7 @@ function Point({ icon, title, text }: { icon: IconName; title: string; text: str
   return (
     <View style={styles.point}>
       <View style={styles.pointIcon}>
-        <Ionicons name={icon} size={18} color={colors.highlight} />
+        <Ionicons name={icon} size={iconSize.sm} color={colors.highlight} />
       </View>
       <View style={styles.pointText}>
         <Txt variant="button">{title}</Txt>
@@ -337,18 +358,20 @@ const styles = StyleSheet.create({
   group: { gap: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   candidate: { width: '47%', flexGrow: 1, maxWidth: '50%' },
-  tileFrame: { borderRadius: radius.md, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent' },
+  pressed: { opacity: opacity.pressed },
+  blocked: { opacity: opacity.disabled },
+  tileFrame: { borderRadius: radius.md, overflow: 'hidden', borderWidth: stroke.thick, borderColor: 'transparent' },
   tileFrameOn: { borderColor: colors.accent },
   collage: { borderRadius: radius.sm },
-  candidateName: { marginTop: spacing.xs, fontWeight: '600' },
+  candidateName: { marginTop: spacing.xs, fontWeight: fontWeight.semibold },
   emptyCheck: {
     position: 'absolute',
     top: spacing.sm,
     right: spacing.sm,
-    width: 26,
-    height: 26,
+    width: sizes.badge,
+    height: sizes.badge,
     borderRadius: radius.pill,
-    borderWidth: 1.5,
+    borderWidth: stroke.thin,
     borderColor: colors.borderStrong,
     backgroundColor: colors.overlayLight,
   },
@@ -356,8 +379,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.sm,
     right: spacing.sm,
-    width: 28,
-    height: 28,
+    width: sizes.badge,
+    height: sizes.badge,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -370,14 +393,17 @@ const styles = StyleSheet.create({
   consent: { gap: spacing.lg },
   kicker: { color: colors.highlight },
   previewRow: { flexDirection: 'row', gap: spacing.sm },
-  previewTile: { flex: 1, maxWidth: 140 },
+  previewTile: { flex: 1, maxWidth: sizes.previewTile, gap: spacing.xs },
+  previewTitle: { color: colors.text },
   points: { gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   point: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  pointIcon: { width: 34, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.highlightBg },
+  pointIcon: { width: sizes.iconCircle, height: sizes.iconCircle, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.highlightBg },
   pointText: { flex: 1, gap: spacing.xxs },
   done: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.xl },
-  doneMark: { width: 56, height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.likeBg },
-  linkBox: { alignSelf: 'stretch', marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, alignItems: 'center' },
+  doneMark: { width: sizes.mark, height: sizes.mark, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.likeBg },
+  messageBox: { alignSelf: 'stretch', marginTop: spacing.sm, padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface },
+  messageLabel: { color: colors.textMuted },
+  codeToggle: { alignSelf: 'stretch' },
   footer: {
     gap: spacing.sm,
     padding: spacing.lg,

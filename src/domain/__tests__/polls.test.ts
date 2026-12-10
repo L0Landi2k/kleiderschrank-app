@@ -11,6 +11,7 @@ import {
   pollResults,
   pollShareText,
   pollTimeLeft,
+  publicPollTitles,
   referralDenial,
   referralDue,
   validatePollInput,
@@ -35,6 +36,15 @@ describe('validatePollInput', () => {
     expect(res.value.question).toBe('Welches zur Hochzeit?');
     expect(res.value.options[1].title).toBe('Outfit B');
     expect(res.value.options[1].garmentIds).toEqual(['g1']);
+  });
+
+  it('doppelte Titel: alle heißen Outfit A/B/C', () => {
+    expect(publicPollTitles(['Blau', 'Blau', 'Rot'])).toEqual(['Outfit A', 'Outfit B', 'Outfit C']);
+    expect(publicPollTitles(['Blau', 'blau '])).toEqual(['Outfit A', 'Outfit B']);
+    expect(publicPollTitles(['Blau', '', 'Rot'])).toEqual(['Blau', 'Outfit B', 'Rot']);
+    expect(publicPollTitles(['Outfit B', ''])).toEqual(['Outfit A', 'Outfit B']);
+    const dup = validatePollInput({ ...base, options: [{ ...base.options[0], title: 'X' }, { ...base.options[1], title: 'x' }] });
+    expect(dup.ok && dup.value.options.map((o) => o.title)).toEqual(['Outfit A', 'Outfit B']);
   });
 
   it('leere Frage = Standardfrage, lange Frage wird gekürzt', () => {
@@ -98,7 +108,9 @@ describe('Hilfen', () => {
   });
   it('Teilen-Text mit und ohne Code', () => {
     expect(pollShareText({ question: 'Q?', url: 'https://x/p/1' })).toBe('Q?\nTipp kurz auf deinen Favoriten (ohne App, ohne Anmeldung): https://x/p/1');
-    expect(pollShareText({ question: 'Q?', url: 'u', code: 'ABC234' })).toContain('Code ABC234');
+    expect(pollShareText({ question: 'Q?', url: 'u', code: 'ABC234' })).not.toContain('ABC234');
+    expect(pollShareText({ question: 'Q?', url: 'u', code: 'ABC234', withCode: true })).toContain('Code ABC234');
+    expect(pollShareText({ question: 'Q?', url: 'u', code: null, withCode: true })).not.toContain('Code');
   });
   it('Collage-Layout taugt für die Seite (Prozente innerhalb der Karte)', () => {
     const slots = layoutCollage([{ category: 'tops' }, { category: 'bottoms' }, { category: 'shoes' }], 3 / 4);
@@ -131,9 +143,11 @@ describe('Einladungsbonus', () => {
     expect(referralDenial({ ...ok, deviceUsed: true })).toBe('device_used');
   });
 
-  it('Bonus erst ab genug eigenen Teilen, nur einmal', () => {
-    expect(referralDue(REFERRAL.minGarments - 1, false)).toBe(false);
-    expect(referralDue(REFERRAL.minGarments, false)).toBe(true);
-    expect(referralDue(20, true)).toBe(false);
+  it('Bonus erst ab genug eigenen Teilen und einem Tag Kontoalter, nur einmal', () => {
+    const old = now - REFERRAL.minAccountAgeHours * 3_600_000;
+    expect(referralDue({ garments: REFERRAL.minGarments - 1, credited: false, inviteeCreatedAt: old, now })).toBe(false);
+    expect(referralDue({ garments: REFERRAL.minGarments, credited: false, inviteeCreatedAt: old, now })).toBe(true);
+    expect(referralDue({ garments: REFERRAL.minGarments, credited: false, inviteeCreatedAt: old + 60_000, now })).toBe(false);
+    expect(referralDue({ garments: 20, credited: true, inviteeCreatedAt: old, now })).toBe(false);
   });
 });

@@ -20,6 +20,8 @@ export interface PollsStatus {
   enabled: boolean;
   referral?: boolean;
   appUrl?: string | null;
+  /** Warum aus, obwohl eingeschaltet (z. B. Impressum/Datenschutz fehlen auf dem Server). */
+  reason?: 'legal_missing';
 }
 
 export interface PollOption {
@@ -45,7 +47,11 @@ export interface ReferralInfo {
   minGarments: number;
   invited: number;
   pendingInvites: number;
-  redeemed: { status: 'pending' | 'credited'; garments: number } | null;
+  /** Höchstzahl eigener Gutschriften und ob sie erreicht ist (Freundinnen bekommen ihren Bonus trotzdem). */
+  maxCredits?: number;
+  capReached?: boolean;
+  /** Eingelöster Code; `readyAt` = frühestens gutgeschrieben (Kontoalter), solange noch offen. */
+  redeemed: { status: 'pending' | 'credited'; garments: number; readyAt?: number } | null;
   canRedeem: boolean;
   appUrl: string | null;
 }

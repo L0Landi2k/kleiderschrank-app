@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { TextLink, Txt } from '@/components/ui';
 import { pollResults, votesLabel } from '@/domain/polls';
 import { fetchPolls, usePolls, usePollsEnabled } from '@/services/polls';
-import { colors, radius, spacing } from '@/theme';
+import { colors, iconSize, radius, sizes, spacing } from '@/theme';
 
 import { openPollCreator } from './PollCreateScreen';
 
@@ -35,7 +35,7 @@ export function PollsRow() {
       onPress={() => router.push('/poll' as never)}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfacePressed }]}>
       <View style={styles.icon}>
-        <Ionicons name="people-outline" size={18} color={colors.text} />
+        <Ionicons name="people-outline" size={iconSize.sm} color={colors.text} />
       </View>
       <View style={styles.body}>
         <Txt variant="button">Abstimmungen</Txt>
@@ -43,7 +43,7 @@ export function PollsRow() {
           {value}
         </Txt>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+      <Ionicons name="chevron-forward" size={iconSize.sm} color={colors.textFaint} />
     </Pressable>
   );
 }
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 56,
+    minHeight: sizes.listRow,
     marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
     paddingHorizontal: spacing.md,
@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
-  icon: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  icon: { width: sizes.iconCircle, height: sizes.iconCircle, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   body: { flex: 1 },
 });
