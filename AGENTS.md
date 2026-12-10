@@ -52,6 +52,14 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (`isSignedOut()`): dann keine Server-Aufrufe und kein neues Konto im Hintergrund. Neue persistierte Stores in die Sicherung aufnehmen.
 - Stil-Chat (`src/domain/styleChat.ts`, `src/services/ai/styleChat.ts`, Route `/chat`): Art `style-chat`, Modell fest `STYLE_CHAT_MODEL`
   (Server erzwingt Modell, `max_tokens` und Größe), Kontingent `styleChat` in `plans.ts`; Antwort-IDs immer über `sanitizeAnswer`.
+- Bestellmails (`server/src/mail.ts`, `mailText.ts`, `src/domain/mailImport.ts`, `src/components/mail/`, Route `/mail-import`): persönliche
+  Adresse je Konto, Worker-`email()`-Handler (Cloudflare Email Routing, braucht eigene Domain; aus, solange `MAIL_DOMAIN` leer ist).
+  Mail wird nie gespeichert; JSON-LD oder Haiku liefern nur Indizes für Bilder/Links. Teile landen im Shop-Eingang (`source='mail'`)
+  und erst nach Bestätigung über `enqueueQuickImport` mit `preset` im Schrank. Produktseite in `Garment.sourceUrl` (nur über `safeSourceUrl`).
+- Native Module der APK-Runde 0.2.0 (`expo-sharing`, `expo-calendar`, `react-native-view-shot`) nur über die geschützten Lader in
+  `src/services/shareIn`, `shareImage`, `calendar` (nie oben importieren); Teilen in die App über `src/app/+native-intent.ts` → `/share`.
+  Kalender liest nur (READ_CALENDAR), Termine bleiben auf dem Gerät (`src/domain/calendarOccasion.ts`).
+  Neue native Module = Versionssprung in `app.json` (runtimeVersion = App-Version), sonst bekommen alte APKs ein inkompatibles OTA.
 - Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte
   Apps haben das native Modul nicht und bekommen den Code trotzdem per Update).
 - Browser-Erweiterung (`extension/`, Chrome MV3): Rechtsklick im Shop → Server-Eingang (`server/src/inbox.ts`, eigenes `kx_`-Token,
