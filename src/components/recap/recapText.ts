@@ -1,6 +1,7 @@
 import { MONTHS_DE } from '@/components/outfit/dates';
 import { shiftMonth, type MonthRecap } from '@/domain/monthRecap';
 import type { Garment } from '@/domain/types';
+import { t, tp } from '@/i18n';
 
 /** Texte des Monatsrückblicks (rein, ohne React) – Titel, Ausblick und Text zum Teilen. */
 
@@ -15,19 +16,19 @@ export function monthLabel(month: string, today: string): string {
 
 /** Überschrift: „Dein November im Schrank“, laufender Monat „Bisher im Dezember“. */
 export function recapTitle(recap: Pick<MonthRecap, 'month' | 'running'>, today: string): string {
-  return recap.running ? `Bisher im ${monthName(recap.month)}` : `Dein ${monthLabel(recap.month, today)} im Schrank`;
+  return recap.running
+    ? t('Bisher im {month}', { month: monthName(recap.month) })
+    : t('Dein {month} im Schrank', { month: monthLabel(recap.month, today) });
 }
 
 /** Ausblick für dünne Monate: Ermutigung statt Bilanz. */
 export function thinLine(recap: Pick<MonthRecap, 'month' | 'running'>, today: string): string {
-  if (recap.running) return 'Ein Anfang. Bis zum Monatsende wird daraus ein Bild von deinem Stil.';
+  if (recap.running) return t('Ein Anfang. Bis zum Monatsende wird daraus ein Bild von deinem Stil.');
   const next = shiftMonth(recap.month, 1);
   // Gerade beendeter Monat: Blick auf den laufenden. Ältere Monate: kein Ausblick auf Vergangenes.
-  if (next === today.slice(0, 7)) return `Ein Anfang. Im ${monthName(next)} wird daraus ein Bild von deinem Stil.`;
-  return 'Ein erster Ausschnitt. Je mehr Tage du einträgst, desto klarer zeigt sich dein Stil.';
+  if (next === today.slice(0, 7)) return t('Ein Anfang. Im {month} wird daraus ein Bild von deinem Stil.', { month: monthName(next) });
+  return t('Ein erster Ausschnitt. Je mehr Tage du einträgst, desto klarer zeigt sich dein Stil.');
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * Kurzer Text zum Teilen – ohne Preise, Schrankwert und Link, nur was man gern herzeigt.
@@ -35,10 +36,15 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * Meistgetragen: Wollmantel Camel.“
  */
 export function recapShareText(recap: MonthRecap, garmentsById: ReadonlyMap<string, Pick<Garment, 'name'>>, today = recap.month): string {
-  const head = recap.running ? `Mein ${monthName(recap.month)} bisher` : `Mein ${monthLabel(recap.month, today)} im Schrank`;
-  const parts = [plural(recap.outfits, 'Outfit', 'Outfits'), plural(recap.piecesWorn, 'Teil', 'verschiedene Teile')];
-  if (recap.tier === 'full' && recap.topColor) parts.push(`Lieblingsfarbe ${recap.topColor.label}`);
-  if (recap.tier === 'full' && recap.longestRun >= 2) parts.push(`${recap.longestRun} Tage in Folge`);
+  const head = recap.running
+    ? t('Mein {month} bisher', { month: monthName(recap.month) })
+    : t('Mein {month} im Schrank', { month: monthLabel(recap.month, today) });
+  const parts = [
+    tp(recap.outfits, '{count} Outfit', '{count} Outfits'),
+    tp(recap.piecesWorn, '{count} Teil', '{count} verschiedene Teile'),
+  ];
+  if (recap.tier === 'full' && recap.topColor) parts.push(t('Lieblingsfarbe {color}', { color: recap.topColor.label }));
+  if (recap.tier === 'full' && recap.longestRun >= 2) parts.push(tp(recap.longestRun, '{count} Tag in Folge', '{count} Tage in Folge'));
   const top = recap.topPieces[0] && garmentsById.get(recap.topPieces[0].id)?.name;
-  return `${head}: ${parts.join(', ')}.${top ? ` Meistgetragen: ${top}.` : ''}`;
+  return `${head}: ${parts.join(', ')}.${top ? ` ${t('Meistgetragen: {top}.', { top })}` : ''}`;
 }

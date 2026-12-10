@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { IconButton, Txt, type IconName } from '@/components/ui';
 import { weatherAdvice, weatherIcon, weatherSummary, type DayWeather, type WeatherCity } from '@/domain/weather';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /**
@@ -31,7 +32,7 @@ export function WeatherRow({
         <Pressable
           testID="weather-setup"
           accessibilityRole="button"
-          accessibilityLabel="Ort festlegen, dann passen die Vorschläge zum Wetter"
+          accessibilityLabel={t('Ort festlegen, dann passen die Vorschläge zum Wetter')}
           onPress={onOpen}
           style={({ pressed }) => [styles.inviteText, pressed && { opacity: 0.6 }]}>
           <View style={styles.icon}>
@@ -39,23 +40,27 @@ export function WeatherRow({
           </View>
           <Txt variant="small" style={{ flex: 1 }}>
             <Txt variant="small" style={styles.inviteLink}>
-              Ort festlegen
+              {t('Ort festlegen')}
             </Txt>
-            , dann passen die Vorschläge zum Wetter
+            {t(', dann passen die Vorschläge zum Wetter')}
           </Txt>
         </Pressable>
-        <IconButton testID="weather-setup-dismiss" icon="close" size={16} label="Hinweis zum Wetter ausblenden" onPress={onDismiss} color={colors.textMuted} />
+        <IconButton testID="weather-setup-dismiss" icon="close" size={16} label={t('Hinweis zum Wetter ausblenden')} onPress={onDismiss} color={colors.textMuted} />
       </View>
     );
   }
 
   const advice = day ? weatherAdvice(day) : undefined;
-  const summary = day ? weatherSummary(day) : status === 'error' ? 'Wetter gerade nicht abrufbar' : 'Wetter wird geladen …';
+  const summary = day ? weatherSummary(day) : status === 'error' ? t('Wetter gerade nicht abrufbar') : t('Wetter wird geladen …');
   return (
     <Pressable
       testID="weather-row"
       accessibilityRole="button"
-      accessibilityLabel={`Wetter in ${city.name}: ${summary}${advice ? `. ${advice.line}` : ''}. Ort ändern`}
+      accessibilityLabel={t('Wetter in {city}: {summary}{advice}. Ort ändern', {
+        city: city.name,
+        summary,
+        advice: advice ? `. ${advice.line}` : '',
+      })}
       onPress={onOpen}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfacePressed }]}>
       <View style={styles.icon}>

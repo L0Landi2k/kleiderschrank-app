@@ -6,6 +6,7 @@ import { Badge, Button, Chip, EmptyState, Notice, Screen, Txt } from '@/componen
 import { CATEGORY_LABEL } from '@/domain/catalog';
 import { rankListings } from '@/domain/marketMatch';
 import { CATEGORIES, type Category } from '@/domain/types';
+import { t } from '@/i18n';
 import { errorText, fetchFeed, refreshMarketStatus, useMarket, type Listing } from '@/services/market';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
@@ -48,30 +49,30 @@ export function MarketFeedScreen() {
 
   return (
     <Screen>
-      <TopBar title="Marktplatz" testID="market" />
+      <TopBar title={t('Marktplatz')} testID="market" />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}
         testID="market-feed">
-        <Txt variant="headline">Für dich ausgesucht</Txt>
-        <Txt muted>Aussortierte Teile anderer, sortiert nach deinem Stil. Probier sie vor dem Kauf auf deinem Modell an. Käuferschutz ist immer inklusive.</Txt>
+        <Txt variant="headline">{t('Für dich ausgesucht')}</Txt>
+        <Txt muted>{t('Aussortierte Teile anderer, sortiert nach deinem Stil. Probier sie vor dem Kauf auf deinem Modell an. Käuferschutz ist immer inklusive.')}</Txt>
         {status?.enabled && !status.canTrade ? (
           <Notice
-            text={status.denial === 'banned' ? 'Dein Konto ist für den Marktplatz gesperrt.' : 'Kaufen und Verkaufen geht mit Plus oder Premium. Stöbern und Anprobieren kannst du jederzeit.'}
-            action={status.denial === 'subscription' ? <Chip testID="market-plans" label="Abos" onPress={() => router.push('/plans' as never)} /> : undefined}
+            text={status.denial === 'banned' ? t('Dein Konto ist für den Marktplatz gesperrt.') : t('Kaufen und Verkaufen geht mit Plus oder Premium. Stöbern und Anprobieren kannst du jederzeit.')}
+            action={status.denial === 'subscription' ? <Chip testID="market-plans" label={t('Abos')} onPress={() => router.push('/plans' as never)} /> : undefined}
           />
         ) : null}
-        <Button testID="market-mine" variant="secondary" small icon="receipt-outline" label="Meine Käufe und Verkäufe" onPress={() => router.push('/market/mine' as never)} />
+        <Button testID="market-mine" variant="secondary" small icon="receipt-outline" label={t('Meine Käufe und Verkäufe')} onPress={() => router.push('/market/mine' as never)} />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <Chip testID="market-cat-all" label="Alle" selected={!category} onPress={() => setCategory(undefined)} />
+          <Chip testID="market-cat-all" label={t('Alle')} selected={!category} onPress={() => setCategory(undefined)} />
           {CATEGORIES.map((c) => (
             <Chip key={c} testID={`market-cat-${c}`} label={CATEGORY_LABEL[c]} selected={category === c} onPress={() => setCategory(c)} />
           ))}
         </ScrollView>
 
         {error ? <Notice tone="error" icon="alert-circle-outline" text={error} /> : null}
-        {listings && !ranked.length ? <EmptyState icon="pricetags-outline" title="Noch nichts da" text="Sobald jemand passende Teile anbietet, erscheinen sie hier." /> : null}
+        {listings && !ranked.length ? <EmptyState icon="pricetags-outline" title={t('Noch nichts da')} text={t('Sobald jemand passende Teile anbietet, erscheinen sie hier.')} /> : null}
 
         <View style={styles.grid}>
           {ranked.map((r) => (
@@ -79,7 +80,7 @@ export function MarketFeedScreen() {
               key={r.id}
               testID={`market-listing-${r.id}`}
               accessibilityRole="button"
-              accessibilityLabel={`${r.listing.title} öffnen`}
+              accessibilityLabel={t('{title} öffnen', { title: r.listing.title })}
               onPress={() => router.push({ pathname: '/market/[id]', params: { id: r.id } } as never)}
               style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
               <ListingPhoto id={r.id} n={r.listing.hasCover ? 0 : 1} style={styles.cover} contain={r.listing.hasCover} />
@@ -90,14 +91,14 @@ export function MarketFeedScreen() {
                 <PriceLine priceCents={r.listing.priceCents} shippingCents={r.listing.shippingCents} />
                 {[r.listing.traits.size, r.listing.traits.brand].filter(Boolean).length ? (
                   <Txt variant="caption" muted numberOfLines={1}>
-                    {[r.listing.traits.size && `Gr. ${r.listing.traits.size}`, r.listing.traits.brand].filter(Boolean).join(' · ')}
+                    {[r.listing.traits.size && t('Gr. {size}', { size: r.listing.traits.size }), r.listing.traits.brand].filter(Boolean).join(' · ')}
                   </Txt>
                 ) : null}
                 {r.match.eligible ? (
-                  <Badge tone={r.match.score >= 60 ? 'success' : 'neutral'} label={r.match.reasons[0] ?? `${r.match.score} % Passung`} />
+                  <Badge tone={r.match.score >= 60 ? 'success' : 'neutral'} label={r.match.reasons[0] ?? t('{score} % Passung', { score: r.match.score })} />
                 ) : (
                   <Txt variant="caption" muted>
-                    Andere Größe als deine
+                    {t('Andere Größe als deine')}
                   </Txt>
                 )}
               </View>

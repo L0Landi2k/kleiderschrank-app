@@ -4,14 +4,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router/js-tabs';
 
 import type { IconName } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, sizes } from '@/theme';
 
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
-  { name: 'index', title: 'Schrank', icon: 'shirt-outline', iconActive: 'shirt' },
-  { name: 'today', title: 'Heute', icon: 'sparkles-outline', iconActive: 'sparkles' },
-  { name: 'studio', title: 'Studio', icon: 'body-outline', iconActive: 'body' },
-  { name: 'diary', title: 'Tagebuch', icon: 'calendar-outline', iconActive: 'calendar' },
-  { name: 'profile', title: 'Profil', icon: 'person-outline', iconActive: 'person' },
+  { name: 'index', title: t('Schrank'), icon: 'shirt-outline', iconActive: 'shirt' },
+  { name: 'today', title: t('Heute'), icon: 'sparkles-outline', iconActive: 'sparkles' },
+  { name: 'studio', title: t('Studio'), icon: 'body-outline', iconActive: 'body' },
+  { name: 'diary', title: t('Tagebuch'), icon: 'calendar-outline', iconActive: 'calendar' },
+  { name: 'profile', title: t('Profil'), icon: 'person-outline', iconActive: 'person' },
 ];
 
 export default function TabsLayout() {

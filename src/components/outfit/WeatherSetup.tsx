@@ -6,6 +6,7 @@ import { CitySearch } from '@/components/outfit/CitySearch';
 import { Button, IconButton, Screen, SectionTitle, Txt } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { cityRegion, weatherAdvice, weatherSummary, type WeatherCity } from '@/domain/weather';
+import { t } from '@/i18n';
 import { selectDay, useWeather } from '@/store/weather';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
@@ -26,15 +27,15 @@ export function WeatherSetup() {
   return (
     <Screen>
       <View style={styles.topBar}>
-        <IconButton testID="weather-back" icon="chevron-back" size={26} label="Zurück" onPress={back} style={styles.iconBtn} />
+        <IconButton testID="weather-back" icon="chevron-back" size={26} label={t('Zurück')} onPress={back} style={styles.iconBtn} />
         <Txt variant="label" style={styles.title} numberOfLines={1}>
-          Wetter
+          {t('Wetter')}
         </Txt>
         <View style={styles.iconBtn} />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="weather-scroll">
         <Txt variant="small" muted>
-          Damit die Vorschläge zum Wetter passen. Es wird nur der Ortsname an den Wetterdienst Open-Meteo geschickt, kein Standort.
+          {t('Damit die Vorschläge zum Wetter passen. Es wird nur der Ortsname an den Wetterdienst Open-Meteo geschickt, kein Standort.')}
         </Txt>
 
         {city ? (
@@ -53,24 +54,24 @@ export function WeatherSetup() {
               ) : null}
               {today ? (
                 <Txt variant="small" style={styles.today}>
-                  Heute {weatherSummary(today)}
+                  {t('Heute {summary}', { summary: weatherSummary(today) })}
                 </Txt>
               ) : null}
               <Txt variant="small" muted>
                 {today
                   ? weatherAdvice(today).line
                   : status === 'error'
-                    ? 'Das Wetter ist gerade nicht abrufbar. Die Vorschläge richten sich so lange nach der Jahreszeit.'
-                    : 'Wetter wird geladen …'}
+                    ? t('Das Wetter ist gerade nicht abrufbar. Die Vorschläge richten sich so lange nach der Jahreszeit.')
+                    : t('Wetter wird geladen …')}
               </Txt>
               <View style={styles.removeRow}>
-                <Button testID="weather-remove" label="Ort entfernen" icon="close" variant="outline" small onPress={() => setCity(undefined)} />
+                <Button testID="weather-remove" label={t('Ort entfernen')} icon="close" variant="outline" small onPress={() => setCity(undefined)} />
               </View>
             </View>
           </View>
         ) : null}
 
-        <SectionTitle style={styles.section}>{city ? 'Anderen Ort wählen' : 'Ort suchen'}</SectionTitle>
+        <SectionTitle style={styles.section}>{city ? t('Anderen Ort wählen') : t('Ort suchen')}</SectionTitle>
         <CitySearch testPrefix="weather" onChoose={choose} autoFocus={!city} />
       </ScrollView>
     </Screen>

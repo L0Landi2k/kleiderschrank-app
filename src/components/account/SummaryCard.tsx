@@ -2,20 +2,21 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card, Txt } from '@/components/ui';
 import type { WardrobeSummary } from '@/domain/summary';
+import { t, tp, locale } from '@/i18n';
 import { colors, spacing } from '@/theme';
 
 import { useWardrobeSummary } from './usage';
 
-const num = (n: number) => n.toLocaleString('de-DE');
+const num = (n: number) => n.toLocaleString(locale());
 
 /** Kennzahlen, die sich lohnen zu zeigen – Nullen fallen weg, höchstens drei. */
 function figures(s: WardrobeSummary, showValue: boolean): { key: string; value: string; label: string }[] {
   const list = [
-    showValue && s.value.high > 0 ? { key: 'value', value: `${num(s.value.low)}–${num(s.value.high)} €`, label: 'Geschätzter Wert' } : null,
-    s.outfitsWorn > 0 ? { key: 'worn', value: num(s.outfitsWorn), label: s.outfitsWorn === 1 ? 'Outfit getragen' : 'Outfits getragen' } : null,
-    s.streak > 0 ? { key: 'streak', value: s.streak === 1 ? '1 Tag' : `${num(s.streak)} Tage`, label: 'Serie' } : null,
-    s.ratings > 0 ? { key: 'ratings', value: num(s.ratings), label: s.ratings === 1 ? 'Bewertung' : 'Bewertungen' } : null,
-    s.savedOutfits > 0 ? { key: 'saved', value: num(s.savedOutfits), label: s.savedOutfits === 1 ? 'Outfit gespeichert' : 'Outfits gespeichert' } : null,
+    showValue && s.value.high > 0 ? { key: 'value', value: t('{low}–{high} €', { low: num(s.value.low), high: num(s.value.high) }), label: t('Geschätzter Wert') } : null,
+    s.outfitsWorn > 0 ? { key: 'worn', value: num(s.outfitsWorn), label: tp(s.outfitsWorn, 'Outfit getragen', 'Outfits getragen') } : null,
+    s.streak > 0 ? { key: 'streak', value: tp(s.streak, '1 Tag', '{count} Tage', { count: num(s.streak) }), label: t('Serie') } : null,
+    s.ratings > 0 ? { key: 'ratings', value: num(s.ratings), label: tp(s.ratings, 'Bewertung', 'Bewertungen') } : null,
+    s.savedOutfits > 0 ? { key: 'saved', value: num(s.savedOutfits), label: tp(s.savedOutfits, 'Outfit gespeichert', 'Outfits gespeichert') } : null,
   ];
   return list.filter((f) => f != null).slice(0, 3);
 }
@@ -24,7 +25,7 @@ function figures(s: WardrobeSummary, showValue: boolean): { key: string; value: 
  * „Dein Schrank“: was die Nutzerin sich aufgebaut hat (Teile, Wert, Tagebuch, Serie).
  * Im Profil ohne Wert, weil dort direkt darunter der Schrankwert ausführlich steht.
  */
-export function SummaryCard({ showValue = true, hideWhenEmpty, title = 'Dein Schrank' }: { showValue?: boolean; hideWhenEmpty?: boolean; title?: string }) {
+export function SummaryCard({ showValue = true, hideWhenEmpty, title = t('Dein Schrank') }: { showValue?: boolean; hideWhenEmpty?: boolean; title?: string }) {
   const s = useWardrobeSummary();
   if (s.items === 0) {
     if (hideWhenEmpty) return null;
@@ -33,14 +34,14 @@ export function SummaryCard({ showValue = true, hideWhenEmpty, title = 'Dein Sch
         <Txt variant="label" style={styles.label}>
           {title}
         </Txt>
-        <Txt variant="headline">Hier wächst dein Schrank.</Txt>
+        <Txt variant="headline">{t('Hier wächst dein Schrank.')}</Txt>
         <Txt variant="small" muted testID="summary-empty">
-          Fotografiere dein erstes Teil. Hier siehst du dann, was du dir aufbaust: deine Teile, ihren Wert und was du wie oft trägst.
+          {t('Fotografiere dein erstes Teil. Hier siehst du dann, was du dir aufbaust: deine Teile, ihren Wert und was du wie oft trägst.')}
         </Txt>
       </Card>
     );
   }
-  const since = s.since ? new Date(s.since).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : null;
+  const since = s.since ? new Date(s.since).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) : null;
   const list = figures(s, showValue);
   return (
     <Card testID="summary-card">
@@ -49,9 +50,9 @@ export function SummaryCard({ showValue = true, hideWhenEmpty, title = 'Dein Sch
       </Txt>
       <View>
         <Txt variant="display" testID="summary-items">
-          {s.items === 1 ? '1 Teil' : `${num(s.items)} Teile`}
+          {tp(s.items, '1 Teil', '{count} Teile', { count: num(s.items) })}
         </Txt>
-        {since ? <Txt variant="caption">Dein Schrank in der App seit {since}</Txt> : null}
+        {since ? <Txt variant="caption">{t('Dein Schrank in der App seit {since}', { since })}</Txt> : null}
       </View>
       {list.length ? (
         <View style={styles.figures}>
@@ -68,7 +69,7 @@ export function SummaryCard({ showValue = true, hideWhenEmpty, title = 'Dein Sch
         </View>
       ) : (
         <Txt variant="small" muted>
-          Trag im Tagebuch ein, was du anhast. So siehst du hier bald, was du wie oft trägst.
+          {t('Trag im Tagebuch ein, was du anhast. So siehst du hier bald, was du wie oft trägst.')}
         </Txt>
       )}
     </Card>

@@ -6,6 +6,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, useWindowDimensions
 import { ProductCard } from '@/components/ProductCard';
 import { Button, EmptyState, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
+import { t, tp } from '@/i18n';
 import { isAiConfigured, useSettings } from '@/store/settings';
 import { staleGarments } from '@/domain/rotation';
 import { useReminders } from '@/store/reminders';
@@ -68,12 +69,12 @@ export function WardrobeScreen() {
         <Notice
           style={styles.notice}
           icon="key-outline"
-          text="Für die automatische Erkennung fehlt noch der API-Schlüssel."
+          text={t('Für die automatische Erkennung fehlt noch der API-Schlüssel.')}
           action={
             <TextLink
               testID="notice-open-profile"
-              accessibilityLabel="Zum Profil, API-Schlüssel eintragen"
-              label="Einrichten"
+              accessibilityLabel={t('Zum Profil, API-Schlüssel eintragen')}
+              label={t('Einrichten')}
               color={colors.warningText}
               onPress={() => router.navigate('/profile')}
             />
@@ -120,12 +121,12 @@ export function WardrobeScreen() {
             <Notice
               style={styles.notice}
               icon="people-outline"
-              text="Schranktyp noch nicht gewählt: Damen, Herren oder Individuell."
+              text={t('Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.')}
               action={
                 <TextLink
                   testID="notice-wardrobe-type"
-                  accessibilityLabel="Zum Profil, Schranktyp wählen"
-                  label="Wählen"
+                  accessibilityLabel={t('Zum Profil, Schranktyp wählen')}
+                  label={t('Wählen')}
                   color={colors.warningText}
                   onPress={() => router.navigate('/profile')}
                 />
@@ -137,7 +138,7 @@ export function WardrobeScreen() {
         <BackupOffer />
         <View style={styles.searchRow}>
           <View style={{ flex: 1 }}>
-            <SearchField testID="search-input" value={filter.query} onChangeText={(query) => update({ query })} placeholder="Suchen: Name, Marke, Art, Tag" />
+            <SearchField testID="search-input" value={filter.query} onChangeText={(query) => update({ query })} placeholder={t('Suchen: Name, Marke, Art, Tag')} />
           </View>
           <FilterButton activeCount={activeCount} open={filterOpen} onToggle={() => setFilterOpen((o) => !o)} />
         </View>
@@ -175,14 +176,14 @@ export function WardrobeScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="search-outline"
-            title="Keine Teile gefunden"
-            text="Passe die Suche oder die Filter an."
+            title={t('Keine Teile gefunden')}
+            text={t('Passe die Suche oder die Filter an.')}
             action={
               <Button
                 testID="filter-reset-empty"
                 variant="secondary"
                 small
-                label="Alles anzeigen"
+                label={t('Alles anzeigen')}
                 onPress={() => {
                   reset();
                   update({ query: '', category: 'all' });
@@ -196,7 +197,7 @@ export function WardrobeScreen() {
       <Pressable
         testID="add-fab"
         accessibilityRole="button"
-        accessibilityLabel="Teil hinzufügen"
+        accessibilityLabel={t('Teil hinzufügen')}
         onPress={add}
         style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.96 }] }]}>
         <Ionicons name="add" size={28} color={colors.onAccent} />
@@ -223,10 +224,10 @@ function TopBar({
     <View style={styles.topBar}>
       <View style={{ flex: 1 }}>
         <Txt variant="display" numberOfLines={1}>
-          Kleiderschrank
+          {t('Kleiderschrank')}
         </Txt>
         <Txt variant="caption" testID="result-count" style={{ marginTop: spacing.xxs }}>
-          {shown !== count ? `${shown} von ${count}` : count === 1 ? '1 Teil' : `${count} Teile`}
+          {shown !== count ? t('{shown} von {count}', { shown, count }) : tp(count, '{count} Teil', '{count} Teile')}
         </Txt>
       </View>
       {onShelf ? (
@@ -235,7 +236,7 @@ function TopBar({
             testID="open-shelf"
             icon="time-outline"
             size={22}
-            label={shelfBadge ? `Ladenhüter und Aussortiertes, ${shelfBadge} Teile lange nicht getragen` : 'Ladenhüter und Aussortiertes'}
+            label={shelfBadge ? t('Ladenhüter und Aussortiertes, {shelfBadge} Teile lange nicht getragen', { shelfBadge }) : t('Ladenhüter und Aussortiertes')}
             filled
             onPress={onShelf}
           />
@@ -248,7 +249,7 @@ function TopBar({
           ) : null}
         </View>
       ) : null}
-      <IconButton testID="add-header" icon="add" size={24} label="Teil hinzufügen" filled onPress={onAdd} />
+      <IconButton testID="add-header" icon="add" size={24} label={t('Teil hinzufügen')} filled onPress={onAdd} />
     </View>
   );
 }

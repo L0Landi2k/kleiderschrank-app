@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { t } from '@/i18n';
 import { loadDemoWardrobe } from '@/services/demo';
 
 /** Lädt den Demo-Kleiderschrank und meldet den Fortschritt. */
@@ -14,12 +15,12 @@ export function useDemoLoader() {
     try {
       await loadDemoWardrobe((done, total) => setProgress({ done, total }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Demo-Kleiderschrank konnte nicht geladen werden.');
+      setError(e instanceof Error ? e.message : t('Demo-Kleiderschrank konnte nicht geladen werden.'));
     } finally {
       setProgress(null);
     }
   };
 
-  const label = progress ? (progress.total ? `Lädt ${progress.done} / ${progress.total}` : 'Lädt …') : 'Demo-Kleiderschrank laden';
+  const label = progress ? (progress.total ? t('Lädt {done} / {total}', { done: progress.done, total: progress.total }) : t('Lädt …')) : t('Demo-Kleiderschrank laden');
   return { loading: !!progress, label, error, load };
 }

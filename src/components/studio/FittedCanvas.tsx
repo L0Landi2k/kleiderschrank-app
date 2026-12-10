@@ -5,6 +5,7 @@ import { GestureDetector, usePanGesture, useSimultaneousGestures, useTapGesture 
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import type { Category, FittedLayer, Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import type { StudioBase } from '@/services/studio/fit';
 import { colors } from '@/theme';
 
@@ -81,7 +82,7 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
   return (
     <GestureDetector gesture={gestures} touchAction="pan-y" userSelect="none">
       <View collapsable={false} style={[styles.canvas, { width: W, height: H }]} testID="studio-canvas">
-        <Image source={base.source} style={StyleSheet.absoluteFill} contentFit="fill" transition={150} accessibilityLabel="Studio-Modell" />
+        <Image source={base.source} style={StyleSheet.absoluteFill} contentFit="fill" transition={150} accessibilityLabel={t('Studio-Modell')} />
         {order.map((category) => {
           const g = garments[category];
           const layer = g ? layerOf(g) : undefined;

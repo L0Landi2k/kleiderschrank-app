@@ -6,24 +6,26 @@
  * und müssen bei Preisänderungen hier angepasst werden.
  */
 
+import { t } from '../i18n';
+
 export const PRICES_AS_OF = '2026-11-28';
 
 export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat', 'mail-import'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
-  'garment-analysis': 'Teil erkennen',
-  'shop-photo': 'Shop-Foto',
-  'studio-check': 'KI-Prüfung Shop-Foto',
-  'try-on': 'Anprobe',
-  avatar: 'Persönliches Modell',
-  'body-anchors': 'Körperpunkte im Foto',
-  'garment-fit': 'Teil ans Modell anpassen',
-  'avatar-back': 'Modell von hinten',
-  'shop-check': 'Shop-Teil prüfen',
-  'price-lookup': 'Neupreis-Suche',
-  'style-chat': 'Stil-Chat',
-  'mail-import': 'Bestellung aus Mail',
+  'garment-analysis': t('Teil erkennen'),
+  'shop-photo': t('Shop-Foto'),
+  'studio-check': t('KI-Prüfung Shop-Foto'),
+  'try-on': t('Anprobe'),
+  avatar: t('Persönliches Modell'),
+  'body-anchors': t('Körperpunkte im Foto'),
+  'garment-fit': t('Teil ans Modell anpassen'),
+  'avatar-back': t('Modell von hinten'),
+  'shop-check': t('Shop-Teil prüfen'),
+  'price-lookup': t('Neupreis-Suche'),
+  'style-chat': t('Stil-Chat'),
+  'mail-import': t('Bestellung aus Mail'),
 };
 
 export type UsageProvider = 'anthropic' | 'google';
@@ -262,10 +264,10 @@ export interface Projection {
 /** Hochrechnungen für typische Nutzung. Outfit-Vorschläge selbst rechnet die App lokal (kostenlos). */
 export function projections(units: UnitCosts): Projection[] {
   return [
-    { id: 'wardrobe-50', label: 'Schrank mit 50 Teilen anlegen', usd: 50 * units.garment.usd, measured: units.garment.measured },
-    { id: 'week-1', label: 'Eine Woche, täglich 1 Outfit anprobieren', usd: 7 * units.tryOn.usd, measured: units.tryOn.measured },
-    { id: 'week-2', label: 'Eine Woche, täglich 2 Outfits anprobieren', usd: 14 * units.tryOn.usd, measured: units.tryOn.measured },
-    { id: 'month-2', label: 'Ein Monat, täglich 2 Outfits anprobieren', usd: 60 * units.tryOn.usd, measured: units.tryOn.measured },
+    { id: 'wardrobe-50', label: t('Schrank mit 50 Teilen anlegen'), usd: 50 * units.garment.usd, measured: units.garment.measured },
+    { id: 'week-1', label: t('Eine Woche, täglich 1 Outfit anprobieren'), usd: 7 * units.tryOn.usd, measured: units.tryOn.measured },
+    { id: 'week-2', label: t('Eine Woche, täglich 2 Outfits anprobieren'), usd: 14 * units.tryOn.usd, measured: units.tryOn.measured },
+    { id: 'month-2', label: t('Ein Monat, täglich 2 Outfits anprobieren'), usd: 60 * units.tryOn.usd, measured: units.tryOn.measured },
   ];
 }
 
@@ -273,9 +275,9 @@ export function projections(units: UnitCosts): Projection[] {
 export function formatUsd(usd: number): string {
   if (usd < 0.995) {
     const ct = usd * 100;
-    return `${ct.toFixed(ct < 10 ? 1 : 0).replace('.', ',')} ct`;
+    return t('{amount} ct', { amount: ct.toFixed(ct < 10 ? 1 : 0).replace('.', ',') });
   }
-  return `${usd.toFixed(2).replace('.', ',')} $`;
+  return t('{amount} $', { amount: usd.toFixed(2).replace('.', ',') });
 }
 
 /** CSV des Protokolls (für die spätere Auswertung). */

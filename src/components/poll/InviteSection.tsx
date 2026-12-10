@@ -5,6 +5,7 @@ import { shareText } from '@/components/share/shareText';
 import { Button, Notice, TextLink, Txt } from '@/components/ui';
 import { TextField } from '@/components/wardrobe/fields';
 import { REFERRAL, referralShareText } from '@/domain/polls';
+import { t, tp } from '@/i18n';
 import { errorText, fetchReferral, redeemReferral, usePollsEnabled, type ReferralInfo } from '@/services/polls';
 import { useAccount } from '@/store/account';
 import { colors, radius, spacing, tracking, type as typo } from '@/theme';
@@ -49,16 +50,21 @@ export function InviteSection() {
   return (
     <View style={styles.box} testID="invite-section">
       <Txt variant="small" muted>
-        Sobald deine Freundin {REFERRAL.minGarments} Teile mit der App aufgenommen hat, bekommt ihr beide {REFERRAL.bonusTryOns} Anproben extra.
+        {t('Sobald deine Freundin {minGarments} Teile mit der App aufgenommen hat, bekommt ihr beide {bonusTryOns} Anproben extra.', {
+          minGarments: REFERRAL.minGarments,
+          bonusTryOns: REFERRAL.bonusTryOns,
+        })}
       </Txt>
       <Txt variant="caption" testID="invite-rules">
-        Gutschrift frühestens einen Tag nach ihrem Start · für dich bei bis zu {REFERRAL.maxCreditsPerInviter} Freundinnen
+        {t('Gutschrift frühestens einen Tag nach ihrem Start · für dich bei bis zu {maxCredits} Freundinnen', {
+          maxCredits: REFERRAL.maxCreditsPerInviter,
+        })}
       </Txt>
       {info ? (
         <>
           <View style={styles.codeRow}>
             <View style={styles.codeBox}>
-              <Txt variant="caption">Dein Code</Txt>
+              <Txt variant="caption">{t('Dein Code')}</Txt>
               <Txt style={styles.code} selectable testID="invite-code">
                 {info.code}
               </Txt>
@@ -66,20 +72,22 @@ export function InviteSection() {
             <Button
               testID="invite-share"
               small
-              label={shared === 'copied' ? 'Kopiert' : shared === 'shared' ? 'Geteilt' : 'Weitergeben'}
+              label={shared === 'copied' ? t('Kopiert') : shared === 'shared' ? t('Geteilt') : t('Weitergeben')}
               icon={shared ? 'checkmark' : 'share-outline'}
               onPress={() => void shareText(referralShareText(info.code, info.appUrl)).then(setShared)}
             />
           </View>
           {info.capReached ? (
             <Txt variant="caption" testID="invite-cap">
-              Du hast alle {info.maxCredits ?? REFERRAL.maxCreditsPerInviter} Bonus-Gutschriften bekommen. Deine Freundinnen erhalten ihren Bonus weiterhin.
+              {t('Du hast alle {maxCredits} Bonus-Gutschriften bekommen. Deine Freundinnen erhalten ihren Bonus weiterhin.', {
+                maxCredits: info.maxCredits ?? REFERRAL.maxCreditsPerInviter,
+              })}
             </Txt>
           ) : null}
           {info.invited || info.pendingInvites ? (
             <Txt variant="caption" testID="invite-stats">
-              {info.invited === 1 ? '1 Freundin eingeladen' : `${info.invited} Freundinnen eingeladen`}
-              {info.pendingInvites ? ` · ${info.pendingInvites} ${info.pendingInvites === 1 ? 'wartet' : 'warten'} noch auf ${REFERRAL.minGarments} Teile` : ''}
+              {tp(info.invited, '{count} Freundin eingeladen', '{count} Freundinnen eingeladen')}
+              {info.pendingInvites ? ` · ${tp(info.pendingInvites, '{count} wartet noch auf {minGarments} Teile', '{count} warten noch auf {minGarments} Teile', { minGarments: REFERRAL.minGarments })}` : ''}
             </Txt>
           ) : null}
           {info.redeemed ? (
@@ -88,21 +96,21 @@ export function InviteSection() {
               icon={info.redeemed.status === 'credited' ? 'gift-outline' : 'hourglass-outline'}
               text={
                 info.redeemed.status === 'credited'
-                  ? `Einladung eingelöst: ${REFERRAL.bonusTryOns} Anproben extra sind gutgeschrieben.`
+                  ? t('Einladung eingelöst: {bonusTryOns} Anproben extra sind gutgeschrieben.', { bonusTryOns: REFERRAL.bonusTryOns })
                   : pendingText(info.redeemed)
               }
               style={styles.flush}
             />
           ) : null}
           {info.canRedeem && !entering ? (
-            <TextLink testID="invite-enter" label="Einladungscode eingeben" onPress={() => setEntering(true)} />
+            <TextLink testID="invite-enter" label={t('Einladungscode eingeben')} onPress={() => setEntering(true)} />
           ) : null}
           {info.canRedeem && entering ? (
             <View style={styles.enter}>
               <TextField
                 testID="invite-input"
-                accessibilityLabel="Einladungscode"
-                placeholder="z. B. K7QF2M"
+                accessibilityLabel={t('Einladungscode')}
+                placeholder={`${t('z. B.')} K7QF2M`}
                 autoCapitalize="characters"
                 autoCorrect={false}
                 maxLength={12}
@@ -110,7 +118,7 @@ export function InviteSection() {
                 onChangeText={setInput}
                 style={styles.input}
               />
-              <Button testID="invite-redeem" small label="Einlösen" loading={busy} disabled={input.trim().length < REFERRAL.codeLength} onPress={() => void redeem()} />
+              <Button testID="invite-redeem" small label={t('Einlösen')} loading={busy} disabled={input.trim().length < REFERRAL.codeLength} onPress={() => void redeem()} />
             </View>
           ) : null}
         </>
@@ -123,11 +131,14 @@ export function InviteSection() {
 /** Hinweis, solange der eigene Bonus noch offen ist: erst die Teile, dann das Kontoalter. */
 function pendingText(redeemed: { garments: number; readyAt?: number }): string {
   if (redeemed.garments < REFERRAL.minGarments) {
-    return `Einladung eingelöst. Der Bonus kommt, sobald du ${REFERRAL.minGarments} Teile mit der App aufgenommen hast (noch ${REFERRAL.minGarments - redeemed.garments}).`;
+    return t('Einladung eingelöst. Der Bonus kommt, sobald du {minGarments} Teile mit der App aufgenommen hast (noch {remaining}).', {
+      minGarments: REFERRAL.minGarments,
+      remaining: REFERRAL.minGarments - redeemed.garments,
+    });
   }
   return redeemed.readyAt && redeemed.readyAt > Date.now()
-    ? 'Fast geschafft: Deine Anproben extra kommen ab morgen.'
-    : 'Fast geschafft: Deine Anproben extra werden gleich gutgeschrieben.';
+    ? t('Fast geschafft: Deine Anproben extra kommen ab morgen.')
+    : t('Fast geschafft: Deine Anproben extra werden gleich gutgeschrieben.');
 }
 
 const styles = StyleSheet.create({

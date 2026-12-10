@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Txt, type IconName } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, spacing } from '@/theme';
 
 /**
@@ -33,7 +34,7 @@ export function ExpandRow({
       <Pressable
         testID={`${testID}-toggle`}
         accessibilityRole="button"
-        accessibilityLabel={`${label}${value ? `, ${value}` : ''}. ${open ? 'Zuklappen' : 'Aufklappen'}`}
+        accessibilityLabel={`${label}${value ? `, ${value}` : ''}. ${open ? t('Zuklappen') : t('Aufklappen')}`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
         style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>

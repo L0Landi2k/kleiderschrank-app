@@ -2,6 +2,7 @@
 // (github.com/alexeygrigorev/clothing-dataset-small), verarbeitet mit der echten App-Pipeline
 // (Freistellen + Claude-Analyse).
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 
 export type DemoItem = Pick<
   Garment,
@@ -50,8 +51,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d01",
     "aspect": 0.814,
     "category": "tops",
-    "subcategory": "Schößchentop",
-    "name": "Rosa ärmelloses Schößchentop",
+    "subcategory": t('Schößchentop'),
+    "name": t('Rosa ärmelloses Schößchentop'),
     "colors": [
       {
         "name": "rose",
@@ -61,7 +62,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "slim",
-    "material": "Polyester",
+    "material": t('Polyester'),
     "seasons": [
       "spring",
       "summer"
@@ -86,8 +87,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d02",
     "aspect": 0.68,
     "category": "dresses",
-    "subcategory": "Etuikleid",
-    "name": "Magenta Etuikleid mit Halbarm",
+    "subcategory": t('Etuikleid'),
+    "name": t('Magenta Etuikleid mit Halbarm'),
     "colors": [
       {
         "name": "purple",
@@ -97,7 +98,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "slim",
-    "material": "Wollmischung",
+    "material": t('Wollmischung'),
     "seasons": [
       "spring",
       "autumn",
@@ -123,8 +124,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d03",
     "aspect": 1.112,
     "category": "dresses",
-    "subcategory": "Minikleid",
-    "name": "Rot-weiß kariertes Vichy-Kleid mit Cut-outs",
+    "subcategory": t('Minikleid'),
+    "name": t('Rot-weiß kariertes Vichy-Kleid mit Cut-outs'),
     "colors": [
       {
         "name": "red",
@@ -139,7 +140,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "checked",
     "fit": "regular",
-    "material": "Baumwolle",
+    "material": t('Baumwolle'),
     "seasons": [
       "spring",
       "summer"
@@ -160,8 +161,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d04",
     "aspect": 0.59,
     "category": "dresses",
-    "subcategory": "Hemdblusenkleid",
-    "name": "Blaues ärmelloses Hemdblusenkleid mit Spitzeneinsatz",
+    "subcategory": t('Hemdblusenkleid'),
+    "name": t('Blaues ärmelloses Hemdblusenkleid mit Spitzeneinsatz'),
     "colors": [
       {
         "name": "navy",
@@ -176,7 +177,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "other",
     "fit": "loose",
-    "material": "Baumwolle",
+    "material": t('Baumwolle'),
     "seasons": [
       "spring",
       "summer"
@@ -198,8 +199,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d05",
     "aspect": 1.753,
     "category": "tops",
-    "subcategory": "Rollkragenpullover",
-    "name": "Schwarzer Rollkragenpullover",
+    "subcategory": t('Rollkragenpullover'),
+    "name": t('Schwarzer Rollkragenpullover'),
     "colors": [
       {
         "name": "black",
@@ -209,7 +210,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Wolle",
+    "material": t('Wolle'),
     "seasons": [
       "autumn",
       "winter"
@@ -233,8 +234,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d06",
     "aspect": 1.088,
     "category": "tops",
-    "subcategory": "Pullover",
-    "name": "Dunkelgrauer Feinstrick-Pullover mit V-Ausschnitt",
+    "subcategory": t('Pullover'),
+    "name": t('Dunkelgrauer Feinstrick-Pullover mit V-Ausschnitt'),
     "colors": [
       {
         "name": "grey",
@@ -244,7 +245,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Baumwolle",
+    "material": t('Baumwolle'),
     "seasons": [
       "spring",
       "autumn",
@@ -265,8 +266,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d07",
     "aspect": 1.188,
     "category": "outerwear",
-    "subcategory": "Blazer",
-    "name": "Navy Strickblazer",
+    "subcategory": t('Blazer'),
+    "name": t('Navy Strickblazer'),
     "colors": [
       {
         "name": "navy",
@@ -276,7 +277,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Strick (Baumwolle/Viskose)",
+    "material": t('Strick (Baumwolle/Viskose)'),
     "seasons": [
       "spring",
       "autumn",
@@ -300,8 +301,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d08",
     "aspect": 0.755,
     "category": "tops",
-    "subcategory": "Spitzenbluse",
-    "name": "Cremefarbene Spitzenbluse mit Bubikragen",
+    "subcategory": t('Spitzenbluse'),
+    "name": t('Cremefarbene Spitzenbluse mit Bubikragen'),
     "colors": [
       {
         "name": "cream",
@@ -321,7 +322,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "floral",
     "fit": "regular",
-    "material": "Spitze (Polyester)",
+    "material": t('Spitze (Polyester)'),
     "seasons": [
       "spring",
       "autumn",
@@ -346,8 +347,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d09",
     "aspect": 1.258,
     "category": "outerwear",
-    "subcategory": "Bomberjacke",
-    "name": "Olivgrüne Bomberjacke",
+    "subcategory": t('Bomberjacke'),
+    "name": t('Olivgrüne Bomberjacke'),
     "colors": [
       {
         "name": "olive",
@@ -362,7 +363,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Polyester",
+    "material": t('Polyester'),
     "seasons": [
       "spring",
       "autumn"
@@ -383,8 +384,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d10",
     "aspect": 1.003,
     "category": "outerwear",
-    "subcategory": "Bouclé-Jacke",
-    "name": "Cremefarbene Tweed-Jacke mit Kontrastbesatz",
+    "subcategory": t('Bouclé-Jacke'),
+    "name": t('Cremefarbene Tweed-Jacke mit Kontrastbesatz'),
     "colors": [
       {
         "name": "cream",
@@ -404,7 +405,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "other",
     "fit": "regular",
-    "material": "Tweed (Bouclé, Baumwollmischung)",
+    "material": t('Tweed (Bouclé, Baumwollmischung)'),
     "seasons": [
       "spring",
       "autumn"
@@ -430,8 +431,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d11",
     "aspect": 0.633,
     "category": "outerwear",
-    "subcategory": "Übergangsjacke",
-    "name": "Olivgrüne Nylonjacke mit Taillengürtel",
+    "subcategory": t('Übergangsjacke'),
+    "name": t('Olivgrüne Nylonjacke mit Taillengürtel'),
     "colors": [
       {
         "name": "olive",
@@ -441,7 +442,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Nylon",
+    "material": t('Nylon'),
     "seasons": [
       "spring",
       "autumn"
@@ -462,8 +463,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d12",
     "aspect": 0.448,
     "category": "bottoms",
-    "subcategory": "Cargohose",
-    "name": "Beige Baumwollhose mit aufgesetzten Taschen",
+    "subcategory": t('Cargohose'),
+    "name": t('Beige Baumwollhose mit aufgesetzten Taschen'),
     "colors": [
       {
         "name": "beige",
@@ -473,7 +474,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "slim",
-    "material": "Baumwolle",
+    "material": t('Baumwolle'),
     "seasons": [
       "spring",
       "summer",
@@ -494,8 +495,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d13",
     "aspect": 0.488,
     "category": "bottoms",
-    "subcategory": "Skinny Jeans",
-    "name": "Blaue Skinny Jeans",
+    "subcategory": t('Skinny Jeans'),
+    "name": t('Blaue Skinny Jeans'),
     "colors": [
       {
         "name": "denim",
@@ -510,7 +511,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "slim",
-    "material": "Denim (Baumwolle mit Stretch)",
+    "material": t('Denim (Baumwolle mit Stretch)'),
     "seasons": [
       "spring",
       "summer",
@@ -534,8 +535,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d14",
     "aspect": 0.536,
     "category": "bottoms",
-    "subcategory": "Stoffhose",
-    "name": "Graue Melange-Stoffhose",
+    "subcategory": t('Stoffhose'),
+    "name": t('Graue Melange-Stoffhose'),
     "colors": [
       {
         "name": "grey",
@@ -550,7 +551,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "other",
     "fit": "slim",
-    "material": "Jersey mit Stretch",
+    "material": t('Jersey mit Stretch'),
     "seasons": [
       "autumn",
       "winter",
@@ -573,8 +574,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d15",
     "aspect": 0.708,
     "category": "bottoms",
-    "subcategory": "Stoffhose",
-    "name": "Rosé Stoffhose",
+    "subcategory": t('Stoffhose'),
+    "name": t('Rosé Stoffhose'),
     "colors": [
       {
         "name": "rose",
@@ -584,7 +585,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "slim",
-    "material": "Polyester-Mischgewebe",
+    "material": t('Polyester-Mischgewebe'),
     "seasons": [
       "spring",
       "summer",
@@ -606,8 +607,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d16",
     "aspect": 0.988,
     "category": "tops",
-    "subcategory": "Hemd",
-    "name": "Hellgrau gestreiftes Businesshemd",
+    "subcategory": t('Hemd'),
+    "name": t('Hellgrau gestreiftes Businesshemd'),
     "colors": [
       {
         "name": "grey",
@@ -622,7 +623,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "striped",
     "fit": "slim",
-    "material": "Baumwolle",
+    "material": t('Baumwolle'),
     "seasons": [
       "spring",
       "summer",
@@ -647,8 +648,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d17",
     "aspect": 1.084,
     "category": "tops",
-    "subcategory": "Hemd",
-    "name": "Hellblaues Businesshemd",
+    "subcategory": t('Hemd'),
+    "name": t('Hellblaues Businesshemd'),
     "colors": [
       {
         "name": "lightblue",
@@ -663,7 +664,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "slim",
-    "material": "Baumwolle",
+    "material": t('Baumwolle'),
     "seasons": [
       "spring",
       "summer",
@@ -691,8 +692,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d18",
     "aspect": 0.75,
     "category": "shoes",
-    "subcategory": "Keilabsatzstiefel",
-    "name": "Schwarze Leder-Keilstiefel",
+    "subcategory": t('Keilabsatzstiefel'),
+    "name": t('Schwarze Leder-Keilstiefel'),
     "colors": [
       {
         "name": "black",
@@ -702,7 +703,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Leder",
+    "material": t('Leder'),
     "seasons": [
       "autumn",
       "winter"
@@ -723,8 +724,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d19",
     "aspect": 0.708,
     "category": "shoes",
-    "subcategory": "Loafer",
-    "name": "Camel Nubuk-Pennyloafer",
+    "subcategory": t('Loafer'),
+    "name": t('Camel Nubuk-Pennyloafer'),
     "colors": [
       {
         "name": "camel",
@@ -744,7 +745,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Nubukleder",
+    "material": t('Nubukleder'),
     "seasons": [
       "spring",
       "summer",
@@ -768,8 +769,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d20",
     "aspect": 1.224,
     "category": "shoes",
-    "subcategory": "Sneaker",
-    "name": "Cremeweiße Low-Top-Canvas-Sneaker",
+    "subcategory": t('Sneaker'),
+    "name": t('Cremeweiße Low-Top-Canvas-Sneaker'),
     "colors": [
       {
         "name": "cream",
@@ -789,7 +790,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Canvas",
+    "material": t('Canvas'),
     "seasons": [
       "spring",
       "summer",
@@ -812,8 +813,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d21",
     "aspect": 1.166,
     "category": "shoes",
-    "subcategory": "Slipper",
-    "name": "Hellgraue perforierte Slipper",
+    "subcategory": t('Slipper'),
+    "name": t('Hellgraue perforierte Slipper'),
     "colors": [
       {
         "name": "grey",
@@ -828,7 +829,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Leder",
+    "material": t('Leder'),
     "seasons": [
       "spring",
       "summer"
@@ -847,8 +848,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d22",
     "aspect": 0.656,
     "category": "shoes",
-    "subcategory": "Schnürhalbschuh",
-    "name": "Dunkelblaue Schnürschuhe",
+    "subcategory": t('Schnürhalbschuh'),
+    "name": t('Dunkelblaue Schnürschuhe'),
     "colors": [
       {
         "name": "navy",
@@ -868,7 +869,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Kunstleder",
+    "material": t('Kunstleder'),
     "seasons": [
       "spring",
       "autumn",
@@ -890,8 +891,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d23",
     "aspect": 1.493,
     "category": "bottoms",
-    "subcategory": "Skaterrock",
-    "name": "Schwarzer Skaterrock",
+    "subcategory": t('Skaterrock'),
+    "name": t('Schwarzer Skaterrock'),
     "colors": [
       {
         "name": "black",
@@ -901,7 +902,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "loose",
-    "material": "Polyester-Jersey",
+    "material": t('Polyester-Jersey'),
     "seasons": [
       "spring",
       "summer",
@@ -924,8 +925,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d24",
     "aspect": 1.113,
     "category": "bottoms",
-    "subcategory": "Minirock",
-    "name": "Roter Minirock",
+    "subcategory": t('Minirock'),
+    "name": t('Roter Minirock'),
     "colors": [
       {
         "name": "red",
@@ -935,7 +936,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "slim",
-    "material": "Polyester-Mischgewebe",
+    "material": t('Polyester-Mischgewebe'),
     "seasons": [
       "spring",
       "summer",
@@ -958,8 +959,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d25",
     "aspect": 0.773,
     "category": "bottoms",
-    "subcategory": "Jeansrock",
-    "name": "Dunkelblauer Jeans-Bleistiftrock",
+    "subcategory": t('Jeansrock'),
+    "name": t('Dunkelblauer Jeans-Bleistiftrock'),
     "colors": [
       {
         "name": "denim",
@@ -974,7 +975,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "slim",
-    "material": "Denim (Baumwolle mit Elasthan)",
+    "material": t('Denim (Baumwolle mit Elasthan)'),
     "seasons": [
       "spring",
       "summer",
@@ -999,8 +1000,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d26",
     "aspect": 0.963,
     "category": "tops",
-    "subcategory": "Bluse",
-    "name": "Gelbe Blusenshirt mit Raglanärmeln",
+    "subcategory": t('Bluse'),
+    "name": t('Gelbe Blusenshirt mit Raglanärmeln'),
     "colors": [
       {
         "name": "yellow",
@@ -1010,7 +1011,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Polyester",
+    "material": t('Polyester'),
     "seasons": [
       "spring",
       "summer"
@@ -1033,8 +1034,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d27",
     "aspect": 1.09,
     "category": "tops",
-    "subcategory": "T-Shirt",
-    "name": "Weißes Basic-T-Shirt",
+    "subcategory": t('T-Shirt'),
+    "name": t('Weißes Basic-T-Shirt'),
     "colors": [
       {
         "name": "white",
@@ -1044,7 +1045,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Baumwolle",
+    "material": t('Baumwolle'),
     "seasons": [
       "spring",
       "summer",
@@ -1067,8 +1068,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d28",
     "aspect": 1.015,
     "category": "tops",
-    "subcategory": "T-Shirt",
-    "name": "Schwarzes T-Shirt mit kleinem Logo",
+    "subcategory": t('T-Shirt'),
+    "name": t('Schwarzes T-Shirt mit kleinem Logo'),
     "colors": [
       {
         "name": "black",
@@ -1083,7 +1084,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "slim",
-    "material": "Baumwolle",
+    "material": t('Baumwolle'),
     "seasons": [
       "spring",
       "summer",
@@ -1106,8 +1107,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d29",
     "aspect": 1.011,
     "category": "accessories",
-    "subcategory": "Baskenmütze",
-    "name": "Weiße Strick-Baskenmütze",
+    "subcategory": t('Baskenmütze'),
+    "name": t('Weiße Strick-Baskenmütze'),
     "colors": [
       {
         "name": "white",
@@ -1117,7 +1118,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "other",
     "fit": "regular",
-    "material": "Strick (Acryl/Baumwolle)",
+    "material": t('Strick (Acryl/Baumwolle)'),
     "seasons": [
       "autumn",
       "winter",
@@ -1139,8 +1140,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d30",
     "aspect": 0.696,
     "category": "accessories",
-    "subcategory": "Baseballcap",
-    "name": "Gelb-grüne Baseballcap mit FH-Logo",
+    "subcategory": t('Baseballcap'),
+    "name": t('Gelb-grüne Baseballcap mit FH-Logo'),
     "colors": [
       {
         "name": "mustard",
@@ -1160,7 +1161,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "print",
     "fit": "regular",
-    "material": "Polyester",
+    "material": t('Polyester'),
     "seasons": [
       "spring",
       "summer",
@@ -1181,8 +1182,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d31",
     "aspect": 1.042,
     "category": "accessories",
-    "subcategory": "Fischerhut",
-    "name": "Blauer Fischerhut",
+    "subcategory": t('Fischerhut'),
+    "name": t('Blauer Fischerhut'),
     "colors": [
       {
         "name": "blue",
@@ -1192,7 +1193,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Baumwolle",
+    "material": t('Baumwolle'),
     "seasons": [
       "spring",
       "summer"
@@ -1213,8 +1214,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d32",
     "aspect": 0.912,
     "category": "bags",
-    "subcategory": "Handtasche",
-    "name": "Cognacfarbene Leder-Handtasche",
+    "subcategory": t('Handtasche'),
+    "name": t('Cognacfarbene Leder-Handtasche'),
     "colors": [
       {
         "name": "camel",
@@ -1224,7 +1225,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Leder",
+    "material": t('Leder'),
     "seasons": [
       "spring",
       "summer",
@@ -1248,8 +1249,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d33",
     "aspect": 1.38,
     "category": "bags",
-    "subcategory": "Clutch",
-    "name": "Schwarze Clutch mit Goldkette",
+    "subcategory": t('Clutch'),
+    "name": t('Schwarze Clutch mit Goldkette'),
     "colors": [
       {
         "name": "black",
@@ -1264,7 +1265,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Leder",
+    "material": t('Leder'),
     "seasons": [
       "spring",
       "summer",
@@ -1287,8 +1288,8 @@ export const DEMO_ITEMS: DemoItem[] = [
     "key": "d34",
     "aspect": 0.852,
     "category": "bags",
-    "subcategory": "Shopper",
-    "name": "Beiger Canvas-Shopper",
+    "subcategory": t('Shopper'),
+    "name": t('Beiger Canvas-Shopper'),
     "colors": [
       {
         "name": "beige",
@@ -1303,7 +1304,7 @@ export const DEMO_ITEMS: DemoItem[] = [
     ],
     "pattern": "solid",
     "fit": "regular",
-    "material": "Canvas, Leder",
+    "material": t('Canvas, Leder'),
     "seasons": [
       "spring",
       "summer",

@@ -1,7 +1,7 @@
 # Kleiderschrank – Hinweise für Entwickler und KI-Agenten
 
 Virtueller Kleiderschrank für iOS und Android (Expo SDK 58, React Native 0.88, TypeScript, Expo Router).
-UI-Sprache ist Deutsch. Code-Bezeichner Englisch, Kommentare Deutsch.
+Quell-Sprache der UI ist Deutsch (übersetzt in 8 weitere Sprachen, siehe „Mehrsprachigkeit“). Code-Bezeichner Englisch, Kommentare Deutsch.
 
 ## Expo hat sich geändert – nicht aus dem Gedächtnis arbeiten
 
@@ -91,6 +91,19 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Cloud-Sicherung. Tests: `cd server && npm test`. Deploy über `.github/workflows/server.yml`.
   Die App nutzt es, sobald `EXPO_PUBLIC_API_URL` gesetzt ist (`src/services/backend`, `src/store/account.ts`);
   neue KI-Aufrufe brauchen eine Art (`x-ks-kind`) und ggf. die Teil-ID (`x-ks-ref`), sonst lehnt der Server ab.
+
+## Mehrsprachigkeit
+
+- Sprachen: de (Quelle), en, fr, es, it, nl, pl, pt, tr. Sprache = Wahl im Profil, sonst Gerätesprache, sonst Englisch.
+  Steht für die ganze Laufzeit fest (Wechsel = Neustart); `index.ts` lädt `src/i18n/setup` vor allem anderen.
+- Jeder sichtbare Text über `t('Deutscher Text', { platzhalter })` bzw. `tp(n, 'Ein Teil', '{count} Teile')` aus `@/i18n`
+  (in `src/domain/` relativ `'../i18n'`, weil der Server mitliest). Erstes Argument immer ein Stringliteral. Datum/Zahl mit `locale()`.
+- Nicht übersetzen: IDs, Schlüssel, KI-Prompts, Suchbegriffe zum Abgleich. Gespeicherte Werte nie mit übersetzten Texten vergleichen.
+- Neue Texte: `ANTHROPIC_API_KEY=… node tools/i18n/translate.mjs` ergänzt fehlende Übersetzungen in `src/i18n/locales/*.json`;
+  `node tools/i18n/check.mjs` (läuft auch in Jest) prüft Vollständigkeit und Platzhalter.
+- KI-Texte für die Nutzerin: System-Prompt + `aiLanguageNote()` (`src/i18n/ai.ts`).
+- Store-Texte: `store/listing.de.json` → `node tools/i18n/store.mjs` erzeugt `store.config.json` (App Store) und `fastlane/metadata/android`.
+  iOS-Berechtigungstexte je Sprache in `assets/locales/` (wirken erst mit neuem Build).
 
 ## Regeln
 

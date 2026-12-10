@@ -1,8 +1,10 @@
+import { aiLanguageNote } from '@/i18n/ai';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 
 import { SHOP_CUTS, SIZE_ADVICE, type ShopProductInfo } from '@/domain/shopProduct';
 import { SHOP_VERDICTS } from '@/domain/shopCheck';
+import { t } from '@/i18n';
 import { useSettings } from '@/store/settings';
 import { recordClaudeUsage } from '@/store/usage';
 
@@ -81,12 +83,12 @@ export async function checkShopItem(input: ShopCheckInput): Promise<ShopCheck> {
   const response = await client.messages.parse({
     model,
     max_tokens: 4000,
-    system: SYSTEM,
+    system: SYSTEM + aiLanguageNote(),
     output_config: { effort: 'low', format: zodOutputFormat(ShopCheckSchema) },
     messages: [{ role: 'user', content }],
   });
   recordClaudeUsage('shop-check', model, response.usage, input.ref);
-  if (response.stop_reason === 'refusal') throw new Error('Die KI konnte diesen Screenshot nicht auswerten.');
-  if (!response.parsed_output) throw new Error('Die KI hat keine auswertbare Antwort geliefert.');
+  if (response.stop_reason === 'refusal') throw new Error(t('Die KI konnte diesen Screenshot nicht auswerten.'));
+  if (!response.parsed_output) throw new Error(t('Die KI hat keine auswertbare Antwort geliefert.'));
   return response.parsed_output;
 }

@@ -1,26 +1,27 @@
 import type { Occasion } from '@/domain/types';
+import { t } from '@/i18n';
 
 /** Deutsche Datumsangaben ohne Abhängigkeit von Intl (Hermes/Android-sicher). */
 export const MONTHS_DE = [
-  'Januar',
-  'Februar',
-  'März',
-  'April',
-  'Mai',
-  'Juni',
-  'Juli',
-  'August',
-  'September',
-  'Oktober',
-  'November',
-  'Dezember',
+  t('Januar'),
+  t('Februar'),
+  t('März'),
+  t('April'),
+  t('Mai'),
+  t('Juni'),
+  t('Juli'),
+  t('August'),
+  t('September'),
+  t('Oktober'),
+  t('November'),
+  t('Dezember'),
 ];
 
 /** Wochentage, Montag zuerst (Kalenderkopf). */
-export const WEEKDAYS_SHORT_MON = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+export const WEEKDAYS_SHORT_MON = [t('Mo'), t('Di'), t('Mi'), t('Do'), t('Fr'), t('Sa'), t('So')];
 
 /** Index wie Date.getDay() (Sonntag = 0). */
-const WEEKDAYS_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const WEEKDAYS_LONG = [t('Sonntag'), t('Montag'), t('Dienstag'), t('Mittwoch'), t('Donnerstag'), t('Freitag'), t('Samstag')];
 
 export function parseIsoDate(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number);
@@ -29,7 +30,11 @@ export function parseIsoDate(iso: string): Date {
 
 /** „Freitag, 27. November“ */
 export function formatLongDate(date: Date): string {
-  return `${WEEKDAYS_LONG[date.getDay()]}, ${date.getDate()}. ${MONTHS_DE[date.getMonth()]}`;
+  return t('{weekday}, {day}. {month}', {
+    weekday: WEEKDAYS_LONG[date.getDay()],
+    day: date.getDate(),
+    month: MONTHS_DE[date.getMonth()],
+  });
 }
 
 /** Ganze Tage zwischen zwei ISO-Daten (to − from). */

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Badge, Txt, type IconName } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /** Auswahl nach Mehrfachauswahl in der Galerie: Schnell-Import oder jedes Foto einzeln prüfen. */
@@ -21,27 +22,30 @@ export function ImportChoiceStep({
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Txt variant="label" muted>
-        {count} Fotos ausgewählt
+        {t('{count} Fotos ausgewählt', { count })}
       </Txt>
-      <Txt variant="display">Wie möchtest du sie hinzufügen?</Txt>
+      <Txt variant="display">{t('Wie möchtest du sie hinzufügen?')}</Txt>
 
       <View style={styles.options}>
         <ChoiceOption
           testID="import-quick"
           icon="flash-outline"
-          title="Schnell-Import"
+          title={t('Schnell-Import')}
           recommended
-          text="Läuft im Hintergrund, die App erkennt alles selbst. Du kannst den Schrank sofort weiter nutzen und später nachbessern."
+          text={t('Läuft im Hintergrund, die App erkennt alles selbst. Du kannst den Schrank sofort weiter nutzen und später nachbessern.')}
           onPress={onQuick}
         />
         <ChoiceOption
           testID="import-review"
           icon="list-outline"
-          title="Einzeln prüfen"
+          title={t('Einzeln prüfen')}
           text={
             count > reviewLimit
-              ? `Du siehst jedes Teil vor dem Speichern und kannst Angaben ändern. Das geht mit bis zu ${reviewLimit} Fotos auf einmal, also mit den ersten ${reviewCount}.`
-              : 'Du siehst jedes Teil vor dem Speichern und kannst Angaben direkt ändern.'
+              ? t(
+                  'Du siehst jedes Teil vor dem Speichern und kannst Angaben ändern. Das geht mit bis zu {reviewLimit} Fotos auf einmal, also mit den ersten {reviewCount}.',
+                  { reviewLimit, reviewCount },
+                )
+              : t('Du siehst jedes Teil vor dem Speichern und kannst Angaben direkt ändern.')
           }
           onPress={onReview}
         />
@@ -69,7 +73,7 @@ function ChoiceOption({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`${title}${recommended ? ' (empfohlen)' : ''}. ${text}`}
+      accessibilityLabel={`${title}${recommended ? t(' (empfohlen)') : ''}. ${text}`}
       onPress={onPress}
       style={({ pressed }) => [styles.option, recommended && styles.optionRecommended, pressed && styles.pressed]}>
       <View style={[styles.icon, recommended && styles.iconRecommended]}>
@@ -78,7 +82,7 @@ function ChoiceOption({
       <View style={styles.text}>
         <View style={styles.titleRow}>
           <Txt variant="title">{title}</Txt>
-          {recommended ? <Badge label="Empfohlen" tone="highlight" /> : null}
+          {recommended ? <Badge label={t('Empfohlen')} tone="highlight" /> : null}
         </View>
         <Txt variant="small" muted>
           {text}

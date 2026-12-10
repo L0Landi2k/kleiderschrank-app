@@ -1,7 +1,9 @@
 /** Adresse weitergeben: im Browser in die Zwischenablage kopieren. */
-export const COPY_ADDRESS_LABEL = 'Adresse kopieren';
+import { t } from '@/i18n';
+
+export const COPY_ADDRESS_LABEL = t('Adresse kopieren');
 export const COPY_ADDRESS_ICON = 'copy-outline' as const;
-export const COPY_ADDRESS_DONE = 'Kopiert';
+export const COPY_ADDRESS_DONE = t('Kopiert');
 
 export async function copyAddress(address: string): Promise<boolean> {
   try {

@@ -1,3 +1,4 @@
+import { t, tp } from '../i18n';
 import { sanitizeShopProduct } from './shopInbox';
 import type { ShopProductInfo } from './shopProduct';
 import { CONDITIONS, type Condition, type Garment } from './types';
@@ -328,21 +329,23 @@ export function parseMailAnswer(text: string): MailExtraction {
 /** „Zalando · 3 Teile erkannt“ für die Liste der zuletzt empfangenen Mails. */
 export function mailLogLine(e: MailLogEntry): string {
   const shop = e.shop ? `${e.shop} · ` : '';
-  const n = (k: number) => (k === 1 ? '1 Teil' : `${k} Teile`);
+  const n = (k: number) => tp(k, '1 Teil', '{count} Teile');
   switch (e.status) {
     case 'ok':
-      if (e.items === 0 && e.skipped > 0) return `${shop}${n(e.skipped)} erkannt, aber ohne Bild`;
-      if (e.items === 0) return `${shop}keine neuen Teile (schon übernommen)`;
-      return `${shop}${n(e.items)} erkannt${e.skipped ? `, ${e.skipped} ohne Bild` : ''}`;
+      if (e.items === 0 && e.skipped > 0) return t('{shop}{parts} erkannt, aber ohne Bild', { shop, parts: n(e.skipped) });
+      if (e.items === 0) return t('{shop}keine neuen Teile (schon übernommen)', { shop });
+      return e.skipped
+        ? t('{shop}{parts} erkannt, {skipped} ohne Bild', { shop, parts: n(e.items), skipped: e.skipped })
+        : t('{shop}{parts} erkannt', { shop, parts: n(e.items) });
     case 'no_order':
-      return 'Keine Bestellung erkannt';
+      return t('Keine Bestellung erkannt');
     case 'limit':
-      return 'Heute schon viele Mails – bitte morgen noch einmal weiterleiten';
+      return t('Heute schon viele Mails – bitte morgen noch einmal weiterleiten');
     case 'trial':
-      return 'Testphase vorbei';
+      return t('Testphase vorbei');
     case 'verify':
-      return e.code ? `Gmail-Bestätigungscode: ${e.code}` : 'Bestätigungsmail von Gmail erhalten';
+      return e.code ? t('Gmail-Bestätigungscode: {code}', { code: e.code }) : t('Bestätigungsmail von Gmail erhalten');
     default:
-      return 'Mail konnte nicht gelesen werden';
+      return t('Mail konnte nicht gelesen werden');
   }
 }

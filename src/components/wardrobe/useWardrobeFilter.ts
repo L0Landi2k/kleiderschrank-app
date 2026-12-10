@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { CATEGORY_LABEL, COLOR_INFO } from '@/domain/catalog';
 import { isExcluded, matchesOccasion, resolveOccasion } from '@/domain/occasions';
 import { CATEGORIES, COLOR_NAMES, type Category, type ColorName, type CustomOccasion, type Garment, type OccasionId } from '@/domain/types';
+import { locale, t } from '@/i18n';
 
 export type SortKey = 'newest' | 'mostWorn' | 'longestUnworn';
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'newest', label: 'Neueste' },
-  { value: 'mostWorn', label: 'Am meisten getragen' },
-  { value: 'longestUnworn', label: 'Lange nicht getragen' },
+  { value: 'newest', label: t('Neueste') },
+  { value: 'mostWorn', label: t('Am meisten getragen') },
+  { value: 'longestUnworn', label: t('Lange nicht getragen') },
 ];
 
 export interface WardrobeFilter {
@@ -23,7 +24,7 @@ export interface WardrobeFilter {
 const INITIAL: WardrobeFilter = { query: '', category: 'all', color: null, occasion: null, favorites: false, sort: 'newest' };
 
 function normalize(s: string): string {
-  return s.toLocaleLowerCase('de-DE').normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return s.toLocaleLowerCase(locale()).normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
 function matchesQuery(g: Garment, words: string[]): boolean {

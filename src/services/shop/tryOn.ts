@@ -9,6 +9,7 @@ import { activeGarments } from '@/domain/rotation';
 import { localVerdict, combinableWith, similarOwned, styleStats, wardrobeDigest, type ShopVerdict } from '@/domain/shopCheck';
 import type { ShopProductInfo } from '@/domain/shopProduct';
 import { OCCASIONS, type Category, type Garment, type Occasion } from '@/domain/types';
+import { t } from '@/i18n';
 import { describeAiError } from '@/services/ai/client';
 import { checkShopItem, type ShopCheck } from '@/services/ai/shopCheck';
 import { removeBackground } from '@/services/background/remover';
@@ -87,7 +88,7 @@ export const useShopTryOns = create<ShopState>()(
     onRehydrateStorage: () => (state) => {
       if (!state) return;
       const items = state.items.map((i) =>
-        i.status === 'analyzing' || i.status === 'dressing' ? { ...i, status: 'error' as const, startedAt: undefined, error: 'Unterbrochen. Bitte erneut versuchen.' } : i,
+        i.status === 'analyzing' || i.status === 'dressing' ? { ...i, status: 'error' as const, startedAt: undefined, error: t('Unterbrochen. Bitte erneut versuchen.') } : i,
       );
       useShopTryOns.setState({ items });
     },
@@ -128,7 +129,7 @@ export async function startShopTryOn(input: { imageUri: string; product?: ShopPr
   if (/^https?:/i.test(input.imageUri)) {
     // Bild aus dem Netz (Erweiterung): erst laden, dann wie ein Screenshot behandeln.
     const res = await fetch(input.imageUri);
-    if (!res.ok) throw new Error(`Das Bild konnte nicht geladen werden (${res.status}).`);
+    if (!res.ok) throw new Error(t('Das Bild konnte nicht geladen werden ({status}).', { status: res.status }));
     screenshotUri = await saveImage(`${id}_shot.${ext}`, await blobToBase64(await res.blob()));
   } else {
     screenshotUri = await importImage(`${id}_shot.${ext}`, input.imageUri);
@@ -226,7 +227,7 @@ async function analyze(id: string): Promise<void> {
     product: item.product,
     ref: id,
   });
-  if (!check.garment.is_garment) throw new Error('Auf dem Screenshot wurde kein Kleidungsstück erkannt.');
+  if (!check.garment.is_garment) throw new Error(t('Auf dem Screenshot wurde kein Kleidungsstück erkannt.'));
 
   // Ausschnitt fürs Anziehen und Freisteller für die Anzeige.
   const crop = (await cropItem(shotUri, shot, check.garment.bounding_box).catch(() => null)) ?? shotUri;
@@ -318,7 +319,7 @@ function tryOnNotes(item: ShopTryOn, index: number): string {
 
 async function dress(id: string, partnerIds?: string[]): Promise<void> {
   const item = get(id);
-  if (!item?.fields || !item.itemUri) throw new Error('Das Teil wurde noch nicht erkannt.');
+  if (!item?.fields || !item.itemUri) throw new Error(t('Das Teil wurde noch nicht erkannt.'));
   const owned = pool();
   const pairedIds = partnerIds ?? (item.pairedIds.length ? item.pairedIds.filter((x) => owned.some((g) => g.id === x)) : pickPartners(item, owned));
   patch(id, { status: 'dressing', startedAt: Date.now(), error: undefined, pairedIds });
@@ -366,11 +367,11 @@ export function toggleSaved(id: string): void {
 /** „Gekauft“: als eigenes Teil in den Schrank übernehmen. Liefert die ID des neuen Teils. */
 export async function adoptShopItem(id: string): Promise<string> {
   const item = get(id);
-  if (!item?.fields || !item.imageUri) throw new Error('Das Teil wurde noch nicht erkannt.');
+  if (!item?.fields || !item.imageUri) throw new Error(t('Das Teil wurde noch nicht erkannt.'));
   if (item.adoptedId) return item.adoptedId;
   const own = useWardrobe.getState().garments.filter((g) => !g.demo).length;
   const room = canAddGarment(own);
-  if (!room.ok) throw new Error(`Dein Kleiderschrank ist voll (${room.limit} Teile). Mit einem größeren Abo passen mehr Teile hinein.`);
+  if (!room.ok) throw new Error(t('Dein Kleiderschrank ist voll ({limit} Teile). Mit einem größeren Abo passen mehr Teile hinein.', { limit: room.limit }));
   const gid = newId('g_');
   const png = /\.png$/i.test(item.imageUri);
   const imageUri = await saveImage(`${gid}${png ? '.png' : '.jpg'}`, await readImageBase64(item.imageUri));

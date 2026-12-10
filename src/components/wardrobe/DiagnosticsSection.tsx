@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Txt } from '@/components/ui';
+import { t, locale } from '@/i18n';
 import { removeBackground } from '@/services/background/remover';
 import { DEMO_IMAGES } from '@/services/demo/demoData';
 import { readImageBase64 } from '@/services/storage/images';
@@ -25,24 +26,36 @@ export function DiagnosticsSection() {
       await asset.downloadAsync().catch(() => undefined);
       const base64 = await readImageBase64(asset.localUri ?? asset.uri);
       const result = await removeBackground(`data:image/png;base64,${base64}`, { timeoutMs: 120000 });
-      const seconds = ((Date.now() - started) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 });
-      setState({ status: 'ok', text: `Freistellung funktioniert (${seconds} s, ${result.width}×${result.height} px).` });
+      const seconds = ((Date.now() - started) / 1000).toLocaleString(locale(), { maximumFractionDigits: 1 });
+      setState({
+        status: 'ok',
+        text: t('Freistellung funktioniert ({seconds} s, {width}×{height} px).', {
+          seconds,
+          width: result.width,
+          height: result.height,
+        }),
+      });
     } catch (error) {
-      setState({ status: 'error', text: `Freistellung fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}` });
+      setState({
+        status: 'error',
+        text: t('Freistellung fehlgeschlagen: {message}', {
+          message: error instanceof Error ? error.message : String(error),
+        }),
+      });
     }
   };
 
   return (
     <View style={{ gap: spacing.sm }}>
       <Txt variant="small" muted>
-        Prüft, ob das Freistellen von Kleidungsstücken auf diesem Gerät läuft. Der erste Durchlauf dauert etwas länger.
+        {t('Prüft, ob das Freistellen von Kleidungsstücken auf diesem Gerät läuft. Der erste Durchlauf dauert etwas länger.')}
       </Txt>
       <Button
         testID="diag-cutout"
         variant="secondary"
         small
         icon="cut-outline"
-        label="Freistellung testen"
+        label={t('Freistellung testen')}
         loading={state.status === 'running'}
         onPress={run}
       />

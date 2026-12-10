@@ -3,18 +3,19 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { GarmentImage } from '@/components/GarmentImage';
 import { Txt } from '@/components/ui';
 import type { Category, Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /** Einzahl-Bezeichnungen unter den Miniaturen. */
 export const PIECE_LABEL: Record<Category, string> = {
-  tops: 'Oberteil',
-  bottoms: 'Unterteil',
-  dresses: 'Kleid',
-  outerwear: 'Jacke',
-  shoes: 'Schuhe',
-  bags: 'Tasche',
-  jewelry: 'Schmuck',
-  accessories: 'Extra',
+  tops: t('Oberteil'),
+  bottoms: t('Unterteil'),
+  dresses: t('Kleid'),
+  outerwear: t('Jacke'),
+  shoes: t('Schuhe'),
+  bags: t('Tasche'),
+  jewelry: t('Schmuck'),
+  accessories: t('Extra'),
 };
 
 /**
@@ -46,7 +47,7 @@ export function PieceStrip({
           key={g.id}
           testID={testIDFor?.(g)}
           accessibilityRole="button"
-          accessibilityLabel={`${g.name} öffnen`}
+          accessibilityLabel={t('{name} öffnen', { name: g.name })}
           disabled={!onPressGarment}
           onPress={() => onPressGarment?.(g)}
           style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}>

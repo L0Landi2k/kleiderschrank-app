@@ -1,5 +1,7 @@
+import { t } from '@/i18n';
+
 /** Code sichern: im Browser in die Zwischenablage kopieren. */
-export const SHARE_CODE_LABEL = 'Code kopieren';
+export const SHARE_CODE_LABEL = t('Code kopieren');
 
 export async function shareCode(code: string): Promise<boolean> {
   try {

@@ -1,4 +1,5 @@
 import type { Category, WardrobeType } from '@/domain/types';
+import { t } from '@/i18n';
 
 import type { ModelQuality } from './models';
 import type { StudioFacts } from './prompt';
@@ -96,5 +97,5 @@ export class StudioError extends Error {
 }
 
 export function describeStudioError(e: unknown): string {
-  return e instanceof Error ? e.message : 'Unbekannter Fehler beim Erzeugen des Shop-Fotos.';
+  return e instanceof Error ? e.message : t('Unbekannter Fehler beim Erzeugen des Shop-Fotos.');
 }

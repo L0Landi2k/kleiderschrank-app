@@ -250,10 +250,11 @@ export function anchorsForContain(anchors: BodyAnchors, photoAspect: number, can
 }
 
 /** Teile, die eng am Bein sitzen (Stiefel werden darüber getragen). */
-const SLIM_LEG = /skinny|legging|slim|jegging|treggings|röhre|strumpfhose/i;
-const BOOT = /stiefel|boot|overknee/i;
+// Deutsch plus die gängigen Wörter der anderen App-Sprachen (Art und Name kommen in der App-Sprache).
+const SLIM_LEG = /skinny|legging|slim|jegging|treggings|röhre|strumpfhose|tights|collant|medias|calze|panty|rajstop|meia-calça|külotlu/i;
+const BOOT = /stiefel|boot|overknee|botte|bota|stival|laars|laarz|kozak|botki|çizme|bot\b/i;
 /** Schmuck am Hals liegt unter Jacke und Mantel, Schal und Tuch darüber. */
-const NECK_JEWELRY = /kette|collier|anhänger|choker/i;
+const NECK_JEWELRY = /kette|collier|anhänger|choker|necklace|pendant|collana|ciondolo|collar|colgante|ketting|hanger|naszyjnik|wisior|colar|pingente|kolye/i;
 
 /**
  * Stapelreihenfolge der Ebenen (unten → oben), wie man sich anzieht:

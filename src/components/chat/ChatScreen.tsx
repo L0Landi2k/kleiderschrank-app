@@ -11,6 +11,7 @@ import { forWardrobe } from '@/domain/gender';
 import { outfitKey } from '@/domain/outfitEngine';
 import { CHAT_MIN_GARMENTS, remainingIds, starterQuestions, type ChatOutfit } from '@/domain/styleChat';
 import type { Garment } from '@/domain/types';
+import { t, tp } from '@/i18n';
 import { isBackendMode, SIGNED_OUT_TEXT } from '@/services/backend/api';
 import { sendToStylist, type SendError } from '@/services/ai/styleChat';
 import { quotaOf, useAccount } from '@/store/account';
@@ -25,17 +26,30 @@ import { ChatComposer } from './ChatComposer';
 import { AssistantAnswer, ThinkingLine, UserBubble } from './ChatMessage';
 import { ChatOutfitCard } from './ChatOutfitCard';
 
-const MONTHS_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+const MONTHS_SHORT = [
+  t('Jan.'),
+  t('Feb.'),
+  t('März'),
+  t('Apr.'),
+  t('Mai'),
+  t('Juni'),
+  t('Juli'),
+  t('Aug.'),
+  t('Sep.'),
+  t('Okt.'),
+  t('Nov.'),
+  t('Dez.'),
+];
 
 /** „Heute“, „Gestern“, „12. Nov.“ */
 function dayLabel(at: number, today: string): string {
   const d = new Date(at);
   const iso = isoDate(d);
-  if (iso === today) return 'Heute';
+  if (iso === today) return t('Heute');
   const y = new Date();
   y.setDate(y.getDate() - 1);
-  if (iso === isoDate(y)) return 'Gestern';
-  return `${d.getDate()}. ${MONTHS_SHORT[d.getMonth()]}`;
+  if (iso === isoDate(y)) return t('Gestern');
+  return t('{day}. {month}', { day: d.getDate(), month: MONTHS_SHORT[d.getMonth()] });
 }
 
 /** Ab so wenigen übrigen Fragen steht eine ruhige Zeile über der Eingabe. */
@@ -43,10 +57,16 @@ const LOW_QUOTA = 5;
 
 /** Hinweis bei vollem Kontingent: Testphase (einmalig) oder Monat mit Datum, ab dem es weitergeht. */
 function quotaText(lifetime: boolean, limit: number | null | undefined, resetAt?: number): string {
-  if (lifetime) return `Deine ${limit != null ? `${limit} ` : ''}Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter, dein Verlauf bleibt lesbar.`;
-  if (!resetAt) return 'Deine Stil-Fragen für diesen Monat sind aufgebraucht. Dein Verlauf bleibt lesbar.';
+  if (lifetime)
+    return limit != null
+      ? t('Deine {limit} Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter, dein Verlauf bleibt lesbar.', { limit })
+      : t('Deine Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter, dein Verlauf bleibt lesbar.');
+  if (!resetAt) return t('Deine Stil-Fragen für diesen Monat sind aufgebraucht. Dein Verlauf bleibt lesbar.');
   const d = new Date(resetAt);
-  return `Deine Stil-Fragen für diesen Monat sind aufgebraucht. Ab dem ${d.getDate()}. ${MONTHS_SHORT[d.getMonth()]} geht es weiter, dein Verlauf bleibt lesbar.`;
+  return t('Deine Stil-Fragen für diesen Monat sind aufgebraucht. Ab dem {day}. {month} geht es weiter, dein Verlauf bleibt lesbar.', {
+    day: d.getDate(),
+    month: MONTHS_SHORT[d.getMonth()],
+  });
 }
 
 /**
@@ -76,7 +96,7 @@ export function ChatScreen() {
 
   // „Dazu fragen“ aus dem Teil-Detail: Frage vorausgefüllt, neues Gespräch.
   const prefillGarment = typeof params.garment === 'string' ? allGarments.find((g) => g.id === params.garment) : undefined;
-  const [draft, setDraft] = useState(() => (prefillGarment ? `Womit kombiniere ich „${prefillGarment.name}“?` : ''));
+  const [draft, setDraft] = useState(() => (prefillGarment ? t('Womit kombiniere ich „{name}“?', { name: prefillGarment.name }) : ''));
   const [activeId, setActiveId] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SendError | null>(null);
@@ -170,17 +190,17 @@ export function ChatScreen() {
 
   const header = (
     <Header
-      title="Deine Stylistin"
+      title={t('Deine Stylistin')}
       left={
         <IconButton
           testID="chat-close"
           icon="close"
           size={26}
-          label="Schließen"
+          label={t('Schließen')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/today' as never))}
         />
       }
-      right={conversation ? <IconButton testID="chat-new" icon="create-outline" label="Neues Gespräch" onPress={newConversation} /> : undefined}
+      right={conversation ? <IconButton testID="chat-new" icon="create-outline" label={t('Neues Gespräch')} onPress={newConversation} /> : undefined}
     />
   );
 
@@ -190,9 +210,9 @@ export function ChatScreen() {
         {header}
         <EmptyState
           icon="shirt-outline"
-          title="Dein Schrank ist noch zu klein für eine Beratung"
-          text={`Ab ${CHAT_MIN_GARMENTS} Teilen kenne ich deinen Stil gut genug, um dir Looks aus deinem Schrank zusammenzustellen.`}
-          action={<Button testID="chat-add-garments" label="Teile hinzufügen" icon="add" onPress={() => router.push('/add')} />}
+          title={t('Dein Schrank ist noch zu klein für eine Beratung')}
+          text={t('Ab {count} Teilen kenne ich deinen Stil gut genug, um dir Looks aus deinem Schrank zusammenzustellen.', { count: CHAT_MIN_GARMENTS })}
+          action={<Button testID="chat-add-garments" label={t('Teile hinzufügen')} icon="add" onPress={() => router.push('/add')} />}
         />
       </Screen>
     );
@@ -203,10 +223,10 @@ export function ChatScreen() {
       {notConfigured ? (
         <View testID="chat-no-ai">
           <Notice
-            text="Für die Stilberatung braucht es einen KI-Zugang. Hinterlege deinen Schlüssel im Profil."
+            text={t('Für die Stilberatung braucht es einen KI-Zugang. Hinterlege deinen Schlüssel im Profil.')}
             icon="key-outline"
             style={styles.notice}
-            action={<TextLink testID="chat-no-ai-profile" label="Zum Profil" onPress={() => openTab('/(tabs)/profile' as never)} />}
+            action={<TextLink testID="chat-no-ai-profile" label={t('Zum Profil')} onPress={() => openTab('/(tabs)/profile' as never)} />}
           />
         </View>
       ) : null}
@@ -216,7 +236,7 @@ export function ChatScreen() {
             icon="lock-closed-outline"
             text={error?.kind === 'quota' || error?.kind === 'trial' ? error.message : quotaText(quota?.lifetime ?? false, quota?.limit, account?.resetAt)}
             style={styles.notice}
-            action={<TextLink testID="chat-quota-plans" label="Abo ansehen" color={colors.warningText} onPress={() => router.push('/plans' as never)} />}
+            action={<TextLink testID="chat-quota-plans" label={t('Abo ansehen')} color={colors.warningText} onPress={() => router.push('/plans' as never)} />}
           />
         </View>
       ) : null}
@@ -226,7 +246,7 @@ export function ChatScreen() {
             icon="phone-portrait-outline"
             text={SIGNED_OUT_TEXT}
             style={styles.notice}
-            action={<TextLink testID="chat-signed-out-profile" label="Zum Profil" onPress={() => openTab('/(tabs)/profile' as never)} />}
+            action={<TextLink testID="chat-signed-out-profile" label={t('Zum Profil')} onPress={() => openTab('/(tabs)/profile' as never)} />}
           />
         </View>
       ) : error && (error.kind === 'error' || error.kind === 'config') ? (
@@ -265,9 +285,16 @@ export function ChatScreen() {
             testID="chat-scroll">
             {!conversation ? (
               <View style={styles.welcome} testID="chat-welcome">
-                <Txt variant="headline">Was steht an? Ich kenne deinen Schrank.</Txt>
+                <Txt variant="headline">{t('Was steht an? Ich kenne deinen Schrank.')}</Txt>
                 <Txt muted>
-                  {`Frag mich nach einem Look für morgen, einem Anlass oder dem, was dir noch fehlt – ich antworte mit deinen ${garments.length} Teilen${city ? ` und dem Wetter in ${city}` : ''}.`}
+                  {city
+                    ? t('Frag mich nach einem Look für morgen, einem Anlass oder dem, was dir noch fehlt – ich antworte mit deinen {count} Teilen und dem Wetter in {city}.', {
+                        count: garments.length,
+                        city,
+                      })
+                    : t('Frag mich nach einem Look für morgen, einem Anlass oder dem, was dir noch fehlt – ich antworte mit deinen {count} Teilen.', {
+                        count: garments.length,
+                      })}
                 </Txt>
                 <View style={styles.starters}>
                   {starterQuestions(garments, wearLog, today).map((q, i) => (
@@ -332,20 +359,20 @@ export function ChatScreen() {
                   right={
                     <TextLink
                       testID="chat-clear"
-                      label="Verlauf löschen"
+                      label={t('Verlauf löschen')}
                       onPress={async () => {
-                        if (await confirmAction('Verlauf löschen?', 'Alle Gespräche mit deiner Stylistin werden entfernt.', 'Löschen')) clearChat();
+                        if (await confirmAction(t('Verlauf löschen?'), t('Alle Gespräche mit deiner Stylistin werden entfernt.'), t('Löschen'))) clearChat();
                       }}
                     />
                   }>
-                  Letzte Gespräche
+                  {t('Letzte Gespräche')}
                 </SectionTitle>
                 {conversations.map((c, i) => (
                   <View key={c.id} style={styles.recentRow}>
                     <Pressable
                       testID={`chat-recent-${i}`}
                       accessibilityRole="button"
-                      accessibilityLabel={`Gespräch öffnen: ${c.title}`}
+                      accessibilityLabel={t('Gespräch öffnen: {title}', { title: c.title })}
                       onPress={() => {
                         setError(null);
                         scrollTarget.current = null;
@@ -363,7 +390,7 @@ export function ChatScreen() {
                       icon="trash-outline"
                       size={18}
                       color={colors.textMuted}
-                      label={`Gespräch löschen: ${c.title}`}
+                      label={t('Gespräch löschen: {title}', { title: c.title })}
                       onPress={() => removeConversation(c.id)}
                     />
                   </View>
@@ -373,8 +400,9 @@ export function ChatScreen() {
           </ScrollView>
           {quotaLeft != null && quotaLeft > 0 && quotaLeft <= LOW_QUOTA && !blocked ? (
             <Txt variant="caption" testID="chat-quota-left" style={styles.quotaLeft}>
-              {quotaLeft === 1 ? 'Noch 1 Stil-Frage' : `Noch ${quotaLeft} Stil-Fragen`}
-              {quota?.lifetime ? ' in der Testphase' : ' in diesem Monat'}
+              {quota?.lifetime
+                ? tp(quotaLeft, 'Noch 1 Stil-Frage in der Testphase', 'Noch {count} Stil-Fragen in der Testphase')
+                : tp(quotaLeft, 'Noch 1 Stil-Frage in diesem Monat', 'Noch {count} Stil-Fragen in diesem Monat')}
             </Txt>
           ) : null}
           <ChatComposer
@@ -383,7 +411,7 @@ export function ChatScreen() {
             onSend={() => void send(draft)}
             busy={busy}
             disabled={blocked || notConfigured}
-            placeholder={conversation ? 'Noch eine Frage …' : 'Frag deine Stylistin …'}
+            placeholder={conversation ? t('Noch eine Frage …') : t('Frag deine Stylistin …')}
           />
         </KeyboardAvoidingView>
       </View>

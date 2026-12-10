@@ -7,6 +7,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { Chip, TextLink, Txt } from '@/components/ui';
 import type { ChatAnswer, ChatOutfit } from '@/domain/styleChat';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /** Frage der Nutzerin: dunkle Blase rechts; nicht gesendet = Hinweis mit „Erneut versuchen“. */
@@ -20,10 +21,10 @@ export function UserBubble({ text, failed, onRetry, testID }: { text: string; fa
         <View style={styles.failedRow}>
           <Ionicons name="alert-circle-outline" size={14} color={colors.dislike} />
           <Txt variant="caption" style={{ color: colors.dislike }}>
-            {onRetry ? 'Nicht gesendet ·' : 'Nicht gesendet'}
+            {onRetry ? t('Nicht gesendet ·') : t('Nicht gesendet')}
           </Txt>
           {onRetry ? (
-            <TextLink testID={`${testID}-retry`} label="Erneut versuchen" accessibilityLabel="Frage erneut senden" color={colors.dislike} onPress={onRetry} />
+            <TextLink testID={`${testID}-retry`} label={t('Erneut versuchen')} accessibilityLabel={t('Frage erneut senden')} color={colors.dislike} onPress={onRetry} />
           ) : null}
         </View>
       ) : null}
@@ -39,13 +40,13 @@ function StylistLabel() {
         <Ionicons name="sparkles" size={11} color={colors.highlight} />
       </View>
       <Txt variant="label" style={{ color: colors.highlight }}>
-        Deine Stylistin
+        {t('Deine Stylistin')}
       </Txt>
     </View>
   );
 }
 
-const THINKING = ['Schaue in deinen Schrank …', 'Stelle etwas zusammen …', 'Prüfe Farben und Wetter …', 'Gleich hab ich’s …'];
+const THINKING = [t('Schaue in deinen Schrank …'), t('Stelle etwas zusammen …'), t('Prüfe Farben und Wetter …'), t('Gleich hab ich’s …')];
 
 /** Wartezeile, während die Stylistin antwortet (Sätze wechseln ruhig). */
 export function ThinkingLine() {
@@ -55,7 +56,7 @@ export function ThinkingLine() {
     return () => clearInterval(timer);
   }, []);
   return (
-    <View style={styles.answer} testID="chat-thinking" accessibilityLiveRegion="polite" accessibilityLabel="Die Stylistin denkt nach">
+    <View style={styles.answer} testID="chat-thinking" accessibilityLiveRegion="polite" accessibilityLabel={t('Die Stylistin denkt nach')}>
       <StylistLabel />
       <View style={styles.thinkingRow}>
         <Dots />
@@ -131,7 +132,7 @@ export function AssistantAnswer({
                 key={g.id}
                 testID={`${testID}-piece-${g.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${g.name} öffnen`}
+                accessibilityLabel={t('{name} öffnen', { name: g.name })}
                 onPress={() => onPressGarment(g)}
                 style={({ pressed }) => [styles.piece, pressed && { opacity: 0.6 }]}>
                 <GarmentImage garment={g} padding="10%" style={styles.pieceImage} />
@@ -152,7 +153,7 @@ export function AssistantAnswer({
         <Part index={part++} animate={animate}>
           <View style={styles.gaps} testID={`${testID}-gaps`}>
             <Txt variant="label" muted>
-              Was dir noch fehlt
+              {t('Was dir noch fehlt')}
             </Txt>
             {answer.gaps.map((gap, i) => (
               <View key={i} style={styles.gap}>
@@ -171,8 +172,8 @@ export function AssistantAnswer({
             ))}
             <TextLink
               testID={`${testID}-shop`}
-              label="Im Shop prüfen"
-              accessibilityLabel="Ein Teil aus dem Shop gegen deinen Schrank prüfen"
+              label={t('Im Shop prüfen')}
+              accessibilityLabel={t('Ein Teil aus dem Shop gegen deinen Schrank prüfen')}
               onPress={onShop}
             />
           </View>

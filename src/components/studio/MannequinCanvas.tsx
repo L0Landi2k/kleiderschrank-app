@@ -5,6 +5,7 @@ import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGesture
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
 import type { BodyAnchors, Category, Garment, Placement } from '@/domain/types';
+import { t } from '@/i18n';
 import { colors } from '@/theme';
 
 import { GarmentImage } from '@/components/GarmentImage';
@@ -244,7 +245,7 @@ export function MannequinCanvas({ width: W, height: H, aspect, anchors, mannequi
             style={StyleSheet.absoluteFill}
             contentFit="contain"
             transition={150}
-            accessibilityLabel="Eigenes Foto als Mannequin"
+            accessibilityLabel={t('Eigenes Foto als Mannequin')}
           />
         ) : (
           <DefaultMannequin width={W} height={H} />

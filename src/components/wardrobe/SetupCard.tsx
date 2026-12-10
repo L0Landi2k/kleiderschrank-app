@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton, Txt } from '@/components/ui';
 import { setupProgress } from '@/domain/setup';
 import type { Garment } from '@/domain/types';
+import { t, tp } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /**
@@ -12,7 +13,7 @@ import { colors, radius, spacing } from '@/theme';
 export function SetupCard({ garments, onAdd }: { garments: Garment[]; onAdd: () => void }) {
   const p = setupProgress(garments);
   if (!p.next) return null;
-  const pieces = p.toNext === 1 ? '1 Teil' : `${p.toNext} Teile`;
+  const pieces = tp(p.toNext, '1 Teil', '{count} Teile');
   const gap = p.gaps[0];
 
   return (
@@ -20,21 +21,21 @@ export function SetupCard({ garments, onAdd }: { garments: Garment[]; onAdd: () 
       <View style={styles.body}>
         <View style={styles.head}>
           <Txt variant="label" style={styles.label}>
-            Schrank-Aufbau
+            {t('Schrank-Aufbau')}
           </Txt>
           <Txt variant="small" style={styles.count} numberOfLines={1}>
-            {p.count} von {p.next.count} Teilen
+            {t('{count} von {total} Teilen', { count: p.count, total: p.next.count })}
           </Txt>
         </View>
         <View
           style={styles.track}
           accessibilityRole="progressbar"
-          accessibilityLabel={`Schrank-Aufbau: ${p.count} von ${p.next.count} Teilen`}
+          accessibilityLabel={t('Schrank-Aufbau: {count} von {total} Teilen', { count: p.count, total: p.next.count })}
           accessibilityValue={{ min: 0, max: 100, now: Math.round(p.progress * 100) }}>
           <View style={[styles.fill, { width: `${Math.max(2, Math.round(p.progress * 100))}%` }]} />
         </View>
         <Txt variant="caption" numberOfLines={1} style={styles.next}>
-          Noch {pieces} bis „{p.next.title}“
+          {t('Noch {pieces} bis „{title}“', { pieces, title: p.next.title })}
         </Txt>
         {gap ? (
           <Txt variant="caption" numberOfLines={1}>
@@ -42,7 +43,7 @@ export function SetupCard({ garments, onAdd }: { garments: Garment[]; onAdd: () 
           </Txt>
         ) : null}
       </View>
-      <IconButton testID="setup-add" icon="add" size={22} label="Teile hinzufügen" filled onPress={onAdd} />
+      <IconButton testID="setup-add" icon="add" size={22} label={t('Teile hinzufügen')} filled onPress={onAdd} />
     </View>
   );
 }

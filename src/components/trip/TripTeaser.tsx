@@ -7,6 +7,7 @@ import { daysBetweenIso } from '@/components/outfit/dates';
 import { isoDate } from '@/domain/catalog';
 import { packProgress, upcomingTrip } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
+import { t } from '@/i18n';
 import { useTrips } from '@/store/trips';
 import { colors, radius, spacing } from '@/theme';
 
@@ -23,13 +24,13 @@ export function TripTeaser({ trip }: { trip: Trip }) {
   const p = packProgress(trip);
   const n = daysBetweenIso(today, trip.start);
   const title =
-    trip.start <= today ? `Unterwegs in ${trip.city.name}` : n === 1 ? `Morgen nach ${trip.city.name}` : `In ${n} Tagen nach ${trip.city.name}`;
-  const sub = trip.start <= today ? 'Outfits und Koffer ansehen' : p.done === p.total && p.total ? 'Alles gepackt. Gute Reise.' : p.total ? `${p.done} von ${p.total} gepackt` : 'Outfits und Packliste ansehen';
+    trip.start <= today ? t('Unterwegs in {city}', { city: trip.city.name }) : n === 1 ? t('Morgen nach {city}', { city: trip.city.name }) : t('In {n} Tagen nach {city}', { n, city: trip.city.name });
+  const sub = trip.start <= today ? t('Outfits und Koffer ansehen') : p.done === p.total && p.total ? t('Alles gepackt. Gute Reise.') : p.total ? t('{done} von {total} gepackt', { done: p.done, total: p.total }) : t('Outfits und Packliste ansehen');
   return (
     <Pressable
       testID="trip-teaser"
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${sub}. Koffer öffnen`}
+      accessibilityLabel={t('{title}. {sub}. Koffer öffnen', { title, sub })}
       onPress={() => router.push(`/trip/${trip.id}` as never)}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfacePressed }]}>
       <View style={styles.icon}>

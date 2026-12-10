@@ -1,4 +1,5 @@
 import { APP_WARDROBE_VERSION, applySnapshot, checkSnapshot, digestOf, referencedFiles, type BackupPreview, type BackupSnapshot } from '@/domain/backup';
+import { t } from '@/i18n';
 import { BackendError, fetchBackupInfo, fetchBackupState, peekBackup, recoverAccount } from '@/services/backend/api';
 import { syncReminders } from '@/services/reminders';
 import { deleteImage } from '@/services/storage/images';
@@ -37,10 +38,10 @@ export class RestoreError extends Error {
 
 /** Fehler bei einer Code-Eingabe: unbekannter Code, zu viele Versuche, Server gestört oder kein Netz. */
 function codeError(e: unknown): RestoreError {
-  if (!(e instanceof BackendError) || !e.status) return new RestoreError('Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut.', 'offline');
-  if (e.status === 404 || e.status === 400) return new RestoreError('Diesen Code kennen wir nicht. Bitte prüfe ihn noch einmal.', 'code');
-  if (e.status === 429) return new RestoreError(e.message || 'Zu viele Versuche. Bitte versuche es später noch einmal.', 'code');
-  return new RestoreError('Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.', 'offline');
+  if (!(e instanceof BackendError) || !e.status) return new RestoreError(t('Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut.'), 'offline');
+  if (e.status === 404 || e.status === 400) return new RestoreError(t('Diesen Code kennen wir nicht. Bitte prüfe ihn noch einmal.'), 'code');
+  if (e.status === 429) return new RestoreError(e.message || t('Zu viele Versuche. Bitte versuche es später noch einmal.'), 'code');
+  return new RestoreError(t('Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.'), 'offline');
 }
 
 /** Was liegt hinter dem Code? */
@@ -54,12 +55,12 @@ export async function previewRestore(code: string): Promise<{ exists: boolean; m
 
 async function loadSnapshot(): Promise<{ snapshot: BackupSnapshot; etag: string | null }> {
   const info = await fetchBackupInfo();
-  if (!info.exists) throw new RestoreError('Konto übernommen, aber keine Sicherung gefunden.', 'no-backup');
+  if (!info.exists) throw new RestoreError(t('Konto übernommen, aber keine Sicherung gefunden.'), 'no-backup');
   const checked = checkSnapshot(await fetchBackupState());
   if (!checked.ok) {
     throw checked.reason === 'newer-app'
-      ? new RestoreError('Diese Sicherung stammt aus einer neueren App-Version. Bitte aktualisiere die App.', 'newer-app')
-      : new RestoreError('Die Sicherung ist beschädigt und kann nicht gelesen werden.', 'invalid');
+      ? new RestoreError(t('Diese Sicherung stammt aus einer neueren App-Version. Bitte aktualisiere die App.'), 'newer-app')
+      : new RestoreError(t('Die Sicherung ist beschädigt und kann nicht gelesen werden.'), 'invalid');
   }
   return { snapshot: checked.snapshot, etag: info.etag };
 }
@@ -91,7 +92,7 @@ export async function previewAccountBackup(): Promise<{ exists: boolean; meta: B
     const info = await fetchBackupInfo();
     return { exists: info.exists, meta: info.meta };
   } catch {
-    throw new RestoreError('Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut.', 'offline');
+    throw new RestoreError(t('Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut.'), 'offline');
   }
 }
 
@@ -109,7 +110,7 @@ export async function resumeRestore(onProgress: (done: number, total: number) =>
     loaded = await loadSnapshot();
   } catch (e) {
     if (e instanceof RestoreError) throw e;
-    throw new RestoreError('Keine Verbindung. Die Wiederherstellung geht weiter, sobald du wieder online bist.', 'offline');
+    throw new RestoreError(t('Keine Verbindung. Die Wiederherstellung geht weiter, sobald du wieder online bist.'), 'offline');
   }
   await downloadAndApply(loaded, onProgress);
 }
@@ -143,7 +144,7 @@ async function downloadAndApply(loaded: { snapshot: BackupSnapshot; etag: string
           queue.length = 0;
           saveProgress();
           throw !(e instanceof TransferError) || e.status === 0
-            ? new RestoreError('Verbindung unterbrochen. Tippe auf „Fortsetzen“, es geht dort weiter, wo es aufgehört hat.', 'offline')
+            ? new RestoreError(t('Verbindung unterbrochen. Tippe auf „Fortsetzen“, es geht dort weiter, wo es aufgehört hat.'), 'offline')
             : e;
         }
       }

@@ -1,3 +1,4 @@
+import { t as tr, tp } from '../i18n';
 import { CATEGORY_LABEL } from './catalog';
 import { fitsWardrobe } from './gender';
 import { combinableWith, similarOwned, type ShopCandidate } from './shopCheck';
@@ -58,7 +59,7 @@ export function matchListing(
   const eligible = genderOk && sizeOk;
 
   if (!owned.length) {
-    return { score: 50, reasons: ['Noch keine Teile im Schrank zum Vergleichen'], eligible, combinableIds: [] };
+    return { score: 50, reasons: [tr('Noch keine Teile im Schrank zum Vergleichen')], eligible, combinableIds: [] };
   }
 
   // Stil: Überschneidung der Stil-Tags mit dem Schrank und gelernte Vorlieben
@@ -71,19 +72,19 @@ export function matchListing(
     const learned = tags.reduce((sum, t) => sum + (prefs.styleTag[t] ?? 0), 0) / tags.length;
     style = Math.min(1, Math.max(0, overlap.reduce((a, b) => a + b, 0) / tags.length + learned * 0.15));
     const shared = tags.filter((t) => (tagCount.get(t) ?? 0) > 0);
-    if (shared.length) reasons.push({ text: `${capitalize(shared[0])} wie dein Schrank`, weight: style * MATCH_WEIGHTS.style });
+    if (shared.length) reasons.push({ text: tr('{style} wie dein Schrank', { style: capitalize(shared[0]) }), weight: style * MATCH_WEIGHTS.style });
   }
 
   // Farben: mit wie vielen eigenen Teilen kombinierbar
   const combinable = combinableWith(listing, owned);
   const colors = Math.min(1, combinable.length / 8);
-  if (combinable.length) reasons.push({ text: `Passt zu ${combinable.length} deiner Teile`, weight: colors * MATCH_WEIGHTS.colors });
+  if (combinable.length) reasons.push({ text: tp(combinable.length, 'Passt zu {count} deiner Teile', 'Passt zu {count} deiner Teile'), weight: colors * MATCH_WEIGHTS.colors });
 
   // Lücke: nichts Ähnliches im Schrank, Kategorie selten
   const similar = similarOwned(listing, owned);
   const share = owned.filter((g) => g.category === listing.category).length / owned.length;
   const gap = similar.length ? 0.1 : share < 0.1 ? 1 : 0.7;
-  if (!similar.length) reasons.push({ text: `So etwas hast du noch nicht (${CATEGORY_LABEL[listing.category]})`, weight: gap * MATCH_WEIGHTS.gap });
+  if (!similar.length) reasons.push({ text: tr('So etwas hast du noch nicht ({category})', { category: CATEGORY_LABEL[listing.category] }), weight: gap * MATCH_WEIGHTS.gap });
 
   // Formalität: Abstand zum Schnitt des Schranks
   const meanFormality = owned.reduce((s, g) => s + g.formality, 0) / owned.length;
@@ -94,7 +95,7 @@ export function matchListing(
   const b = listing.brand?.trim().toLowerCase();
   if (b && owned.some((g) => g.brand?.trim().toLowerCase() === b)) {
     brand = 1;
-    reasons.push({ text: `Du trägst schon ${listing.brand}`, weight: MATCH_WEIGHTS.brand });
+    reasons.push({ text: tr('Du trägst schon {brand}', { brand: listing.brand }), weight: MATCH_WEIGHTS.brand });
   } else if (listing.brandTier && listing.brandTier !== 'unknown' && owned.some((g) => g.brandTier === listing.brandTier)) {
     brand = 0.6;
   }

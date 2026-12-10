@@ -6,6 +6,7 @@ import { Button, EmptyState, Screen, Txt } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { packProgress, sortTrips, tripLength } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
+import { t as tr } from '@/i18n';
 import { useTrips } from '@/store/trips';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
@@ -19,7 +20,7 @@ function TripRow({ trip, today, past }: { trip: Trip; today: string; past?: bool
     <Pressable
       testID={`trip-row-${trip.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${trip.city.name}, ${status}, ${p.done} von ${p.total} gepackt`}
+      accessibilityLabel={tr('{name}, {status}, {done} von {total} gepackt', { name: trip.city.name, status, done: p.done, total: p.total })}
       onPress={() => router.push(`/trip/${trip.id}` as never)}
       style={({ pressed }) => [styles.row, past && styles.rowPast, pressed && { backgroundColor: colors.surfacePressed }]}>
       <View style={styles.rowIcon}>
@@ -57,17 +58,17 @@ export function TripListScreen() {
 
   return (
     <Screen>
-      <TripTopBar title="Koffer packen" />
+      <TripTopBar title={tr('Koffer packen')} />
       {trips.length === 0 ? (
         <EmptyState
           icon="briefcase-outline"
-          title="Wohin geht es?"
-          text="Sag uns Ziel und Zeitraum. Wir stellen aus deinem Schrank einen Koffer zusammen, der zum Wetter passt, mit Outfit für jeden Tag und Packliste zum Abhaken."
-          action={<Button testID="trip-empty-create" label="Reise planen" icon="add" onPress={create} />}
+          title={tr('Wohin geht es?')}
+          text={tr('Sag uns Ziel und Zeitraum. Wir stellen aus deinem Schrank einen Koffer zusammen, der zum Wetter passt, mit Outfit für jeden Tag und Packliste zum Abhaken.')}
+          action={<Button testID="trip-empty-create" label={tr('Reise planen')} icon="add" onPress={create} />}
         />
       ) : (
         <ScrollView contentContainerStyle={styles.content} testID="trip-list">
-          <Txt variant="display">Deine Reisen</Txt>
+          <Txt variant="display">{tr('Deine Reisen')}</Txt>
           {upcoming.length ? (
             <View style={styles.list}>
               {upcoming.map((t) => (
@@ -75,13 +76,13 @@ export function TripListScreen() {
               ))}
             </View>
           ) : (
-            <Txt muted>Gerade ist keine Reise geplant.</Txt>
+            <Txt muted>{tr('Gerade ist keine Reise geplant.')}</Txt>
           )}
-          <Button testID="trip-create-new" label="Neue Reise planen" icon="add" onPress={create} />
+          <Button testID="trip-create-new" label={tr('Neue Reise planen')} icon="add" onPress={create} />
           {past.length ? (
             <>
               <Txt variant="label" style={styles.pastTitle}>
-                Vergangen
+                {tr('Vergangen')}
               </Txt>
               <View style={styles.list}>
                 {past.map((t) => (

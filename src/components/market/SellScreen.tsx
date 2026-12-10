@@ -7,6 +7,7 @@ import { Field, TextField } from '@/components/wardrobe/fields';
 import { parsePrice } from '@/components/wardrobe/GarmentForm';
 import { formatCents, MARKET, marketFeeCents, sellerPayoutCents } from '@/domain/market';
 import { estimateResale, listingText } from '@/domain/resale';
+import { t, tp } from '@/i18n';
 import { errorText, publishGarment, RUNS_SIZE, RUNS_SIZE_LABEL, useMarket, WORN_FIT, WORN_FIT_LABEL, type RunsSize, type WornFit } from '@/services/market';
 import { useGarment, useWardrobe } from '@/store/wardrobe';
 import { MAX_CONTENT_WIDTH, spacing } from '@/theme';
@@ -41,9 +42,9 @@ export function SellScreen() {
   if (!garment) {
     return (
       <Screen>
-        <TopBar title="Verkaufen" testID="sell" fallback="/market" />
+        <TopBar title={t('Verkaufen')} testID="sell" fallback="/market" />
         <View style={styles.content}>
-          <Notice tone="error" text="Teil nicht gefunden." />
+          <Notice tone="error" text={t('Teil nicht gefunden.')} />
         </View>
       </Screen>
     );
@@ -81,29 +82,29 @@ export function SellScreen() {
 
   return (
     <Screen>
-      <TopBar title="Verkaufen" testID="sell" fallback="/market" />
+      <TopBar title={t('Verkaufen')} testID="sell" fallback="/market" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="sell-scroll">
         {status && !status.canTrade ? (
-          <Notice text="Verkaufen geht mit Plus oder Premium." action={<Chip testID="sell-plans" label="Abos" onPress={() => router.push('/plans' as never)} />} />
+          <Notice text={t('Verkaufen geht mit Plus oder Premium.')} action={<Chip testID="sell-plans" label={t('Abos')} onPress={() => router.push('/plans' as never)} />} />
         ) : null}
 
-        <Field label="Titel">
-          <TextField testID="sell-title" accessibilityLabel="Titel" value={title} onChangeText={setTitle} maxLength={80} />
+        <Field label={t('Titel')}>
+          <TextField testID="sell-title" accessibilityLabel={t('Titel')} value={title} onChangeText={setTitle} maxLength={80} />
         </Field>
-        <Field label="Beschreibung" hint="Mängel ehrlich nennen, das schützt dich bei Reklamationen.">
-          <TextField testID="sell-description" accessibilityLabel="Beschreibung" value={description} onChangeText={setDescription} multiline maxLength={1000} />
+        <Field label={t('Beschreibung')} hint={t('Mängel ehrlich nennen, das schützt dich bei Reklamationen.')}>
+          <TextField testID="sell-description" accessibilityLabel={t('Beschreibung')} value={description} onChangeText={setDescription} multiline maxLength={1000} />
         </Field>
-        <Field label="Preis" hint={estimate ? `Unsere Schätzung: ca. ${estimate.low}–${estimate.high} €` : undefined}>
-          <TextField testID="sell-price" accessibilityLabel="Preis in Euro" value={priceText} onChangeText={setPriceText} keyboardType="decimal-pad" right={<Txt muted>€</Txt>} />
+        <Field label={t('Preis')} hint={estimate ? t('Unsere Schätzung: ca. {low}–{high} €', { low: estimate.low, high: estimate.high }) : undefined}>
+          <TextField testID="sell-price" accessibilityLabel={t('Preis in Euro')} value={priceText} onChangeText={setPriceText} keyboardType="decimal-pad" right={<Txt muted>€</Txt>} />
         </Field>
-        <Field label="Versand">
+        <Field label={t('Versand')}>
           <View style={styles.chips}>
             {SHIPPING_OPTIONS.map((c) => (
-              <Chip key={c} testID={`sell-shipping-${c}`} label={c ? formatCents(c) : 'Inklusive'} selected={shipping === c} onPress={() => setShipping(c)} />
+              <Chip key={c} testID={`sell-shipping-${c}`} label={c ? formatCents(c) : t('Inklusive')} selected={shipping === c} onPress={() => setShipping(c)} />
             ))}
           </View>
         </Field>
-        <Field label="Passform" hint="Hilft Käufern bei der Anprobe und der Größenwahl.">
+        <Field label={t('Passform')} hint={t('Hilft Käufern bei der Anprobe und der Größenwahl.')}>
           <View style={styles.chips}>
             {RUNS_SIZE.map((r) => (
               <Chip key={r} testID={`sell-runs-${r}`} label={RUNS_SIZE_LABEL[r]} selected={runsSize === r} onPress={() => setRunsSize(r)} />
@@ -116,21 +117,21 @@ export function SellScreen() {
           </View>
         </Field>
 
-        <Field label="Echte Fotos" hint={`Mindestens ${MARKET.minPhotos}: Vorderseite, Rückseite und Etikett mit Größe. Mängel bitte aus der Nähe.`}>
+        <Field label={t('Echte Fotos')} hint={t('Mindestens {minPhotos}: Vorderseite, Rückseite und Etikett mit Größe. Mängel bitte aus der Nähe.', { minPhotos: MARKET.minPhotos })}>
           <PhotoStrip uris={photos} onRemove={(i) => setPhotos((p) => p.filter((_, j) => j !== i))} testID="sell-photo" />
           <View style={styles.chips}>
-            <Chip testID="sell-camera" icon="camera-outline" label="Foto aufnehmen" onPress={() => void add('camera')} />
-            <Chip testID="sell-library" icon="images-outline" label="Aus Galerie" onPress={() => void add('library')} />
+            <Chip testID="sell-camera" icon="camera-outline" label={t('Foto aufnehmen')} onPress={() => void add('camera')} />
+            <Chip testID="sell-library" icon="images-outline" label={t('Aus Galerie')} onPress={() => void add('library')} />
           </View>
-          <Txt variant="caption">Das Shop-Foto aus deinem Schrank wird zusätzlich als Titelbild gezeigt und als KI-Darstellung gekennzeichnet.</Txt>
+          <Txt variant="caption">{t('Das Shop-Foto aus deinem Schrank wird zusätzlich als Titelbild gezeigt und als KI-Darstellung gekennzeichnet.')}</Txt>
         </Field>
 
         {priceOk ? (
           <Card soft style={styles.card}>
-            <Txt variant="small">Verkaufspreis {formatCents(priceCents)}{shipping ? ` + Versand ${formatCents(shipping)}` : ''}</Txt>
-            <Txt variant="small">Gebühr (10 % + 0,50 €) − {formatCents(marketFeeCents(priceCents))}</Txt>
-            <Txt variant="button">Du bekommst {formatCents(sellerPayoutCents(priceCents, shipping))}</Txt>
-            <Txt variant="caption">Auszahlung einen Tag, nachdem die Käuferin das Teil freigegeben hat (spätestens 3 Tage nach Zustellung).</Txt>
+            <Txt variant="small">{shipping ? t('Verkaufspreis {price} + Versand {shipping}', { price: formatCents(priceCents), shipping: formatCents(shipping) }) : t('Verkaufspreis {price}', { price: formatCents(priceCents) })}</Txt>
+            <Txt variant="small">{t('Gebühr (10 % + 0,50 €) − {fee}', { fee: formatCents(marketFeeCents(priceCents)) })}</Txt>
+            <Txt variant="button">{t('Du bekommst {payout}', { payout: formatCents(sellerPayoutCents(priceCents, shipping)) })}</Txt>
+            <Txt variant="caption">{t('Auszahlung einen Tag, nachdem die Käuferin das Teil freigegeben hat (spätestens 3 Tage nach Zustellung).')}</Txt>
           </Card>
         ) : null}
 
@@ -139,12 +140,12 @@ export function SellScreen() {
         <Button
           testID="sell-submit"
           icon="pricetag-outline"
-          label={enoughPhotos ? 'Inserat veröffentlichen' : `Noch ${MARKET.minPhotos - photos.length} Fotos nötig`}
+          label={enoughPhotos ? t('Inserat veröffentlichen') : tp(MARKET.minPhotos - photos.length, 'Noch {count} Fotos nötig', 'Noch {count} Fotos nötig')}
           onPress={() => void submit()}
           loading={busy}
           disabled={!priceOk || !enoughPhotos || title.trim().length < 3 || !status?.canTrade}
         />
-        <Txt variant="caption" center>Mit dem Veröffentlichen wird das Teil im Schrank aussortiert. Du kannst das Inserat zurückziehen, solange niemand gekauft hat.</Txt>
+        <Txt variant="caption" center>{t('Mit dem Veröffentlichen wird das Teil im Schrank aussortiert. Du kannst das Inserat zurückziehen, solange niemand gekauft hat.')}</Txt>
       </ScrollView>
     </Screen>
   );

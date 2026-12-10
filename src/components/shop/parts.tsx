@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Txt, type IconName } from '@/components/ui';
 import { Field, TextField } from '@/components/wardrobe/fields';
 import { SHOP_VERDICT_LABEL, type ShopVerdict } from '@/domain/shopCheck';
+import { t } from '@/i18n';
 import type { ShopTryOn } from '@/services/shop/tryOn';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
@@ -35,7 +36,7 @@ export function ShopThumb({ item, size = 72 }: { item: ShopTryOn; size?: number 
   const uri = item.tryOnUri ?? item.imageUri ?? item.screenshotUri;
   return (
     <View style={[styles.thumb, { width: size, height: size * (4 / 3) }]}>
-      <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit={item.tryOnUri ? 'cover' : 'contain'} accessibilityLabel={item.product.name ?? 'Shop-Teil'} />
+      <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit={item.tryOnUri ? 'cover' : 'contain'} accessibilityLabel={item.product.name ?? t('Shop-Teil')} />
     </View>
   );
 }
@@ -57,11 +58,11 @@ export function SizeFields({ testIDPrefix = 'shop-size' }: { testIDPrefix?: stri
   };
   return (
     <View style={styles.sizeRow}>
-      <Field label="Körpergröße (cm)" style={{ flex: 1 }}>
-        <TextField testID={`${testIDPrefix}-height`} accessibilityLabel="Körpergröße in Zentimetern" value={height} onChangeText={saveHeight} keyboardType="numeric" placeholder="z. B. 172" maxLength={5} />
+      <Field label={t('Körpergröße (cm)')} style={{ flex: 1 }}>
+        <TextField testID={`${testIDPrefix}-height`} accessibilityLabel={t('Körpergröße in Zentimetern')} value={height} onChangeText={saveHeight} keyboardType="numeric" placeholder={t('z. B. 172')} maxLength={5} />
       </Field>
-      <Field label="Übliche Größe" style={{ flex: 1 }}>
-        <TextField testID={`${testIDPrefix}-usual`} accessibilityLabel="Übliche Konfektionsgröße" value={size} onChangeText={saveSize} autoCapitalize="characters" placeholder="z. B. M oder 38" maxLength={6} />
+      <Field label={t('Übliche Größe')} style={{ flex: 1 }}>
+        <TextField testID={`${testIDPrefix}-usual`} accessibilityLabel={t('Übliche Konfektionsgröße')} value={size} onChangeText={saveSize} autoCapitalize="characters" placeholder={t('z. B. M oder 38')} maxLength={6} />
       </Field>
     </View>
   );

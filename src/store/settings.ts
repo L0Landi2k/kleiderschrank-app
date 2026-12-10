@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { t } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { getSecret, setSecret } from '@/services/storage/secret';
 
@@ -15,9 +16,9 @@ import { getSecret, setSecret } from '@/services/storage/secret';
 const DEV_KEY: string = process.env.EXPO_PUBLIC_ANTHROPIC_API_KEY ?? '';
 
 export const AI_MODELS = [
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', hint: 'Beste Erkennung' },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', hint: 'Schneller' },
-  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', hint: 'Am schnellsten und günstigsten' },
+  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', hint: t('Beste Erkennung') },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', hint: t('Schneller') },
+  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', hint: t('Am schnellsten und günstigsten') },
 ] as const;
 export type AiModelId = (typeof AI_MODELS)[number]['id'];
 export const DEFAULT_MODEL: AiModelId = 'claude-opus-5-5';
@@ -34,9 +35,9 @@ const KEY_CALENDAR = 'calendar_hints';
  * Ergebnis, bei Mängeln automatisch neu mit Pro. „fast“ = nur 2.1, „best“ = nur Pro.
  */
 export const STUDIO_QUALITIES = [
-  { id: 'auto', label: 'Automatisch (empfohlen)', hint: 'Nano Banana 2.1 mit KI-Prüfung, bei Mängeln neu mit Pro. Meist ca. 3 Cent pro Bild' },
-  { id: 'fast', label: 'Nur Standard', hint: 'Nano Banana 2.1 ohne Prüfung, ca. 3 Cent pro Bild' },
-  { id: 'best', label: 'Immer Pro', hint: 'Nano Banana Pro, ca. 13 Cent pro Bild' },
+  { id: 'auto', label: t('Automatisch (empfohlen)'), hint: t('Nano Banana 2.1 mit KI-Prüfung, bei Mängeln neu mit Pro. Meist ca. 3 Cent pro Bild') },
+  { id: 'fast', label: t('Nur Standard'), hint: t('Nano Banana 2.1 ohne Prüfung, ca. 3 Cent pro Bild') },
+  { id: 'best', label: t('Immer Pro'), hint: t('Nano Banana Pro, ca. 13 Cent pro Bild') },
 ] as const;
 export type StudioQuality = (typeof STUDIO_QUALITIES)[number]['id'];
 /** Nur für lokale Entwicklung (.env.local, nicht eingecheckt). */

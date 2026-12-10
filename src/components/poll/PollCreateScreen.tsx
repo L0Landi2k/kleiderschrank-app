@@ -11,6 +11,7 @@ import { TextField } from '@/components/wardrobe/fields';
 import { outfitKey } from '@/domain/outfitEngine';
 import { DEFAULT_POLL_QUESTION, OPTION_LETTERS, POLL, REFERRAL, pollShareText, publicPollTitles } from '@/domain/polls';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { createPoll, errorText, fetchReferral, usePolls, usePollsEnabled } from '@/services/polls';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, fontWeight, iconSize, MAX_CONTENT_WIDTH, opacity, radius, shadow, sizes, spacing, stroke, TILE_ASPECT } from '@/theme';
@@ -125,37 +126,37 @@ export function PollCreateScreen() {
   if (!enabled) {
     return (
       <Screen>
-        <TopBar title="Freundinnen fragen" testID="poll-new" />
-        <EmptyState icon="people-outline" title="Noch nicht verfügbar" text="Abstimmungen mit Freundinnen kommen bald." />
+        <TopBar title={t('Freundinnen fragen')} testID="poll-new" />
+        <EmptyState icon="people-outline" title={t('Noch nicht verfügbar')} text={t('Abstimmungen mit Freundinnen kommen bald.')} />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <TopBar title="Freundinnen fragen" testID="poll-new" />
+      <TopBar title={t('Freundinnen fragen')} testID="poll-new" />
       <ScrollView contentContainerStyle={styles.content} testID="poll-new-scroll" keyboardShouldPersistTaps="handled">
         {step === 'pick' ? (
           <>
             <View style={styles.intro}>
-              <Txt variant="headline">Welches Outfit soll es werden?</Txt>
+              <Txt variant="headline">{t('Welches Outfit soll es werden?')}</Txt>
               <Txt variant="body" muted>
-                Wähle {POLL.minOptions} bis {POLL.maxOptions} Outfits. Deine Freundinnen tippen auf ihren Favoriten – ohne App.
+                {t('Wähle {min} bis {max} Outfits. Deine Freundinnen tippen auf ihren Favoriten – ohne App.', { min: POLL.minOptions, max: POLL.maxOptions })}
               </Txt>
             </View>
             {candidates.length < POLL.minOptions ? (
               <Notice
                 icon="bookmark-outline"
-                text="Dafür brauchst du mindestens zwei Outfits. Merke dir Vorschläge mit dem Lesezeichen oder stelle eigene im Studio zusammen."
+                text={t('Dafür brauchst du mindestens zwei Outfits. Merke dir Vorschläge mit dem Lesezeichen oder stelle eigene im Studio zusammen.')}
               />
             ) : null}
-            <CandidateGroup title="Heute vorgeschlagen" items={candidates.filter((c) => c.source === 'today')} selected={selected} full={full} onToggle={toggle} />
-            <CandidateGroup title="Gespeicherte Outfits" items={candidates.filter((c) => c.source === 'saved')} selected={selected} full={full} onToggle={toggle} />
+            <CandidateGroup title={t('Heute vorgeschlagen')} items={candidates.filter((c) => c.source === 'today')} selected={selected} full={full} onToggle={toggle} />
+            <CandidateGroup title={t('Gespeicherte Outfits')} items={candidates.filter((c) => c.source === 'saved')} selected={selected} full={full} onToggle={toggle} />
             <View style={styles.field}>
-              <Txt variant="label">Deine Frage (optional)</Txt>
+              <Txt variant="label">{t('Deine Frage (optional)')}</Txt>
               <TextField
                 testID="poll-question"
-                accessibilityLabel="Frage an deine Freundinnen"
+                accessibilityLabel={t('Frage an deine Freundinnen')}
                 value={question}
                 onChangeText={setQuestion}
                 placeholder={DEFAULT_POLL_QUESTION}
@@ -168,7 +169,7 @@ export function PollCreateScreen() {
         {step === 'consent' ? (
           <View style={styles.consent} testID="poll-consent">
             <Txt variant="label" style={styles.kicker}>
-              Kurz bevor es losgeht
+              {t('Kurz bevor es losgeht')}
             </Txt>
             <Txt variant="headline">{finalQuestion}</Txt>
             <View style={styles.previewRow}>
@@ -186,14 +187,15 @@ export function PollCreateScreen() {
             </View>
             {titles.some((t, i) => chosen[i].title.trim() && t !== chosen[i].title.trim()) ? (
               <Txt variant="caption" testID="poll-titles-hint">
-                Einige Outfits heißen gleich. Damit niemand durcheinanderkommt, stehen sie als Outfit{' '}
-                {titles.map((_, i) => OPTION_LETTERS[i]).join(', ')} auf der Seite.
+                {t('Einige Outfits heißen gleich. Damit niemand durcheinanderkommt, stehen sie als Outfit {letters} auf der Seite.', {
+                  letters: titles.map((_, i) => OPTION_LETTERS[i]).join(', '),
+                })}
               </Txt>
             ) : null}
             <View style={styles.points}>
-              <Point icon="link-outline" title="Ein Link für deine Freundinnen" text="Wer den Link hat, sieht diese Outfits und kann abstimmen – ohne App und ohne Anmeldung." />
-              <Point icon="shirt-outline" title="Nur deine Teile" text="Freigestellt auf hellem Grund. Kein Foto von dir, keine Preise, kein Name." />
-              <Point icon="time-outline" title="Nach 7 Tagen gelöscht" text="Bilder und Stimmen verschwinden automatisch. Löschen kannst du jederzeit vorher." />
+              <Point icon="link-outline" title={t('Ein Link für deine Freundinnen')} text={t('Wer den Link hat, sieht diese Outfits und kann abstimmen – ohne App und ohne Anmeldung.')} />
+              <Point icon="shirt-outline" title={t('Nur deine Teile')} text={t('Freigestellt auf hellem Grund. Kein Foto von dir, keine Preise, kein Name.')} />
+              <Point icon="time-outline" title={t('Nach 7 Tagen gelöscht')} text={t('Bilder und Stimmen verschwinden automatisch. Löschen kannst du jederzeit vorher.')} />
             </View>
           </View>
         ) : null}
@@ -204,14 +206,14 @@ export function PollCreateScreen() {
               <Ionicons name="checkmark" size={iconSize.lg} color={colors.like} />
             </View>
             <Txt variant="headline" center>
-              Deine Abstimmung ist bereit
+              {t('Deine Abstimmung ist bereit')}
             </Txt>
             <Txt variant="body" muted center>
-              Schick den Link an deine Freundinnen. Das Ergebnis siehst du hier in der App.
+              {t('Schick den Link an deine Freundinnen. Das Ergebnis siehst du hier in der App.')}
             </Txt>
             <View style={styles.messageBox} testID="poll-message">
               <Txt variant="label" style={styles.messageLabel}>
-                Diese Nachricht wird geteilt
+                {t('Diese Nachricht wird geteilt')}
               </Txt>
               <Txt variant="small" selectable testID="poll-message-text">
                 {message}
@@ -221,8 +223,8 @@ export function PollCreateScreen() {
               <View style={styles.codeToggle}>
                 <ToggleRow
                   testID="poll-with-code"
-                  label="Einladungscode anhängen"
-                  hint={`Wer die App mit deinem Code ausprobiert, bekommt ${REFERRAL.bonusTryOns} Anproben extra – du auch.`}
+                  label={t('Einladungscode anhängen')}
+                  hint={t('Wer die App mit deinem Code ausprobiert, bekommt {count} Anproben extra – du auch.', { count: REFERRAL.bonusTryOns })}
                   value={withCode}
                   onChange={(v) => {
                     setWithCode(v);
@@ -232,7 +234,7 @@ export function PollCreateScreen() {
               </View>
             ) : null}
             <Txt variant="caption" center>
-              Läuft {POLL.ttlDays} Tage. Später findest du sie im Tagebuch unter „Abstimmungen“.
+              {t('Läuft {days} Tage. Später findest du sie im Tagebuch unter „Abstimmungen“.', { days: POLL.ttlDays })}
             </Txt>
           </View>
         ) : null}
@@ -245,20 +247,20 @@ export function PollCreateScreen() {
           <>
             <Txt variant="caption" center testID="poll-count">
               {chosen.length < POLL.minOptions
-                ? `${chosen.length} von mindestens ${POLL.minOptions} gewählt`
+                ? t('{count} von mindestens {min} gewählt', { count: chosen.length, min: POLL.minOptions })
                 : full
-                  ? `${chosen.length} gewählt – mehr geht nicht`
-                  : `${chosen.length} gewählt`}
+                  ? t('{count} gewählt – mehr geht nicht', { count: chosen.length })
+                  : t('{count} gewählt', { count: chosen.length })}
             </Txt>
-            <Button testID="poll-next" label="Weiter" icon="arrow-forward" disabled={chosen.length < POLL.minOptions} onPress={() => setStep('consent')} />
+            <Button testID="poll-next" label={t('Weiter')} icon="arrow-forward" disabled={chosen.length < POLL.minOptions} onPress={() => setStep('consent')} />
           </>
         ) : null}
         {step === 'consent' ? (
           <>
-            <Button testID="poll-create" label="Link erstellen" icon="link-outline" loading={busy} onPress={() => void create()} />
-            <Button testID="poll-back" label="Zurück" variant="ghost" onPress={() => setStep('pick')} />
+            <Button testID="poll-create" label={t('Link erstellen')} icon="link-outline" loading={busy} onPress={() => void create()} />
+            <Button testID="poll-back" label={t('Zurück')} variant="ghost" onPress={() => setStep('pick')} />
             <Txt variant="caption" center>
-              Verschickt wird erst, wenn du danach auf „Link teilen“ tippst.
+              {t('Verschickt wird erst, wenn du danach auf „Link teilen“ tippst.')}
             </Txt>
           </>
         ) : null}
@@ -266,11 +268,11 @@ export function PollCreateScreen() {
           <>
             <Button
               testID="poll-share"
-              label={shared === 'copied' ? 'Link kopiert' : shared === 'shared' ? 'Geteilt' : 'Link teilen'}
+              label={shared === 'copied' ? t('Link kopiert') : shared === 'shared' ? t('Geteilt') : t('Link teilen')}
               icon={shared ? 'checkmark' : 'share-outline'}
               onPress={() => void share()}
             />
-            <Button testID="poll-open-result" label="Zum Ergebnis" variant="secondary" onPress={() => router.replace(`/poll/${created.id}` as never)} />
+            <Button testID="poll-open-result" label={t('Zum Ergebnis')} variant="secondary" onPress={() => router.replace(`/poll/${created.id}` as never)} />
           </>
         ) : null}
       </View>
@@ -300,13 +302,13 @@ function CandidateGroup({
           const index = selected.indexOf(c.key);
           const on = index >= 0;
           const blocked = full && !on;
-          const name = c.title || `Outfit mit ${c.garments.length} Teilen`;
+          const name = c.title || t('Outfit mit {count} Teilen', { count: c.garments.length });
           return (
             <Pressable
               key={c.key}
               testID={`poll-candidate-${c.key}`}
               accessibilityRole="checkbox"
-              accessibilityLabel={on ? `${name}, als ${OPTION_LETTERS[index]} gewählt` : `${name} auswählen`}
+              accessibilityLabel={on ? t('{name}, als {letter} gewählt', { name, letter: OPTION_LETTERS[index] }) : t('{name} auswählen', { name })}
               accessibilityState={{ checked: on, disabled: blocked }}
               disabled={blocked}
               onPress={() => onToggle(c.key)}

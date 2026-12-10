@@ -1,6 +1,7 @@
 import { COLOR_INFO, isoDate, seasonOf } from './catalog';
 import { hexToHsl, pairKey } from './color';
 import { isExcluded, matchesAnyTerm, matchesOccasion, resolveOccasion, type OccasionRule } from './occasions';
+import { t } from '../i18n';
 import type {
   BagSize,
   Category,
@@ -182,11 +183,11 @@ const FORMAL_CLASH_PAIRS: [ColorName, ColorName][] = [
 
 /** Farbgruppen für „Ton in Ton“ (alle Hauptteile innerhalb einer Gruppe). */
 const TONE_GROUPS: { label: string; colors: ColorName[]; mono?: boolean }[] = [
-  { label: 'Beige- und Brauntönen', colors: ['cream', 'beige', 'camel', 'brown', 'khaki', 'gold'] },
-  { label: 'Blautönen', colors: ['navy', 'blue', 'lightblue', 'denim'] },
-  { label: 'Rottönen', colors: ['red', 'burgundy', 'pink', 'rose'] },
-  { label: 'Grüntönen', colors: ['green', 'olive', 'khaki', 'teal'] },
-  { label: 'Schwarz, Weiß und Grau', colors: ['black', 'white', 'grey', 'silver'], mono: true },
+  { label: t('Beige- und Brauntönen'), colors: ['cream', 'beige', 'camel', 'brown', 'khaki', 'gold'] },
+  { label: t('Blautönen'), colors: ['navy', 'blue', 'lightblue', 'denim'] },
+  { label: t('Rottönen'), colors: ['red', 'burgundy', 'pink', 'rose'] },
+  { label: t('Grüntönen'), colors: ['green', 'olive', 'khaki', 'teal'] },
+  { label: t('Schwarz, Weiß und Grau'), colors: ['black', 'white', 'grey', 'silver'], mono: true },
 ];
 
 /** Punktwerte der Farbregeln (siehe colorPairScore). */
@@ -339,7 +340,7 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
   const reasons: Reason[] = [];
   let pts = 74;
 
-  if (!items.length) return { score: 0, reasons: [], title: 'Outfit' };
+  if (!items.length) return { score: 0, reasons: [], title: t('Outfit') };
 
   // ── 1. Farbharmonie über alle Teil-Paare ───────────────────────────────
   let harmonySum = 0;
@@ -385,7 +386,7 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
   if (bestClassic) {
     const [a, b] = bestClassic;
     reasons.push({
-      text: `${COLOR_INFO[a].label} und ${COLOR_INFO[b].label}: klassische Kombination`,
+      text: t('{colorA} und {colorB}: klassische Kombination', { colorA: COLOR_INFO[a].label, colorB: COLOR_INFO[b].label }),
       priority: isNeutral(a) && isNeutral(b) ? 6 : 9,
     });
   }
@@ -407,7 +408,7 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
     tonal = TONE_GROUPS.find((grp) => tonalMains.every((c) => grp.colors.includes(c)));
     if (tonal && !tonal.mono) {
       pts += 5;
-      reasons.push({ text: `Ton in Ton in ${tonal.label}`, priority: 8 });
+      reasons.push({ text: t('Ton in Ton in {tones}', { tones: tonal.label }), priority: 8 });
     } else if (tonal?.mono) {
       pts += 2;
     }
@@ -422,7 +423,7 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
     const calm = others.every((g) => g.pattern === 'solid' && (!mainColor(g) || isNeutral(mainColor(g)!)));
     if (calm) {
       pts += 3;
-      reasons.push({ text: 'Ein Musterteil, ruhig ergänzt', priority: 5 });
+      reasons.push({ text: t('Ein Musterteil, ruhig ergänzt'), priority: 5 });
     }
   }
 
@@ -435,8 +436,12 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
     if (!mc) continue;
     if (coreColors.has(mc)) {
       pts += cat === 'shoes' ? 3 : 1;
-      const label = cat === 'shoes' ? 'Schuhe greifen' : 'Accessoire greift';
-      reasons.push({ text: `${label} ${COLOR_INFO[mc].label} wieder auf`, priority: isNeutral(mc) ? 3 : 6 });
+      const color = COLOR_INFO[mc].label;
+      const text =
+        cat === 'shoes'
+          ? t('Schuhe greifen {color} wieder auf', { color })
+          : t('Accessoire greift {color} wieder auf', { color });
+      reasons.push({ text, priority: isNeutral(mc) ? 3 : 6 });
     }
   }
 
@@ -454,22 +459,22 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
     }
     if (bagColor && shoeColor && bagColor === shoeColor) {
       pts += 3;
-      reasons.push({ text: 'Tasche passend zu den Schuhen', priority: 6.2 });
+      reasons.push({ text: t('Tasche passend zu den Schuhen'), priority: 6.2 });
     } else if (bagColor && coreColors.has(bagColor)) {
       pts += 2;
-      reasons.push({ text: `Tasche greift ${COLOR_INFO[bagColor].label} wieder auf`, priority: isNeutral(bagColor) ? 3.2 : 6.1 });
+      reasons.push({ text: t('Tasche greift {color} wieder auf', { color: COLOR_INFO[bagColor].label }), priority: isNeutral(bagColor) ? 3.2 : 6.1 });
     } else if (bagColor && isNeutral(bagColor)) {
       pts += 1;
     } else if (bagColor && otherAccents.size === 0) {
       pts += 1.5;
-      reasons.push({ text: `Tasche in ${COLOR_INFO[bagColor].label} als Farbakzent`, priority: 5.8 });
+      reasons.push({ text: t('Tasche in {color} als Farbakzent', { color: COLOR_INFO[bagColor].label }), priority: 5.8 });
     } else if (bagColor) {
       pts -= 3;
     }
     const sizeOff = bagSizeDistance(bagSizeOf(bag), rule);
     if (sizeOff === 0 && rule.bagSizes.length) {
       pts += 1.5;
-      reasons.push({ text: `Taschengröße passt zu ${occLabel}`, priority: 3.5 });
+      reasons.push({ text: t('Taschengröße passt zu {occasion}', { occasion: occLabel }), priority: 3.5 });
     } else {
       pts -= sizeOff * 3;
     }
@@ -496,14 +501,14 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
     const wanted = formalItems.filter((g) => matchesAnyTerm(g, rule.preferTerms)).length;
     if (wanted) {
       pts += Math.min(5, wanted * 2.5);
-      reasons.push({ text: `Wie für ${occLabel} gewünscht`, priority: 7.5 });
+      reasons.push({ text: t('Wie für {occasion} gewünscht', { occasion: occLabel }), priority: 7.5 });
     }
   }
   if (mismatches === 0 && dist < 0.5) {
     pts += 3;
-    reasons.push({ text: `Passt zu ${occLabel}`, priority: 7 });
+    reasons.push({ text: t('Passt zu {occasion}', { occasion: occLabel }), priority: 7 });
   } else if (dist < 0.5) {
-    reasons.push({ text: `Stimmig für ${occLabel}`, priority: 4 });
+    reasons.push({ text: t('Stimmig für {occasion}', { occasion: occLabel }), priority: 4 });
   }
 
   // ── 8. Frische: kürzlich getragen / lange nicht getragen / Favoriten ──
@@ -520,22 +525,22 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
       }
     }
   }
-  if (longUnworn) reasons.push({ text: 'Lange nicht getragen', priority: 6.5 });
+  if (longUnworn) reasons.push({ text: t('Lange nicht getragen'), priority: 6.5 });
   const favs = items.filter((g) => g.favorite).length;
   if (favs) {
     pts += Math.min(4, favs * 2);
-    reasons.push({ text: 'Mit deinem Lieblingsteil', priority: 5.5 });
+    reasons.push({ text: t('Mit deinem Lieblingsteil'), priority: 5.5 });
   }
 
   // ── 9. Gelerntes Stilprofil ───────────────────────────────────────────
   const prefPts = preferencePoints(items, prefs);
   pts += prefPts;
-  if (prefPts >= 2.5) reasons.push({ text: 'Passt zu deinem Stil', priority: 8.5 });
+  if (prefPts >= 2.5) reasons.push({ text: t('Passt zu deinem Stil'), priority: 8.5 });
 
   // ── Fallback-Begründungen ─────────────────────────────────────────────
-  if (accents.size === 0) reasons.push({ text: 'Neutrale Basis, leicht kombinierbar', priority: 4.5 });
+  if (accents.size === 0) reasons.push({ text: t('Neutrale Basis, leicht kombinierbar'), priority: 4.5 });
   else if (accents.size === 1 && !bestClassic)
-    reasons.push({ text: `${COLOR_INFO[[...accents][0]].label} als Farbakzent`, priority: 4 });
+    reasons.push({ text: t('{color} als Farbakzent', { color: COLOR_INFO[[...accents][0]].label }), priority: 4 });
 
   const score = Math.round(clamp(pts, 0, 100));
   const title = outfitTitle(items, accents, tonal, patterned.length, bestClassic);
@@ -554,13 +559,13 @@ function outfitTitle(
   patternCount: number,
   classic: [ColorName, ColorName] | undefined,
 ): string {
-  if (patternCount === 1) return 'Muster im Mittelpunkt';
-  if (tonal && !tonal.mono) return 'Ton in Ton';
-  if (tonal?.mono) return 'Monochrom';
-  if (accents.size === 0) return items.some((g) => g.category === 'dresses') ? 'Schlicht & elegant' : 'Neutral & clean';
-  if (accents.size === 1) return 'Klassisch mit Akzent';
-  if (classic && (!isNeutral(classic[0]) || !isNeutral(classic[1]))) return 'Farbenfroh kombiniert';
-  return 'Mutiger Farbmix';
+  if (patternCount === 1) return t('Muster im Mittelpunkt');
+  if (tonal && !tonal.mono) return t('Ton in Ton');
+  if (tonal?.mono) return t('Monochrom');
+  if (accents.size === 0) return items.some((g) => g.category === 'dresses') ? t('Schlicht & elegant') : t('Neutral & clean');
+  if (accents.size === 1) return t('Klassisch mit Akzent');
+  if (classic && (!isNeutral(classic[0]) || !isNeutral(classic[1]))) return t('Farbenfroh kombiniert');
+  return t('Mutiger Farbmix');
 }
 
 /** Hauptfarb-Paare zwischen verschiedenen Teilen (für Präferenzen). */
@@ -998,7 +1003,7 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
       garmentIds: sortForDisplay(c.items).map((g) => g.id),
       occasion: occasion.id,
       score: c.result.score,
-      reasons: rescued.has(c.key) ? ['Holt einen Ladenhüter zurück', ...c.result.reasons].slice(0, 3) : c.result.reasons,
+      reasons: rescued.has(c.key) ? [t('Holt einen Ladenhüter zurück'), ...c.result.reasons].slice(0, 3) : c.result.reasons,
       title: c.result.title,
     }))
     .sort((a, b) => b.score - a.score);
@@ -1082,9 +1087,9 @@ export function missingForOutfits(garments: Garment[]): string | null {
   const b = bucketize(garments);
   if (canFormBase(b)) return null;
   if (!garments.length)
-    return 'Füge zuerst Kleidungsstücke hinzu: mindestens ein Oberteil und eine Hose oder einen Rock – oder ein Kleid.';
+    return t('Füge zuerst Kleidungsstücke hinzu: mindestens ein Oberteil und eine Hose oder einen Rock – oder ein Kleid.');
   if (b.tops.length && !b.bottoms.length)
-    return 'Für Outfits fehlt noch eine Hose oder ein Rock (oder ein Kleid). Füge eines hinzu.';
-  if (b.bottoms.length && !b.tops.length) return 'Für Outfits fehlt noch ein Oberteil (oder ein Kleid). Füge eines hinzu.';
-  return 'Für Outfits brauchst du mindestens ein Oberteil und eine Hose oder einen Rock – oder ein Kleid.';
+    return t('Für Outfits fehlt noch eine Hose oder ein Rock (oder ein Kleid). Füge eines hinzu.');
+  if (b.bottoms.length && !b.tops.length) return t('Für Outfits fehlt noch ein Oberteil (oder ein Kleid). Füge eines hinzu.');
+  return t('Für Outfits brauchst du mindestens ein Oberteil und eine Hose oder einen Rock – oder ein Kleid.');
 }

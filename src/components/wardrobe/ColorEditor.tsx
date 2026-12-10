@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ColorDot, Txt } from '@/components/ui';
 import { COLOR_INFO } from '@/domain/catalog';
 import { COLOR_NAMES, type ColorName, type GarmentColor } from '@/domain/types';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 const MAX_COLORS = 3;
@@ -39,27 +40,31 @@ export function ColorEditor({ value, onChange }: { value: GarmentColor[]; onChan
             key={`${c.name}-${i}`}
             testID={`color-swatch-${i}`}
             accessibilityRole="button"
-            accessibilityLabel={`${i === 0 ? 'Hauptfarbe' : `Farbe ${i + 1}`}: ${COLOR_INFO[c.name]?.label ?? c.name}, ändern`}
+            accessibilityLabel={
+              i === 0
+                ? t('Hauptfarbe: {color}, ändern', { color: COLOR_INFO[c.name]?.label ?? c.name })
+                : t('Farbe {n}: {color}, ändern', { n: i + 1, color: COLOR_INFO[c.name]?.label ?? c.name })
+            }
             onPress={() => setEditing(editing === i ? null : i)}
             style={[styles.swatch, editing === i && styles.swatchActive]}>
             <ColorDot hex={c.hex} size={30} />
             <Txt variant="caption" numberOfLines={1} style={{ color: colors.text }}>
               {COLOR_INFO[c.name]?.label ?? c.name}
             </Txt>
-            {i === 0 ? <Txt variant="caption">Haupt</Txt> : null}
+            {i === 0 ? <Txt variant="caption">{t('Haupt')}</Txt> : null}
           </Pressable>
         ))}
         {value.length < MAX_COLORS ? (
           <Pressable
             testID="color-add"
             accessibilityRole="button"
-            accessibilityLabel="Farbe hinzufügen"
+            accessibilityLabel={t('Farbe hinzufügen')}
             onPress={() => setEditing(editing === value.length ? null : value.length)}
             style={[styles.swatch, editing === value.length && styles.swatchActive]}>
             <View style={styles.addDot}>
               <Ionicons name="add" size={18} color={colors.textMuted} />
             </View>
-            <Txt variant="caption">Hinzufügen</Txt>
+            <Txt variant="caption">{t('Hinzufügen')}</Txt>
           </Pressable>
         ) : null}
       </View>
@@ -68,17 +73,19 @@ export function ColorEditor({ value, onChange }: { value: GarmentColor[]; onChan
         <View style={styles.palette}>
           <View style={styles.paletteHead}>
             <Txt variant="caption">
-              {editing === value.length ? 'Farbe wählen' : `${COLOR_INFO[value[editing].name]?.label ?? ''} ersetzen durch`}
+              {editing === value.length
+                ? t('Farbe wählen')
+                : t('{color} ersetzen durch', { color: COLOR_INFO[value[editing].name]?.label ?? '' })}
             </Txt>
             {editing < value.length && value.length > 1 ? (
               <Pressable
                 testID="color-remove"
                 accessibilityRole="button"
-                accessibilityLabel="Farbe entfernen"
+                accessibilityLabel={t('Farbe entfernen')}
                 hitSlop={8}
                 onPress={() => remove(editing)}>
                 <Txt variant="label" style={{ color: colors.dislike }}>
-                  Entfernen
+                  {t('Entfernen')}
                 </Txt>
               </Pressable>
             ) : null}

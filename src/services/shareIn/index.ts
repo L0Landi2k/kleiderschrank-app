@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { extractUrl, isInsideDir } from '@/domain/sharedLink';
 import { newId } from '@/domain/id';
+import { t } from '@/i18n';
 
 /**
  * „Teilen → Kleiderschrank“ (Android): Bilder und Links, die eine andere App mit uns teilt.
@@ -100,7 +101,7 @@ export async function downloadSharedImage(url: string): Promise<string> {
   if (!info.exists) await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
   const ext = /\.png($|\?)/i.test(url) ? 'png' : /\.webp($|\?)/i.test(url) ? 'webp' : 'jpg';
   const res = await FileSystem.downloadAsync(url, `${dir}${newId('in_')}.${ext}`);
-  if (res.status < 200 || res.status >= 300) throw new Error(`Das Bild konnte nicht geladen werden (${res.status}).`);
+  if (res.status < 200 || res.status >= 300) throw new Error(t('Das Bild konnte nicht geladen werden ({status}).', { status: res.status }));
   return res.uri;
 }
 

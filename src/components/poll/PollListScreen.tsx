@@ -6,6 +6,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { TopBar } from '@/components/market/parts';
 import { Button, EmptyState, Notice, Screen, Txt } from '@/components/ui';
 import { pollResults, pollTimeLeft, votesLabel } from '@/domain/polls';
+import { t } from '@/i18n';
 import { errorText, fetchPolls, usePolls, usePollsEnabled } from '@/services/polls';
 import { colors, iconSize, MAX_CONTENT_WIDTH, radius, sizes, spacing } from '@/theme';
 
@@ -36,11 +37,11 @@ export function PollListScreen() {
 
   return (
     <Screen>
-      <TopBar title="Abstimmungen" testID="polls" fallback="/diary" />
+      <TopBar title={t('Abstimmungen')} testID="polls" fallback="/diary" />
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />} testID="polls-scroll">
         {error ? <Notice tone="error" icon="alert-circle-outline" text={error} style={styles.flush} /> : null}
         {polls && polls.length === 0 ? (
-          <EmptyState icon="people-outline" title="Noch keine Abstimmung" text="Frag deine Freundinnen, welches Outfit es werden soll – sie stimmen per Link ab, ohne App." />
+          <EmptyState icon="people-outline" title={t('Noch keine Abstimmung')} text={t('Frag deine Freundinnen, welches Outfit es werden soll – sie stimmen per Link ab, ohne App.')} />
         ) : null}
         {(polls ?? []).map((p) => {
           const r = pollResults(p.options.map((o) => o.votes));
@@ -59,14 +60,14 @@ export function PollListScreen() {
                 </Txt>
                 <Txt variant="caption" numberOfLines={1}>
                   {votesLabel(r.total)}
-                  {leader ? ` · vorn: ${leader}` : ''} · {p.closed ? 'beendet' : pollTimeLeft(p.expiresAt)}
+                  {leader ? t(' · vorn: {leader}', { leader }) : ''} · {p.closed ? t('beendet') : pollTimeLeft(p.expiresAt)}
                 </Txt>
               </View>
               <Ionicons name="chevron-forward" size={iconSize.sm} color={colors.textFaint} />
             </Pressable>
           );
         })}
-        {enabled ? <Button testID="polls-new" label="Neue Abstimmung" icon="add" variant="secondary" onPress={() => openPollCreator()} /> : null}
+        {enabled ? <Button testID="polls-new" label={t('Neue Abstimmung')} icon="add" variant="secondary" onPress={() => openPollCreator()} /> : null}
       </ScrollView>
     </Screen>
   );

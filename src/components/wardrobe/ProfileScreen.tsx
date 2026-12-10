@@ -27,12 +27,14 @@ import { AI_MODELS, isAiConfigured, isStudioConfigured, STUDIO_QUALITIES, useSet
 import { useWardrobe } from '@/store/wardrobe';
 import { useWeather } from '@/store/weather';
 import { colors, radius, spacing } from '@/theme';
+import { locale, t, tp } from '@/i18n';
 
 import { confirmAction } from './confirm';
 import { CostSection } from './CostSection';
 import { DiagnosticsSection } from './DiagnosticsSection';
 import { TextField } from './fields';
 import { KeyboardScroll } from './KeyboardScroll';
+import { LanguageSection } from './LanguageSection';
 import { currentUpdate } from '@/services/updates';
 
 import { LinkRow, OccasionsSection, RotationSection, ValueSection } from './RotationSection';
@@ -50,38 +52,41 @@ export function ProfileScreen() {
     <Screen background={colors.canvas}>
       <KeyboardScroll contentContainerStyle={styles.content} testID="profile-scroll">
         <View style={styles.header}>
-          <Txt variant="display">Profil</Txt>
+          <Txt variant="display">{t('Profil')}</Txt>
           <Txt variant="caption" style={{ marginTop: spacing.xxs }}>
-            Dein Schrank, dein Abo und dein Stil
+            {t('Dein Schrank, dein Abo und dein Stil')}
           </Txt>
         </View>
         {needsKey ? (
           <View style={styles.notice}>
             <Notice
               icon="key-outline"
-              text="Für die Foto-Erkennung fehlt noch ein API-Schlüssel. Du trägst ihn ganz unten unter „Prototyp und Technik“ ein."
+              text={t('Für die Foto-Erkennung fehlt noch ein API-Schlüssel. Du trägst ihn ganz unten unter „Prototyp und Technik“ ein.')}
             />
           </View>
         ) : null}
         <View style={styles.section}>
           <SummaryCard showValue={false} />
         </View>
-        <Section title="Schrankwert">
+        <Section title={t('Schrankwert')}>
           <ValueSection />
         </Section>
-        <Section title="Abo">
+        <Section title={t('Abo')}>
           <PlanSection />
         </Section>
         {backend ? (
-          <Section title="Sicherung">
+          <Section title={t('Sicherung')}>
             <BackupSection />
           </Section>
         ) : null}
         <WardrobeTypeSection />
-        <Section title="Eigene Anlässe">
+        <Section title={t('Sprache')}>
+          <LanguageSection />
+        </Section>
+        <Section title={t('Eigene Anlässe')}>
           <OccasionsSection />
         </Section>
-        <Section title="Rotation">
+        <Section title={t('Rotation')}>
           <RotationSection />
         </Section>
         <WeatherSection />
@@ -92,7 +97,7 @@ export function ProfileScreen() {
             <MarketSection />
             <InviteBlock />
             <ShopSourcesSection />
-            <Section title="Konto">
+            <Section title={t('Konto')}>
               <AccountSection />
             </Section>
           </>
@@ -104,10 +109,10 @@ export function ProfileScreen() {
               <StudioSection />
             </>
           )}
-          <Section title="Kosten">
+          <Section title={t('Kosten')}>
             <CostSection />
           </Section>
-          <Section title="Diagnose">
+          <Section title={t('Diagnose')}>
             <DiagnosticsSection />
           </Section>
           <DataSection />
@@ -123,11 +128,11 @@ function MarketSection() {
   const router = useRouter();
   if (!useMarketEnabled()) return null;
   return (
-    <Section title="Marktplatz">
+    <Section title={t('Marktplatz')}>
       <Txt variant="small" muted>
-        Aussortiertes verkaufen und Teile anderer finden, die zu deinem Stil passen. Mit Käuferschutz und Anprobe auf deinem Modell.
+        {t('Aussortiertes verkaufen und Teile anderer finden, die zu deinem Stil passen. Mit Käuferschutz und Anprobe auf deinem Modell.')}
       </Txt>
-      <Button testID="profile-market" small variant="secondary" icon="storefront-outline" label="Marktplatz öffnen" onPress={() => router.push('/market' as never)} />
+      <Button testID="profile-market" small variant="secondary" icon="storefront-outline" label={t('Marktplatz öffnen')} onPress={() => router.push('/market' as never)} />
     </Section>
   );
 }
@@ -136,7 +141,7 @@ function MarketSection() {
 function InviteBlock() {
   if (!usePollsEnabled()) return null;
   return (
-    <Section title="Freundin einladen">
+    <Section title={t('Freundin einladen')}>
       <InviteSection />
     </Section>
   );
@@ -147,15 +152,15 @@ function WeatherSection() {
   const router = useRouter();
   const city = useWeather((s) => s.city);
   return (
-    <Section title="Wetter und Reisen">
+    <Section title={t('Wetter und Reisen')}>
       <LinkRow
         testID="profile-weather"
         icon="partly-sunny-outline"
-        label="Ort fürs Wetter"
-        value={city ? city.name : 'festlegen'}
+        label={t('Ort fürs Wetter')}
+        value={city ? city.name : t('festlegen')}
         onPress={() => router.push('/weather' as never)}
       />
-      <LinkRow testID="profile-trips" icon="briefcase-outline" label="Koffer packen" value="Outfits und Packliste" onPress={openTripPlanner} />
+      <LinkRow testID="profile-trips" icon="briefcase-outline" label={t('Koffer packen')} value={t('Outfits und Packliste')} onPress={openTripPlanner} />
     </Section>
   );
 }
@@ -164,9 +169,9 @@ function WeatherSection() {
 function ShopSourcesSection() {
   const mail = useMailEnabled();
   return (
-    <Section title="Aus Shops">
+    <Section title={t('Aus Shops')}>
       <MailSection />
-      <ExpandRow testID="profile-extension" icon="extension-puzzle-outline" label="Browser-Erweiterung" value="Chrome" divider={mail}>
+      <ExpandRow testID="profile-extension" icon="extension-puzzle-outline" label={t('Browser-Erweiterung')} value="Chrome" divider={mail}>
         <ExtensionSection />
       </ExpandRow>
     </Section>
@@ -189,14 +194,14 @@ function TechGroup({ autoOpen, children }: { autoOpen: boolean; children: ReactN
         <Pressable
           testID="tech-toggle"
           accessibilityRole="button"
-          accessibilityLabel={open ? 'Prototyp und Technik zuklappen' : 'Prototyp und Technik aufklappen'}
+          accessibilityLabel={open ? t('Prototyp und Technik zuklappen') : t('Prototyp und Technik aufklappen')}
           accessibilityState={{ expanded: open }}
           onPress={() => setChosen(!open)}
           style={({ pressed }) => [styles.techToggle, pressed && { backgroundColor: colors.surfacePressed }]}>
           <Ionicons name="construct-outline" size={20} color={colors.textMuted} />
           <View style={{ flex: 1 }}>
-            <Txt variant="title">Prototyp und Technik</Txt>
-            <Txt variant="caption">Schlüssel, Kosten, Diagnose und Daten</Txt>
+            <Txt variant="title">{t('Prototyp und Technik')}</Txt>
+            <Txt variant="caption">{t('Schlüssel, Kosten, Diagnose und Daten')}</Txt>
           </View>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
         </Pressable>
@@ -222,9 +227,9 @@ function WardrobeTypeSection() {
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const setProfile = useWardrobe((s) => s.setProfile);
   return (
-    <Section title="Schranktyp">
+    <Section title={t('Schranktyp')}>
       <Txt variant="small" muted>
-        Bestimmt, welche Teile in Outfit-Vorschlägen vorkommen. Im Schrank selbst darf alles liegen.
+        {t('Bestimmt, welche Teile in Outfit-Vorschlägen vorkommen. Im Schrank selbst darf alles liegen.')}
       </Txt>
       <WardrobeTypeChooser testIDPrefix="profile-wardrobe-type" value={wardrobeType} onChange={(type) => setProfile({ wardrobeType: type })} />
     </Section>
@@ -263,30 +268,30 @@ function AiSection() {
         max_tokens: 16,
         messages: [{ role: 'user', content: 'Antworte nur mit: OK' }],
       });
-      setTest({ status: 'ok', text: 'Verbindung erfolgreich. Die automatische Erkennung ist bereit.' });
+      setTest({ status: 'ok', text: t('Verbindung erfolgreich. Die automatische Erkennung ist bereit.') });
     } catch (e) {
       setTest({ status: 'error', text: describeAiError(e) });
     }
   };
 
   return (
-    <Section title="KI-Zugang">
+    <Section title={t('KI-Zugang')}>
       <Txt variant="small" muted>
-        Die Foto-Erkennung (Art, Farben, Passform, Marke) nutzt Claude von Anthropic. Dein API-Schlüssel wird nur auf diesem Gerät gespeichert.
+        {t('Die Foto-Erkennung (Art, Farben, Passform, Marke) nutzt Claude von Anthropic. Dein API-Schlüssel wird nur auf diesem Gerät gespeichert.')}
       </Txt>
 
       <>
           <StatusLine
             ok={configured}
-            text={configured ? `Konfiguriert · Schlüssel endet auf …${apiKey.slice(-4)}` : 'Nicht konfiguriert'}
+            text={configured ? t('Konfiguriert · Schlüssel endet auf …{suffix}', { suffix: apiKey.slice(-4) }) : t('Nicht konfiguriert')}
             testID="api-status"
           />
           <TextField
             testID="api-key-input"
-            accessibilityLabel="Anthropic API-Schlüssel"
+            accessibilityLabel={t('Anthropic API-Schlüssel')}
             value={input}
             onChangeText={setInput}
-            placeholder={configured ? 'Neuen Schlüssel eingeben' : 'sk-ant-…'}
+            placeholder={configured ? t('Neuen Schlüssel eingeben') : 'sk-ant-…'}
             secureTextEntry={!visible}
             autoCapitalize="none"
             autoCorrect={false}
@@ -298,7 +303,7 @@ function AiSection() {
               <Pressable
                 testID="api-key-visibility"
                 accessibilityRole="button"
-                accessibilityLabel={visible ? 'Schlüssel verbergen' : 'Schlüssel anzeigen'}
+                accessibilityLabel={visible ? t('Schlüssel verbergen') : t('Schlüssel anzeigen')}
                 hitSlop={10}
                 onPress={() => setVisible((v) => !v)}>
                 <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textMuted} />
@@ -306,16 +311,16 @@ function AiSection() {
             }
           />
           <View style={styles.row}>
-            <Button testID="api-key-save" label="Speichern" small onPress={saveKey} loading={saving} disabled={!dirty} style={{ flex: 1 }} />
+            <Button testID="api-key-save" label={t('Speichern')} small onPress={saveKey} loading={saving} disabled={!dirty} style={{ flex: 1 }} />
             {configured ? (
               <Button
                 testID="api-key-remove"
-                label="Entfernen"
+                label={t('Entfernen')}
                 small
                 variant="secondary"
                 style={{ flex: 1 }}
                 onPress={async () => {
-                  if (await confirmAction('Schlüssel entfernen?', 'Die automatische Erkennung ist danach nicht mehr verfügbar.', 'Entfernen')) {
+                  if (await confirmAction(t('Schlüssel entfernen?'), t('Die automatische Erkennung ist danach nicht mehr verfügbar.'), t('Entfernen'))) {
                     await useSettings.getState().setApiKey('');
                     setTest({ status: 'idle' });
                   }
@@ -330,7 +335,7 @@ function AiSection() {
         variant="secondary"
         small
         icon="pulse-outline"
-        label="Verbindung testen"
+        label={t('Verbindung testen')}
         loading={test.status === 'running'}
         disabled={!configured && !dirty}
         onPress={runTest}
@@ -343,7 +348,7 @@ function AiSection() {
 
       <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
         <Txt variant="label" muted>
-          Modell
+          {t('Modell')}
         </Txt>
         {AI_MODELS.map((m) => (
           <RadioRow
@@ -384,29 +389,27 @@ function StudioSection() {
   };
 
   return (
-    <Section title="Shop-Fotos">
+    <Section title={t('Shop-Fotos')}>
       {backend ? (
         <Txt variant="small" muted>
-          Macht aus deinen Fotos einheitliche Katalogbilder: gebügelt, wie auf einer unsichtbaren Puppe, im gleichen Stil.
+          {t('Macht aus deinen Fotos einheitliche Katalogbilder: gebügelt, wie auf einer unsichtbaren Puppe, im gleichen Stil.')}
         </Txt>
       ) : (
         <>
       <Txt variant="small" muted>
-        Macht aus deinen Fotos einheitliche Katalogbilder: gebügelt, wie auf einer unsichtbaren Puppe, im gleichen Stil. Dafür wird das Bild an
-        Google Gemini geschickt. Schlüssel gibt es unter aistudio.google.com/apikey (Abrechnung muss aktiviert sein). Er wird nur auf diesem Gerät
-        gespeichert.
+        {t('Macht aus deinen Fotos einheitliche Katalogbilder: gebügelt, wie auf einer unsichtbaren Puppe, im gleichen Stil. Dafür wird das Bild an Google Gemini geschickt. Schlüssel gibt es unter aistudio.google.com/apikey (Abrechnung muss aktiviert sein). Er wird nur auf diesem Gerät gespeichert.')}
       </Txt>
       <StatusLine
         ok={configured}
-        text={configured ? `Konfiguriert · Schlüssel endet auf …${geminiKey.slice(-4)}` : 'Nicht konfiguriert'}
+        text={configured ? t('Konfiguriert · Schlüssel endet auf …{suffix}', { suffix: geminiKey.slice(-4) }) : t('Nicht konfiguriert')}
         testID="gemini-status"
       />
       <TextField
         testID="gemini-key-input"
-        accessibilityLabel="Google Gemini API-Schlüssel"
+        accessibilityLabel={t('Google Gemini API-Schlüssel')}
         value={input}
         onChangeText={setInput}
-        placeholder={configured ? 'Neuen Schlüssel eingeben' : 'Google-Schlüssel einfügen'}
+        placeholder={configured ? t('Neuen Schlüssel eingeben') : t('Google-Schlüssel einfügen')}
         secureTextEntry={!visible}
         autoCapitalize="none"
         autoCorrect={false}
@@ -418,7 +421,7 @@ function StudioSection() {
           <Pressable
             testID="gemini-key-visibility"
             accessibilityRole="button"
-            accessibilityLabel={visible ? 'Schlüssel verbergen' : 'Schlüssel anzeigen'}
+            accessibilityLabel={visible ? t('Schlüssel verbergen') : t('Schlüssel anzeigen')}
             hitSlop={10}
             onPress={() => setVisible((v) => !v)}>
             <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textMuted} />
@@ -426,16 +429,16 @@ function StudioSection() {
         }
       />
       <View style={styles.row}>
-        <Button testID="gemini-key-save" label="Speichern" small onPress={saveKey} disabled={!dirty} style={{ flex: 1 }} />
+        <Button testID="gemini-key-save" label={t('Speichern')} small onPress={saveKey} disabled={!dirty} style={{ flex: 1 }} />
         {configured ? (
           <Button
             testID="gemini-key-remove"
-            label="Entfernen"
+            label={t('Entfernen')}
             small
             variant="secondary"
             style={{ flex: 1 }}
             onPress={async () => {
-              if (await confirmAction('Schlüssel entfernen?', 'Neue Shop-Fotos können danach nicht mehr erzeugt werden. Vorhandene bleiben.', 'Entfernen')) {
+              if (await confirmAction(t('Schlüssel entfernen?'), t('Neue Shop-Fotos können danach nicht mehr erzeugt werden. Vorhandene bleiben.'), t('Entfernen'))) {
                 await useSettings.getState().setGeminiKey('');
               }
             }}
@@ -448,18 +451,21 @@ function StudioSection() {
         <>
           <ToggleRow
             testID="studio-auto"
-            label="Neue Teile automatisch umwandeln"
-            hint="Das Original bleibt erhalten und ist am Teil jederzeit wählbar."
+            label={t('Neue Teile automatisch umwandeln')}
+            hint={t('Das Original bleibt erhalten und ist am Teil jederzeit wählbar.')}
             value={auto}
             onChange={(v) => void useSettings.getState().setStudioAuto(v)}
           />
           {queueActive ? (
             <View style={{ gap: spacing.xs }}>
               <Txt testID="studio-queue-status" variant="small">
-                Shop-Fotos werden erzeugt: noch {queue.pending.length + (queue.running ? 1 : 0)} · fertig {queue.done}
-                {queue.failed ? ` · fehlgeschlagen ${queue.failed}` : ''}
+                {t('Shop-Fotos werden erzeugt: noch {pending} · fertig {done}', {
+                  pending: queue.pending.length + (queue.running ? 1 : 0),
+                  done: queue.done,
+                })}
+                {queue.failed ? ` · ${t('fehlgeschlagen {failed}', { failed: queue.failed })}` : ''}
               </Txt>
-              <Button testID="studio-queue-cancel" small variant="secondary" label="Anhalten" onPress={cancelStudioQueue} />
+              <Button testID="studio-queue-cancel" small variant="secondary" label={t('Anhalten')} onPress={cancelStudioQueue} />
             </View>
           ) : open.length ? (
             <Button
@@ -468,15 +474,24 @@ function StudioSection() {
               icon="sparkles-outline"
               label={
                 outdated.length
-                  ? `${open.length} Teile in verbesserter Qualität erzeugen (ca. ${formatPrice(Math.max(0.01, open.length * perImage))})`
-                  : `Alle ${open.length} Teile umwandeln (ca. ${formatPrice(Math.max(0.01, open.length * perImage))})`
+                  ? t('{count} Teile in verbesserter Qualität erzeugen (ca. {price})', {
+                      count: open.length,
+                      price: formatPrice(Math.max(0.01, open.length * perImage)),
+                    })
+                  : t('Alle {count} Teile umwandeln (ca. {price})', {
+                      count: open.length,
+                      price: formatPrice(Math.max(0.01, open.length * perImage)),
+                    })
               }
               onPress={async () => {
                 if (
                   await confirmAction(
-                    'Ganzen Schrank umwandeln?',
-                    `${open.length} Teile werden nacheinander an Google geschickt. Kosten ca. ${formatPrice(open.length * perImage)} von deinem Google-Guthaben.`,
-                    'Umwandeln',
+                    t('Ganzen Schrank umwandeln?'),
+                    t('{count} Teile werden nacheinander an Google geschickt. Kosten ca. {price} von deinem Google-Guthaben.', {
+                      count: open.length,
+                      price: formatPrice(open.length * perImage),
+                    }),
+                    t('Umwandeln'),
                   )
                 ) {
                   enqueueStudio(open.map((g) => g.id));
@@ -484,7 +499,7 @@ function StudioSection() {
               }}
             />
           ) : (
-            <Txt variant="caption">Alle Teile haben ein Shop-Foto.</Txt>
+            <Txt variant="caption">{t('Alle Teile haben ein Shop-Foto.')}</Txt>
           )}
           {!queueActive && queue.lastError ? (
             <Txt variant="small" style={{ color: colors.dislike }}>
@@ -496,7 +511,7 @@ function StudioSection() {
       {backend ? null : (
       <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
         <Txt variant="label" muted>
-          Qualität
+          {t('Qualität')}
         </Txt>
         {STUDIO_QUALITIES.map((q) => (
           <RadioRow
@@ -524,16 +539,16 @@ function StyleSection() {
     .filter(([a, b]) => COLOR_INFO[a] && COLOR_INFO[b]);
 
   return (
-    <Section title="Mein Stilprofil">
+    <Section title={t('Mein Stilprofil')}>
       <Txt variant="small" testID="style-feedback-count">
         {prefs.feedbackCount === 0
-          ? 'Noch keine Bewertungen. Bewerte Outfit-Vorschläge unter „Heute“, damit die Vorschläge zu dir passen.'
-          : `${prefs.feedbackCount} ${prefs.feedbackCount === 1 ? 'Bewertung' : 'Bewertungen'} – die Vorschläge lernen mit.`}
+          ? t('Noch keine Bewertungen. Bewerte Outfit-Vorschläge unter „Heute“, damit die Vorschläge zu dir passen.')
+          : tp(prefs.feedbackCount, '{count} Bewertung – die Vorschläge lernen mit.', '{count} Bewertungen – die Vorschläge lernen mit.')}
       </Txt>
       {liked.length ? (
         <View style={{ gap: spacing.sm }}>
           <Txt variant="label" muted>
-            Lieblings-Farbkombinationen
+            {t('Lieblings-Farbkombinationen')}
           </Txt>
           {liked.map(([a, b]) => (
             <View key={`${a}|${b}`} style={styles.pair}>
@@ -560,9 +575,11 @@ function DataSection() {
   const demo = useDemoLoader();
 
   return (
-    <Section title="Daten">
+    <Section title={t('Daten')}>
       <Txt variant="small" muted>
-        {total === 1 ? '1 Teil' : `${total} Teile`} im Kleiderschrank{demoCount ? `, davon ${demoCount} aus der Demo` : ''}.
+        {demoCount
+          ? tp(total, '{count} Teil im Kleiderschrank, davon {demoCount} aus der Demo.', '{count} Teile im Kleiderschrank, davon {demoCount} aus der Demo.', { demoCount })
+          : tp(total, '{count} Teil im Kleiderschrank.', '{count} Teile im Kleiderschrank.')}
       </Txt>
       <Button testID="profile-load-demo" variant="secondary" small label={demo.label} disabled={demo.loading} onPress={demo.load} />
       {demo.error ? (
@@ -574,10 +591,10 @@ function DataSection() {
         testID="remove-demo"
         variant="secondary"
         small
-        label="Demo-Teile entfernen"
+        label={t('Demo-Teile entfernen')}
         disabled={!demoCount}
         onPress={async () => {
-          if (await confirmAction('Demo-Teile entfernen?', `${demoCount} Demo-Teile werden gelöscht. Deine eigenen Teile bleiben erhalten.`, 'Entfernen')) {
+          if (await confirmAction(t('Demo-Teile entfernen?'), t('{demoCount} Demo-Teile werden gelöscht. Deine eigenen Teile bleiben erhalten.', { demoCount }), t('Entfernen'))) {
             useWardrobe.getState().removeDemoData();
           }
         }}
@@ -587,13 +604,13 @@ function DataSection() {
         variant="danger"
         small
         icon="trash-outline"
-        label="Alles löschen"
+        label={t('Alles löschen')}
         onPress={async () => {
           if (
             await confirmAction(
-              'Alles löschen?',
-              'Alle Teile, Outfits, das Tagebuch und dein Stilprofil werden unwiderruflich von diesem Gerät gelöscht.',
-              'Alles löschen',
+              t('Alles löschen?'),
+              t('Alle Teile, Outfits, das Tagebuch und dein Stilprofil werden unwiderruflich von diesem Gerät gelöscht.'),
+              t('Alles löschen'),
             )
           ) {
             useWardrobe.getState().resetAll();
@@ -608,19 +625,18 @@ function AboutSection() {
   const version = Constants.expoConfig?.version ?? '–';
   const { createdAt } = currentUpdate();
   const stand = createdAt
-    ? createdAt.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    ? createdAt.toLocaleString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     : null;
   return (
-    <Section title="Über">
-      <Txt variant="small">Kleiderschrank · Version {version}</Txt>
+    <Section title={t('Über')}>
+      <Txt variant="small">{t('Kleiderschrank · Version {version}', { version })}</Txt>
       {stand ? (
         <Txt variant="small" muted testID="update-stand">
-          Stand: {stand}
+          {t('Stand: {stand}', { stand })}
         </Txt>
       ) : null}
       <Txt variant="small" muted>
-        Deine Fotos bleiben auf deinem Gerät. Für die Erkennung wird nur eine verkleinerte Kopie des Fotos an die KI gesendet; das Freistellen
-        passiert direkt auf dem Gerät.
+        {t('Deine Fotos bleiben auf deinem Gerät. Für die Erkennung wird nur eine verkleinerte Kopie des Fotos an die KI gesendet; das Freistellen passiert direkt auf dem Gerät.')}
       </Txt>
     </Section>
   );

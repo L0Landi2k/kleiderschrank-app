@@ -1,6 +1,7 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 
+import { t } from '@/i18n';
 import { useSettings } from '@/store/settings';
 import { recordClaudeUsage } from '@/store/usage';
 
@@ -56,6 +57,6 @@ export async function verifyStudioImage(original: Img, studio: Img, ref?: string
     ],
   });
   recordClaudeUsage('studio-check', model, response.usage, ref);
-  if (!response.parsed_output) throw new Error('Qualitätsprüfung ohne Ergebnis.');
+  if (!response.parsed_output) throw new Error(t('Qualitätsprüfung ohne Ergebnis.'));
   return response.parsed_output;
 }

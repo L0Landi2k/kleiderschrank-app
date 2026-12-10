@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /** Seitenverhältnis der Poster (Höhe/Breite) – 4:5 wie der Monatsrückblick. */
@@ -30,7 +31,7 @@ export function OutfitPoster({
   ref?: Ref<ComponentRef<typeof View>>;
 }) {
   return (
-    <View ref={ref} collapsable={false} style={styles.poster} testID="outfit-poster" accessibilityLabel={`Outfit-Karte: ${title}`}>
+    <View ref={ref} collapsable={false} style={styles.poster} testID="outfit-poster" accessibilityLabel={t('Outfit-Karte: {title}', { title })}>
       <View style={styles.head}>
         {occasion ? (
           <Txt variant="label" style={styles.kicker} numberOfLines={1}>

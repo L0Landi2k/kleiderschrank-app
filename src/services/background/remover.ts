@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { loadMlAssets } from './mlAssets';
 
 /**
@@ -53,7 +54,7 @@ export function attachWorker(sender: Send | null): void {
   if (!sender) {
     for (const job of [...jobs.values(), ...fitJobs.values()]) {
       clearTimeout(job.timer);
-      job.reject(new Error('Freisteller wurde beendet'));
+      job.reject(new Error(t('Freisteller wurde beendet')));
     }
     jobs.clear();
     fitJobs.clear();
@@ -101,7 +102,7 @@ export function handleWorkerMessage(raw: string): void {
       jobs.delete(msg.id);
       fitJobs.delete(msg.id);
       clearTimeout(job.timer);
-      job.reject(new Error(msg.message || 'Freistellen fehlgeschlagen'));
+      job.reject(new Error(msg.message || t('Freistellen fehlgeschlagen')));
       break;
     }
     case 'log':
@@ -113,7 +114,7 @@ export function handleWorkerMessage(raw: string): void {
 function waitReady(timeoutMs: number): Promise<void> {
   if (ready && send) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Freisteller ist nicht bereit')), timeoutMs);
+    const timer = setTimeout(() => reject(new Error(t('Freisteller ist nicht bereit'))), timeoutMs);
     readyWaiters.push(() => {
       clearTimeout(timer);
       resolve();
@@ -128,7 +129,7 @@ async function ensureAssets(): Promise<void> {
     assetsPromise = (async () => {
       const assets = await loadMlAssets();
       const done = new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('ML-Daten konnten nicht übertragen werden')), 60000);
+        const timer = setTimeout(() => reject(new Error(t('ML-Daten konnten nicht übertragen werden'))), 60000);
         assetsOk = () => {
           clearTimeout(timer);
           resolve();
@@ -163,7 +164,7 @@ export async function removeBackground(imageDataUri: string, options: CutoutOpti
   return new Promise<CutoutResult>((resolve, reject) => {
     const timer = setTimeout(() => {
       jobs.delete(id);
-      reject(new Error('Freistellen hat zu lange gedauert'));
+      reject(new Error(t('Freistellen hat zu lange gedauert')));
     }, options.timeoutMs ?? 90000);
     jobs.set(id, { resolve, reject, timer });
     send?.(JSON.stringify({ type: 'process', id, image: imageDataUri, bbox: options.bbox }));
@@ -181,7 +182,7 @@ export async function extractFit(base: string, dressed: string, category: string
   return new Promise<FitResult>((resolve, reject) => {
     const timer = setTimeout(() => {
       fitJobs.delete(id);
-      reject(new Error('Anpassen hat zu lange gedauert'));
+      reject(new Error(t('Anpassen hat zu lange gedauert')));
     }, timeoutMs);
     fitJobs.set(id, { resolve, reject, timer });
     send?.(JSON.stringify({ type: 'fit', id, base, dressed, matte, category }));

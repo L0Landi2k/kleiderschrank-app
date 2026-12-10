@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Txt } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { sortTrips } from '@/domain/trip';
+import { t } from '@/i18n';
 import { useTrips } from '@/store/trips';
 import { colors, radius, spacing } from '@/theme';
 
@@ -28,16 +29,16 @@ export function TripEntry() {
     <Pressable
       testID="diary-trip-entry"
       accessibilityRole="button"
-      accessibilityLabel={next ? `Koffer packen. Nächste Reise: ${next.city.name}` : 'Koffer packen: Outfits und Packliste für eine Reise'}
+      accessibilityLabel={next ? t('Koffer packen. Nächste Reise: {city}', { city: next.city.name }) : t('Koffer packen: Outfits und Packliste für eine Reise')}
       onPress={openTripPlanner}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfacePressed }]}>
       <View style={styles.icon}>
         <Ionicons name="briefcase-outline" size={20} color={colors.highlight} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
-        <Txt variant="title">Koffer packen</Txt>
+        <Txt variant="title">{t('Koffer packen')}</Txt>
         <Txt variant="caption" numberOfLines={1}>
-          {next ? `${next.city.name} · ${formatRange(next.start, next.end)}` : 'Outfits und Packliste zum Wetter'}
+          {next ? `${next.city.name} · ${formatRange(next.start, next.end)}` : t('Outfits und Packliste zum Wetter')}
         </Txt>
       </View>
       <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />

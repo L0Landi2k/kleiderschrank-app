@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Txt, type IconName } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /** Schmaler Fortschrittsbalken. */
@@ -13,7 +14,7 @@ export function ProgressBar({ done, total, testID }: { done: number; total: numb
       testID={testID}
       style={styles.track}
       accessibilityRole="progressbar"
-      accessibilityLabel="Fortschritt"
+      accessibilityLabel={t('Fortschritt')}
       accessibilityValue={{ min: 0, max: total, now: done }}>
       <View style={[styles.fill, { width: `${Math.max(3, share * 100)}%` }]} />
     </View>
@@ -52,7 +53,7 @@ export function useNow(intervalMs = 30_000): number {
 }
 
 export const PRIVACY_TEXT =
-  'Deine Teile, Outfits, dein Tagebuch und deine Fotos (auch dein persönliches Modell) werden verschlüsselt übertragen und in deinem anonymen Konto gespeichert, ohne Name und ohne E-Mail. Nur wer deinen Wiederherstellungscode kennt, kommt daran. Du kannst die Sicherung jederzeit ausschalten und löschen.';
+  t('Deine Teile, Outfits, dein Tagebuch und deine Fotos (auch dein persönliches Modell) werden verschlüsselt übertragen und in deinem anonymen Konto gespeichert, ohne Name und ohne E-Mail. Nur wer deinen Wiederherstellungscode kennt, kommt daran. Du kannst die Sicherung jederzeit ausschalten und löschen.');
 
 const styles = StyleSheet.create({
   track: { height: 6, borderRadius: radius.pill, backgroundColor: colors.surfacePressed, overflow: 'hidden' },

@@ -12,6 +12,7 @@ import { outfitKey } from '@/domain/outfitEngine';
 import { OPTION_LETTERS, pollResults, pollShareText, pollTimeLeft, votesLabel } from '@/domain/polls';
 import { addDays } from '@/domain/rotation';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { deletePoll, errorText, fetchPoll, type Poll } from '@/services/polls';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, fontWeight, MAX_CONTENT_WIDTH, radius, sizes, spacing, TILE_ASPECT } from '@/theme';
@@ -52,13 +53,13 @@ export function PollResultScreen() {
   if (!poll) {
     return (
       <Screen>
-        <TopBar title="Abstimmung" testID="poll" fallback="/poll" />
+        <TopBar title={t('Abstimmung')} testID="poll" fallback="/poll" />
         {loading ? (
           <View style={styles.center}>
             <ActivityIndicator color={colors.textMuted} />
           </View>
         ) : (
-          <EmptyState icon="people-outline" title="Nicht mehr da" text={error ?? 'Diese Abstimmung wurde gelöscht.'} />
+          <EmptyState icon="people-outline" title={t('Nicht mehr da')} text={error ?? t('Diese Abstimmung wurde gelöscht.')} />
         )}
       </Screen>
     );
@@ -77,7 +78,7 @@ export function PollResultScreen() {
   const plannedTomorrow = !!winner && planned.some((p) => p.date === tomorrow && outfitKey(p.garmentIds) === winnerKey);
 
   const remove = async () => {
-    if (!(await confirmAction('Abstimmung löschen?', 'Der Link funktioniert danach nicht mehr. Bilder und Stimmen werden sofort gelöscht.', 'Löschen'))) return;
+    if (!(await confirmAction(t('Abstimmung löschen?'), t('Der Link funktioniert danach nicht mehr. Bilder und Stimmen werden sofort gelöscht.'), t('Löschen')))) return;
     try {
       await deletePoll(poll.id);
       if (router.canGoBack()) router.back();
@@ -92,11 +93,11 @@ export function PollResultScreen() {
 
   return (
     <Screen>
-      <TopBar title="Abstimmung" testID="poll" fallback="/poll" />
+      <TopBar title={t('Abstimmung')} testID="poll" fallback="/poll" />
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />} testID="poll-scroll">
         <View style={styles.head}>
           <Txt variant="label" style={styles.kicker}>
-            {poll.closed ? 'Beendet' : `Läuft ${pollTimeLeft(poll.expiresAt)}`}
+            {poll.closed ? t('Beendet') : t('Läuft {timeLeft}', { timeLeft: pollTimeLeft(poll.expiresAt) })}
           </Txt>
           <Txt variant="headline">{poll.question}</Txt>
           <Txt variant="caption" testID="poll-total">
@@ -106,7 +107,7 @@ export function PollResultScreen() {
 
         {error ? <Notice tone="error" icon="alert-circle-outline" text={error} style={styles.flush} /> : null}
         {r.total === 0 && !poll.closed ? (
-          <Notice icon="paper-plane-outline" tone="info" text="Noch keine Stimmen. Teile den Link mit deinen Freundinnen – abstimmen geht ohne App." style={styles.flush} />
+          <Notice icon="paper-plane-outline" tone="info" text={t('Noch keine Stimmen. Teile den Link mit deinen Freundinnen – abstimmen geht ohne App.')} style={styles.flush} />
         ) : null}
 
         <View style={styles.list}>
@@ -128,17 +129,17 @@ export function PollResultScreen() {
                     <Txt variant="button" numberOfLines={2} style={styles.title}>
                       {o.title}
                     </Txt>
-                    {lead ? <Badge label={r.leaders.length > 1 ? 'Gleichstand' : 'Favorit'} tone={r.leaders.length > 1 ? 'highlight' : 'success'} icon="heart" /> : null}
+                    {lead ? <Badge label={r.leaders.length > 1 ? t('Gleichstand') : t('Favorit')} tone={r.leaders.length > 1 ? 'highlight' : 'success'} icon="heart" /> : null}
                   </View>
                   <View
                     style={styles.bar}
                     accessible
                     accessibilityRole="progressbar"
-                    accessibilityLabel={`${o.title}: ${r.percents[i]} Prozent, ${votesLabel(r.counts[i])}`}>
+                    accessibilityLabel={t('{title}: {percent} Prozent, {votes}', { title: o.title, percent: r.percents[i], votes: votesLabel(r.counts[i]) })}>
                     <View style={[styles.barFill, lead && styles.barLead, { width: `${r.percents[i]}%` }]} />
                   </View>
                   <View style={styles.nums}>
-                    <Txt variant="title">{r.percents[i]} %</Txt>
+                    <Txt variant="title">{t('{percent} %', { percent: r.percents[i] })}</Txt>
                     <Txt variant="caption">{votesLabel(r.counts[i])}</Txt>
                   </View>
                 </View>
@@ -149,19 +150,19 @@ export function PollResultScreen() {
 
         {winnerComplete && winner ? (
           <View style={styles.winner}>
-            <Txt variant="label">Favorit: {winner.title}</Txt>
+            <Txt variant="label">{t('Favorit: {title}', { title: winner.title })}</Txt>
             {wornToday ? (
-              <Notice tone="success" icon="checkmark-circle-outline" text="Für heute im Tagebuch eingetragen." style={styles.flush} />
+              <Notice tone="success" icon="checkmark-circle-outline" text={t('Für heute im Tagebuch eingetragen.')} style={styles.flush} />
             ) : null}
             {plannedTomorrow ? (
-              <Notice tone="success" icon="calendar-outline" text="Für morgen eingeplant." style={styles.flush} />
+              <Notice tone="success" icon="calendar-outline" text={t('Für morgen eingeplant.')} style={styles.flush} />
             ) : null}
             {!wornToday || !plannedTomorrow ? (
               <View style={styles.actions}>
                 {!wornToday ? (
                   <Button
                     testID="poll-wear"
-                    label="Heute anziehen"
+                    label={t('Heute anziehen')}
                     icon="checkmark"
                     style={styles.action}
                     onPress={() => logWear({ garmentIds: winner.garmentIds })}
@@ -170,7 +171,7 @@ export function PollResultScreen() {
                 {!plannedTomorrow ? (
                   <Button
                     testID="poll-plan"
-                    label="Für morgen planen"
+                    label={t('Für morgen planen')}
                     icon="calendar-outline"
                     variant="secondary"
                     style={styles.action}
@@ -186,19 +187,19 @@ export function PollResultScreen() {
           {!poll.closed ? (
             <Button
               testID="poll-reshare"
-              label={shared === 'copied' ? 'Link kopiert' : shared === 'shared' ? 'Geteilt' : 'Link noch einmal teilen'}
+              label={shared === 'copied' ? t('Link kopiert') : shared === 'shared' ? t('Geteilt') : t('Link noch einmal teilen')}
               icon={shared ? 'checkmark' : 'share-outline'}
               variant="outline"
               onPress={() => void share()}
             />
           ) : (
             <Txt variant="caption" center>
-              Bilder und Stimmen sind gelöscht. Das Ergebnis bleibt noch einige Wochen hier sichtbar.
+              {t('Bilder und Stimmen sind gelöscht. Das Ergebnis bleibt noch einige Wochen hier sichtbar.')}
             </Txt>
           )}
           <View style={styles.links}>
-            <TextLink testID="poll-refresh" label="Aktualisieren" onPress={() => void load()} />
-            <TextLink testID="poll-delete" label="Abstimmung löschen" color={colors.dislike} onPress={() => void remove()} />
+            <TextLink testID="poll-refresh" label={t('Aktualisieren')} onPress={() => void load()} />
+            <TextLink testID="poll-delete" label={t('Abstimmung löschen')} color={colors.dislike} onPress={() => void remove()} />
           </View>
         </View>
       </ScrollView>

@@ -5,17 +5,18 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 
 import { Button, Card, Chip, Notice, Screen, Txt } from '@/components/ui';
 import { formatCents, ORDER_STATUS_LABEL } from '@/domain/market';
+import { t } from '@/i18n';
 import { errorText, fetchMine, refreshMarketStatus, refreshSeller, removeListing, sellerOnboardUrl, useMarket, type Listing, type Order } from '@/services/market';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
 import { ListingPhoto, timeLeft, TopBar } from './parts';
 
 const LISTING_STATUS: Record<Listing['status'], string> = {
-  draft: 'Entwurf',
-  active: 'Online',
-  reserved: 'Verkauft, läuft',
-  sold: 'Verkauft',
-  removed: 'Zurückgezogen',
+  draft: t('Entwurf'),
+  active: t('Online'),
+  reserved: t('Verkauft, läuft'),
+  sold: t('Verkauft'),
+  removed: t('Zurückgezogen'),
 };
 
 /** Eigene Inserate, Käufe und Verkäufe; Einrichtung des Auszahlungskontos. */
@@ -67,34 +68,34 @@ export function MyMarketScreen() {
 
   return (
     <Screen>
-      <TopBar title="Meine Käufe und Verkäufe" testID="mine" fallback="/market" />
+      <TopBar title={t('Meine Käufe und Verkäufe')} testID="mine" fallback="/market" />
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />} testID="mine-scroll">
         {error ? <Notice tone="error" icon="alert-circle-outline" text={error} /> : null}
 
         {status?.canTrade && !status.seller?.payoutsEnabled ? (
           <Card soft style={styles.card}>
-            <Txt variant="button">Auszahlungskonto einrichten</Txt>
+            <Txt variant="button">{t('Auszahlungskonto einrichten')}</Txt>
             <Txt variant="small" muted>
-              Damit wir dir Verkäufe auszahlen können, prüft unser Zahlungsdienst einmal deinen Ausweis und deine IBAN. Wir selbst speichern keine Ausweisdaten.
+              {t('Damit wir dir Verkäufe auszahlen können, prüft unser Zahlungsdienst einmal deinen Ausweis und deine IBAN. Wir selbst speichern keine Ausweisdaten.')}
             </Txt>
-            <Button testID="mine-onboard" small icon="card-outline" label="Jetzt einrichten" onPress={() => void onboard()} />
+            <Button testID="mine-onboard" small icon="card-outline" label={t('Jetzt einrichten')} onPress={() => void onboard()} />
           </Card>
         ) : null}
 
-        <Section title="Verkäufe">
-          {selling.length ? selling.map((o) => <OrderRow key={o.id} order={o} onPress={() => openOrder(o.id)} />) : <Txt muted>Noch keine.</Txt>}
+        <Section title={t('Verkäufe')}>
+          {selling.length ? selling.map((o) => <OrderRow key={o.id} order={o} onPress={() => openOrder(o.id)} />) : <Txt muted>{t('Noch keine.')}</Txt>}
         </Section>
-        <Section title="Käufe">
-          {buying.length ? buying.map((o) => <OrderRow key={o.id} order={o} onPress={() => openOrder(o.id)} />) : <Txt muted>Noch keine.</Txt>}
+        <Section title={t('Käufe')}>
+          {buying.length ? buying.map((o) => <OrderRow key={o.id} order={o} onPress={() => openOrder(o.id)} />) : <Txt muted>{t('Noch keine.')}</Txt>}
         </Section>
-        <Section title="Meine Inserate">
+        <Section title={t('Meine Inserate')}>
           {data?.listings.length ? (
             data.listings.map((l) => (
               <View key={l.id} style={styles.row}>
                 <Pressable
                   testID={`mine-listing-${l.id}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`${l.title} öffnen`}
+                  accessibilityLabel={t('{title} öffnen', { title: l.title })}
                   onPress={() => router.push({ pathname: '/market/[id]', params: { id: l.id } } as never)}
                   style={styles.rowMain}>
                   <ListingPhoto id={l.id} n={l.hasCover ? 0 : 1} style={styles.thumb} contain={l.hasCover} />
@@ -107,11 +108,11 @@ export function MyMarketScreen() {
                     </Txt>
                   </View>
                 </Pressable>
-                {l.status === 'active' || l.status === 'draft' ? <Chip testID={`mine-withdraw-${l.id}`} label="Zurückziehen" onPress={() => void withdraw(l.id)} /> : null}
+                {l.status === 'active' || l.status === 'draft' ? <Chip testID={`mine-withdraw-${l.id}`} label={t('Zurückziehen')} onPress={() => void withdraw(l.id)} /> : null}
               </View>
             ))
           ) : (
-            <Txt muted>Aussortierte Teile kannst du im Schrank unter „Verkaufshilfe“ anbieten.</Txt>
+            <Txt muted>{t('Aussortierte Teile kannst du im Schrank unter „Verkaufshilfe“ anbieten.')}</Txt>
           )}
         </Section>
       </ScrollView>
@@ -134,14 +135,14 @@ function OrderRow({ order, onPress }: { order: Order; onPress: () => void }) {
     <Pressable
       testID={`mine-order-${order.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`Bestellung öffnen, ${ORDER_STATUS_LABEL[order.status]}`}
+      accessibilityLabel={t('Bestellung öffnen, {status}', { status: ORDER_STATUS_LABEL[order.status] })}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
       <ListingPhoto id={order.listingId} n={0} style={styles.thumb} contain />
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <Txt variant="button">{ORDER_STATUS_LABEL[order.status]}</Txt>
         <Txt variant="caption">
-          {order.role === 'seller' ? `Du bekommst ${formatCents(order.payoutCents)}` : `Bezahlt ${formatCents(order.priceCents + order.shippingCents)}`}
+          {order.role === 'seller' ? t('Du bekommst {amount}', { amount: formatCents(order.payoutCents) }) : t('Bezahlt {amount}', { amount: formatCents(order.priceCents + order.shippingCents) })}
           {left ? ` · ${left}` : ''}
         </Txt>
       </View>

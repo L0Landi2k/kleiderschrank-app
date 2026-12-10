@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 /** Text teilen im Browser: in die Zwischenablage kopieren. */
 export async function shareText(message: string): Promise<'shared' | 'copied' | null> {
   try {
@@ -9,6 +11,6 @@ export async function shareText(message: string): Promise<'shared' | 'copied' | 
   }
 }
 
-export const SHARE_TEXT_LABEL = 'Als Text kopieren';
+export const SHARE_TEXT_LABEL = t('Als Text kopieren');
 
 export const SHARE_TEXT_ICON = 'copy-outline' as const;

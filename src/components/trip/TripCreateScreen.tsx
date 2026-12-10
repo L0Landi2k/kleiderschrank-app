@@ -14,6 +14,7 @@ import { addDays } from '@/domain/rotation';
 import { TRIP_MAX_DAYS, tripDates, tripLength } from '@/domain/trip';
 import type { OccasionId } from '@/domain/types';
 import { cityRegion, type WeatherCity } from '@/domain/weather';
+import { t } from '@/i18n';
 import { calendarAvailable, calendarPermission, eventsBetween } from '@/services/calendar';
 import { createTrip } from '@/services/trip';
 import { useSettings } from '@/store/settings';
@@ -69,12 +70,12 @@ export function TripCreateScreen() {
   if (missing) {
     return (
       <Screen>
-        <TripTopBar title="Neue Reise" icon="close" fallback="/trip" />
+        <TripTopBar title={t('Neue Reise')} icon="close" fallback="/trip" />
         <EmptyState
           icon="briefcase-outline"
-          title="Erst ein paar Teile"
-          text={`Für einen Koffer brauchen wir Kleidung aus deinem Schrank. ${missing}`}
-          action={<Button testID="trip-go-wardrobe" label="Zum Kleiderschrank" icon="arrow-forward" onPress={() => router.navigate('/' as never)} />}
+          title={t('Erst ein paar Teile')}
+          text={t('Für einen Koffer brauchen wir Kleidung aus deinem Schrank. {missing}', { missing })}
+          action={<Button testID="trip-go-wardrobe" label={t('Zum Kleiderschrank')} icon="arrow-forward" onPress={() => router.navigate('/' as never)} />}
         />
       </Screen>
     );
@@ -101,9 +102,9 @@ export function TripCreateScreen() {
 
   return (
     <Screen>
-      <TripTopBar title="Neue Reise" icon="close" fallback="/trip" />
+      <TripTopBar title={t('Neue Reise')} icon="close" fallback="/trip" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="trip-new-scroll">
-        <Txt variant="headline">Wohin geht es?</Txt>
+        <Txt variant="headline">{t('Wohin geht es?')}</Txt>
         {city ? (
           <View style={styles.city} testID="trip-city">
             <View style={styles.cityIcon}>
@@ -119,21 +120,21 @@ export function TripCreateScreen() {
                 </Txt>
               ) : null}
             </View>
-            <TextLink testID="trip-city-change" label="Ändern" onPress={() => setCity(undefined)} />
+            <TextLink testID="trip-city-change" label={t('Ändern')} onPress={() => setCity(undefined)} />
           </View>
         ) : (
-          <CitySearch testPrefix="trip-city" label="Reiseziel suchen" placeholder="Stadt, z. B. Lissabon" onChoose={setCity} autoFocus />
+          <CitySearch testPrefix="trip-city" label={t('Reiseziel suchen')} placeholder={t('Stadt, z. B. Lissabon')} onChoose={setCity} autoFocus />
         )}
 
-        <SectionTitle style={styles.section}>Wann?</SectionTitle>
+        <SectionTitle style={styles.section}>{t('Wann?')}</SectionTitle>
         <RangeCalendar value={range} onChange={setRange} today={today} />
         <View style={styles.rangeLine} testID="trip-range-summary">
           <Ionicons name="calendar-outline" size={16} color={colors.textMuted} />
           <Txt variant="small" style={{ flex: 1 }}>
             {!range.start
-              ? 'Tippe auf den Tag der Anreise.'
+              ? t('Tippe auf den Tag der Anreise.')
               : !range.end
-                ? `Anreise ${formatRange(range.start, range.start)}. Jetzt die Abreise antippen – oder so lassen für einen Tag.`
+                ? t('Anreise {range}. Jetzt die Abreise antippen – oder so lassen für einen Tag.', { range: formatRange(range.start, range.start) })
                 : `${formatRange(range.start, range.end)} · ${daysLabel(length)}`}
           </Txt>
         </View>
@@ -141,22 +142,22 @@ export function TripCreateScreen() {
           <Notice
             tone="info"
             icon="information-circle-outline"
-            text={`Wir planen die ersten ${TRIP_MAX_DAYS} Tage, danach kombinierst du aus dem Koffer neu.`}
+            text={t('Wir planen die ersten {days} Tage, danach kombinierst du aus dem Koffer neu.', { days: TRIP_MAX_DAYS })}
             style={styles.flush}
           />
         ) : null}
 
-        <SectionTitle style={styles.section}>Wofür packst du?</SectionTitle>
+        <SectionTitle style={styles.section}>{t('Wofür packst du?')}</SectionTitle>
         {calendarDays.length ? (
           <View style={styles.rangeLine} testID="trip-calendar-line">
             <Ionicons name="calendar-outline" size={16} color={colors.highlight} />
             <Txt variant="small" style={{ flex: 1 }}>
-              In dieser Zeit im Kalender:{' '}
+              {t('In dieser Zeit im Kalender:')}{' '}
               {calendarDays
                 .slice(0, 3)
                 .map((d) => `${d.keyword} (${weekdayShort(d.date)})`)
                 .join(', ')}
-              {calendarDays.length > 3 ? ' …' : ''}. {calendarDays.length === 1 ? `${occasionLabel(calendarDays[0].occasion, customOccasions)} planen wir für diesen Tag ein.` : 'Wir planen die Anlässe für diese Tage ein.'}
+              {calendarDays.length > 3 ? ' …' : ''}. {calendarDays.length === 1 ? t('{occasion} planen wir für diesen Tag ein.', { occasion: occasionLabel(calendarDays[0].occasion, customOccasions) }) : t('Wir planen die Anlässe für diese Tage ein.')}
             </Txt>
           </View>
         ) : null}
@@ -172,11 +173,11 @@ export function TripCreateScreen() {
             />
           ))}
         </View>
-        <Txt variant="caption">Mehrere möglich. Ausgehen und Festlich planen wir je einmal ein, den Rest verteilen wir auf die Tage.</Txt>
+        <Txt variant="caption">{t('Mehrere möglich. Ausgehen und Festlich planen wir je einmal ein, den Rest verteilen wir auf die Tage.')}</Txt>
 
         <Button
           testID="trip-create"
-          label={busy ? 'Koffer wird zusammengestellt …' : 'Koffer zusammenstellen'}
+          label={busy ? t('Koffer wird zusammengestellt …') : t('Koffer zusammenstellen')}
           icon="briefcase-outline"
           loading={busy}
           disabled={!ready}
@@ -185,7 +186,7 @@ export function TripCreateScreen() {
         />
         {!city || !range.start ? (
           <Txt variant="caption" center>
-            {!city ? 'Wähle zuerst ein Reiseziel.' : 'Wähle noch den Zeitraum.'}
+            {!city ? t('Wähle zuerst ein Reiseziel.') : t('Wähle noch den Zeitraum.')}
           </Txt>
         ) : null}
       </ScrollView>

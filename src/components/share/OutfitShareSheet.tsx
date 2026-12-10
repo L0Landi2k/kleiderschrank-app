@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { formatLongDate } from '@/components/outfit/dates';
 import { Button, Divider, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { usePollsEnabled } from '@/services/polls';
 import { colors, shadow, spacing } from '@/theme';
 
@@ -67,9 +68,9 @@ function Sheet({
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topBar}>
-        <IconButton testID="outfit-share-close" icon="close" size={26} label="Schließen" onPress={onClose} style={styles.icon} />
+        <IconButton testID="outfit-share-close" icon="close" size={26} label={t('Schließen')} onPress={onClose} style={styles.icon} />
         <Txt variant="label" style={styles.topTitle}>
-          Outfit teilen
+          {t('Outfit teilen')}
         </Txt>
         <View style={styles.icon} />
       </View>
@@ -78,46 +79,46 @@ function Sheet({
           <OutfitPoster ref={poster.ref} garments={garments} title={title} occasion={occasion} date={date} />
         </View>
         {poster.state === 'error' ? (
-          <Notice tone="error" icon="alert-circle-outline" text="Das Bild konnte nicht erstellt werden. Teile es stattdessen als Text." style={styles.flush} />
+          <Notice tone="error" icon="alert-circle-outline" text={t('Das Bild konnte nicht erstellt werden. Teile es stattdessen als Text.')} style={styles.flush} />
         ) : null}
         {poster.available ? (
           <>
             <Button
               testID="outfit-share-image"
-              label={poster.state === 'done' ? 'Geteilt' : 'Als Bild teilen'}
+              label={poster.state === 'done' ? t('Geteilt') : t('Als Bild teilen')}
               icon={poster.state === 'done' ? 'checkmark' : 'share-outline'}
               loading={poster.state === 'busy'}
-              onPress={() => void poster.share('Outfit teilen')}
+              onPress={() => void poster.share(t('Outfit teilen'))}
             />
             <View style={styles.center}>
-              <TextLink testID="outfit-share-text" label={textDone ? 'Text geteilt' : SHARE_TEXT_LABEL} onPress={() => void asText()} />
+              <TextLink testID="outfit-share-text" label={textDone ? t('Text geteilt') : SHARE_TEXT_LABEL} onPress={() => void asText()} />
             </View>
           </>
         ) : (
           <>
             <Button
               testID="outfit-share-text"
-              label={textDone === 'copied' ? 'Text kopiert' : textDone === 'shared' ? 'Geteilt' : SHARE_TEXT_LABEL}
+              label={textDone === 'copied' ? t('Text kopiert') : textDone === 'shared' ? t('Geteilt') : SHARE_TEXT_LABEL}
               icon={textDone ? 'checkmark' : SHARE_TEXT_ICON}
               variant="outline"
               onPress={() => void asText()}
             />
             <Txt variant="caption" center>
-              Als Bild teilen: einen Screenshot dieser Karte machen.
+              {t('Als Bild teilen: einen Screenshot dieser Karte machen.')}
             </Txt>
           </>
         )}
         <Txt variant="caption" center style={styles.privacy}>
-          {poster.available ? 'Ohne Preise. Geteilt wird nur dieses Bild.' : 'Ohne Preise.'}
+          {poster.available ? t('Ohne Preise. Geteilt wird nur dieses Bild.') : t('Ohne Preise.')}
         </Txt>
         {polls && onAskFriends ? (
           <View style={styles.ask} testID="outfit-share-ask">
             <Divider />
-            <Txt variant="button">Unsicher, welches es wird?</Txt>
+            <Txt variant="button">{t('Unsicher, welches es wird?')}</Txt>
             <Txt variant="small" muted>
-              Lass deine Freundinnen zwischen diesem und anderen Outfits abstimmen – per Link, ohne App.
+              {t('Lass deine Freundinnen zwischen diesem und anderen Outfits abstimmen – per Link, ohne App.')}
             </Txt>
-            <Button testID="outfit-share-ask-friends" label="Freundinnen fragen" icon="people-outline" variant="secondary" onPress={onAskFriends} />
+            <Button testID="outfit-share-ask-friends" label={t('Freundinnen fragen')} icon="people-outline" variant="secondary" onPress={onAskFriends} />
           </View>
         ) : null}
       </ScrollView>

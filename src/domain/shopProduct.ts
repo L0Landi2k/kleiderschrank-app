@@ -4,6 +4,8 @@
  * Screenshot zeigt oft nur Bild, Name und Preis.
  */
 
+import { t, locale } from '../i18n';
+
 /** Schnitt laut Shop („Slim Fit“, „Oversized“). */
 export const SHOP_CUTS = ['slim', 'regular', 'loose', 'oversized'] as const;
 export type ShopCut = (typeof SHOP_CUTS)[number];
@@ -39,16 +41,16 @@ export interface ShopProductInfo {
 }
 
 const CUT_LABEL: Record<ShopCut, string> = {
-  slim: 'Slim Fit',
-  regular: 'Regular Fit',
-  loose: 'Lockerer Schnitt',
-  oversized: 'Oversized',
+  slim: t('Slim Fit'),
+  regular: t('Regular Fit'),
+  loose: t('Lockerer Schnitt'),
+  oversized: t('Oversized'),
 };
 
 const ADVICE_LABEL: Record<SizeAdvice, string> = {
-  smaller: 'Fällt groß aus, eher eine Größe kleiner',
-  true: 'Fällt normal aus',
-  larger: 'Fällt klein aus, eher eine Größe größer',
+  smaller: t('Fällt groß aus, eher eine Größe kleiner'),
+  true: t('Fällt normal aus'),
+  larger: t('Fällt klein aus, eher eine Größe größer'),
 };
 
 /** Kurze deutsche Zeilen zur Passform für die Anzeige. */
@@ -57,15 +59,15 @@ export function fitLines(fit: ShopFitInfo | undefined): string[] {
   const lines: string[] = [];
   if (fit.cut) lines.push(CUT_LABEL[fit.cut]);
   if (fit.sizeAdvice) lines.push(ADVICE_LABEL[fit.sizeAdvice]);
-  if (fit.modelHeightCm && fit.modelSize) lines.push(`Model ${formatHeight(fit.modelHeightCm)} trägt ${fit.modelSize}`);
-  else if (fit.modelSize) lines.push(`Model trägt ${fit.modelSize}`);
+  if (fit.modelHeightCm && fit.modelSize) lines.push(t('Model {height} trägt {size}', { height: formatHeight(fit.modelHeightCm), size: fit.modelSize }));
+  else if (fit.modelSize) lines.push(t('Model trägt {size}', { size: fit.modelSize }));
   for (const n of fit.notes ?? []) if (n.trim()) lines.push(n.trim());
   return lines;
 }
 
 /** 178 → „1,78 m“ */
 export function formatHeight(cm: number): string {
-  return `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+  return `${(cm / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
 }
 
 /** Buchstabengrößen in Reihenfolge (für einen Schritt größer/kleiner). */
@@ -94,18 +96,18 @@ export function sizeRecommendation(
   const size = steps ? (shiftSize(me.usualSize, steps) ?? me.usualSize) : me.usualSize.trim().toUpperCase();
   const reason =
     fit?.sizeAdvice === 'larger'
-      ? 'weil das Teil klein ausfällt'
+      ? t('weil das Teil klein ausfällt')
       : fit?.sizeAdvice === 'smaller'
-        ? 'weil das Teil groß ausfällt'
+        ? t('weil das Teil groß ausfällt')
         : fit?.cut === 'oversized'
-          ? 'der weite Schnitt ist so gewollt'
-          : 'deine übliche Größe';
+          ? t('der weite Schnitt ist so gewollt')
+          : t('deine übliche Größe');
   let model = '';
   if (fit?.modelHeightCm && fit.modelSize && me.heightCm) {
     const diff = me.heightCm - fit.modelHeightCm;
     if (Math.abs(diff) >= 6) {
-      model = diff < 0 ? ` Du bist ${Math.abs(diff)} cm kleiner als das Model, das Teil wirkt an dir etwas länger.` : ` Du bist ${diff} cm größer als das Model, das Teil wirkt an dir etwas kürzer.`;
+      model = diff < 0 ? ` ${t('Du bist {diff} cm kleiner als das Model, das Teil wirkt an dir etwas länger.', { diff: Math.abs(diff) })}` : ` ${t('Du bist {diff} cm größer als das Model, das Teil wirkt an dir etwas kürzer.', { diff })}`;
     }
   }
-  return `Größe ${size}, ${reason}.${model}`;
+  return t('Größe {size}, {reason}.{model}', { size, reason, model });
 }

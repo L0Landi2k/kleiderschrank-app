@@ -4,6 +4,7 @@ import { Txt } from '@/components/ui';
 import { categoryLabel } from '@/domain/catalog';
 import { visibleCategories } from '@/domain/gender';
 import { CATEGORIES, type Category } from '@/domain/types';
+import { t as tr } from '@/i18n';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
 
@@ -19,7 +20,7 @@ export function CategoryTabs({
 }) {
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const tabs: { key: Category | 'all'; label: string }[] = [
-    { key: 'all', label: 'Alle' },
+    { key: 'all', label: tr('Alle') },
     ...visibleCategories(CATEGORIES, wardrobeType, counts).map((c) => ({ key: c, label: categoryLabel(c, wardrobeType) })),
   ];
   return (
@@ -32,7 +33,7 @@ export function CategoryTabs({
               key={t.key}
               testID={`category-tab-${t.key}`}
               accessibilityRole="tab"
-              accessibilityLabel={`${t.label}, ${counts[t.key]} Teile`}
+              accessibilityLabel={tr('{label}, {count} Teile', { label: t.label, count: counts[t.key] })}
               accessibilityState={{ selected: active }}
               onPress={() => onChange(t.key)}
               style={[styles.tab, active && styles.tabActive]}>

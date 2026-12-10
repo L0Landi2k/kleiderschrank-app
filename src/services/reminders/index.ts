@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { openTab } from '@/components/nav';
 import { isoDate } from '@/domain/catalog';
 import { activeGarments } from '@/domain/rotation';
+import { t } from '@/i18n';
 import { useReminders } from '@/store/reminders';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors } from '@/theme';
@@ -98,21 +99,21 @@ export function initReminders(): void {
     });
     if (Platform.OS === 'android') {
       void n.setNotificationChannelAsync(CHANNEL_ROTATION, {
-        name: 'Lange nicht getragen',
-        description: 'Hinweise auf Teile, die schon lange ungetragen im Schrank hängen',
+        name: t('Lange nicht getragen'),
+        description: t('Hinweise auf Teile, die schon lange ungetragen im Schrank hängen'),
         importance: n.AndroidImportance.DEFAULT,
         lightColor: colors.highlight,
       });
       void n.setNotificationChannelAsync(CHANNEL_DAILY, {
-        name: 'Outfit des Tages',
-        description: 'Tägliche Erinnerung an deine Outfit-Vorschläge',
+        name: t('Outfit des Tages'),
+        description: t('Tägliche Erinnerung an deine Outfit-Vorschläge'),
         importance: n.AndroidImportance.DEFAULT,
         lightColor: colors.highlight,
       });
     }
     void n.setNotificationCategoryAsync(STALE_CATEGORY, [
-      { identifier: 'outfit', buttonTitle: 'Outfit damit', options: { opensAppToForeground: true } },
-      { identifier: 'archive', buttonTitle: 'Aussortieren', options: { opensAppToForeground: true, isDestructive: true } },
+      { identifier: 'outfit', buttonTitle: t('Outfit damit'), options: { opensAppToForeground: true } },
+      { identifier: 'archive', buttonTitle: t('Aussortieren'), options: { opensAppToForeground: true, isDestructive: true } },
     ]);
     n.addNotificationResponseReceivedListener((r) => handleResponse(n, r));
     const last = n.getLastNotificationResponse();
@@ -191,8 +192,8 @@ export async function syncReminders(): Promise<void> {
       await n.scheduleNotificationAsync({
         identifier: DAILY_ID,
         content: {
-          title: 'Dein Outfit für heute',
-          body: 'Deine Vorschläge für heute sind fertig. Einmal tippen, anziehen, los.',
+          title: t('Dein Outfit für heute'),
+          body: t('Deine Vorschläge für heute sind fertig. Einmal tippen, anziehen, los.'),
           data: { type: 'daily' },
           color: colors.highlight,
         },

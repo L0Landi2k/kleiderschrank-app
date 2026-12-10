@@ -1,4 +1,5 @@
 import { remoteName } from '@/domain/backup';
+import { t as tr } from '@/i18n';
 import { BACKEND_URL, currentToken, reportSignedOut } from '@/services/backend/api';
 import { kvStorage } from '@/services/storage/kv';
 
@@ -29,7 +30,7 @@ export async function identify(uri: string): Promise<{ name: string; size: numbe
 
 async function token(): Promise<string> {
   const t = await currentToken();
-  if (!t) throw new TransferError(401, 'Nicht angemeldet.');
+  if (!t) throw new TransferError(401, tr('Nicht angemeldet.'));
   return t;
 }
 
@@ -37,7 +38,7 @@ async function check(res: Response): Promise<void> {
   if (res.ok) return;
   if (res.status === 401) reportSignedOut();
   let type: string | undefined;
-  let message = `Serverfehler (${res.status}).`;
+  let message = tr('Serverfehler ({status}).', { status: res.status });
   try {
     const parsed = (await res.json()) as { error?: { type?: string; message?: string } };
     type = parsed.error?.type;
@@ -52,7 +53,7 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
   } catch {
-    throw new TransferError(0, 'Keine Verbindung zum Server.');
+    throw new TransferError(0, tr('Keine Verbindung zum Server.'));
   }
 }
 

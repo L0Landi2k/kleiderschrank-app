@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Button, EmptyState, Header, Notice, Screen, TextLink } from '@/components/ui';
 import { trialLeftLabel } from '@/domain/plans';
+import { locale, t } from '@/i18n';
 import { useTrial } from '@/store/account';
 import { colors, spacing } from '@/theme';
 
@@ -21,13 +22,14 @@ export function TrialNotice() {
   const router = useRouter();
   const trial = useTrial();
   if (!trial || (!trial.expired && trial.daysLeft > REMIND_DAYS)) return null;
-  const when =
-    trialLeftLabel(trial) === 'endet heute'
-      ? 'endet heute'
-      : `endet am ${new Date(trial.endsAt).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  const left = trialLeftLabel(trial);
+  const endsToday = left === 'endet heute' || left === t('endet heute');
+  const date = new Date(trial.endsAt).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const text = trial.expired
-    ? 'Deine Testphase ist vorbei. Deine Teile bleiben erhalten, mit einem Abo geht es weiter.'
-    : `Deine Testphase ${when}. Mit einem Abo geht alles nahtlos weiter.`;
+    ? t('Deine Testphase ist vorbei. Deine Teile bleiben erhalten, mit einem Abo geht es weiter.')
+    : endsToday
+      ? t('Deine Testphase endet heute. Mit einem Abo geht alles nahtlos weiter.')
+      : t('Deine Testphase endet am {date}. Mit einem Abo geht alles nahtlos weiter.', { date });
   return (
     <View testID="trial-notice">
       <Notice
@@ -36,8 +38,8 @@ export function TrialNotice() {
         action={
           <TextLink
             testID="trial-notice-plans"
-            accessibilityLabel="Abo ansehen"
-            label="Abo ansehen"
+            accessibilityLabel={t('Abo ansehen')}
+            label={t('Abo ansehen')}
             color={colors.warningText}
             onPress={() => router.push('/plans' as never)}
           />
@@ -54,12 +56,12 @@ export function TrialEnded({ what }: { what: string }) {
     <View style={{ flex: 1, justifyContent: 'center' }} testID="trial-ended">
       <EmptyState
         icon="lock-closed-outline"
-        title="Deine Testphase ist vorbei"
-        text={`${what} gibt es mit Plus oder Premium. Alles, was du aufgebaut hast, bleibt erhalten und ist sofort wieder da.`}
+        title={t('Deine Testphase ist vorbei')}
+        text={t('{what} gibt es mit Plus oder Premium. Alles, was du aufgebaut hast, bleibt erhalten und ist sofort wieder da.', { what })}
         action={
           <View style={{ gap: spacing.sm, alignItems: 'center' }}>
-            <Button testID="trial-ended-plans" icon="sparkles-outline" label="Abo ansehen" onPress={() => router.push('/plans' as never)} />
-            <TextLink testID="trial-ended-wardrobe" accessibilityLabel="Zum Kleiderschrank" label="Zum Kleiderschrank" onPress={() => router.navigate('/' as never)} />
+            <Button testID="trial-ended-plans" icon="sparkles-outline" label={t('Abo ansehen')} onPress={() => router.push('/plans' as never)} />
+            <TextLink testID="trial-ended-wardrobe" accessibilityLabel={t('Zum Kleiderschrank')} label={t('Zum Kleiderschrank')} onPress={() => router.navigate('/' as never)} />
           </View>
         }
       />

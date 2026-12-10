@@ -5,6 +5,8 @@
  * Beträge immer in Cent (ganze Zahlen), Zeiten in Millisekunden.
  */
 
+import { t } from '../i18n';
+
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
@@ -77,8 +79,8 @@ export function marketDenial(user: MarketUser): MarketDenial | null {
 }
 
 export const MARKET_DENIAL_MESSAGE: Record<MarketDenial, string> = {
-  subscription: 'Kaufen und Verkaufen geht mit Plus oder Premium. Stöbern und Anprobieren kannst du jederzeit.',
-  banned: 'Dein Konto ist für den Marktplatz gesperrt. Bei Fragen hilft der Support.',
+  subscription: t('Kaufen und Verkaufen geht mit Plus oder Premium. Stöbern und Anprobieren kannst du jederzeit.'),
+  banned: t('Dein Konto ist für den Marktplatz gesperrt. Bei Fragen hilft der Support.'),
 };
 
 export interface SellerRecord {
@@ -93,10 +95,15 @@ export function listingLimitError(s: SellerRecord, newPriceCents: number): strin
   const trusted = s.completedSales - s.lostClaims >= MARKET.trustedAfterSales;
   if (trusted) return null;
   if (s.activeListings >= MARKET.newSellerMaxListings) {
-    return `Neue Verkäufer haben bis zu ${MARKET.newSellerMaxListings} Inserate gleichzeitig. Nach ${MARKET.trustedAfterSales} Verkäufen fällt die Grenze weg.`;
+    return t('Neue Verkäufer haben bis zu {maxListings} Inserate gleichzeitig. Nach {trustedAfterSales} Verkäufen fällt die Grenze weg.', {
+      maxListings: MARKET.newSellerMaxListings,
+      trustedAfterSales: MARKET.trustedAfterSales,
+    });
   }
   if (s.activeValueCents + newPriceCents > MARKET.newSellerMaxValueCents) {
-    return `Neue Verkäufer können Teile im Wert von bis zu ${formatCents(MARKET.newSellerMaxValueCents)} gleichzeitig anbieten.`;
+    return t('Neue Verkäufer können Teile im Wert von bis zu {maxValue} gleichzeitig anbieten.', {
+      maxValue: formatCents(MARKET.newSellerMaxValueCents),
+    });
   }
   return null;
 }
@@ -123,21 +130,21 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  pending_payment: 'Zahlung läuft',
-  paid: 'Bezahlt, wartet auf Versand',
-  shipped: 'Versendet',
-  delivered: 'Zugestellt, Prüfung läuft',
-  released: 'Abgeschlossen, Auszahlung folgt',
-  paid_out: 'Abgeschlossen',
-  cancelled: 'Storniert',
-  claimed: 'Reklamiert, wartet auf Verkäufer',
-  disputed: 'Reklamation wird geprüft',
-  claim_valid: 'Reklamation berechtigt, Angebot folgt',
-  offer_discount: 'Preisnachlass angeboten',
-  return_requested: 'Rücksendung angefordert',
-  return_shipped: 'Rücksendung unterwegs',
-  refunded: 'Erstattet',
-  frozen: 'Eingefroren (Prüfung)',
+  pending_payment: t('Zahlung läuft'),
+  paid: t('Bezahlt, wartet auf Versand'),
+  shipped: t('Versendet'),
+  delivered: t('Zugestellt, Prüfung läuft'),
+  released: t('Abgeschlossen, Auszahlung folgt'),
+  paid_out: t('Abgeschlossen'),
+  cancelled: t('Storniert'),
+  claimed: t('Reklamiert, wartet auf Verkäufer'),
+  disputed: t('Reklamation wird geprüft'),
+  claim_valid: t('Reklamation berechtigt, Angebot folgt'),
+  offer_discount: t('Preisnachlass angeboten'),
+  return_requested: t('Rücksendung angefordert'),
+  return_shipped: t('Rücksendung unterwegs'),
+  refunded: t('Erstattet'),
+  frozen: t('Eingefroren (Prüfung)'),
 };
 
 /** Endzustände: hier passiert nichts mehr. */
@@ -228,11 +235,11 @@ export function isValidDiscount(p: number): boolean {
 export const CLAIM_REASONS = ['not_arrived', 'damaged', 'not_as_described', 'wrong_item', 'counterfeit'] as const;
 export type ClaimReason = (typeof CLAIM_REASONS)[number];
 export const CLAIM_REASON_LABEL: Record<ClaimReason, string> = {
-  not_arrived: 'Nicht angekommen',
-  damaged: 'Beschädigt angekommen',
-  not_as_described: 'Nicht wie beschrieben',
-  wrong_item: 'Falsches Teil',
-  counterfeit: 'Verdacht auf Fälschung',
+  not_arrived: t('Nicht angekommen'),
+  damaged: t('Beschädigt angekommen'),
+  not_as_described: t('Nicht wie beschrieben'),
+  wrong_item: t('Falsches Teil'),
+  counterfeit: t('Verdacht auf Fälschung'),
 };
 /** Bei „nicht angekommen“ gilt die Sendungsverfolgung, Fotos sind nicht nötig. */
 export function claimNeedsPhotos(reason: ClaimReason): boolean {
@@ -253,5 +260,6 @@ export function containsContactInfo(text: string): boolean {
   return CONTACT_PATTERNS.some((re) => re.test(text));
 }
 
-export const CONTACT_BLOCKED_MESSAGE =
-  'Kontaktdaten und Zahlungen außerhalb der App sind nicht erlaubt. Nur Käufe in der App sind durch den Käuferschutz abgesichert.';
+export const CONTACT_BLOCKED_MESSAGE = t(
+  'Kontaktdaten und Zahlungen außerhalb der App sind nicht erlaubt. Nur Käufe in der App sind durch den Käuferschutz abgesichert.',
+);

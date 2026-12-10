@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Kleiderschrank",
+    "NSCameraUsageDescription": "Kleiderschrank, kıyafetlerinin fotoğrafını çekebilmen için kamerayı kullanır.",
+    "NSPhotoLibraryUsageDescription": "Kleiderschrank, kıyafet ekleyebilmen için fotoğraflarına erişir.",
+    "NSCalendarsUsageDescription": "Kleiderschrank, uygun durumu önerebilmek için etkinliklerini okur.",
+    "NSCalendarsFullAccessUsageDescription": "Kleiderschrank, uygun durumu önerebilmek için etkinliklerini okur."
+  }
+}

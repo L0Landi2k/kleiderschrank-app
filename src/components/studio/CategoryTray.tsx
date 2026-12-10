@@ -6,6 +6,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { Txt } from '@/components/ui';
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 export const TRAY_TILE = { width: 60, height: 80 } as const;
@@ -54,7 +55,7 @@ export function CategoryTray({ active, garments, counts, selectedId, filled, onS
               key={category}
               testID={`studio-tab-${category}`}
               accessibilityRole="tab"
-              accessibilityLabel={`${CATEGORY_LABEL_SHORT[category]}, ${counts[category]} Teile`}
+              accessibilityLabel={t('{label}, {count} Teile', { label: CATEGORY_LABEL_SHORT[category], count: counts[category] })}
               accessibilityState={{ selected }}
               onPress={() => onSelectCategory(category)}
               onLayout={(e) => {
@@ -77,7 +78,9 @@ export function CategoryTray({ active, garments, counts, selectedId, filled, onS
         {garments.length === 0 ? (
           <View style={styles.trayEmpty}>
             <Txt variant="caption">
-              {active === 'jewelry' ? 'Noch kein Schmuck' : `Noch keine ${CATEGORY_LABEL_SHORT[active]}`} im Kleiderschrank.
+              {active === 'jewelry'
+                ? t('Noch kein Schmuck im Kleiderschrank.')
+                : t('Noch keine {category} im Kleiderschrank.', { category: CATEGORY_LABEL_SHORT[active] })}
             </Txt>
           </View>
         ) : (
@@ -120,8 +123,8 @@ function TrayItem({
       <Pressable
         testID={`tray-item-${garment.id}`}
         accessibilityRole="button"
-        accessibilityLabel={`${garment.name} anziehen`}
-        accessibilityHint="Tippen zum Anziehen, lange drücken und ziehen zum Ablegen auf dem Mannequin"
+        accessibilityLabel={t('{name} anziehen', { name: garment.name })}
+        accessibilityHint={t('Tippen zum Anziehen, lange drücken und ziehen zum Ablegen auf dem Mannequin')}
         accessibilityState={{ selected }}
         onPress={() => onPick(garment)}
         style={({ pressed }) => [styles.item, selected && styles.itemSelected, pressed && { opacity: 0.7 }]}>

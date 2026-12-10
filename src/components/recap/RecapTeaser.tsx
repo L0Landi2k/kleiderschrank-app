@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { IconButton, Txt } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { recapOffer } from '@/domain/monthRecap';
+import { t } from '@/i18n';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -24,7 +25,7 @@ export function useRecapOffer(): string | undefined {
  */
 export function RecapTeaser({ month, testID = 'recap-teaser' }: { month: string; testID?: string }) {
   const markRecapSeen = useWardrobe((s) => s.markRecapSeen);
-  const title = `Dein ${monthLabel(month, isoDate())} im Schrank`;
+  const title = t('Dein {month} im Schrank', { month: monthLabel(month, isoDate()) });
 
   const open = () => {
     markRecapSeen(month);
@@ -36,7 +37,7 @@ export function RecapTeaser({ month, testID = 'recap-teaser' }: { month: string;
       <Pressable
         testID={`${testID}-open`}
         accessibilityRole="button"
-        accessibilityLabel={`${title}. Rückblick ansehen`}
+        accessibilityLabel={t('{title}. Rückblick ansehen', { title })}
         onPress={open}
         style={({ pressed }) => [styles.main, pressed && { opacity: 0.7 }]}>
         <View style={styles.icon}>
@@ -48,7 +49,7 @@ export function RecapTeaser({ month, testID = 'recap-teaser' }: { month: string;
           </Txt>
           <View style={styles.cta}>
             <Txt variant="caption" style={styles.ctaText}>
-              Rückblick ansehen
+              {t('Rückblick ansehen')}
             </Txt>
             <Ionicons name="arrow-forward" size={12} color={colors.highlight} />
           </View>
@@ -59,7 +60,7 @@ export function RecapTeaser({ month, testID = 'recap-teaser' }: { month: string;
         icon="close"
         size={18}
         color={colors.textMuted}
-        label="Hinweis ausblenden"
+        label={t('Hinweis ausblenden')}
         onPress={() => markRecapSeen(month)}
       />
     </View>

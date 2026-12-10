@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { SignedOutNotice } from '@/components/backup/SignedOutNotice';
 import { Notice, TextLink } from '@/components/ui';
 import { limitState } from '@/domain/plans';
+import { t } from '@/i18n';
 import { useBackup } from '@/store/backup';
 import { colors } from '@/theme';
 
@@ -28,8 +29,8 @@ export function LimitNotice() {
   if (state === 'ok') return null;
   const text =
     state === 'near'
-      ? `Dein Schrank ist fast voll: ${usage.used} von ${usage.limit} Teilen.`
-      : `Dein Schrank ist voll (${usage.limit} Teile). Mit dem nächsten Abo passen mehr hinein.`;
+      ? t('Dein Schrank ist fast voll: {used} von {limit} Teilen.', { used: usage.used, limit: usage.limit })
+      : t('Dein Schrank ist voll ({limit} Teile). Mit dem nächsten Abo passen mehr hinein.', { limit: usage.limit });
   return (
     <View testID="limit-notice">
       <Notice
@@ -38,8 +39,8 @@ export function LimitNotice() {
         action={
           <TextLink
             testID="limit-notice-plans"
-            accessibilityLabel="Abo ansehen, mehr Platz im Schrank"
-            label="Mehr Platz"
+            accessibilityLabel={t('Abo ansehen, mehr Platz im Schrank')}
+            label={t('Mehr Platz')}
             color={colors.warningText}
             onPress={() => router.push('/plans' as never)}
           />

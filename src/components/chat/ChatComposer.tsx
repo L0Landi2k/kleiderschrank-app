@@ -2,6 +2,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { IconButton, Txt } from '@/components/ui';
 import { CHAT_MAX_INPUT } from '@/domain/styleChat';
+import { t } from '@/i18n';
 import { colors, radius, sizes, spacing, type as typo } from '@/theme';
 
 /** Eingabezeile unten: mehrzeilig, Senden-Knopf, Zähler ab 400 Zeichen. */
@@ -11,7 +12,7 @@ export function ChatComposer({
   onSend,
   busy,
   disabled,
-  placeholder = 'Frag deine Stylistin …',
+  placeholder = t('Frag deine Stylistin …'),
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -27,7 +28,7 @@ export function ChatComposer({
       <View style={[styles.field, disabled && { opacity: 0.5 }]}>
         <TextInput
           testID="chat-input"
-          accessibilityLabel="Frage an die Stylistin"
+          accessibilityLabel={t('Frage an die Stylistin')}
           value={value}
           onChangeText={(t) => onChange(t.slice(0, CHAT_MAX_INPUT))}
           placeholder={placeholder}
@@ -47,7 +48,7 @@ export function ChatComposer({
           </Txt>
         ) : null}
       </View>
-      <IconButton testID="chat-send" icon="arrow-up" label="Frage senden" solid disabled={!canSend} onPress={onSend} />
+      <IconButton testID="chat-send" icon="arrow-up" label={t('Frage senden')} solid disabled={!canSend} onPress={onSend} />
     </View>
   );
 }

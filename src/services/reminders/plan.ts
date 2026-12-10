@@ -1,6 +1,7 @@
 import { isoDate } from '@/domain/catalog';
 import { addDays, idleText, staleGarments, type StaleItem } from '@/domain/rotation';
 import type { Garment } from '@/domain/types';
+import { t, tp } from '@/i18n';
 
 /** Reine Planung der Ladenhüter-Benachrichtigung (ohne Geräte-API, daher testbar). */
 
@@ -22,8 +23,8 @@ export function nextSundayMorning(now: Date, minHours = 12): Date {
 
 function describe(item: StaleItem<Pick<Garment, 'name'>>): string {
   return item.neverWorn
-    ? `„${item.garment.name}“ liegt ${idleText(item.idle)} im Schrank und wurde noch nie getragen. Outfit damit oder aussortieren?`
-    : `„${item.garment.name}“ hast du ${idleText(item.idle)} nicht getragen. Outfit damit oder aussortieren?`;
+    ? t('„{name}“ liegt {idle} im Schrank und wurde noch nie getragen. Outfit damit oder aussortieren?', { name: item.garment.name, idle: idleText(item.idle) })
+    : t('„{name}“ hast du {idle} nicht getragen. Outfit damit oder aussortieren?', { name: item.garment.name, idle: idleText(item.idle) });
 }
 
 /**
@@ -54,7 +55,7 @@ export function planStaleNotification(
   return {
     garmentId: pick.garment.id,
     at,
-    title: more > 0 ? `Lange nicht getragen (${list.length} Teile)` : 'Lange nicht getragen',
+    title: more > 0 ? tp(list.length, 'Lange nicht getragen ({count} Teil)', 'Lange nicht getragen ({count} Teile)') : t('Lange nicht getragen'),
     body: describe(pick),
   };
 }

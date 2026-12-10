@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { ClaimReason, MarketDenial, OrderAction, OrderStatus } from '@/domain/market';
 import type { ListingTraits } from '@/domain/marketMatch';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { apiFetch, BackendError, errorFrom, isBackendMode } from '@/services/backend/api';
 import { shrinkForUpload } from '@/services/studio/shrink';
 
@@ -32,10 +33,10 @@ export interface MarketTraits extends Omit<ListingTraits, 'id'> {
 
 export const RUNS_SIZE = ['small', 'true', 'large'] as const;
 export type RunsSize = (typeof RUNS_SIZE)[number];
-export const RUNS_SIZE_LABEL: Record<RunsSize, string> = { small: 'Fällt klein aus', true: 'Normal', large: 'Fällt groß aus' };
+export const RUNS_SIZE_LABEL: Record<RunsSize, string> = { small: t('Fällt klein aus'), true: t('Normal'), large: t('Fällt groß aus') };
 export const WORN_FIT = ['tight', 'regular', 'loose'] as const;
 export type WornFit = (typeof WORN_FIT)[number];
-export const WORN_FIT_LABEL: Record<WornFit, string> = { tight: 'Eng getragen', regular: 'Normal getragen', loose: 'Locker getragen' };
+export const WORN_FIT_LABEL: Record<WornFit, string> = { tight: t('Eng getragen'), regular: t('Normal getragen'), loose: t('Locker getragen') };
 
 export interface Listing {
   id: string;
@@ -94,7 +95,7 @@ export interface Message {
 }
 
 async function json<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (!isBackendMode()) throw new BackendError('Der Marktplatz braucht die Verbindung zum Server.');
+  if (!isBackendMode()) throw new BackendError(t('Der Marktplatz braucht die Verbindung zum Server.'));
   const res = await apiFetch(path, init);
   if (!res.ok) throw await errorFrom(res);
   return (await res.json()) as T;
@@ -200,7 +201,7 @@ export async function publishGarment(input: {
   photos: string[];
   onProgress?: (text: string) => void;
 }): Promise<Listing> {
-  input.onProgress?.('Inserat wird angelegt …');
+  input.onProgress?.(t('Inserat wird angelegt …'));
   const { listing } = await post<{ listing: Listing }>('/v1/market/listings', {
     garmentId: input.garment.id,
     title: input.title,
@@ -210,13 +211,13 @@ export async function publishGarment(input: {
     traits: traitsOf(input.garment, { runsSize: input.runsSize, wornFit: input.wornFit }),
   });
   try {
-    input.onProgress?.('Shop-Foto wird hochgeladen …');
+    input.onProgress?.(t('Shop-Foto wird hochgeladen …'));
     await uploadPhoto(`/v1/market/listings/${listing.id}/photos/0`, input.garment.imageUri);
     for (let i = 0; i < input.photos.length; i++) {
-      input.onProgress?.(`Foto ${i + 1} von ${input.photos.length} wird hochgeladen …`);
+      input.onProgress?.(t('Foto {n} von {total} wird hochgeladen …', { n: i + 1, total: input.photos.length }));
       await uploadPhoto(`/v1/market/listings/${listing.id}/photos/${i + 1}`, input.photos[i]);
     }
-    input.onProgress?.('Wird veröffentlicht …');
+    input.onProgress?.(t('Wird veröffentlicht …'));
     return (await post<{ listing: Listing }>(`/v1/market/listings/${listing.id}/publish`)).listing;
   } catch (e) {
     // Halbfertigen Entwurf nicht liegen lassen.
@@ -270,5 +271,5 @@ export const sellerOnboardUrl = () => post<{ url: string }>('/v1/market/seller/o
 export const refreshSeller = () => post<{ payoutsEnabled: boolean }>('/v1/market/seller/refresh');
 
 export function errorText(e: unknown): string {
-  return e instanceof BackendError || e instanceof Error ? e.message : 'Etwas ist schiefgelaufen. Bitte erneut versuchen.';
+  return e instanceof BackendError || e instanceof Error ? e.message : t('Etwas ist schiefgelaufen. Bitte erneut versuchen.');
 }

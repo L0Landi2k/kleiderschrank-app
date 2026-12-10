@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Notice, TextLink } from '@/components/ui';
+import { t } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { useBackup } from '@/store/backup';
 import { colors } from '@/theme';
@@ -20,12 +21,12 @@ export function SignedOutNotice({ flat = false }: { flat?: boolean }) {
         tone="info"
         icon="phone-portrait-outline"
         style={flat ? styles.flat : undefined}
-        text="Dieses Handy ist abgemeldet, dein Konto ist umgezogen. Deine Teile hier bleiben."
+        text={t('Dieses Handy ist abgemeldet, dein Konto ist umgezogen. Deine Teile hier bleiben.')}
         action={
           <TextLink
             testID="signed-out-notice-profile"
-            accessibilityLabel="Zum Profil, Sicherung"
-            label="Was tun?"
+            accessibilityLabel={t('Zum Profil, Sicherung')}
+            label={t('Was tun?')}
             color={colors.text}
             onPress={() => router.navigate('/profile' as never)}
           />

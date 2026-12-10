@@ -9,6 +9,7 @@ import { WardrobeTypeChooser } from '@/components/wardrobe/WardrobeTypeChooser';
 import { formatPrice } from '@/domain/catalog';
 import { sharedProductPreset } from '@/domain/mailImport';
 import type { ShopProductInfo } from '@/domain/shopProduct';
+import { t } from '@/i18n';
 import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImport';
 import { downloadSharedImage, readShared, shareInAvailable, type SharedInput } from '@/services/shareIn';
 import { resolveLink } from '@/services/shareIn/resolve';
@@ -25,7 +26,7 @@ type State =
   | { kind: 'product'; url: string; imageUrl: string; product: ShopProductInfo }
   | { kind: 'noImage'; url: string; product?: ShopProductInfo };
 
-const NO_IMAGE = 'Hier kommen wir nicht an das Bild. Teile stattdessen einen Screenshot.';
+const NO_IMAGE = t('Hier kommen wir nicht an das Bild. Teile stattdessen einen Screenshot.');
 
 function hostOf(url: string): string {
   try {
@@ -95,7 +96,7 @@ export function ShareInScreen() {
       const id = await startShopTryOn({ imageUri, product });
       router.replace(`/shop/${id}` as never);
     } catch (e) {
-      setError(`Das hat nicht geklappt. ${e instanceof Error ? e.message : ''}`.trim());
+      setError(t('Das hat nicht geklappt. {message}', { message: e instanceof Error ? e.message : '' }).trim());
       setBusy(null);
     }
   };
@@ -115,16 +116,16 @@ export function ShareInScreen() {
         router.replace({ pathname: '/add', params: { images: JSON.stringify(uris), ...(preset ? { preset: JSON.stringify(preset) } : {}) } } as never);
       }
     } catch (e) {
-      setError(`Das Bild konnte nicht geladen werden. ${e instanceof Error ? e.message : ''}`.trim());
+      setError(t('Das Bild konnte nicht geladen werden. {message}', { message: e instanceof Error ? e.message : '' }).trim());
       setBusy(null);
     }
   };
 
   const top = (
     <View style={styles.topBar}>
-      <IconButton testID="share-in-close" icon="close" size={26} label="Schließen" onPress={close} style={styles.close} />
+      <IconButton testID="share-in-close" icon="close" size={26} label={t('Schließen')} onPress={close} style={styles.close} />
       <Txt variant="label" style={styles.topTitle} numberOfLines={1}>
-        Geteilt
+        {t('Geteilt')}
       </Txt>
       <View style={styles.close} />
     </View>
@@ -135,9 +136,9 @@ export function ShareInScreen() {
     body = (
       <EmptyState
         icon="share-outline"
-        title="Nicht verfügbar"
-        text="Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf."
-        action={<Button testID="share-in-home" label="Zur Startseite" icon="home-outline" onPress={() => router.replace('/')} />}
+        title={t('Nicht verfügbar')}
+        text={t('Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.')}
+        action={<Button testID="share-in-home" label={t('Zur Startseite')} icon="home-outline" onPress={() => router.replace('/')} />}
       />
     );
   } else if (!hydrated || !settingsLoaded || state.kind === 'reading' || state.kind === 'resolving') {
@@ -145,15 +146,15 @@ export function ShareInScreen() {
       <View style={styles.center} testID="share-in-loading">
         <ActivityIndicator color={colors.text} />
         <Txt variant="small" muted center>
-          {state.kind === 'resolving' ? `Wir sehen uns die Seite an … (${hostOf(state.url)})` : 'Einen Moment …'}
+          {state.kind === 'resolving' ? t('Wir sehen uns die Seite an … ({host})', { host: hostOf(state.url) }) : t('Einen Moment …')}
         </Txt>
       </View>
     );
   } else if (!wardrobeType) {
     body = (
       <ScrollView contentContainerStyle={styles.content}>
-        <Txt variant="headline">Wessen Kleiderschrank?</Txt>
-        <Txt muted>Einmal festlegen, danach geht es mit dem geteilten Bild weiter.</Txt>
+        <Txt variant="headline">{t('Wessen Kleiderschrank?')}</Txt>
+        <Txt muted>{t('Einmal festlegen, danach geht es mit dem geteilten Bild weiter.')}</Txt>
         <WardrobeTypeChooser testIDPrefix="share-in-type" value={undefined} onChange={(type) => setProfile({ wardrobeType: type })} />
       </ScrollView>
     );
@@ -161,9 +162,9 @@ export function ShareInScreen() {
     body = (
       <EmptyState
         icon="image-outline"
-        title="Nichts angekommen"
-        text="Teile ein Foto, einen Screenshot oder den Link einer Produktseite mit dem Kleiderschrank. Videos gehen nicht."
-        action={<Button testID="share-in-home" label="Zur Startseite" icon="home-outline" onPress={() => router.replace('/')} />}
+        title={t('Nichts angekommen')}
+        text={t('Teile ein Foto, einen Screenshot oder den Link einer Produktseite mit dem Kleiderschrank. Videos gehen nicht.')}
+        action={<Button testID="share-in-home" label={t('Zur Startseite')} icon="home-outline" onPress={() => router.replace('/')} />}
       />
     );
   } else if (state.kind === 'noImage') {
@@ -172,7 +173,7 @@ export function ShareInScreen() {
         icon="link-outline"
         title={state.product?.name ?? hostOf(state.url)}
         text={NO_IMAGE}
-        action={<Button testID="share-in-home" variant="secondary" label="Schließen" onPress={close} />}
+        action={<Button testID="share-in-home" variant="secondary" label={t('Schließen')} onPress={close} />}
       />
     );
   } else {
@@ -186,7 +187,7 @@ export function ShareInScreen() {
         <View style={single ? styles.singleWrap : styles.grid}>
           {uris.map((uri, i) => (
             <View key={uri} style={single ? styles.single : styles.thumb}>
-              <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={`Geteiltes Bild ${i + 1}`} />
+              <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" accessibilityLabel={t('Geteiltes Bild {number}', { number: i + 1 })} />
             </View>
           ))}
         </View>
@@ -204,7 +205,7 @@ export function ShareInScreen() {
           </View>
         ) : (
           <Txt variant="small" muted center>
-            {single ? 'Was möchtest du damit machen?' : `${uris.length} Bilder – sie landen als neue Teile im Schrank.`}
+            {single ? t('Was möchtest du damit machen?') : t('{count} Bilder – sie landen als neue Teile im Schrank.', { count: uris.length })}
           </Txt>
         )}
         {error ? <Notice tone="error" icon="alert-circle-outline" text={error} style={styles.flush} /> : null}
@@ -212,7 +213,7 @@ export function ShareInScreen() {
           {canTryOn ? (
             <Button
               testID="share-in-tryon"
-              label="Anprobieren"
+              label={t('Anprobieren')}
               icon="sparkles-outline"
               loading={busy === 'tryon'}
               disabled={!!busy}
@@ -222,7 +223,7 @@ export function ShareInScreen() {
           <Button
             testID="share-in-wardrobe"
             variant={canTryOn ? 'secondary' : 'primary'}
-            label={single ? 'In den Schrank' : `${uris.length} Teile in den Schrank`}
+            label={single ? t('In den Schrank') : t('{count} Teile in den Schrank', { count: uris.length })}
             icon="add"
             loading={busy === 'wardrobe'}
             disabled={!!busy}
@@ -233,7 +234,7 @@ export function ShareInScreen() {
           <View style={styles.hint}>
             <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
             <Txt variant="caption" style={{ flex: 1 }}>
-              Anprobieren: Wir zeigen das Teil mit deinen Sachen und sagen, ob es zu deinem Schrank passt.
+              {t('Anprobieren: Wir zeigen das Teil mit deinen Sachen und sagen, ob es zu deinem Schrank passt.')}
             </Txt>
           </View>
         ) : null}

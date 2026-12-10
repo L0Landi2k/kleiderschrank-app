@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, Txt } from '@/components/ui';
+import { t } from '@/i18n';
 import type { PipelineStage } from '@/services/garmentPipeline';
 import { colors, radius, spacing, TILE_ASPECT } from '@/theme';
 
 const STAGES: { key: Exclude<PipelineStage, 'done'>; label: string }[] = [
-  { key: 'prepare', label: 'Foto wird vorbereitet' },
-  { key: 'analyze', label: 'Kleidungsstück wird erkannt und freigestellt' },
+  { key: 'prepare', label: t('Foto wird vorbereitet') },
+  { key: 'analyze', label: t('Kleidungsstück wird erkannt und freigestellt') },
 ];
 
 export function ProcessingStep({ photoUri, stage, onCancel }: { photoUri: string; stage: PipelineStage; onCancel: () => void }) {
@@ -17,12 +18,12 @@ export function ProcessingStep({ photoUri, stage, onCancel }: { photoUri: string
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Txt variant="label" muted>
-        Schritt 2 von 3
+        {t('Schritt 2 von 3')}
       </Txt>
-      <Txt variant="display">Wird verarbeitet</Txt>
+      <Txt variant="display">{t('Wird verarbeitet')}</Txt>
 
       <View style={styles.photoWrap}>
-        <Image source={{ uri: photoUri }} style={styles.photo} contentFit="contain" accessibilityLabel="Ausgewähltes Foto" />
+        <Image source={{ uri: photoUri }} style={styles.photo} contentFit="contain" accessibilityLabel={t('Ausgewähltes Foto')} />
         <View style={styles.veil} />
         <ScanBar />
       </View>
@@ -48,10 +49,10 @@ export function ProcessingStep({ photoUri, stage, onCancel }: { photoUri: string
             </View>
           );
         })}
-        <Txt variant="caption">Beim ersten Foto dauert es etwas länger, weil das Erkennungsmodell geladen wird.</Txt>
+        <Txt variant="caption">{t('Beim ersten Foto dauert es etwas länger, weil das Erkennungsmodell geladen wird.')}</Txt>
       </View>
 
-      <Button testID="processing-cancel" variant="ghost" label="Abbrechen" onPress={onCancel} />
+      <Button testID="processing-cancel" variant="ghost" label={t('Abbrechen')} onPress={onCancel} />
     </ScrollView>
   );
 }

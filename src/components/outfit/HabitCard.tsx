@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { WEEKDAYS_SHORT_MON } from '@/components/outfit/dates';
 import { Txt } from '@/components/ui';
 import { streakMessage, type Streak } from '@/domain/habit';
+import { t, tp } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /**
@@ -23,13 +24,17 @@ export function HabitCard({
   compact?: boolean;
 }) {
   const active = streak.current > 0;
-  const title = active ? (streak.current === 1 ? '1 Tag in Folge' : `${streak.current} Tage in Folge`) : 'Starte deine Serie';
+  const title = active ? tp(streak.current, '1 Tag in Folge', '{count} Tage in Folge') : t('Starte deine Serie');
   if (compact) {
     return (
       <Pressable
         testID={testID}
         accessibilityRole={onPress ? 'button' : 'summary'}
-        accessibilityLabel={`${title}. ${streakMessage(streak)}${onPress ? ' Tagebuch öffnen.' : ''}`}
+        accessibilityLabel={
+          onPress
+            ? t('{title}. {message} Tagebuch öffnen.', { title, message: streakMessage(streak) })
+            : t('{title}. {message}', { title, message: streakMessage(streak) })
+        }
         disabled={!onPress}
         onPress={onPress}
         style={({ pressed }) => [styles.compact, pressed && { backgroundColor: colors.surfacePressed }]}>
@@ -61,7 +66,11 @@ export function HabitCard({
     <Pressable
       testID={testID}
       accessibilityRole={onPress ? 'button' : 'summary'}
-      accessibilityLabel={`${title}. ${streakMessage(streak)}${onPress ? ' Tagebuch öffnen.' : ''}`}
+      accessibilityLabel={
+        onPress
+          ? t('{title}. {message} Tagebuch öffnen.', { title, message: streakMessage(streak) })
+          : t('{title}. {message}', { title, message: streakMessage(streak) })
+      }
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.surfacePressed }]}>
@@ -74,7 +83,7 @@ export function HabitCard({
             <Txt variant="title" testID="habit-title" numberOfLines={1} style={{ flexShrink: 1 }}>
               {title}
             </Txt>
-            {streak.longest > streak.current ? <Txt variant="caption">Rekord: {streak.longest}</Txt> : null}
+            {streak.longest > streak.current ? <Txt variant="caption">{t('Rekord: {longest}', { longest: streak.longest })}</Txt> : null}
           </View>
           <Txt variant="small" muted>
             {streakMessage(streak)}

@@ -1,3 +1,4 @@
+import { aiLanguageNote } from '@/i18n/ai';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
@@ -18,6 +19,7 @@ import {
 } from '@/domain/styleChat';
 import type { Garment } from '@/domain/types';
 import { weatherSummary } from '@/domain/weather';
+import { t } from '@/i18n';
 import { useChat } from '@/store/chat';
 import { recordClaudeUsage } from '@/store/usage';
 import { useWardrobe } from '@/store/wardrobe';
@@ -90,9 +92,9 @@ export class ChatQuotaError extends Error {
   }
 }
 
-const QUOTA_DEFAULT = 'Deine Stil-Fragen für diesen Monat sind aufgebraucht.';
+const QUOTA_DEFAULT = t('Deine Stil-Fragen für diesen Monat sind aufgebraucht.');
 /** Störung (Netz, Anbieter, Server) – in der Stimme der Stylistin, ohne Fehlercode. */
-export const STYLIST_UNAVAILABLE = 'Ich bin gerade nicht erreichbar. Versuch es gleich noch einmal.';
+export const STYLIST_UNAVAILABLE = t('Ich bin gerade nicht erreichbar. Versuch es gleich noch einmal.');
 
 /** Freundliche Antwort, wenn die KI ablehnt oder sich verheddert (kostet die Nutzerin keinen neuen Versuch). */
 const fallbackAnswer = (reply: string): ChatAnswer => ({
@@ -100,7 +102,7 @@ const fallbackAnswer = (reply: string): ChatAnswer => ({
   pieces: [],
   outfits: [],
   gaps: [],
-  followUps: ['Was ziehe ich morgen an?'],
+  followUps: [t('Was ziehe ich morgen an?')],
 });
 
 export interface AskInput {
@@ -122,7 +124,7 @@ export async function askStylist(input: AskInput): Promise<ChatAnswer> {
       // Denken lässt sich bei Sonnet 5.5 nicht abschalten; „low“ hält es kurz. Keine Sampling-Parameter.
       output_config: { effort: 'low', format: zodOutputFormat(StylistSchema) },
       system: [
-        { type: 'text', text: PERSONA },
+        { type: 'text', text: PERSONA + aiLanguageNote() },
         {
           type: 'text',
           text: `Ihr Kleiderschrank:\n${input.digest}`,
@@ -141,9 +143,9 @@ export async function askStylist(input: AskInput): Promise<ChatAnswer> {
   }
   recordClaudeUsage('style-chat', STYLE_CHAT_MODEL, response.usage, input.conversationId);
   if (response.stop_reason === 'refusal')
-    return fallbackAnswer('Dabei kann ich dir leider nicht helfen. Frag mich gern alles rund um deinen Schrank und deine Looks.');
+    return fallbackAnswer(t('Dabei kann ich dir leider nicht helfen. Frag mich gern alles rund um deinen Schrank und deine Looks.'));
   if (response.stop_reason === 'max_tokens' || !response.parsed_output) {
-    return fallbackAnswer('Da habe ich mich verzettelt. Frag mich gern noch einmal, am besten mit Anlass oder Tag – dann werde ich konkret.');
+    return fallbackAnswer(t('Da habe ich mich verzettelt. Frag mich gern noch einmal, am besten mit Anlass oder Tag – dann werde ich konkret.'));
   }
   return sanitizeAnswer(response.parsed_output, input.garments);
 }

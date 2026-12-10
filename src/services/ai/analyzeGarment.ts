@@ -1,4 +1,6 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { t } from '@/i18n';
+import { aiLanguageNote } from '@/i18n/ai';
 import { useSettings } from '@/store/settings';
 import { recordClaudeUsage } from '@/store/usage';
 
@@ -21,7 +23,7 @@ export async function analyzeGarment(input: AnalyzeInput): Promise<GarmentAnalys
   const response = await client.messages.parse({
     model,
     max_tokens: 4000,
-    system: GARMENT_SYSTEM_PROMPT,
+    system: GARMENT_SYSTEM_PROMPT + aiLanguageNote(),
     output_config: { effort: 'low', format: zodOutputFormat(GarmentAnalysisSchema) },
     messages: [
       {
@@ -34,7 +36,7 @@ export async function analyzeGarment(input: AnalyzeInput): Promise<GarmentAnalys
     ],
   });
   recordClaudeUsage('garment-analysis', model, response.usage, input.ref);
-  if (response.stop_reason === 'refusal') throw new Error('Die KI konnte dieses Bild nicht analysieren.');
-  if (!response.parsed_output) throw new Error('Die KI hat keine auswertbare Antwort geliefert.');
+  if (response.stop_reason === 'refusal') throw new Error(t('Die KI konnte dieses Bild nicht analysieren.'));
+  if (!response.parsed_output) throw new Error(t('Die KI hat keine auswertbare Antwort geliefert.'));
   return response.parsed_output;
 }

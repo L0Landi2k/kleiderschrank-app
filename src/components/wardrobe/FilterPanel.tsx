@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Chip, ColorDot, TextLink, Txt } from '@/components/ui';
 import { COLOR_INFO } from '@/domain/catalog';
 import type { ColorName } from '@/domain/types';
+import { t } from '@/i18n';
 import { useOccasions } from '@/store/wardrobe';
 import { colors, radius, sizes, spacing } from '@/theme';
 
@@ -17,7 +18,7 @@ export function FilterButton({ activeCount, open, onToggle }: { activeCount: num
     <Pressable
       testID="filter-toggle"
       accessibilityRole="button"
-      accessibilityLabel={open ? 'Filter schließen' : activeCount ? `Filter und Sortierung öffnen, ${activeCount} aktiv` : 'Filter und Sortierung öffnen'}
+      accessibilityLabel={open ? t('Filter schließen') : activeCount ? t('Filter und Sortierung öffnen, {activeCount} aktiv', { activeCount }) : t('Filter und Sortierung öffnen')}
       accessibilityState={{ expanded: open }}
       onPress={onToggle}
       style={({ pressed }) => [styles.toggle, dark && styles.toggleActive, pressed && { opacity: 0.75 }]}>
@@ -49,14 +50,14 @@ export function FilterPanel({
   const occasions = useOccasions();
   return (
     <View style={styles.panel} testID="filter-panel">
-      <Group label="Sortieren">
+      <Group label={t('Sortieren')}>
         {SORT_OPTIONS.map((s) => (
           <Chip key={s.value} testID={`sort-${s.value}`} label={s.label} selected={filter.sort === s.value} onPress={() => update({ sort: s.value })} />
         ))}
       </Group>
 
       {colorsPresent.length ? (
-        <Group label="Farbe">
+        <Group label={t('Farbe')}>
           {colorsPresent.map((name) => {
             const selected = filter.color === name;
             return (
@@ -73,7 +74,7 @@ export function FilterPanel({
         </Group>
       ) : null}
 
-      <Group label="Anlass">
+      <Group label={t('Anlass')}>
         {occasions.map((o) => (
           <Chip
             key={o.id}
@@ -89,12 +90,12 @@ export function FilterPanel({
         <Chip
           testID="filter-favorites"
           icon={filter.favorites ? 'heart' : 'heart-outline'}
-          label="Nur Favoriten"
+          label={t('Nur Favoriten')}
           selected={filter.favorites}
           onPress={() => update({ favorites: !filter.favorites })}
         />
         {activeCount ? (
-          <TextLink testID="filter-reset" accessibilityLabel="Filter zurücksetzen" label="Zurücksetzen" onPress={reset} />
+          <TextLink testID="filter-reset" accessibilityLabel={t('Filter zurücksetzen')} label={t('Zurücksetzen')} onPress={reset} />
         ) : null}
       </View>
     </View>

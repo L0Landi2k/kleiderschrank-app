@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TextLink, Txt } from '@/components/ui';
+import { t } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { useBackup } from '@/store/backup';
 import { useWardrobe } from '@/store/wardrobe';
@@ -23,15 +24,15 @@ export function BackupOffer() {
     <View style={styles.box} testID="backup-offer">
       <Ionicons name="cloud-upload-outline" size={18} color={colors.highlight} />
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <Txt variant="small">Deinen Schrank sichern? Dann ist er auch nach einem Handywechsel wieder da.</Txt>
+        <Txt variant="small">{t('Deinen Schrank sichern? Dann ist er auch nach einem Handywechsel wieder da.')}</Txt>
         <View style={{ flexDirection: 'row' }}>
-          <TextLink testID="backup-offer-open" label="Einschalten" color={colors.highlight} onPress={() => setOpen(true)} />
+          <TextLink testID="backup-offer-open" label={t('Einschalten')} color={colors.highlight} onPress={() => setOpen(true)} />
         </View>
       </View>
       <Pressable
         testID="backup-offer-dismiss"
         accessibilityRole="button"
-        accessibilityLabel="Angebot ausblenden"
+        accessibilityLabel={t('Angebot ausblenden')}
         hitSlop={14}
         onPress={() => useBackup.getState().set({ offerDismissed: true })}
         style={({ pressed }) => [styles.close, pressed && { opacity: 0.6 }]}>

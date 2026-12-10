@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, IconButton, Notice, Screen, Txt } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import type { ShopProductInfo } from '@/domain/shopProduct';
+import { t } from '@/i18n';
 import { isShopTryOnAvailable, startShopTryOn, useShopTryOns, type ShopTryOn } from '@/services/shop/tryOn';
 import { prewarmRemover } from '@/services/background/remover';
 import { useSettings } from '@/store/settings';
@@ -17,10 +18,10 @@ import { ShopThumb, SizeFields, VerdictBadge } from './parts';
 const MAX_PICK = 5;
 
 const STATUS_TEXT: Record<ShopTryOn['status'], string> = {
-  analyzing: 'Wird erkannt …',
-  dressing: 'Wird angezogen …',
+  analyzing: t('Wird erkannt …'),
+  dressing: t('Wird angezogen …'),
   done: '',
-  error: 'Fehlgeschlagen',
+  error: t('Fehlgeschlagen'),
 };
 
 function parseProduct(raw: string | undefined): ShopProductInfo | undefined {
@@ -60,7 +61,7 @@ export function ShopScreen() {
     linkHandled.current = true;
     startShopTryOn({ imageUri: params.image, product: parseProduct(params.product) })
       .then((id) => router.replace(`/shop/${id}` as never))
-      .catch((e) => setMessage(e instanceof Error ? e.message : 'Das Bild konnte nicht übernommen werden.'));
+      .catch((e) => setMessage(e instanceof Error ? e.message : t('Das Bild konnte nicht übernommen werden.')));
   }, [params.image, params.product, available, router]);
 
   const pick = async () => {
@@ -79,7 +80,7 @@ export function ShopScreen() {
       for (const asset of result.assets.slice(0, MAX_PICK)) ids.push(await startShopTryOn({ imageUri: asset.uri }));
       if (ids.length === 1) router.push(`/shop/${ids[0]}` as never);
     } catch (e) {
-      setMessage(`Die Screenshots konnten nicht übernommen werden. ${e instanceof Error ? e.message : ''}`.trim());
+      setMessage(t('Die Screenshots konnten nicht übernommen werden. {error}', { error: e instanceof Error ? e.message : '' }).trim());
     } finally {
       setBusy(false);
     }
@@ -91,27 +92,28 @@ export function ShopScreen() {
   return (
     <Screen>
       <View style={styles.topBar}>
-        <IconButton testID="shop-back" icon="chevron-back" size={26} label="Zurück" onPress={back} style={styles.iconBtn} />
+        <IconButton testID="shop-back" icon="chevron-back" size={26} label={t('Zurück')} onPress={back} style={styles.iconBtn} />
         <Txt variant="title" style={{ flex: 1 }} numberOfLines={1}>
-          Shop-Anprobe
+          {t('Shop-Anprobe')}
         </Txt>
         <View style={styles.iconBtn} />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="shop-list">
-        <Txt variant="headline">Aus dem Shop anprobieren</Txt>
+        <Txt variant="headline">{t('Aus dem Shop anprobieren')}</Txt>
         <Txt muted>
-          Mach einen Screenshot vom Teil bei H&M, Zara oder einem anderen Shop. Wir ziehen es deinem Modell an, kombinieren es mit deinen Teilen und sagen dir ehrlich, wie es zu deinem Schrank
-          passt.
+          {t(
+            'Mach einen Screenshot vom Teil bei H&M, Zara oder einem anderen Shop. Wir ziehen es deinem Modell an, kombinieren es mit deinen Teilen und sagen dir ehrlich, wie es zu deinem Schrank passt.',
+          )}
         </Txt>
 
         {!available ? (
-          <Notice text="Für die Shop-Anprobe braucht es den KI-Zugang und den Google-Schlüssel (Profil → KI-Zugang und Shop-Fotos)." />
+          <Notice text={t('Für die Shop-Anprobe braucht es den KI-Zugang und den Google-Schlüssel (Profil → KI-Zugang und Shop-Fotos).')} />
         ) : null}
         {message ? <Notice tone="error" icon="alert-circle-outline" text={message} /> : null}
 
         <Button
           testID="shop-pick"
-          label="Screenshot wählen"
+          label={t('Screenshot wählen')}
           icon="images-outline"
           onPress={() => void pick()}
           loading={busy}
@@ -119,18 +121,18 @@ export function ShopScreen() {
           style={styles.cta}
         />
         <Txt variant="caption" center>
-          Bis zu {MAX_PICK} Screenshots auf einmal. Jede Anprobe zählt zu deinen Anproben.
+          {t('Bis zu {max} Screenshots auf einmal. Jede Anprobe zählt zu deinen Anproben.', { max: MAX_PICK })}
         </Txt>
 
         <View style={styles.section}>
-          <Txt variant="label">Deine Größe</Txt>
-          <Txt variant="caption">Für den Größenhinweis, wenn der Shop Angaben zur Passform macht.</Txt>
+          <Txt variant="label">{t('Deine Größe')}</Txt>
+          <Txt variant="caption">{t('Für den Größenhinweis, wenn der Shop Angaben zur Passform macht.')}</Txt>
           <SizeFields />
         </View>
 
         {saved.length ? (
           <View style={styles.section}>
-            <Txt variant="label">Merkliste</Txt>
+            <Txt variant="label">{t('Merkliste')}</Txt>
             {saved.map((i) => (
               <Row key={i.id} item={i} onPress={() => router.push(`/shop/${i.id}` as never)} />
             ))}
@@ -139,7 +141,7 @@ export function ShopScreen() {
 
         {recent.length ? (
           <View style={styles.section}>
-            <Txt variant="label">Zuletzt anprobiert</Txt>
+            <Txt variant="label">{t('Zuletzt anprobiert')}</Txt>
             {recent.map((i) => (
               <Row key={i.id} item={i} onPress={() => router.push(`/shop/${i.id}` as never)} />
             ))}
@@ -151,13 +153,13 @@ export function ShopScreen() {
 }
 
 function Row({ item, onPress }: { item: ShopTryOn; onPress: () => void }) {
-  const title = item.product.name ?? item.fields?.name ?? 'Screenshot';
+  const title = item.product.name ?? item.fields?.name ?? t('Screenshot');
   const meta = [item.product.brand, item.product.price != null ? formatPrice(item.product.price) : undefined].filter(Boolean).join(' · ');
   return (
     <Pressable
       testID={`shop-item-${item.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${title} öffnen`}
+      accessibilityLabel={t('{title} öffnen', { title })}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
       <ShopThumb item={item} size={60} />
@@ -168,7 +170,7 @@ function Row({ item, onPress }: { item: ShopTryOn; onPress: () => void }) {
         {meta ? <Txt variant="caption">{meta}</Txt> : null}
         {item.adoptedId ? (
           <Txt variant="caption" style={{ color: colors.like }}>
-            Im Schrank
+            {t('Im Schrank')}
           </Txt>
         ) : item.status === 'done' && item.feedback ? (
           <VerdictBadge verdict={item.feedback.verdict} score={item.feedback.score} />
