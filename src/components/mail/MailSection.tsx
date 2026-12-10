@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 
 import { ExpandRow } from '@/components/ExpandRow';
 import { Button, StatusLine, Txt } from '@/components/ui';
+import { t, tp } from '@/i18n';
 import { useMail, useMailEnabled } from '@/services/mail/import';
 
 /**
@@ -14,25 +15,25 @@ export function MailSection({ divider }: { divider?: boolean }) {
   const address = useMail((s) => s.status?.address ?? null);
   const waiting = useMail((s) => s.items.length);
   if (!enabled) return null;
-  const waitingText = waiting ? `${waiting === 1 ? '1 Teil wartet' : `${waiting} Teile warten`}` : '';
+  const waitingText = waiting ? tp(waiting, '1 Teil wartet', '{count} Teile warten') : '';
   return (
     <ExpandRow
       testID="profile-mail"
       icon="mail-outline"
-      label="Bestellungen per Mail"
-      value={waitingText || (address ? 'eingerichtet' : undefined)}
+      label={t('Bestellungen per Mail')}
+      value={waitingText || (address ? t('eingerichtet') : undefined)}
       divider={divider}
       defaultOpen={waiting > 0}>
       <Txt variant="small" muted>
-        Bestellbestätigung an deine eigene Adresse weiterleiten – die Teile kommen mit Shop-Bild, Größe und Kaufpreis in den Schrank.
+        {t('Bestellbestätigung an deine eigene Adresse weiterleiten – die Teile kommen mit Shop-Bild, Größe und Kaufpreis in den Schrank.')}
       </Txt>
-      {address ? <StatusLine ok testID="profile-mail-status" text={waiting ? `${waitingText} auf dich` : 'Adresse eingerichtet'} /> : null}
+      {address ? <StatusLine ok testID="profile-mail-status" text={waiting ? tp(waiting, '1 Teil wartet auf dich', '{count} Teile warten auf dich') : t('Adresse eingerichtet')} /> : null}
       <Button
         testID="profile-mail-open"
         small
         variant="secondary"
         icon="mail-outline"
-        label={address ? (waiting ? 'Teile ansehen' : 'Adresse und Anleitung') : 'Einrichten'}
+        label={address ? (waiting ? t('Teile ansehen') : t('Adresse und Anleitung')) : t('Einrichten')}
         onPress={() => router.push('/mail-import' as never)}
       />
     </ExpandRow>

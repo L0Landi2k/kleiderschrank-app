@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { Button, IconButton, Notice, Screen, Txt } from '@/components/ui';
 import { KeyboardScroll } from '@/components/wardrobe/KeyboardScroll';
 import { backupDateLabel, cloudPieces, formatRecoveryCode, isCompleteRecoveryCode, plural, type BackupPreview } from '@/domain/backup';
+import { t } from '@/i18n';
 import { recoverAccount } from '@/services/backend/api';
 import {
   cancelRestore,
@@ -55,7 +56,7 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
     previewAccountBackup()
       .then((r) => setStep(r.exists ? { kind: 'found', meta: r.meta } : { kind: 'none' }))
       .catch((e: unknown) => {
-        setError(e instanceof Error ? e.message : 'Das hat nicht geklappt.');
+        setError(e instanceof Error ? e.message : t('Das hat nicht geklappt.'));
         setStep({ kind: 'code' });
       });
   }, [step.kind, fromAccount]);
@@ -67,7 +68,7 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
       const r = await previewRestore(code);
       setStep(r.exists ? { kind: 'found', meta: r.meta } : { kind: 'none' });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Das hat nicht geklappt.');
+      setError(e instanceof Error ? e.message : t('Das hat nicht geklappt.'));
     } finally {
       setBusy(false);
     }
@@ -82,7 +83,7 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
       const all = useWardrobe.getState().garments;
       setStep({ kind: 'done', garments: all.filter((g) => !g.demo).length || all.length });
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Das hat nicht geklappt.';
+      const message = e instanceof Error ? e.message : t('Das hat nicht geklappt.');
       setError(message);
       if (e instanceof RestoreError && e.kind === 'no-backup') setStep({ kind: 'none' });
       else if (useBackup.getState().restore) setStep({ kind: 'interrupted' });
@@ -97,19 +98,19 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.top}>
-        {step.kind === 'progress' || done ? null : <IconButton testID="restore-close" icon="close" size={26} label="Schließen" onPress={close} />}
+        {step.kind === 'progress' || done ? null : <IconButton testID="restore-close" icon="close" size={26} label={t('Schließen')} onPress={close} />}
       </View>
       <KeyboardScroll contentContainerStyle={styles.content} testID="restore-scroll">
         {step.kind === 'code' || step.kind === 'checking' ? (
           <>
             <Txt variant="label" style={styles.kicker}>
-              Handywechsel
+              {t('Handywechsel')}
             </Txt>
-            <Txt variant="display">Schrank wiederherstellen</Txt>
-            <Txt muted>Gib den Wiederherstellungscode von deinem alten Handy ein. Dein Schrank kommt dann mit allen Fotos und Outfits hierher.</Txt>
+            <Txt variant="display">{t('Schrank wiederherstellen')}</Txt>
+            <Txt muted>{t('Gib den Wiederherstellungscode von deinem alten Handy ein. Dein Schrank kommt dann mit allen Fotos und Outfits hierher.')}</Txt>
             <TextInput
               testID="restore-code-input"
-              accessibilityLabel="Wiederherstellungscode"
+              accessibilityLabel={t('Wiederherstellungscode')}
               value={code}
               onChangeText={(t) => setCode(formatRecoveryCode(t))}
               placeholder="XXXX-XXXX-XXXX-XXXX"
@@ -126,14 +127,14 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
             <View style={styles.hint}>
               <Ionicons name="phone-portrait-outline" size={16} color={colors.textMuted} />
               <Txt variant="caption" style={{ flex: 1 }}>
-                Den Code findest du auf deinem alten Handy unter Profil → Sicherung → Auf neues Handy umziehen.
+                {t('Den Code findest du auf deinem alten Handy unter Profil → Sicherung → Auf neues Handy umziehen.')}
               </Txt>
             </View>
             {error ? <Notice style={styles.flat} tone="error" icon="alert-circle-outline" text={error} /> : null}
             <View style={styles.actions}>
               <Button
                 testID="restore-next"
-                label="Weiter"
+                label={t('Weiter')}
                 disabled={!isCompleteRecoveryCode(code)}
                 loading={busy || step.kind === 'checking'}
                 onPress={() => void check()}
@@ -145,34 +146,34 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
         {step.kind === 'found' ? (
           <>
             <Txt variant="label" style={styles.kicker}>
-              Sicherung gefunden
+              {t('Sicherung gefunden')}
             </Txt>
-            <Txt variant="display">{step.meta ? `Dein Schrank vom ${backupDateLabel(step.meta.savedAt, Date.now())}` : 'Dein Schrank'}</Txt>
+            <Txt variant="display">{step.meta ? t('Dein Schrank vom {date}', { date: backupDateLabel(step.meta.savedAt, Date.now()) }) : t('Dein Schrank')}</Txt>
             <View style={styles.summary} testID="restore-summary">
               <Ionicons name="shirt-outline" size={22} color={colors.text} />
               <Txt variant="title" style={{ flex: 1 }}>
-                {step.meta ? `${plural(cloudPieces(step.meta), 'Teil', 'Teile')}, ${plural(step.meta.outfits, 'Outfit', 'Outfits')}` : 'Teile, Outfits und Fotos'}
+                {step.meta ? t('{pieces}, {outfits}', { pieces: plural(cloudPieces(step.meta), t('Teil'), t('Teile')), outfits: plural(step.meta.outfits, t('Outfit'), t('Outfits')) }) : t('Teile, Outfits und Fotos')}
               </Txt>
             </View>
             {own > 0 ? (
               <Notice style={styles.flat}
                 icon="swap-horizontal-outline"
-                text={`Auf diesem Handy liegen schon ${plural(own, 'eigenes Teil', 'eigene Teile')}. Sie werden durch die Sicherung ersetzt, nicht zusammengeführt.`}
+                text={t('Auf diesem Handy liegen schon {pieces}. Sie werden durch die Sicherung ersetzt, nicht zusammengeführt.', { pieces: plural(own, t('eigenes Teil'), t('eigene Teile')) })}
               />
             ) : null}
             {fromAccount ? null : (
-              <Txt variant="caption">Dein altes Handy wird dabei abgemeldet. Dein Abo zieht mit um.</Txt>
+              <Txt variant="caption">{t('Dein altes Handy wird dabei abgemeldet. Dein Abo zieht mit um.')}</Txt>
             )}
             {error ? <Notice style={styles.flat} tone="error" icon="alert-circle-outline" text={error} /> : null}
             <View style={styles.actions}>
               <Button
                 testID="restore-apply"
-                label={own > 0 ? 'Diesen Schrank ersetzen' : 'Wiederherstellen'}
+                label={own > 0 ? t('Diesen Schrank ersetzen') : t('Wiederherstellen')}
                 icon="cloud-download-outline"
                 onPress={() => void restore()}
               />
               {fromAccount ? null : (
-                <Button testID="restore-other-code" variant="ghost" label="Anderen Code eingeben" onPress={() => setStep({ kind: 'code' })} />
+                <Button testID="restore-other-code" variant="ghost" label={t('Anderen Code eingeben')} onPress={() => setStep({ kind: 'code' })} />
               )}
             </View>
           </>
@@ -181,13 +182,13 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
         {step.kind === 'none' ? (
           <>
             <Txt variant="label" style={styles.kicker}>
-              Keine Sicherung
+              {t('Keine Sicherung')}
             </Txt>
-            <Txt variant="display">Zu diesem Code gibt es noch keine Sicherung</Txt>
+            <Txt variant="display">{t('Zu diesem Code gibt es noch keine Sicherung')}</Txt>
             <Txt muted>
               {fromAccount
-                ? 'In deinem Konto liegt keine Sicherung.'
-                : 'Du kannst trotzdem dein Konto mit deinem Abo auf dieses Handy holen. Dein altes Handy wird dabei abgemeldet.'}
+                ? t('In deinem Konto liegt keine Sicherung.')
+                : t('Du kannst trotzdem dein Konto mit deinem Abo auf dieses Handy holen. Dein altes Handy wird dabei abgemeldet.')}
             </Txt>
             {error ? <Notice style={styles.flat} tone="error" icon="alert-circle-outline" text={error} /> : null}
             <View style={styles.actions}>
@@ -195,7 +196,7 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
                 <Button
                   testID="restore-account-only"
                   variant="secondary"
-                  label="Nur Konto übernehmen"
+                  label={t('Nur Konto übernehmen')}
                   loading={busy}
                   onPress={async () => {
                     setBusy(true);
@@ -206,14 +207,14 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
                       await initAccount(useWardrobe.getState().garments.map((g) => g.id));
                       setStep({ kind: 'done', garments: 0, accountOnly: true });
                     } catch (e) {
-                      setError(e instanceof Error ? e.message : 'Das hat nicht geklappt.');
+                      setError(e instanceof Error ? e.message : t('Das hat nicht geklappt.'));
                     } finally {
                       setBusy(false);
                     }
                   }}
                 />
               )}
-              <Button testID="restore-back" variant="ghost" label={fromAccount ? 'Schließen' : 'Anderen Code eingeben'} onPress={() => (fromAccount ? close() : setStep({ kind: 'code' }))} />
+              <Button testID="restore-back" variant="ghost" label={fromAccount ? t('Schließen') : t('Anderen Code eingeben')} onPress={() => (fromAccount ? close() : setStep({ kind: 'code' }))} />
             </View>
           </>
         ) : null}
@@ -221,14 +222,14 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
         {step.kind === 'progress' ? (
           <>
             <Txt variant="label" style={styles.kicker}>
-              Wiederherstellen
+              {t('Wiederherstellen')}
             </Txt>
-            <Txt variant="display">Dein Schrank kommt zurück</Txt>
+            <Txt variant="display">{t('Dein Schrank kommt zurück')}</Txt>
             <View style={styles.progressBox} testID="restore-progress">
               {progress.total > 0 ? (
                 <>
                   <Txt variant="title">
-                    {progress.done} von {plural(progress.total, 'Bild', 'Bildern')}
+                    {t('{done} von {total}', { done: progress.done, total: plural(progress.total, t('Bild'), t('Bildern')) })}
                   </Txt>
                   <ProgressBar done={progress.done} total={progress.total} />
                 </>
@@ -236,11 +237,11 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
                 <View style={styles.preparing}>
                   <ActivityIndicator color={colors.text} />
                   <Txt variant="small" muted>
-                    Sicherung wird geladen …
+                    {t('Sicherung wird geladen …')}
                   </Txt>
                 </View>
               )}
-              <Txt variant="caption">Lass die App dabei geöffnet. Bricht die Verbindung ab, geht es später an derselben Stelle weiter.</Txt>
+              <Txt variant="caption">{t('Lass die App dabei geöffnet. Bricht die Verbindung ab, geht es später an derselben Stelle weiter.')}</Txt>
             </View>
           </>
         ) : null}
@@ -248,21 +249,21 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
         {step.kind === 'interrupted' ? (
           <>
             <Txt variant="label" style={styles.kicker}>
-              Wiederherstellen
+              {t('Wiederherstellen')}
             </Txt>
-            <Txt variant="display">Fast geschafft</Txt>
+            <Txt variant="display">{t('Fast geschafft')}</Txt>
             <Txt muted>
               {pendingJob
-                ? `Es fehlen noch ${plural(pendingJob.pending.length, 'Bild', 'Bilder')} von ${pendingJob.total}. Dein Schrank wird erst ersetzt, wenn alles da ist.`
-                : 'Die Wiederherstellung wurde unterbrochen.'}
+                ? t('Es fehlen noch {pending} von {total}. Dein Schrank wird erst ersetzt, wenn alles da ist.', { pending: plural(pendingJob.pending.length, t('Bild'), t('Bilder')), total: pendingJob.total })
+                : t('Die Wiederherstellung wurde unterbrochen.')}
             </Txt>
             {error ? <Notice style={styles.flat} tone="error" icon="alert-circle-outline" text={error} /> : null}
             <View style={styles.actions}>
-              <Button testID="restore-resume" label="Fortsetzen" icon="cloud-download-outline" onPress={() => void run(() => resumeRestore(onProgress))} />
+              <Button testID="restore-resume" label={t('Fortsetzen')} icon="cloud-download-outline" onPress={() => void run(() => resumeRestore(onProgress))} />
               <Button
                 testID="restore-cancel"
                 variant="ghost"
-                label="Abbrechen"
+                label={t('Abbrechen')}
                 onPress={async () => {
                   await cancelRestore();
                   close();
@@ -278,14 +279,14 @@ export function RestoreScreen({ fromAccount }: { fromAccount?: boolean }) {
               <Ionicons name="checkmark" size={30} color={colors.onAccent} />
             </View>
             <Txt variant="display" center testID="restore-done">
-              {step.accountOnly ? 'Konto übernommen' : 'Willkommen zurück'}
+              {step.accountOnly ? t('Konto übernommen') : t('Willkommen zurück')}
             </Txt>
             <Txt muted center>
               {step.accountOnly
-                ? 'Dein Konto und dein Abo sind jetzt auf diesem Handy.'
-                : `${plural(step.garments, 'Teil', 'Teile')}, deine Outfits und dein Tagebuch sind wieder da. Die Sicherung läuft auf diesem Handy weiter.`}
+                ? t('Dein Konto und dein Abo sind jetzt auf diesem Handy.')
+                : t('{pieces}, deine Outfits und dein Tagebuch sind wieder da. Die Sicherung läuft auf diesem Handy weiter.', { pieces: plural(step.garments, t('Teil'), t('Teile')) })}
             </Txt>
-            <Button testID="restore-finish" label="Zum Schrank" style={{ alignSelf: 'stretch', marginTop: spacing.md }} onPress={() => router.replace('/')} />
+            <Button testID="restore-finish" label={t('Zum Schrank')} style={{ alignSelf: 'stretch', marginTop: spacing.md }} onPress={() => router.replace('/')} />
           </View>
         ) : null}
       </KeyboardScroll>

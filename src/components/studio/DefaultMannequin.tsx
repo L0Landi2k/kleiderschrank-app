@@ -1,5 +1,6 @@
 import Svg, { Ellipse, G, Path } from 'react-native-svg';
 
+import { t } from '@/i18n';
 import { colors } from '@/theme';
 
 /**
@@ -26,7 +27,7 @@ const ARM =
 
 export function DefaultMannequin({ width, height }: { width: number; height: number }) {
   return (
-    <Svg width={width} height={height} viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" accessibilityLabel="Mannequin">
+    <Svg width={width} height={height} viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" accessibilityLabel={t('Mannequin')}>
       <Ellipse cx={180} cy={612} rx={74} ry={7} fill={colors.border} opacity={0.7} />
       <G fill={BODY}>
         <Path d={ARM} fill={SHADE} />

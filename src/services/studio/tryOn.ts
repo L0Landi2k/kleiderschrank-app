@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Category, Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { deleteImage, saveImage } from '@/services/storage/images';
 import { kvStorage } from '@/services/storage/kv';
 import { useSettings } from '@/store/settings';
@@ -74,7 +75,7 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
   );
   const cached = useTryOn.getState().results[key];
   if (cached && !options.force) return cached.uri;
-  if (useTryOn.getState().running[key]) throw new Error('Die Anprobe wird bereits erzeugt.');
+  if (useTryOn.getState().running[key]) throw new Error(t('Die Anprobe wird bereits erzeugt.'));
 
   useTryOn.setState((s) => ({ running: { ...s.running, [key]: Date.now() }, errors: omit(s.errors, key) }));
   try {

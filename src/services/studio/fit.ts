@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { MIN_COVERAGE } from '@/domain/fitMask';
 import { newId } from '@/domain/id';
 import type { FittedLayer, Garment, Profile } from '@/domain/types';
+import { t } from '@/i18n';
 import { extractFit } from '@/services/background/remover';
 import { deleteImage, readImageBase64, saveImage } from '@/services/storage/images';
 import { useWardrobe } from '@/store/wardrobe';
@@ -116,7 +117,7 @@ export function ensureBackBase(): Promise<StudioBase> {
     const now = useWardrobe.getState().profile;
     if (now.avatarUri !== avatarUri) {
       void deleteImage(uri);
-      throw new StudioError('Das persönliche Modell hat sich geändert.');
+      throw new StudioError(t('Das persönliche Modell hat sich geändert.'));
     }
     if (now.avatarBackUri && now.avatarBackUri !== uri) void deleteImage(now.avatarBackUri);
     useWardrobe.getState().setProfile({ avatarBackUri: uri, avatarBackOf: avatarUri });
@@ -217,7 +218,7 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
     }
     result = await extractFit(baseUri, dressed, g.category, matte);
     if (result.reliable && result.coverage >= MIN_COVERAGE[g.category]) break;
-    if (attempt >= 1) throw new StudioError('Das Teil ließ sich nicht sauber ans Modell anpassen. Im Studio wird dafür die Anprobe gezeigt.');
+    if (attempt >= 1) throw new StudioError(t('Das Teil ließ sich nicht sauber ans Modell anpassen. Im Studio wird dafür die Anprobe gezeigt.'));
     matte = undefined;
   }
 
@@ -351,7 +352,7 @@ async function work(): Promise<void> {
         }
         // Rückansicht des persönlichen Modells fehlt und ließ sich nicht erzeugen: alle Rückansichten anhalten.
         if (side === 'back' && !baseFor('back')) {
-          useFitQueue.setState((s) => ({ pending: s.pending.filter((job) => !job.endsWith(BACK)), stopped: `Rückansicht deines Modells: ${message}` }));
+          useFitQueue.setState((s) => ({ pending: s.pending.filter((job) => !job.endsWith(BACK)), stopped: t('Rückansicht deines Modells: {message}', { message }) }));
           useWardrobe.getState().updateGarment(id, { fittedBackPending: undefined });
           return;
         }

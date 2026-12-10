@@ -7,6 +7,7 @@ import { Button, IconButton, Txt } from '@/components/ui';
 import { pickDayOccasion, type CalendarEventLite, type DayPick } from '@/domain/calendarOccasion';
 import { occasionLabel } from '@/domain/occasions';
 import type { OccasionId } from '@/domain/types';
+import { t } from '@/i18n';
 import { calendarAvailable, calendarPermission, eventsBetween, requestCalendar } from '@/services/calendar';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
@@ -75,15 +76,15 @@ export function CalendarLine({
     <Pressable
       testID="calendar-line"
       accessibilityRole="button"
-      accessibilityLabel={`Heute im Kalender: ${what}. Anlass ${label} übernehmen`}
+      accessibilityLabel={t('Heute im Kalender: {what}. Anlass {label} übernehmen', { what, label })}
       onPress={() => onApply(pick.occasion)}
       style={({ pressed }) => [styles.line, pressed && { opacity: 0.6 }, style]}>
       <Ionicons name="calendar-outline" size={15} color={colors.highlight} />
       <Txt variant="small" numberOfLines={2} style={styles.text}>
-        Im Kalender: {what}
+        {t('Im Kalender: {what}', { what })}
         <Txt variant="small" style={styles.action}>
           {' · '}
-          {label} übernehmen
+          {t('{label} übernehmen', { label })}
         </Txt>
       </Txt>
     </Pressable>
@@ -122,21 +123,21 @@ export function CalendarOffer({ style }: { style?: StyleProp<ViewStyle> }) {
       <Ionicons name="calendar-outline" size={18} color={colors.highlight} />
       <View style={styles.offerText}>
         <Txt variant="small" style={styles.offerTitle}>
-          Anlass aus dem Kalender?
+          {t('Anlass aus dem Kalender?')}
         </Txt>
         <Txt variant="caption" numberOfLines={2}>
-          Termine bleiben auf dem Handy.
+          {t('Termine bleiben auf dem Handy.')}
         </Txt>
       </View>
       <Button
         testID="calendar-offer-connect"
         small
         variant="secondary"
-        label="Verbinden"
+        label={t('Verbinden')}
         loading={busy}
         onPress={() => void connect()}
       />
-      <IconButton testID="calendar-offer-dismiss" icon="close" size={18} label="Nicht jetzt" color={colors.textMuted} onPress={() => void setCalendarHints(false)} />
+      <IconButton testID="calendar-offer-dismiss" icon="close" size={18} label={t('Nicht jetzt')} color={colors.textMuted} onPress={() => void setCalendarHints(false)} />
     </View>
   );
 }

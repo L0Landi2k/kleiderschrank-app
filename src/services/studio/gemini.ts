@@ -1,4 +1,5 @@
 import type { GeminiUsage, UsageKind } from '@/domain/costs';
+import { t } from '@/i18n';
 import { BACKEND_URL, getToken, isBackendMode, isSignedOut, SIGNED_OUT_TEXT } from '@/services/backend/api';
 import { useSettings } from '@/store/settings';
 import { recordImageUsage } from '@/store/usage';
@@ -31,7 +32,7 @@ async function access(usage?: { kind: UsageKind; ref?: string }): Promise<{ api:
     return { api: `${BACKEND_URL}/v1/gemini/v1beta`, key: 'backend', headers };
   }
   const { geminiKey } = useSettings.getState();
-  if (!geminiKey) throw new StudioError('Für Shop-Fotos fehlt der Google-Schlüssel (Profil → Shop-Fotos).');
+  if (!geminiKey) throw new StudioError(t('Für Shop-Fotos fehlt der Google-Schlüssel (Profil → Shop-Fotos).'));
   return { api: GOOGLE_API, key: geminiKey, headers: { 'x-goog-api-key': geminiKey } };
 }
 
@@ -63,11 +64,11 @@ async function toError(res: Response): Promise<StudioError> {
   }
   // Antwort des eigenen Servers (Kontingent, Anmeldung): Meldung direkt anzeigen.
   if (isBackendMode() && serverError?.message && res.status !== 500) return new StudioError(serverError.message, res.status);
-  if (res.status === 400 && /api key/i.test(detail)) return new StudioError('Der Google-Schlüssel ist ungültig. Bitte im Profil prüfen.', 400);
-  if (res.status === 401 || res.status === 403) return new StudioError('Der Google-Schlüssel ist ungültig oder hat keinen Zugriff auf die Bildmodelle.', res.status);
-  if (res.status === 402) return new StudioError('Das Google-Guthaben ist aufgebraucht. Bitte in AI Studio (ai.studio/projects) aufladen.', 402);
-  if (res.status === 429) return new StudioError('Zu viele Anfragen oder Abrechnung bei Google nicht aktiviert. Bitte kurz warten.', 429);
-  return new StudioError(`Fehler beim Erzeugen des Shop-Fotos (${res.status}). ${detail}`.trim(), res.status);
+  if (res.status === 400 && /api key/i.test(detail)) return new StudioError(t('Der Google-Schlüssel ist ungültig. Bitte im Profil prüfen.'), 400);
+  if (res.status === 401 || res.status === 403) return new StudioError(t('Der Google-Schlüssel ist ungültig oder hat keinen Zugriff auf die Bildmodelle.'), res.status);
+  if (res.status === 402) return new StudioError(t('Das Google-Guthaben ist aufgebraucht. Bitte in AI Studio (ai.studio/projects) aufladen.'), 402);
+  if (res.status === 429) return new StudioError(t('Zu viele Anfragen oder Abrechnung bei Google nicht aktiviert. Bitte kurz warten.'), 429);
+  return new StudioError(t('Fehler beim Erzeugen des Shop-Fotos ({status}). {detail}', { status: res.status, detail }).trim(), res.status);
 }
 
 
@@ -85,7 +86,7 @@ async function callImageModel(
 ): Promise<{ dataUri: string; model: string }> {
   const { api, headers } = await access(usage);
   const model = pickModel(await listImageModels(), quality);
-  if (!model) throw new StudioError('Mit diesem Google-Schlüssel ist kein Bildmodell verfügbar.');
+  if (!model) throw new StudioError(t('Mit diesem Google-Schlüssel ist kein Bildmodell verfügbar.'));
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120_000);
@@ -102,7 +103,7 @@ async function callImageModel(
     });
   } catch {
     throw new StudioError(
-      controller.signal.aborted ? 'Das Erzeugen hat zu lange gedauert. Bitte erneut versuchen.' : 'Keine Verbindung zu Google. Bitte Internet prüfen.',
+      controller.signal.aborted ? t('Das Erzeugen hat zu lange gedauert. Bitte erneut versuchen.') : t('Keine Verbindung zu Google. Bitte Internet prüfen.'),
     );
   } finally {
     clearTimeout(timer);
@@ -119,7 +120,7 @@ async function callImageModel(
   }
   // Auch ohne Bild berechnet Google die Eingabe, sofern ein Verbrauch gemeldet wird.
   if (json.usageMetadata) record(0);
-  throw new StudioError('Google hat kein Bild geliefert (evtl. vom Inhaltsfilter blockiert). Bitte ein anderes Foto versuchen.');
+  throw new StudioError(t('Google hat kein Bild geliefert (evtl. vom Inhaltsfilter blockiert). Bitte ein anderes Foto versuchen.'));
 }
 
 const image = (img: InlineImage): RequestPart => ({ inline_data: { mime_type: img.mime, data: img.base64 } });

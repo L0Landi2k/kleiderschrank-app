@@ -19,6 +19,7 @@ import {
   type PlanId,
   type QuotaStatus,
 } from '@/domain/plans';
+import { locale, t, tp } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { useAccount, useTrial } from '@/store/account';
 import { useBackup } from '@/store/backup';
@@ -61,23 +62,23 @@ export function PlansScreen() {
   return (
     <Screen background={colors.canvas}>
       <View style={styles.topBar}>
-        <IconButton testID="plans-back" icon="chevron-back" size={26} label="Zurück" onPress={back} style={styles.iconBtn} />
+        <IconButton testID="plans-back" icon="chevron-back" size={26} label={t('Zurück')} onPress={back} style={styles.iconBtn} />
         <Txt variant="title" style={{ flex: 1 }} numberOfLines={1}>
-          Abo
+          {t('Abo')}
         </Txt>
       </View>
       <ScrollView contentContainerStyle={styles.content} testID="plans-scroll">
         <View style={styles.intro}>
-          <Txt variant="display">{trial?.expired ? 'Mach weiter, wo du aufgehört hast.' : 'Dein ganzer Kleiderschrank. Jeden Tag das passende Outfit.'}</Txt>
-          <Txt muted>Mit einem Abo passt alles hinein, was du besitzt: als einheitliche Shop-Fotos, zum Anprobieren im Studio und mit Vorschlägen, die deinen Stil lernen.</Txt>
+          <Txt variant="display">{trial?.expired ? t('Mach weiter, wo du aufgehört hast.') : t('Dein ganzer Kleiderschrank. Jeden Tag das passende Outfit.')}</Txt>
+          <Txt muted>{t('Mit einem Abo passt alles hinein, was du besitzt: als einheitliche Shop-Fotos, zum Anprobieren im Studio und mit Vorschlägen, die deinen Stil lernen.')}</Txt>
         </View>
 
         {summary.items > 0 ? (
           <View style={styles.block}>
             <Txt variant="label" style={styles.blockTitle}>
-              Das hast du dir aufgebaut
+              {t('Das hast du dir aufgebaut')}
             </Txt>
-            <SummaryCard hideWhenEmpty title="Dein Schrank" />
+            <SummaryCard hideWhenEmpty title={t('Dein Schrank')} />
           </View>
         ) : null}
 
@@ -85,14 +86,14 @@ export function PlansScreen() {
         {backend && !signedOut ? (
           <View style={styles.block} testID="plans-usage">
             <Txt variant="label" style={styles.blockTitle}>
-              {trial ? `Deine Testphase: ${trialLeftLabel(trial)}` : `Dein Abo: ${PLANS[currentId ?? 'free'].label}`}
+              {trial ? t('Deine Testphase: {left}', { left: trialLeftLabel(trial) }) : t('Dein Abo: {plan}', { plan: PLANS[currentId ?? 'free'].label })}
             </Txt>
             <Card>
               {quotas.map((q) => (
                 <QuotaBar key={q.key} quota={q} />
               ))}
               {status && quotas.some((q) => !q.lifetime && q.key !== 'items') ? (
-                <Txt variant="caption">Anproben und Stil-Fragen füllen sich am {new Date(status.resetAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} wieder auf.</Txt>
+                <Txt variant="caption">{t('Anproben und Stil-Fragen füllen sich am {date} wieder auf.', { date: new Date(status.resetAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}</Txt>
               ) : null}
               {error ? <OfflineLine /> : null}
             </Card>
@@ -101,8 +102,8 @@ export function PlansScreen() {
 
         <View style={styles.block}>
           <View style={styles.toggle} accessibilityRole="radiogroup">
-            <PeriodOption testID="billing-year" label="Jährlich" selected={period === 'year'} onPress={() => setPeriod('year')} saving={maxSaving} />
-            <PeriodOption testID="billing-month" label="Monatlich" selected={period === 'month'} onPress={() => setPeriod('month')} />
+            <PeriodOption testID="billing-year" label={t('Jährlich')} selected={period === 'year'} onPress={() => setPeriod('year')} saving={maxSaving} />
+            <PeriodOption testID="billing-month" label={t('Monatlich')} selected={period === 'month'} onPress={() => setPeriod('month')} />
           </View>
         </View>
 
@@ -114,17 +115,17 @@ export function PlansScreen() {
             <Ionicons name="time-outline" size={18} color={colors.highlight} />
             <Txt variant="small" style={{ flex: 1 }}>
               {backend
-                ? 'Das Abo startet mit der Veröffentlichung im App Store und bei Google Play.'
-                : 'Das Abo startet mit der Veröffentlichung im App Store und bei Google Play. Bis dahin nutzt du alles kostenlos.'}
+                ? t('Das Abo startet mit der Veröffentlichung im App Store und bei Google Play.')
+                : t('Das Abo startet mit der Veröffentlichung im App Store und bei Google Play. Bis dahin nutzt du alles kostenlos.')}
             </Txt>
           </View>
         </View>
 
         <View style={[styles.block, styles.footer]}>
-          <FooterLine icon="shield-checkmark-outline" text="Wird ein Limit erreicht, endet die Testphase oder ein Abo, geht nichts verloren: Alle Teile bleiben und sind mit dem nächsten Abo sofort wieder da." />
-          <FooterLine icon="refresh-outline" text="Jederzeit kündbar über den App Store bzw. Google Play." />
+          <FooterLine icon="shield-checkmark-outline" text={t('Wird ein Limit erreicht, endet die Testphase oder ein Abo, geht nichts verloren: Alle Teile bleiben und sind mit dem nächsten Abo sofort wieder da.')} />
+          <FooterLine icon="refresh-outline" text={t('Jederzeit kündbar über den App Store bzw. Google Play.')} />
           <Txt variant="caption" style={{ paddingLeft: spacing.xl + spacing.xs }}>
-            Preise inkl. MwSt. Maßgeblich ist der Preis im Store.
+            {t('Preise inkl. MwSt. Maßgeblich ist der Preis im Store.')}
           </Txt>
         </View>
       </ScrollView>
@@ -135,9 +136,9 @@ export function PlansScreen() {
 /** Ein Satz, warum diese Stufe passt. */
 function recommendReason(id: PlanId, count: number): string {
   const max = PLANS[id].limits.maxItems;
-  if (count === 0) return `Mit ${PLANS[id].label} passt dein ganzer Schrank hinein: Platz für ${max} Teile.`;
-  const teile = count === 1 ? '1 Teil' : `${count} Teile`;
-  return `Dein Schrank hat ${teile}. Mit ${PLANS[id].label} ist Platz für ${max}, also genug Luft für alles, was noch dazukommt.`;
+  if (count === 0) return t('Mit {plan} passt dein ganzer Schrank hinein: Platz für {max} Teile.', { plan: PLANS[id].label, max });
+  const teile = tp(count, '1 Teil', '{count} Teile');
+  return t('Dein Schrank hat {teile}. Mit {plan} ist Platz für {max}, also genug Luft für alles, was noch dazukommt.', { teile, plan: PLANS[id].label, max });
 }
 
 function PeriodOption({ label, selected, onPress, saving, testID }: { label: string; selected: boolean; onPress: () => void; saving?: number; testID: string }) {
@@ -145,14 +146,14 @@ function PeriodOption({ label, selected, onPress, saving, testID }: { label: str
     <Pressable
       testID={testID}
       accessibilityRole="radio"
-      accessibilityLabel={saving ? `${label}, bis zu ${saving} % günstiger` : label}
+      accessibilityLabel={saving ? t('{label}, bis zu {saving} % günstiger', { label, saving }) : label}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={[styles.option, selected && styles.optionOn]}>
       <Txt variant="button" style={{ color: selected ? colors.onAccent : colors.text }}>
         {label}
       </Txt>
-      {saving ? <Badge label={`bis ${saving} % günstiger`} tone="highlight" style={selected ? styles.badgeOnDark : undefined} /> : null}
+      {saving ? <Badge label={t('bis {saving} % günstiger', { saving })} tone="highlight" style={selected ? styles.badgeOnDark : undefined} /> : null}
     </Pressable>
   );
 }
@@ -160,18 +161,20 @@ function PeriodOption({ label, selected, onPress, saving, testID }: { label: str
 function PlanCard({ plan, period, current, recommended, reason }: { plan: Plan; period: BillingPeriod; current: boolean; recommended: boolean; reason: string }) {
   const saving = yearlySavingPercent(plan);
   const paid = plan.priceMonthEur != null && plan.priceYearEur != null;
-  const price = !paid ? '0 €' : period === 'year' ? (yearlyPerMonth(plan) ?? '') : formatEur(plan.priceMonthEur ?? 0);
+  const price = !paid ? t('0 €') : period === 'year' ? (yearlyPerMonth(plan) ?? '') : formatEur(plan.priceMonthEur ?? 0);
   const priceNote = !paid
-    ? `${plan.trialDays ?? 14} Tage kostenlos, danach Plus oder Premium`
+    ? t('{days} Tage kostenlos, danach Plus oder Premium', { days: plan.trialDays ?? 14 })
     : period === 'year'
-      ? `${formatEur(plan.priceYearEur ?? 0)} im Jahr${saving ? ` · ${saving} % günstiger als monatlich` : ''}`
-      : 'Monatlich kündbar';
+      ? saving
+        ? t('{price} im Jahr · {saving} % günstiger als monatlich', { price: formatEur(plan.priceYearEur ?? 0), saving })
+        : t('{price} im Jahr', { price: formatEur(plan.priceYearEur ?? 0) })
+      : t('Monatlich kündbar');
   return (
     <View style={[styles.card, recommended && styles.cardRecommended, current && styles.cardCurrent]} testID={`plan-card-${plan.id}`}>
       {recommended || current ? (
         <View style={styles.badges}>
-          {recommended ? <Badge label="Empfohlen für dich" tone="highlight" icon="star" testID="plan-recommended" /> : null}
-          {current ? <Badge label="Aktuell" tone="dark" testID="plan-current-badge" /> : null}
+          {recommended ? <Badge label={t('Empfohlen für dich')} tone="highlight" icon="star" testID="plan-recommended" /> : null}
+          {current ? <Badge label={t('Aktuell')} tone="dark" testID="plan-current-badge" /> : null}
         </View>
       ) : null}
       <View style={styles.cardHead}>
@@ -185,7 +188,7 @@ function PlanCard({ plan, period, current, recommended, reason }: { plan: Plan; 
           <Txt variant="headline" testID={`plan-price-${plan.id}`}>
             {price}
           </Txt>
-          {paid ? <Txt variant="caption">im Monat</Txt> : null}
+          {paid ? <Txt variant="caption">{t('im Monat')}</Txt> : null}
         </View>
       </View>
       <Txt variant="caption">{priceNote}</Txt>
@@ -205,7 +208,7 @@ function PlanCard({ plan, period, current, recommended, reason }: { plan: Plan; 
         ))}
       </View>
       {paid && !current ? (
-        <Button testID={`plan-buy-${plan.id}`} small variant={recommended ? 'primary' : 'outline'} label="Bald verfügbar" disabled />
+        <Button testID={`plan-buy-${plan.id}`} small variant={recommended ? 'primary' : 'outline'} label={t('Bald verfügbar')} disabled />
       ) : null}
     </View>
   );

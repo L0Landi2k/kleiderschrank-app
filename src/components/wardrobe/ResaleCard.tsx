@@ -8,6 +8,7 @@ import { Button, Card, Chip, Txt } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import { BRAND_TIER_LABEL, CONDITION_LABEL, estimateResale, formatRange, listingText, newPriceLine, sourceHost } from '@/domain/resale';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { useMarketEnabled } from '@/services/market';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
@@ -37,7 +38,7 @@ export function ResaleCard({ garment }: { garment: Garment }) {
   const router = useRouter();
 
   const share = async () => {
-    const message = `${listing.title}\n\n${listing.body}\n\nPreis: ${listing.price} €`;
+    const message = `${listing.title}\n\n${listing.body}\n\n${t('Preis: {price} €', { price: listing.price })}`;
     try {
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(message);
@@ -62,7 +63,7 @@ export function ResaleCard({ garment }: { garment: Garment }) {
       <View style={styles.head}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt variant="label" muted>
-            {archived ? 'Verkaufshilfe' : 'Geschätzter Wert'}
+            {archived ? t('Verkaufshilfe') : t('Geschätzter Wert')}
           </Txt>
           <Txt variant="headline" testID="resale-range">
             {formatRange(estimate)}
@@ -71,8 +72,9 @@ export function ResaleCard({ garment }: { garment: Garment }) {
         <Ionicons name="pricetag-outline" size={22} color={colors.highlight} />
       </View>
       <Txt variant="caption">
-        {[`Zustand ${CONDITION_LABEL[estimate.condition]}`, BRAND_TIER_LABEL[estimate.tier]].join(' · ')}. Vorsichtige Schätzung für den Verkauf aus zweiter
-        Hand, keine Garantie.
+        {t('{details}. Vorsichtige Schätzung für den Verkauf aus zweiter Hand, keine Garantie.', {
+          details: [t('Zustand {condition}', { condition: CONDITION_LABEL[estimate.condition] }), BRAND_TIER_LABEL[estimate.tier]].join(' · '),
+        })}
       </Txt>
       <View style={styles.newPrice}>
         <Txt variant="caption" testID="resale-new-price" style={{ flexShrink: 1 }}>
@@ -82,21 +84,21 @@ export function ResaleCard({ garment }: { garment: Garment }) {
           <Chip
             testID="resale-new-price-source"
             icon="open-outline"
-            label={sourceHost(source) ?? 'Quelle'}
+            label={sourceHost(source) ?? t('Quelle')}
             onPress={() => void Linking.openURL(source).catch(() => undefined)}
           />
         ) : null}
       </View>
-      {garment.conditionNotes ? <Txt variant="caption">Aufgefallen: {garment.conditionNotes}</Txt> : null}
+      {garment.conditionNotes ? <Txt variant="caption">{t('Aufgefallen: {notes}', { notes: garment.conditionNotes })}</Txt> : null}
 
       {archived ? (
         garment.soldPrice != null ? (
           <View style={styles.soldRow}>
             <Ionicons name="checkmark-circle" size={18} color={colors.like} />
             <Txt variant="small" style={{ flex: 1 }} testID="resale-sold">
-              Verkauft für {formatPrice(garment.soldPrice)}
+              {t('Verkauft für {price}', { price: formatPrice(garment.soldPrice) })}
             </Txt>
-            <Chip testID="resale-sold-undo" label="Ändern" onPress={() => useWardrobe.getState().updateGarment(garment.id, { soldPrice: undefined })} />
+            <Chip testID="resale-sold-undo" label={t('Ändern')} onPress={() => useWardrobe.getState().updateGarment(garment.id, { soldPrice: undefined })} />
           </View>
         ) : (
           <>
@@ -108,7 +110,7 @@ export function ResaleCard({ garment }: { garment: Garment }) {
                 {listing.body}
               </Txt>
               <Txt variant="small" style={{ fontWeight: '600' }}>
-                Preisvorschlag: {listing.price} €
+                {t('Preisvorschlag: {price} €', { price: listing.price })}
               </Txt>
             </View>
             {market ? (
@@ -116,14 +118,14 @@ export function ResaleCard({ garment }: { garment: Garment }) {
                 testID="resale-market"
                 small
                 icon="storefront-outline"
-                label="Im Kleiderschrank-Marktplatz verkaufen"
+                label={t('Im Kleiderschrank-Marktplatz verkaufen')}
                 onPress={() => router.push({ pathname: '/market/sell', params: { garment: garment.id } } as never)}
               />
             ) : null}
             <Button
               testID="resale-share"
               small
-              label={copied ? (Platform.OS === 'web' ? 'Anzeigentext kopiert' : 'Anzeigentext geteilt') : Platform.OS === 'web' ? 'Anzeigentext kopieren' : 'Anzeigentext teilen oder kopieren'}
+              label={copied ? (Platform.OS === 'web' ? t('Anzeigentext kopiert') : t('Anzeigentext geteilt')) : Platform.OS === 'web' ? t('Anzeigentext kopieren') : t('Anzeigentext teilen oder kopieren')}
               icon={copied ? 'checkmark' : 'copy-outline'}
               onPress={share}
             />
@@ -134,14 +136,14 @@ export function ResaleCard({ garment }: { garment: Garment }) {
             </View>
             <TextField
               testID="resale-sold-input"
-              accessibilityLabel="Verkauft für, Betrag in Euro"
+              accessibilityLabel={t('Verkauft für, Betrag in Euro')}
               value={soldText}
               onChangeText={setSoldText}
               onSubmitEditing={saveSold}
-              placeholder="Verkauft? Erlös eintragen, z. B. 13"
+              placeholder={t('Verkauft? Erlös eintragen, z. B. 13')}
               keyboardType="decimal-pad"
               returnKeyType="done"
-              right={sold != null ? <Chip testID="resale-sold-save" label="Speichern" selected onPress={saveSold} /> : <Txt muted>€</Txt>}
+              right={sold != null ? <Chip testID="resale-sold-save" label={t('Speichern')} selected onPress={saveSold} /> : <Txt muted>€</Txt>}
             />
           </>
         )

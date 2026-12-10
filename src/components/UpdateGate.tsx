@@ -3,6 +3,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
+import { t } from '@/i18n';
 import { applyUpdate, claimAutoApply, fetchNewUpdate, updatesEnabled } from '@/services/updates';
 import { colors, radius, shadow, spacing } from '@/theme';
 
@@ -65,9 +66,9 @@ export function UpdateBanner({ visible, onApply }: { visible: boolean; onApply: 
   return (
     <View style={[styles.banner, { top: insets.top + spacing.sm }]} testID="update-banner" accessibilityRole="alert">
       <Txt variant="small" style={styles.text}>
-        Neue Version bereit
+        {t('Neue Version bereit')}
       </Txt>
-      <Button testID="update-apply" small variant="outline" label="Jetzt laden" icon="refresh" onPress={onApply} />
+      <Button testID="update-apply" small variant="outline" label={t('Jetzt laden')} icon="refresh" onPress={onApply} />
     </View>
   );
 }

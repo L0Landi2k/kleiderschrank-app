@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { IconButton, Txt } from '@/components/ui';
+import { t } from '@/i18n';
 import { spacing } from '@/theme';
 
 /** Kopfzeile der Reise-Screens: Zurück links, Titel in Versalien mittig, optional Aktion rechts. */
@@ -10,7 +11,7 @@ export function TripTopBar({ title, right, fallback = '/(tabs)/diary', icon = 'c
   const back = () => (router.canGoBack() ? router.back() : router.replace(fallback as never));
   return (
     <View style={styles.topBar}>
-      <IconButton testID="trip-back" icon={icon} size={26} label={icon === 'close' ? 'Schließen' : 'Zurück'} onPress={back} style={styles.side} />
+      <IconButton testID="trip-back" icon={icon} size={26} label={icon === 'close' ? t('Schließen') : t('Zurück')} onPress={back} style={styles.side} />
       <Txt variant="label" style={styles.title} numberOfLines={1}>
         {title}
       </Txt>

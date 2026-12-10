@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 
 import { IconButton, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { shareFile, shareFileAvailable } from '@/services/shareImage';
 import { isStudioAvailable } from '@/services/studio';
 import { createTryOn, tryOnKey, useTryOn } from '@/services/studio/tryOn';
@@ -30,7 +31,7 @@ export function useTryOnShown(garments: Garment[]): boolean {
 }
 
 /** Hinweis, wenn die Anprobe nicht eingerichtet ist (einmal klein unter der ersten Karte). */
-export const TRY_ON_SETUP_HINT = 'Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen';
+export const TRY_ON_SETUP_HINT = t('Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen');
 
 /**
  * Virtuelle Anprobe als Kachel: zeigt das getragene Outfit oder einen Knopf
@@ -81,10 +82,10 @@ export function TryOnPanel({
         testID={`${testID}-share`}
         icon="share-outline"
         size={18}
-        label="Anprobe-Bild teilen"
+        label={t('Anprobe-Bild teilen')}
         floating
         style={styles.share}
-        onPress={() => void shareFile(result.uri, 'Anprobe teilen').catch(() => undefined)}
+        onPress={() => void shareFile(result.uri, t('Anprobe teilen')).catch(() => undefined)}
       />
     ) : null;
 
@@ -104,7 +105,7 @@ export function TryOnPanel({
       <View testID={testID} style={[styles.autoBox, style]} pointerEvents="box-none">
         {result ? (
           <View style={styles.autoImage} pointerEvents="none">
-            <Image source={{ uri: result.uri }} style={styles.image} contentFit="contain" transition={200} accessibilityLabel="Outfit angezogen" />
+            <Image source={{ uri: result.uri }} style={styles.image} contentFit="contain" transition={200} accessibilityLabel={t('Outfit angezogen')} />
           </View>
         ) : null}
         {running || error || (!result && available) ? (
@@ -113,7 +114,7 @@ export function TryOnPanel({
               <TryOnProgress startedAt={startedAt} light testID={`${testID}-progress`} />
             ) : (
               <Txt variant="caption" style={{ color: colors.onAccent }} numberOfLines={2}>
-                {error ? error : 'Wird angezogen…'}
+                {error ? error : t('Wird angezogen…')}
               </Txt>
             )}
           </View>
@@ -123,7 +124,7 @@ export function TryOnPanel({
             testID={`${testID}-regenerate`}
             icon="refresh"
             size={18}
-            label="Anprobe neu erzeugen"
+            label={t('Anprobe neu erzeugen')}
             floating
             style={styles.regen}
             onPress={() => start(true)}
@@ -143,7 +144,7 @@ export function TryOnPanel({
             style={styles.image}
             contentFit="cover"
             transition={150}
-            accessibilityLabel="Outfit angezogen"
+            accessibilityLabel={t('Outfit angezogen')}
           />
           {startedAt ? (
             <View style={styles.overlay}>
@@ -154,7 +155,7 @@ export function TryOnPanel({
               testID={`${testID}-regenerate`}
               icon="refresh"
               size={18}
-              label="Anprobe neu erzeugen"
+              label={t('Anprobe neu erzeugen')}
               filled
               style={styles.regen}
               onPress={() => start(true)}
@@ -171,17 +172,17 @@ export function TryOnPanel({
         <Pressable
           testID={`${testID}-generate`}
           accessibilityRole="button"
-          accessibilityLabel="Anprobe erzeugen: Outfit angezogen zeigen"
+          accessibilityLabel={t('Anprobe erzeugen: Outfit angezogen zeigen')}
           onPress={() => start()}
           style={({ pressed }) => [styles.center, pressed && { opacity: 0.6 }]}>
           <View style={styles.cta}>
             <Ionicons name="body-outline" size={24} color={colors.onAccent} />
           </View>
           <Txt variant="label" center>
-            Anprobe
+            {t('Anprobe')}
           </Txt>
           <Txt variant="caption" center>
-            {bodyUri ? 'Mit deinem Foto aus dem Studio' : 'Mit Modell. Eigenes Foto im Studio hinterlegen'}
+            {bodyUri ? t('Mit deinem Foto aus dem Studio') : t('Mit Modell. Eigenes Foto im Studio hinterlegen')}
           </Txt>
           {error ? (
             <Txt variant="caption" center style={{ color: colors.dislike }}>

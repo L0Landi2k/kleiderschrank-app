@@ -15,6 +15,7 @@ import {
   type TripExtra,
 } from './types';
 import { feltTemperature, isWet, seasonalAdvice, weatherAdvice, weatherFor, type DayWeather, type WeatherAdvice } from './weather';
+import { t, tp, locale } from '../i18n';
 
 /**
  * Koffer packen: reine Funktionen ohne Netz und Speicher.
@@ -497,7 +498,7 @@ export function packGroups(trip: Pick<Trip, 'days' | 'packed'>, garments: readon
       if (g && g.category === category) items.push({ garment: g, days, packed: packed.has(id) });
     }
     if (!items.length) continue;
-    items.sort((a, b) => b.days - a.days || a.garment.name.localeCompare(b.garment.name, 'de'));
+    items.sort((a, b) => b.days - a.days || a.garment.name.localeCompare(b.garment.name, locale()));
     groups.push({ category, items });
   }
   return groups;
@@ -527,13 +528,13 @@ export function defaultExtras(days: readonly TripDay[], lat = 50): TripExtra[] {
   const out: TripExtra[] = [];
   const n = days.length;
   if (n >= 2) {
-    out.push({ id: 'x_underwear', label: `Unterwäsche und Socken (${n}×)`, packed: false });
-    out.push({ id: 'x_sleep', label: 'Schlafsachen', packed: false });
-    out.push({ id: 'x_toiletries', label: 'Kulturbeutel', packed: false });
+    out.push({ id: 'x_underwear', label: t('Unterwäsche und Socken ({n}×)', { n }), packed: false });
+    out.push({ id: 'x_sleep', label: t('Schlafsachen'), packed: false });
+    out.push({ id: 'x_toiletries', label: t('Kulturbeutel'), packed: false });
   }
-  if (days.some((d) => d.weather && isWet(d.weather))) out.push({ id: 'x_umbrella', label: 'Regenschirm', packed: false });
+  if (days.some((d) => d.weather && isWet(d.weather))) out.push({ id: 'x_umbrella', label: t('Regenschirm'), packed: false });
   const hot = days.some((d) => (d.weather ? feltTemperature(d.weather) >= SUNGLASSES_FROM : seasonalAdvice(d.date, lat).season === 'summer'));
-  if (hot) out.push({ id: 'x_sunglasses', label: 'Sonnenbrille', packed: false });
+  if (hot) out.push({ id: 'x_sunglasses', label: t('Sonnenbrille'), packed: false });
   return out;
 }
 
@@ -674,10 +675,10 @@ export function forecastHeadline(days: readonly DayWeather[]): string {
   const max = days.map((d) => d.tempMax);
   const lo = Math.round(Math.min(...max));
   const hi = Math.round(Math.max(...max));
-  const temp = lo === hi ? `${hi}°` : `${lo}° bis ${hi}°`;
+  const temp = lo === hi ? `${hi}°` : t('{lo}° bis {hi}°', { lo, hi });
   const wet = days.filter((d) => isWet(d)).length;
-  const rain = wet === 0 ? 'trocken' : wet === days.length ? (wet === 1 ? 'Regen' : 'jeden Tag Regen') : wet === 1 ? 'an einem Tag Regen' : `an ${wet} Tagen Regen`;
-  return `${temp}, ${rain}`;
+  const rain = wet === 0 ? t('trocken') : wet === days.length ? (wet === 1 ? t('Regen') : t('jeden Tag Regen')) : tp(wet, 'an einem Tag Regen', 'an {count} Tagen Regen');
+  return t('{temp}, {rain}', { temp, rain });
 }
 
 /** Was sich an den Teilen geändert hat (für „Neu dabei / Nicht mehr nötig“). */

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, IconButton, Notice, Screen, Txt } from '@/components/ui';
-import { plural } from '@/domain/backup';
+import { t, tp } from '@/i18n';
 import { prepareMove, switchBackupOn } from '@/services/backup/sync';
 import { useBackup } from '@/store/backup';
 import { colors, radius, spacing } from '@/theme';
@@ -43,7 +43,7 @@ function Sheet({ mode, onClose }: { mode: 'on' | 'move'; onClose: () => void }) 
       setCode(result.code);
       setStep('code');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Das hat nicht geklappt. Bitte versuche es gleich noch einmal.');
+      setError(e instanceof Error ? e.message : t('Das hat nicht geklappt. Bitte versuche es gleich noch einmal.'));
       setStep(mode === 'move' ? 'running' : 'intro');
     }
   };
@@ -57,20 +57,20 @@ function Sheet({ mode, onClose }: { mode: 'on' | 'move'; onClose: () => void }) 
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.top}>
-        <IconButton testID="backup-sheet-close" icon="close" size={26} label="Schließen" onPress={onClose} />
+        <IconButton testID="backup-sheet-close" icon="close" size={26} label={t('Schließen')} onPress={onClose} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         {step === 'intro' ? (
           <>
             <Txt variant="label" style={styles.kicker}>
-              Cloud-Sicherung
+              {t('Cloud-Sicherung')}
             </Txt>
-            <Txt variant="display">Dein Schrank, sicher aufbewahrt</Txt>
-            <Txt muted>Bekommst du ein neues Handy oder geht deins verloren, ist alles in wenigen Minuten wieder da.</Txt>
+            <Txt variant="display">{t('Dein Schrank, sicher aufbewahrt')}</Txt>
+            <Txt muted>{t('Bekommst du ein neues Handy oder geht deins verloren, ist alles in wenigen Minuten wieder da.')}</Txt>
             <View style={styles.features}>
-              <FeatureRow icon="shirt-outline" title="Teile und Fotos" text="Mit Shop-Fotos, Rückansichten und allen Angaben." />
-              <FeatureRow icon="calendar-outline" title="Outfits, Tagebuch und Planung" text="Auch Reisen, eigene Anlässe und dein Stilprofil." />
-              <FeatureRow icon="body-outline" title="Dein persönliches Modell" text="Mit allen Teilen, die schon angezogen sind." />
+              <FeatureRow icon="shirt-outline" title={t('Teile und Fotos')} text={t('Mit Shop-Fotos, Rückansichten und allen Angaben.')} />
+              <FeatureRow icon="calendar-outline" title={t('Outfits, Tagebuch und Planung')} text={t('Auch Reisen, eigene Anlässe und dein Stilprofil.')} />
+              <FeatureRow icon="body-outline" title={t('Dein persönliches Modell')} text={t('Mit allen Teilen, die schon angezogen sind.')} />
             </View>
             <View style={styles.privacy}>
               <Ionicons name="lock-closed-outline" size={18} color={colors.textMuted} />
@@ -80,8 +80,8 @@ function Sheet({ mode, onClose }: { mode: 'on' | 'move'; onClose: () => void }) 
             </View>
             {error ? <Notice style={styles.flat} tone="error" icon="alert-circle-outline" text={error} /> : null}
             <View style={styles.actions}>
-              <Button testID="backup-optin-start" label="Sicherung einschalten" icon="cloud-upload-outline" onPress={() => void begin()} />
-              <Button testID="backup-optin-later" variant="ghost" label="Jetzt nicht" onPress={onClose} />
+              <Button testID="backup-optin-start" label={t('Sicherung einschalten')} icon="cloud-upload-outline" onPress={() => void begin()} />
+              <Button testID="backup-optin-later" variant="ghost" label={t('Jetzt nicht')} onPress={onClose} />
             </View>
           </>
         ) : null}
@@ -89,20 +89,20 @@ function Sheet({ mode, onClose }: { mode: 'on' | 'move'; onClose: () => void }) 
         {step === 'running' ? (
           <>
             <Txt variant="label" style={styles.kicker}>
-              {mode === 'move' ? 'Umzug vorbereiten' : 'Erste Sicherung'}
+              {mode === 'move' ? t('Umzug vorbereiten') : t('Erste Sicherung')}
             </Txt>
-            <Txt variant="display">{mode === 'move' ? 'Alles wird gesichert' : 'Dein Schrank wird gesichert'}</Txt>
+            <Txt variant="display">{mode === 'move' ? t('Alles wird gesichert') : t('Dein Schrank wird gesichert')}</Txt>
             {error ? (
               <>
                 <Notice style={styles.flat} tone="error" icon="alert-circle-outline" text={error} />
-                <Button testID="backup-move-retry" label="Erneut versuchen" onPress={() => void begin()} />
+                <Button testID="backup-move-retry" label={t('Erneut versuchen')} onPress={() => void begin()} />
               </>
             ) : (
               <View style={styles.progressBox} testID="backup-optin-progress">
                 {progress && progress.total > 0 ? (
                   <>
                     <Txt variant="title">
-                      {progress.done} von {plural(progress.total, 'Bild', 'Bildern')}
+                      {tp(progress.total, '{done} von {count} Bild', '{done} von {count} Bildern', { done: progress.done })}
                     </Txt>
                     <ProgressBar done={progress.done} total={progress.total} />
                   </>
@@ -110,14 +110,14 @@ function Sheet({ mode, onClose }: { mode: 'on' | 'move'; onClose: () => void }) 
                   <View style={styles.preparing}>
                     <ActivityIndicator color={colors.text} />
                     <Txt variant="small" muted>
-                      Wird vorbereitet …
+                      {t('Wird vorbereitet …')}
                     </Txt>
                   </View>
                 )}
                 <Txt variant="caption">
                   {mode === 'move'
-                    ? 'Damit auf dem neuen Handy nichts fehlt, warten wir, bis alles oben ist.'
-                    : 'Das dauert beim ersten Mal etwas. Danach werden nur noch Änderungen gesichert, ganz von selbst.'}
+                    ? t('Damit auf dem neuen Handy nichts fehlt, warten wir, bis alles oben ist.')
+                    : t('Das dauert beim ersten Mal etwas. Danach werden nur noch Änderungen gesichert, ganz von selbst.')}
                 </Txt>
               </View>
             )}
@@ -127,16 +127,16 @@ function Sheet({ mode, onClose }: { mode: 'on' | 'move'; onClose: () => void }) 
         {step === 'code' && code ? (
           <>
             <Txt variant="label" style={styles.kicker}>
-              {mode === 'move' ? 'Bereit zum Umzug' : 'Fast geschafft'}
+              {mode === 'move' ? t('Bereit zum Umzug') : t('Fast geschafft')}
             </Txt>
-            <Txt variant="display">Dein Wiederherstellungscode</Txt>
+            <Txt variant="display">{t('Dein Wiederherstellungscode')}</Txt>
             <Txt muted>
               {mode === 'move'
-                ? 'Gib diesen Code auf deinem neuen Handy ein: im Schrank unter „Schon einen Schrank? Wiederherstellen“.'
-                : 'Mit diesem Code holst du deinen Schrank auf ein neues Handy. Notiere ihn gut, zum Beispiel in deinem Passwort-Manager.'}
+                ? t('Gib diesen Code auf deinem neuen Handy ein: im Schrank unter „Schon einen Schrank? Wiederherstellen“.')
+                : t('Mit diesem Code holst du deinen Schrank auf ein neues Handy. Notiere ihn gut, zum Beispiel in deinem Passwort-Manager.')}
             </Txt>
             <View style={styles.codeBox}>
-              <Txt testID="recovery-code" variant="headline" selectable style={styles.code} accessibilityLabel={`Wiederherstellungscode ${code.split('').join(' ')}`}>
+              <Txt testID="recovery-code" variant="headline" selectable style={styles.code} accessibilityLabel={t('Wiederherstellungscode {code}', { code: code.split('').join(' ') })}>
                 {code}
               </Txt>
               <Button
@@ -144,32 +144,32 @@ function Sheet({ mode, onClose }: { mode: 'on' | 'move'; onClose: () => void }) 
                 small
                 variant="secondary"
                 icon={shared ? 'checkmark' : 'copy-outline'}
-                label={shared ? 'Gesichert' : SHARE_CODE_LABEL}
+                label={shared ? t('Gesichert') : SHARE_CODE_LABEL}
                 onPress={async () => setShared(await shareCode(code))}
               />
             </View>
             {phase === 'offline' ? (
-              <Notice style={styles.flat} tone="info" icon="cloud-offline-outline" text="Gerade keine Verbindung. Die Sicherung läuft weiter, sobald du wieder online bist." />
+              <Notice style={styles.flat} tone="info" icon="cloud-offline-outline" text={t('Gerade keine Verbindung. Die Sicherung läuft weiter, sobald du wieder online bist.')} />
             ) : pause && pause.reason !== 'signed-out' ? (
-              <Notice style={styles.flat} tone="info" icon="pause-circle-outline" text="Die Sicherung wartet noch auf eine Entscheidung von dir. Du findest sie im Profil unter „Sicherung“." />
+              <Notice style={styles.flat} tone="info" icon="pause-circle-outline" text={t('Die Sicherung wartet noch auf eine Entscheidung von dir. Du findest sie im Profil unter „Sicherung“.')} />
             ) : progress === null && phase === 'idle' ? (
-              <Notice style={styles.flat} tone="success" icon="checkmark-circle-outline" text="Alles gesichert." />
+              <Notice style={styles.flat} tone="success" icon="checkmark-circle-outline" text={t('Alles gesichert.')} />
             ) : null}
             {mode === 'move' ? (
               <Notice style={styles.flat}
                 icon="phone-portrait-outline"
-                text="Dein altes Handy wird abgemeldet, sobald du den Code auf dem neuen einlöst. Die Teile bleiben auf dem alten Handy liegen."
+                text={t('Dein altes Handy wird abgemeldet, sobald du den Code auf dem neuen einlöst. Die Teile bleiben auf dem alten Handy liegen.')}
               />
             ) : null}
             {mode === 'move' ? (
               <Txt variant="caption" testID="recovery-code-replaced">
-                Dein früher notierter Code gilt nicht mehr. Ab jetzt zählt nur dieser.
+                {t('Dein früher notierter Code gilt nicht mehr. Ab jetzt zählt nur dieser.')}
               </Txt>
             ) : (
-              <Txt variant="caption">Wer den Code kennt, kommt an deine Sicherung. Ein neuer Code macht den alten ungültig.</Txt>
+              <Txt variant="caption">{t('Wer den Code kennt, kommt an deine Sicherung. Ein neuer Code macht den alten ungültig.')}</Txt>
             )}
             <View style={styles.actions}>
-              <Button testID="recovery-code-done" label="Ich habe ihn notiert" onPress={onClose} />
+              <Button testID="recovery-code-done" label={t('Ich habe ihn notiert')} onPress={onClose} />
             </View>
           </>
         ) : null}

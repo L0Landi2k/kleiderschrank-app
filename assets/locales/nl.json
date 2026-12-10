@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Kleiderschrank",
+    "NSCameraUsageDescription": "Kleiderschrank gebruikt de camera zodat je foto’s van je kledingstukken kunt maken.",
+    "NSPhotoLibraryUsageDescription": "Kleiderschrank heeft toegang tot je foto’s zodat je kledingstukken kunt toevoegen.",
+    "NSCalendarsUsageDescription": "Kleiderschrank leest je afspraken om de passende gelegenheid voor te stellen.",
+    "NSCalendarsFullAccessUsageDescription": "Kleiderschrank leest je afspraken om de passende gelegenheid voor te stellen."
+  }
+}

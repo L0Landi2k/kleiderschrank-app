@@ -1,5 +1,6 @@
 import { isoDate, seasonOf } from './catalog';
 import type { Garment, Season } from './types';
+import { t, tp } from '../i18n';
 
 /**
  * Rotation im Schrank: Welche Teile hängen schon lange ungetragen („Ladenhüter“), welche kamen
@@ -46,13 +47,13 @@ export function idleDays(g: Pick<Garment, 'lastWornAt' | 'createdAt'>, today: st
 export function idleText(days: number): string {
   if (days >= 365) {
     const y = Math.floor(days / 365);
-    return y === 1 ? 'seit über einem Jahr' : `seit über ${y} Jahren`;
+    return tp(y, 'seit über einem Jahr', 'seit über {count} Jahren');
   }
-  if (days >= 60) return `seit ${Math.floor(days / 30)} Monaten`;
-  if (days >= 21) return `seit ${Math.floor(days / 7)} Wochen`;
-  if (days === 1) return 'seit gestern';
-  if (days === 0) return 'heute';
-  return `seit ${days} Tagen`;
+  if (days >= 60) return tp(Math.floor(days / 30), 'seit einem Monat', 'seit {count} Monaten');
+  if (days >= 21) return tp(Math.floor(days / 7), 'seit einer Woche', 'seit {count} Wochen');
+  if (days === 1) return t('seit gestern');
+  if (days === 0) return t('heute');
+  return tp(days, 'seit einem Tag', 'seit {count} Tagen');
 }
 
 export interface StaleItem<T> {

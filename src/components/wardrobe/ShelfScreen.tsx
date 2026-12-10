@@ -9,6 +9,7 @@ import { formatPrice, isoDate } from '@/domain/catalog';
 import { estimateResale, formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
 import { archivedGarments, idleText, staleGarments, type StaleItem } from '@/domain/rotation';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { useReminders } from '@/store/reminders';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
@@ -39,28 +40,28 @@ export function ShelfScreen() {
   const store = useWardrobe.getState;
 
   const remove = async (g: Garment) => {
-    const ok = await confirmAction('Endgültig löschen?', `„${g.name}“ wird mit allen Daten entfernt.`, 'Löschen');
+    const ok = await confirmAction(t('Endgültig löschen?'), t('„{name}“ wird mit allen Daten entfernt.', { name: g.name }), t('Löschen'));
     if (ok) store().removeGarment(g.id);
   };
 
   return (
     <Screen>
       <View style={styles.topBar}>
-        <IconButton testID="shelf-back" icon="chevron-back" size={26} label="Zurück" onPress={back} style={styles.iconBtn} />
+        <IconButton testID="shelf-back" icon="chevron-back" size={26} label={t('Zurück')} onPress={back} style={styles.iconBtn} />
         <Txt variant="title" style={{ flex: 1 }} numberOfLines={1}>
-          Rotation
+          {t('Rotation')}
         </Txt>
         <View style={styles.iconBtn} />
       </View>
       <View style={styles.intro}>
-        <Txt variant="headline">Ladenhüter und Aussortiertes</Txt>
+        <Txt variant="headline">{t('Ladenhüter und Aussortiertes')}</Txt>
       </View>
       <View style={styles.tabs}>
         <Segmented
           testIDPrefix="shelf-tab"
           options={[
-            { value: 'stale', label: `Ladenhüter${stale.length ? ` · ${stale.length}` : ''}` },
-            { value: 'archived', label: `Aussortiert${archived.length ? ` · ${archived.length}` : ''}` },
+            { value: 'stale', label: `${t('Ladenhüter')}${stale.length ? ` · ${stale.length}` : ''}` },
+            { value: 'archived', label: `${t('Aussortiert')}${archived.length ? ` · ${archived.length}` : ''}` },
           ]}
           value={tab}
           onChange={setTab}
@@ -71,14 +72,16 @@ export function ShelfScreen() {
         stale.length === 0 ? (
           <EmptyState
             icon="checkmark-circle-outline"
-            title="Alles in Bewegung"
-            text={`Kein Teil hängt länger als ${staleDays} Tage ungetragen im Schrank. Sobald eines liegen bleibt, erscheint es hier.`}
+            title={t('Alles in Bewegung')}
+            text={t('Kein Teil hängt länger als {staleDays} Tage ungetragen im Schrank. Sobald eines liegen bleibt, erscheint es hier.', { staleDays })}
           />
         ) : (
           <ScrollView contentContainerStyle={styles.list} testID="shelf-stale-list">
             <Txt variant="small" muted style={styles.listIntro}>
-              Seit über {staleDays} Tagen nicht getragen. Gib dem Teil eine Chance, behalte es bewusst oder sortiere es aus. Aussortierte Teile kommen
-              in keinem Vorschlag mehr vor und lassen sich jederzeit zurückholen.
+              {t(
+                'Seit über {staleDays} Tagen nicht getragen. Gib dem Teil eine Chance, behalte es bewusst oder sortiere es aus. Aussortierte Teile kommen in keinem Vorschlag mehr vor und lassen sich jederzeit zurückholen.',
+                { staleDays },
+              )}
             </Txt>
             {stale.map((item) => (
               <StaleRow
@@ -95,15 +98,15 @@ export function ShelfScreen() {
       ) : archived.length === 0 ? (
         <EmptyState
           icon="archive-outline"
-          title="Nichts aussortiert"
-          text="Aussortierte Teile bleiben hier gespeichert, mit Wertschätzung und fertigem Anzeigentext für Vinted, eBay und Kleinanzeigen."
+          title={t('Nichts aussortiert')}
+          text={t('Aussortierte Teile bleiben hier gespeichert, mit Wertschätzung und fertigem Anzeigentext für Vinted, eBay und Kleinanzeigen.')}
         />
       ) : (
         <ScrollView contentContainerStyle={styles.list} testID="shelf-archived-list">
           <View style={styles.summary}>
             <View style={styles.summaryItem}>
               <Txt variant="label" muted>
-                Geschätzter Verkaufswert
+                {t('Geschätzter Verkaufswert')}
               </Txt>
               <Txt variant="headline" testID="shelf-value">
                 {unsold.length ? formatRange(value) : '–'}
@@ -112,7 +115,7 @@ export function ShelfScreen() {
             {sold.count ? (
               <View style={styles.summaryItem}>
                 <Txt variant="label" muted>
-                  Schon verkauft
+                  {t('Schon verkauft')}
                 </Txt>
                 <Txt variant="headline" testID="shelf-sold">
                   {formatPrice(sold.sum)}
@@ -130,7 +133,9 @@ export function ShelfScreen() {
                       {g.name}
                     </Txt>
                     <Txt variant="caption" numberOfLines={1}>
-                      {g.soldPrice != null ? `Verkauft für ${formatPrice(g.soldPrice)}` : `Wert ${formatRange(estimateResale(g))}`}
+                      {g.soldPrice != null
+                        ? t('Verkauft für {price}', { price: formatPrice(g.soldPrice) })
+                        : t('Wert {range}', { range: formatRange(estimateResale(g)) })}
                     </Txt>
                   </View>
                   {/* Löschen leise oben rechts, damit die Hauptaktionen in eine Zeile passen. */}
@@ -139,20 +144,20 @@ export function ShelfScreen() {
                     icon="trash-outline"
                     size={18}
                     color={colors.textMuted}
-                    label={`${g.name} endgültig löschen`}
+                    label={t('{name} endgültig löschen', { name: g.name })}
                     onPress={() => void remove(g)}
                     style={styles.delete}
                   />
                 </View>
                 <View style={styles.actions}>
                   {g.soldPrice == null ? (
-                    <Button testID={`shelf-sell-${g.id}`} small label="Verkaufen" icon="pricetag-outline" onPress={() => open(g)} style={styles.action} />
+                    <Button testID={`shelf-sell-${g.id}`} small label={t('Verkaufen')} icon="pricetag-outline" onPress={() => open(g)} style={styles.action} />
                   ) : null}
                   <Button
                     testID={`shelf-restore-${g.id}`}
                     small
                     variant="secondary"
-                    label="Zurückholen"
+                    label={t('Zurückholen')}
                     onPress={() => store().restoreGarment(g.id)}
                     style={styles.action}
                   />
@@ -168,7 +173,7 @@ export function ShelfScreen() {
 
 function Thumb({ garment, onPress }: { garment: Garment; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${garment.name} öffnen`} onPress={onPress} style={styles.thumb}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('{name} öffnen', { name: garment.name })} onPress={onPress} style={styles.thumb}>
       <GarmentImage garment={garment} />
     </Pressable>
   );
@@ -188,8 +193,15 @@ function StaleRow({
   onArchive: () => void;
 }) {
   const g = item.garment;
-  const worn = item.neverWorn ? `Noch nie getragen, ${idleText(item.idle)} im Schrank` : `${idleText(item.idle)} nicht getragen`;
-  const shown = item.notSuggested == null ? 'noch nie vorgeschlagen' : item.notSuggested >= 14 ? `${idleText(item.notSuggested)} nicht vorgeschlagen` : '';
+  const worn = item.neverWorn
+    ? t('Noch nie getragen, {idle} im Schrank', { idle: idleText(item.idle) })
+    : t('{idle} nicht getragen', { idle: idleText(item.idle) });
+  const shown =
+    item.notSuggested == null
+      ? t('noch nie vorgeschlagen')
+      : item.notSuggested >= 14
+        ? t('{idle} nicht vorgeschlagen', { idle: idleText(item.notSuggested) })
+        : '';
   return (
     <View style={styles.item} testID={`shelf-stale-${g.id}`}>
       <View style={styles.row}>
@@ -202,14 +214,14 @@ function StaleRow({
             {[worn, shown].filter(Boolean).join(' · ')}
           </Txt>
           <Txt variant="caption" numberOfLines={1}>
-            Wert {formatRange(estimateResale(g))}
+            {t('Wert {range}', { range: formatRange(estimateResale(g)) })}
           </Txt>
         </View>
       </View>
       <View style={styles.actionRow}>
-        <Button testID={`shelf-outfit-${g.id}`} small label="Outfit" icon="sparkles-outline" onPress={onOutfit} style={styles.action} />
-        <Button testID={`shelf-keep-${g.id}`} small variant="secondary" label="Behalten" onPress={onKeep} style={styles.action} />
-        <Button testID={`shelf-archive-${g.id}`} small variant="secondary" label="Aussortieren" onPress={onArchive} style={styles.actionWide} />
+        <Button testID={`shelf-outfit-${g.id}`} small label={t('Outfit')} icon="sparkles-outline" onPress={onOutfit} style={styles.action} />
+        <Button testID={`shelf-keep-${g.id}`} small variant="secondary" label={t('Behalten')} onPress={onKeep} style={styles.action} />
+        <Button testID={`shelf-archive-${g.id}`} small variant="secondary" label={t('Aussortieren')} onPress={onArchive} style={styles.actionWide} />
       </View>
     </View>
   );

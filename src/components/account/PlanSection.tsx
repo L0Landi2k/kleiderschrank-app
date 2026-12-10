@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Badge, Button, Txt } from '@/components/ui';
 import { PLANS, trialLeftLabel } from '@/domain/plans';
+import { locale, t } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { useAccount, useTrial } from '@/store/account';
 import { useBackup } from '@/store/backup';
@@ -29,7 +30,7 @@ export function PlanSection() {
     return (
       <View style={{ gap: spacing.md }}>
         <Txt variant="small" muted testID="plan-signed-out">
-          Dein Abo gehört zum Konto auf dem anderen Handy. Unter „Sicherung“ kannst du es wiederherstellen oder hier neu beginnen.
+          {t('Dein Abo gehört zum Konto auf dem anderen Handy. Unter „Sicherung“ kannst du es wiederherstellen oder hier neu beginnen.')}
         </Txt>
       </View>
     );
@@ -39,17 +40,17 @@ export function PlanSection() {
     <View style={{ gap: spacing.md }}>
       <View style={styles.head}>
         <Txt variant="headline" testID="plan-current" style={{ flexShrink: 1 }}>
-          {backend ? `${PLANS[status?.user.plan ?? 'free'].label}${trial ? ` · ${trialLeftLabel(trial)}` : ''}` : 'Abo-Stufen'}
+          {backend ? `${PLANS[status?.user.plan ?? 'free'].label}${trial ? ` · ${trialLeftLabel(trial)}` : ''}` : t('Abo-Stufen')}
         </Txt>
-        {backend ? null : <Badge label="Vorschau" tone="highlight" />}
+        {backend ? null : <Badge label={t('Vorschau')} tone="highlight" />}
       </View>
       {backend ? (
         <>
           {trial ? (
             <Txt variant="small" muted testID="plan-trial-note">
               {trial.expired
-                ? 'Deine Teile bleiben erhalten. Vorschläge, Studio und neue Teile gibt es jetzt mit Plus oder Premium.'
-                : `Bis ${new Date(trial.endsAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} alles kostenlos ausprobieren, danach weiter mit einem Abo.`}
+                ? t('Deine Teile bleiben erhalten. Vorschläge, Studio und neue Teile gibt es jetzt mit Plus oder Premium.')
+                : t('Bis {date} alles kostenlos ausprobieren, danach weiter mit einem Abo.', { date: new Date(trial.endsAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}
             </Txt>
           ) : null}
           {items ? <QuotaBar quota={items} /> : null}
@@ -57,10 +58,10 @@ export function PlanSection() {
         </>
       ) : (
         <Txt variant="small" muted testID="plan-preview-note">
-          So sehen die Abos aus, wenn die App in den Stores ist. Bis dahin nutzt du alles ohne Limits.
+          {t('So sehen die Abos aus, wenn die App in den Stores ist. Bis dahin nutzt du alles ohne Limits.')}
         </Txt>
       )}
-      <Button testID="open-plans" variant="secondary" small icon="sparkles-outline" label="Abo ansehen" onPress={() => router.push('/plans' as never)} />
+      <Button testID="open-plans" variant="secondary" small icon="sparkles-outline" label={t('Abo ansehen')} onPress={() => router.push('/plans' as never)} />
     </View>
   );
 }

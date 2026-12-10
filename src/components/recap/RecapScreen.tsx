@@ -13,6 +13,7 @@ import { formatPrice, isoDate } from '@/domain/catalog';
 import { isMonth, monthOf, monthRecap, shiftMonth, type MonthRecap } from '@/domain/monthRecap';
 import { formatRange } from '@/domain/resale';
 import type { Garment } from '@/domain/types';
+import { t, tp } from '@/i18n';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -53,18 +54,18 @@ export function RecapScreen() {
   return (
     <Screen>
       <View style={styles.topBar}>
-        <IconButton testID="recap-close" icon="close" size={24} label="Rückblick schließen" onPress={close} />
+        <IconButton testID="recap-close" icon="close" size={24} label={t('Rückblick schließen')} onPress={close} />
         <Txt variant="label" muted numberOfLines={1} style={styles.topTitle}>
-          {recap.running ? 'Zwischenstand' : 'Monatsrückblick'}
+          {recap.running ? t('Zwischenstand') : t('Monatsrückblick')}
         </Txt>
         <View style={styles.topSpacer} />
       </View>
       {recap.tier === 'empty' ? (
         <EmptyState
           icon="calendar-outline"
-          title={recap.running ? `Dein ${monthName(month)} beginnt` : `Noch kein Rückblick für ${monthLabel(month, today)}`}
-          text="Trag ein, was du anhast. Schon ab dem ersten Outfit entsteht hier dein Monatsrückblick."
-          action={<Button testID="recap-empty-today" label="Zum heutigen Vorschlag" icon="arrow-forward" onPress={goToday} />}
+          title={recap.running ? t('Dein {month} beginnt', { month: monthName(month) }) : t('Noch kein Rückblick für {month}', { month: monthLabel(month, today) })}
+          text={t('Trag ein, was du anhast. Schon ab dem ersten Outfit entsteht hier dein Monatsrückblick.')}
+          action={<Button testID="recap-empty-today" label={t('Zum heutigen Vorschlag')} icon="arrow-forward" onPress={goToday} />}
         />
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} testID="recap-scroll">
@@ -99,10 +100,8 @@ function Kicker({ children }: { children: ReactNode }) {
 
 function Hero({ recap, today }: { recap: MonthRecap; today: string }) {
   const sub = recap.running
-    ? `Stand ${Number(today.slice(8))}. ${monthName(recap.month)}`
-    : recap.daysLogged === 1
-      ? '1 Tag eingetragen'
-      : `${recap.daysLogged} Tage eingetragen`;
+    ? t('Stand {day}. {month}', { day: Number(today.slice(8)), month: monthName(recap.month) })
+    : tp(recap.daysLogged, '1 Tag eingetragen', '{count} Tage eingetragen');
   return (
     <Section index={0} style={styles.hero}>
       <Kicker>{`${monthName(recap.month)} ${recap.month.slice(0, 4)}`}</Kicker>
@@ -139,12 +138,15 @@ function ThinBody({ recap, pick, today, onToday }: { recap: MonthRecap; pick: Pi
     <>
       <Section index={1}>
         <Txt variant="headline" testID="recap-thin-summary">
-          {recap.outfits === 1 ? '1 Outfit' : `${recap.outfits} Outfits`}, {recap.piecesWorn === 1 ? '1 Teil' : `${recap.piecesWorn} Teile`} im Einsatz.
+          {t('{outfits}, {pieces} im Einsatz.', {
+            outfits: tp(recap.outfits, '1 Outfit', '{count} Outfits'),
+            pieces: tp(recap.piecesWorn, '1 Teil', '{count} Teile'),
+          })}
         </Txt>
       </Section>
       {worn.length ? (
         <Section index={2}>
-          <Kicker>Getragen</Kicker>
+          <Kicker>{t('Getragen')}</Kicker>
           <View style={styles.grid}>
             {worn.map((g) => (
               <View key={g.id} style={styles.gridItem} testID={`recap-worn-${g.id}`}>
@@ -159,7 +161,7 @@ function ThinBody({ recap, pick, today, onToday }: { recap: MonthRecap; pick: Pi
       ) : null}
       {fresh.length ? (
         <Section index={3}>
-          <Kicker>Neu im Schrank</Kicker>
+          <Kicker>{t('Neu im Schrank')}</Kicker>
           <MiniRow garments={fresh} prefix="recap-new" />
         </Section>
       ) : null}
@@ -170,7 +172,7 @@ function ThinBody({ recap, pick, today, onToday }: { recap: MonthRecap; pick: Pi
             {thinLine(recap, today)}
           </Txt>
         </View>
-        <Button testID="recap-thin-today" label="Zum heutigen Vorschlag" icon="arrow-forward" variant="secondary" onPress={onToday} />
+        <Button testID="recap-thin-today" label={t('Zum heutigen Vorschlag')} icon="arrow-forward" variant="secondary" onPress={onToday} />
       </Section>
     </>
   );
@@ -185,28 +187,32 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
   const fresh = pick(recap.newPieces);
   const best = recap.bestValue && byId.get(recap.bestValue.id);
   const prevName = monthName(shiftMonth(recap.month, -1));
-  const nextName = recap.running ? 'diesen Monat' : `im ${monthName(shiftMonth(recap.month, 1))}`;
+  const nextName = recap.running ? t('diesen Monat') : t('im {month}', { month: monthName(shiftMonth(recap.month, 1)) });
   let i = 1;
 
   return (
     <>
       <Section index={i++}>
         <View style={styles.figures}>
-          <Figure testID="recap-outfits" value={recap.outfits} label={recap.outfits === 1 ? 'Outfit' : 'Outfits'} />
-          <Figure testID="recap-pieces" value={recap.piecesWorn} label="verschiedene Teile" />
+          <Figure testID="recap-outfits" value={recap.outfits} label={tp(recap.outfits, 'Outfit', 'Outfits')} />
+          <Figure testID="recap-pieces" value={recap.piecesWorn} label={t('verschiedene Teile')} />
           {/* Dritte Zahl: Serie; ohne Serie die neuen Teile (nicht noch einmal die Tage aus der Unterzeile), sonst nur zwei. */}
           {recap.longestRun >= 2 ? (
-            <Figure testID="recap-run" value={recap.longestRun} label="Tage in Folge" />
+            <Figure testID="recap-run" value={recap.longestRun} label={t('Tage in Folge')} />
           ) : recap.newPieces.length ? (
-            <Figure testID="recap-new-count" value={recap.newPieces.length} label={recap.newPieces.length === 1 ? 'neues Teil' : 'neue Teile'} />
+            <Figure testID="recap-new-count" value={recap.newPieces.length} label={tp(recap.newPieces.length, 'neues Teil', 'neue Teile')} />
           ) : null}
         </View>
         {recap.previous ? (
           <View style={styles.trend} testID="recap-previous">
             <Ionicons name="trending-up" size={16} color={colors.highlight} />
             <Txt variant="small" style={{ flex: 1 }}>
-              {recap.daysLogged - recap.previous.daysLogged === 1 ? 'Ein Tag' : `${recap.daysLogged - recap.previous.daysLogged} Tage`} mehr eingetragen als im{' '}
-              {prevName}.
+              {tp(
+                recap.daysLogged - recap.previous.daysLogged,
+                'Ein Tag mehr eingetragen als im {month}.',
+                '{count} Tage mehr eingetragen als im {month}.',
+                { month: prevName },
+              )}
             </Txt>
           </View>
         ) : null}
@@ -214,7 +220,7 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
 
       {first ? (
         <Section index={i++}>
-          <Kicker>Am liebsten getragen</Kicker>
+          <Kicker>{t('Am liebsten getragen')}</Kicker>
           <View style={styles.podium}>
             <View style={styles.podiumMain} testID={`recap-top-${first.g.id}`}>
               <GarmentImage garment={first.g} style={styles.tileImage} />
@@ -222,7 +228,7 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
               <Txt variant="small" numberOfLines={1} style={styles.tileName}>
                 {first.g.name}
               </Txt>
-              <Txt variant="caption">{first.wears}× getragen</Txt>
+              <Txt variant="caption">{t('{wears}× getragen', { wears: first.wears })}</Txt>
             </View>
             {podium.length ? (
               <View style={styles.podiumSide}>
@@ -233,7 +239,7 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
                     <Txt variant="caption" numberOfLines={1} style={styles.sideName}>
                       {p.g.name}
                     </Txt>
-                    <Txt variant="caption">{p.wears}× getragen</Txt>
+                    <Txt variant="caption">{t('{wears}× getragen', { wears: p.wears })}</Txt>
                   </View>
                 ))}
               </View>
@@ -261,25 +267,25 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
           <View style={styles.pair}>
             {recap.topColor ? (
               <View style={styles.pairItem} testID="recap-color">
-                <Kicker>Deine Farbe</Kicker>
+                <Kicker>{t('Deine Farbe')}</Kicker>
                 <View style={styles.colorHead}>
                   <ColorDot hex={recap.topColor.hex} size={28} />
                   <Txt variant="headline" numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>
                     {recap.topColor.label}
                   </Txt>
                 </View>
-                <Txt variant="caption">bei {Math.round(recap.topColor.share * 100)} % von allem, was du getragen hast</Txt>
+                <Txt variant="caption">{t('bei {percent} % von allem, was du getragen hast', { percent: Math.round(recap.topColor.share * 100) })}</Txt>
               </View>
             ) : null}
             {recap.usage && recap.usage.worn > 0 ? (
               <View style={styles.pairItem} testID="recap-usage">
-                <Kicker>Im Einsatz</Kicker>
+                <Kicker>{t('Im Einsatz')}</Kicker>
                 <Txt variant="headline">{Math.max(1, Math.round(recap.usage.share * 100))} %</Txt>
                 <View style={styles.bar}>
                   <View style={[styles.barFill, { width: `${Math.max(4, Math.round(recap.usage.share * 100))}%` }]} />
                 </View>
                 <Txt variant="caption">
-                  {recap.usage.worn} von {recap.usage.total} Teilen
+                  {t('{worn} von {total} Teilen', { worn: recap.usage.worn, total: recap.usage.total })}
                 </Txt>
               </View>
             ) : null}
@@ -294,12 +300,12 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
               <GarmentImage garment={best} aspect={1} padding="10%" background={colors.bg} />
             </View>
             <View style={{ flex: 1, gap: spacing.xxs }}>
-              <Kicker>Hat sich gelohnt</Kicker>
+              <Kicker>{t('Hat sich gelohnt')}</Kicker>
               <Txt variant="small" numberOfLines={1} style={styles.strong}>
                 {best.name}
               </Txt>
               <Txt variant="caption">
-                {formatPrice(recap.bestValue.costPerWear)} pro Tragen bisher · {best.wearCount}× getragen
+                {t('{price} pro Tragen bisher · {wears}× getragen', { price: formatPrice(recap.bestValue.costPerWear), wears: best.wearCount })}
               </Txt>
             </View>
           </View>
@@ -308,9 +314,9 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
 
       {forgotten.length ? (
         <Section index={i++}>
-          <Kicker>Lieblinge mit Pause</Kicker>
+          <Kicker>{t('Lieblinge mit Pause')}</Kicker>
           <Txt variant="small" muted>
-            Diese Teile trägst du sonst gern. Vielleicht {nextName === 'diesen Monat' ? 'noch diesen Monat' : nextName}?
+            {t('Diese Teile trägst du sonst gern. Vielleicht {when}?', { when: recap.running ? t('noch diesen Monat') : nextName })}
           </Txt>
           <View style={styles.grid}>
             {forgotten.map((g) => (
@@ -318,7 +324,7 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
                 key={g.id}
                 testID={`recap-forgotten-${g.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={`Outfit mit ${g.name} vorschlagen`}
+                accessibilityLabel={t('Outfit mit {name} vorschlagen', { name: g.name })}
                 onPress={() => openTab('/(tabs)/today', { anchor: g.id })}
                 style={({ pressed }) => [styles.gridItem, pressed && { opacity: 0.8 }]}>
                 <GarmentImage garment={g} style={styles.tileImage} />
@@ -326,7 +332,7 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
                   {g.name}
                 </Txt>
                 <Txt variant="caption" style={styles.link}>
-                  Outfit damit
+                  {t('Outfit damit')}
                 </Txt>
               </Pressable>
             ))}
@@ -336,7 +342,7 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
 
       {fresh.length ? (
         <Section index={i++}>
-          <Kicker>{fresh.length === 1 ? 'Neu im Schrank' : `${fresh.length} neue Teile`}</Kicker>
+          <Kicker>{tp(fresh.length, 'Neu im Schrank', '{count} neue Teile')}</Kicker>
           <MiniRow garments={fresh} prefix="recap-new" />
         </Section>
       ) : null}
@@ -345,8 +351,8 @@ function FullBody({ recap, pick, byId, today }: { recap: MonthRecap; pick: PickG
         <Section index={i++}>
           <View style={styles.valueRow} testID="recap-value">
             <View style={{ flex: 1 }}>
-              <Kicker>Schrankwert</Kicker>
-              <Txt variant="caption">Geschätzt, Stand heute · nur für dich</Txt>
+              <Kicker>{t('Schrankwert')}</Kicker>
+              <Txt variant="caption">{t('Geschätzt, Stand heute · nur für dich')}</Txt>
             </View>
             <Txt variant="title">{formatRange(recap.value)}</Txt>
           </View>
@@ -407,11 +413,11 @@ function ShareBlock({ recap, byId, today, top }: { recap: MonthRecap; byId: Map<
     }
   };
 
-  const textLabel = done ? (web ? 'Text kopiert' : 'Geteilt') : web ? 'Rückblick als Text kopieren' : 'Rückblick als Text teilen';
+  const textLabel = done ? (web ? t('Text kopiert') : t('Geteilt')) : web ? t('Rückblick als Text kopieren') : t('Rückblick als Text teilen');
 
   return (
     <View style={styles.share}>
-      <Kicker>Zum Teilen</Kicker>
+      <Kicker>{t('Zum Teilen')}</Kicker>
       {/* Deckender Rahmen: das Bild bekommt weiße statt durchsichtiger Ecken. */}
       <View ref={poster.ref} collapsable={false} style={styles.posterFrame}>
         <RecapPoster recap={recap} garments={top} />
@@ -419,14 +425,14 @@ function ShareBlock({ recap, byId, today, top }: { recap: MonthRecap; byId: Map<
       {poster.available ? (
         <>
           {poster.state === 'error' ? (
-            <Notice tone="error" icon="alert-circle-outline" text="Das Bild konnte nicht erstellt werden. Teile den Rückblick als Text." style={styles.flush} />
+            <Notice tone="error" icon="alert-circle-outline" text={t('Das Bild konnte nicht erstellt werden. Teile den Rückblick als Text.')} style={styles.flush} />
           ) : null}
           <Button
             testID="recap-share-image"
-            label={poster.state === 'done' ? 'Geteilt' : 'Als Bild teilen'}
+            label={poster.state === 'done' ? t('Geteilt') : t('Als Bild teilen')}
             icon={poster.state === 'done' ? 'checkmark' : 'share-outline'}
             loading={poster.state === 'busy'}
-            onPress={() => void poster.share('Rückblick teilen')}
+            onPress={() => void poster.share(t('Rückblick teilen'))}
           />
           <View style={styles.center}>
             <TextLink testID="recap-share" label={textLabel} onPress={() => void share()} />
@@ -435,7 +441,7 @@ function ShareBlock({ recap, byId, today, top }: { recap: MonthRecap; byId: Map<
       ) : (
         <>
           <Txt variant="caption" center>
-            Als Bild teilen: einfach einen Screenshot dieser Karte machen.
+            {t('Als Bild teilen: einfach einen Screenshot dieser Karte machen.')}
           </Txt>
           <Button
             testID="recap-share"

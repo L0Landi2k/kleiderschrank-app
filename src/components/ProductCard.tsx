@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CATEGORY_LABEL, formatPrice } from '@/domain/catalog';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { colors, radius, shadow, spacing } from '@/theme';
 
 import { GarmentImage } from './GarmentImage';
@@ -23,16 +24,16 @@ export const ProductCard = memo(function ProductCard({
     <Pressable
       testID={`garment-card-${garment.id}`}
       accessibilityRole="button"
-      accessibilityLabel={garment.needsReview ? `${garment.name}, neu, noch nicht geprüft` : garment.name}
+      accessibilityLabel={garment.needsReview ? t('{name}, neu, noch nicht geprüft', { name: garment.name }) : garment.name}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
       <View>
         <GarmentImage garment={garment} style={styles.image} />
-        {garment.needsReview ? <Badge testID={`garment-new-${garment.id}`} label="Neu" tone="highlight" style={styles.badge} /> : null}
+        {garment.needsReview ? <Badge testID={`garment-new-${garment.id}`} label={t('Neu')} tone="highlight" style={styles.badge} /> : null}
         {onToggleFavorite ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={garment.favorite ? 'Favorit entfernen' : 'Als Favorit merken'}
+            accessibilityLabel={garment.favorite ? t('Favorit entfernen') : t('Als Favorit merken')}
             hitSlop={10}
             onPress={onToggleFavorite}
             style={styles.heart}>

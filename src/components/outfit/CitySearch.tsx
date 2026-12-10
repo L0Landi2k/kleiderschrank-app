@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { TextField } from '@/components/wardrobe/fields';
 import { Button, IconButton, Txt } from '@/components/ui';
 import { cityRegion, type WeatherCity } from '@/domain/weather';
+import { t } from '@/i18n';
 import { searchCity, WeatherOfflineError } from '@/services/weather';
 import { colors, spacing } from '@/theme';
 
@@ -22,8 +23,8 @@ type SearchState =
 export function CitySearch({
   onChoose,
   testPrefix,
-  placeholder = 'Stadt, z. B. Köln',
-  label = 'Ort suchen',
+  placeholder = t('Stadt, z. B. Köln'),
+  label = t('Ort suchen'),
   autoFocus,
 }: {
   onChoose: (city: WeatherCity) => void;
@@ -80,7 +81,7 @@ export function CitySearch({
               icon="close-circle"
               size={18}
               color={colors.textFaint}
-              label="Suche löschen"
+              label={t('Suche löschen')}
               onPress={() => setQuery('')}
             />
           ) : (
@@ -93,15 +94,15 @@ export function CitySearch({
         <View style={styles.message} testID={`${testPrefix}-offline`}>
           <Ionicons name="cloud-offline-outline" size={20} color={colors.textMuted} />
           <Txt variant="small" muted style={{ flex: 1 }}>
-            Keine Verbindung zum Wetterdienst. Prüf deine Internetverbindung und versuch es noch einmal.
+            {t('Keine Verbindung zum Wetterdienst. Prüf deine Internetverbindung und versuch es noch einmal.')}
           </Txt>
-          <Button testID={`${testPrefix}-retry`} label="Erneut" variant="secondary" small onPress={() => setRetry((r) => r + 1)} />
+          <Button testID={`${testPrefix}-retry`} label={t('Erneut')} variant="secondary" small onPress={() => setRetry((r) => r + 1)} />
         </View>
       ) : search.phase === 'done' && search.results.length === 0 ? (
         <View style={styles.message} testID={`${testPrefix}-empty`}>
           <Ionicons name="search-outline" size={20} color={colors.textMuted} />
           <Txt variant="small" muted style={{ flex: 1 }}>
-            Kein Ort „{q}“ gefunden. Prüf die Schreibweise oder versuch eine größere Stadt in der Nähe.
+            {t('Kein Ort „{q}“ gefunden. Prüf die Schreibweise oder versuch eine größere Stadt in der Nähe.', { q })}
           </Txt>
         </View>
       ) : search.phase === 'done' ? (
@@ -111,7 +112,11 @@ export function CitySearch({
               key={`${c.lat},${c.lon}`}
               testID={`${testPrefix}-result-${i}`}
               accessibilityRole="button"
-              accessibilityLabel={`${c.name}${cityRegion(c) ? `, ${cityRegion(c)}` : ''} als Ort wählen`}
+              accessibilityLabel={
+                cityRegion(c)
+                  ? t('{name}, {region} als Ort wählen', { name: c.name, region: cityRegion(c) })
+                  : t('{name} als Ort wählen', { name: c.name })
+              }
               onPress={() => {
                 onChoose(c);
                 setQuery('');

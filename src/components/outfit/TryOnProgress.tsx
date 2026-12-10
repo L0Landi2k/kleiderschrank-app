@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Txt } from '@/components/ui';
+import { t } from '@/i18n';
 import { expectedTryOnSeconds } from '@/services/studio/tryOn';
 import { colors, spacing } from '@/theme';
 
@@ -26,7 +27,7 @@ export function TryOnProgress({ startedAt, light = false, testID }: { startedAt:
         <View style={[styles.bar, { width: `${Math.round(share * 100)}%`, backgroundColor: text }]} />
       </View>
       <Txt variant="caption" center style={{ color: text }}>
-        {seconds < expected ? `Wird angezogen … ${Math.ceil(expected - seconds)} s` : 'Gleich fertig …'}
+        {seconds < expected ? t('Wird angezogen … {seconds} s', { seconds: Math.ceil(expected - seconds) }) : t('Gleich fertig …')}
       </Txt>
     </View>
   );

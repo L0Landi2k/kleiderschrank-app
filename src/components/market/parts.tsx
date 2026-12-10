@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type Vi
 
 import { IconButton, Txt } from '@/components/ui';
 import { formatCents } from '@/domain/market';
+import { t, tp } from '@/i18n';
 import { listingPhoto } from '@/services/market';
 import { colors, radius, spacing } from '@/theme';
 
@@ -18,7 +19,7 @@ export function TopBar({ title, testID, fallback = '/' }: { title: string; testI
         testID={`${testID}-back`}
         icon="chevron-back"
         size={26}
-        label="Zurück"
+        label={t('Zurück')}
         onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback as never))}
         style={styles.iconBtn}
       />
@@ -57,7 +58,7 @@ export function ListingPhoto({ id, n, style, contain }: { id: string; n: number;
 export function PriceLine({ priceCents, shippingCents }: { priceCents: number; shippingCents: number }) {
   return (
     <Txt variant="caption">
-      {formatCents(priceCents)} {shippingCents ? `+ ${formatCents(shippingCents)} Versand` : '· Versand inklusive'}
+      {formatCents(priceCents)} {shippingCents ? t('+ {shipping} Versand', { shipping: formatCents(shippingCents) }) : t('· Versand inklusive')}
     </Txt>
   );
 }
@@ -67,7 +68,7 @@ export async function pickPhotos(source: 'camera' | 'library', max: number): Pro
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.85, allowsMultipleSelection: source === 'library', selectionLimit: max };
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) throw new Error('Ohne Kamerazugriff geht es leider nicht. Bitte in den Einstellungen erlauben.');
+    if (!perm.granted) throw new Error(t('Ohne Kamerazugriff geht es leider nicht. Bitte in den Einstellungen erlauben.'));
   }
   const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled) return [];
@@ -84,7 +85,7 @@ export function PhotoStrip({ uris, onRemove, testID }: { uris: string[]; onRemov
           key={`${u}-${i}`}
           testID={`${testID}-${i}`}
           accessibilityRole="button"
-          accessibilityLabel={`Foto ${i + 1} entfernen`}
+          accessibilityLabel={t('Foto {number} entfernen', { number: i + 1 })}
           onPress={() => onRemove(i)}
           style={styles.thumb}>
           <Image source={{ uri: u }} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -103,11 +104,11 @@ export function PhotoStrip({ uris, onRemove, testID }: { uris: string[]; onRemov
 export function timeLeft(deadline: number | null, now = Date.now()): string | null {
   if (deadline == null) return null;
   const ms = deadline - now;
-  if (ms <= 0) return 'Frist abgelaufen, wird gleich automatisch erledigt';
+  if (ms <= 0) return t('Frist abgelaufen, wird gleich automatisch erledigt');
   const h = Math.floor(ms / 3_600_000);
-  if (h >= 48) return `noch ${Math.floor(h / 24)} Tage`;
-  if (h >= 1) return `noch ${h} Stunden`;
-  return `noch ${Math.max(1, Math.round(ms / 60_000))} Minuten`;
+  if (h >= 48) return tp(Math.floor(h / 24), 'noch {count} Tag', 'noch {count} Tage');
+  if (h >= 1) return tp(h, 'noch {count} Stunden', 'noch {count} Stunden');
+  return tp(Math.max(1, Math.round(ms / 60_000)), 'noch {count} Minuten', 'noch {count} Minuten');
 }
 
 const styles = StyleSheet.create({

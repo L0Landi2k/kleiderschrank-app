@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
 import { Chip, Txt } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, radius, sizes, spacing, type as typo } from '@/theme';
 
 /** Feldbeschriftung in Versalien. */
@@ -70,7 +71,7 @@ export function SearchField({
       <Ionicons name="search-outline" size={18} color={colors.text} />
       <TextInput
         testID={testID}
-        accessibilityLabel="Kleiderschrank durchsuchen"
+        accessibilityLabel={t('Kleiderschrank durchsuchen')}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -84,7 +85,7 @@ export function SearchField({
         <Pressable
           testID={testID ? `${testID}-clear` : undefined}
           accessibilityRole="button"
-          accessibilityLabel="Suche löschen"
+          accessibilityLabel={t('Suche löschen')}
           hitSlop={10}
           onPress={() => onChangeText('')}>
           <Ionicons name="close-circle" size={18} color={colors.textFaint} />

@@ -8,6 +8,7 @@ import { IconButton, Notice, Txt } from '@/components/ui';
 import { categoryLabel } from '@/domain/catalog';
 import { packGroups, packProgress } from '@/domain/trip';
 import type { Garment, Trip, WardrobeType } from '@/domain/types';
+import { t, tp } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 import { daysLabel } from './format';
@@ -19,9 +20,9 @@ function Check({ on }: { on: boolean }) {
 
 /** „9 Teile + 4 Extras“ – passt sichtbar zu „0 von 13 gepackt“. */
 function packSummary(pieces: number, extras: number): string {
-  const p = pieces === 1 ? '1 Teil' : `${pieces} Teile`;
+  const p = tp(pieces, '1 Teil', '{count} Teile');
   if (!extras) return p;
-  return `${p} + ${extras === 1 ? '1 Extra' : `${extras} Extras`}`;
+  return t('{p} + {extras}', { p, extras: tp(extras, '1 Extra', '{count} Extras') });
 }
 
 /**
@@ -62,7 +63,7 @@ export function PackList({
       <View style={styles.progress}>
         <View style={styles.progressHead}>
           <Txt variant="title" testID="pack-progress">
-            {progress.done} von {progress.total} gepackt
+            {t('{done} von {total} gepackt', { done: progress.done, total: progress.total })}
           </Txt>
           <Txt variant="caption" testID="pack-summary">
             {packSummary(groups.reduce((a, g) => a + g.items.length, 0), trip.extras.length)}
@@ -74,7 +75,7 @@ export function PackList({
       </View>
       {all ? (
         <View testID="pack-all-done">
-          <Notice tone="success" icon="checkmark-circle" text="Alles gepackt. Gute Reise." style={styles.flush} />
+          <Notice tone="success" icon="checkmark-circle" text={t('Alles gepackt. Gute Reise.')} style={styles.flush} />
         </View>
       ) : null}
 
@@ -84,13 +85,13 @@ export function PackList({
             {categoryLabel(group.category, wardrobeType)}
           </Txt>
           {group.items.map(({ garment, days, packed }) => {
-            const note = garment.archivedAt ? 'Aussortiert' : days === n && n > 1 ? `Alle ${n} Tage` : daysLabel(days);
+            const note = garment.archivedAt ? t('Aussortiert') : days === n && n > 1 ? tp(n, 'Alle {count} Tage', 'Alle {count} Tage') : daysLabel(days);
             return (
               <Pressable
                 key={garment.id}
                 testID={`pack-item-${garment.id}`}
                 accessibilityRole="checkbox"
-                accessibilityLabel={`${garment.name}, ${note}`}
+                accessibilityLabel={t('{name}, {note}', { name: garment.name, note })}
                 accessibilityState={{ checked: packed }}
                 onPress={() => onTogglePiece(garment.id)}
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
@@ -114,7 +115,7 @@ export function PackList({
 
       <View style={styles.group}>
         <Txt variant="label" style={styles.groupTitle}>
-          Außerdem
+          {t('Außerdem')}
         </Txt>
         {trip.extras.map((e) => (
           <View key={e.id} style={styles.extraRow}>
@@ -135,21 +136,21 @@ export function PackList({
               icon="close"
               size={16}
               color={colors.textFaint}
-              label={`${e.label} entfernen`}
+              label={t('{label} entfernen', { label: e.label })}
               onPress={() => onRemoveExtra(e.id)}
             />
           </View>
         ))}
         <TextField
           testID="pack-extra-input"
-          accessibilityLabel="Eigenes zur Packliste hinzufügen"
+          accessibilityLabel={t('Eigenes zur Packliste hinzufügen')}
           value={draft}
           onChangeText={setDraft}
-          placeholder="Eigenes hinzufügen, z. B. Ladekabel"
+          placeholder={t('Eigenes hinzufügen, z. B. Ladekabel')}
           returnKeyType="done"
           onSubmitEditing={add}
           style={styles.addField}
-          right={draft.trim() ? <IconButton testID="pack-extra-add" icon="add-circle" size={22} label="Hinzufügen" onPress={add} /> : null}
+          right={draft.trim() ? <IconButton testID="pack-extra-add" icon="add-circle" size={22} label={t('Hinzufügen')} onPress={add} /> : null}
         />
       </View>
     </View>

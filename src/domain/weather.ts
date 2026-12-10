@@ -1,5 +1,6 @@
 import { seasonOf } from './catalog';
 import type { Season } from './types';
+import { t as tr, locale } from '../i18n';
 
 /**
  * Wetter für die Outfit-Vorschläge: reine Funktionen ohne Netz und Speicher.
@@ -66,19 +67,19 @@ const T = WEATHER_THRESHOLDS;
 
 /** WMO-Codes → kurze Bezeichnung. `adj`: Adjektiv (im Satz klein geschrieben). */
 const CODE_LABELS: { codes: number[]; label: string; adj?: boolean; wet?: boolean }[] = [
-  { codes: [0], label: 'Sonnig', adj: true },
-  { codes: [1], label: 'Heiter', adj: true },
-  { codes: [2], label: 'Leicht bewölkt', adj: true },
-  { codes: [3], label: 'Bewölkt', adj: true },
-  { codes: [45, 48], label: 'Nebel' },
-  { codes: [51, 53, 55], label: 'Nieselregen', wet: true },
-  { codes: [56, 57, 66, 67], label: 'Eisregen', wet: true },
-  { codes: [61, 63], label: 'Regen', wet: true },
-  { codes: [65], label: 'Starkregen', wet: true },
-  { codes: [71, 73, 75, 77], label: 'Schnee', wet: true },
-  { codes: [80, 81, 82], label: 'Regenschauer', wet: true },
-  { codes: [85, 86], label: 'Schneeschauer', wet: true },
-  { codes: [95, 96, 99], label: 'Gewitter', wet: true },
+  { codes: [0], label: tr('Sonnig'), adj: true },
+  { codes: [1], label: tr('Heiter'), adj: true },
+  { codes: [2], label: tr('Leicht bewölkt'), adj: true },
+  { codes: [3], label: tr('Bewölkt'), adj: true },
+  { codes: [45, 48], label: tr('Nebel') },
+  { codes: [51, 53, 55], label: tr('Nieselregen'), wet: true },
+  { codes: [56, 57, 66, 67], label: tr('Eisregen'), wet: true },
+  { codes: [61, 63], label: tr('Regen'), wet: true },
+  { codes: [65], label: tr('Starkregen'), wet: true },
+  { codes: [71, 73, 75, 77], label: tr('Schnee'), wet: true },
+  { codes: [80, 81, 82], label: tr('Regenschauer'), wet: true },
+  { codes: [85, 86], label: tr('Schneeschauer'), wet: true },
+  { codes: [95, 96, 99], label: tr('Gewitter'), wet: true },
 ];
 
 function codeInfo(code: number) {
@@ -87,7 +88,7 @@ function codeInfo(code: number) {
 
 /** Kurze deutsche Wetterbeschreibung zu einem WMO-Code („Regen“, „Sonnig“ …). */
 export function weatherLabel(code: number): string {
-  return codeInfo(code)?.label ?? 'Wechselhaft';
+  return codeInfo(code)?.label ?? tr('Wechselhaft');
 }
 
 /** Ionicons-Name passend zum Wetter. */
@@ -138,22 +139,22 @@ export function weatherAdvice(day: DayWeather): WeatherAdvice {
 
   const info = codeInfo(day.code);
   const label = weatherLabel(day.code);
-  let condition = info?.adj || !info ? label.toLocaleLowerCase('de-DE') : label;
-  if (rain && !info?.wet) condition += ', Regen wahrscheinlich';
+  let condition = info?.adj || !info ? label.toLocaleLowerCase(locale()) : label;
+  if (rain && !info?.wet) condition += tr(', Regen wahrscheinlich');
 
   let tip: string;
   if (outer === 'required') {
-    if (t < T.freezingBelow) tip = rain ? 'heute mit Mantel und festen Schuhen.' : 'heute mit warmem Mantel.';
-    else tip = rain ? 'heute mit Jacke und festen Schuhen.' : 'heute mit Jacke.';
+    if (t < T.freezingBelow) tip = rain ? tr('heute mit Mantel und festen Schuhen.') : tr('heute mit warmem Mantel.');
+    else tip = rain ? tr('heute mit Jacke und festen Schuhen.') : tr('heute mit Jacke.');
   } else if (outer === 'optional') {
-    tip = rain ? 'leichte Jacke und geschlossene Schuhe einplanen.' : 'eine leichte Jacke schadet nicht.';
+    tip = rain ? tr('leichte Jacke und geschlossene Schuhe einplanen.') : tr('eine leichte Jacke schadet nicht.');
   } else if (rain) {
-    tip = 'warm, aber nass: lieber geschlossene Schuhe.';
+    tip = tr('warm, aber nass: lieber geschlossene Schuhe.');
   } else {
-    tip = t >= T.hotFrom ? 'heute luftig und leicht.' : 'heute geht es ohne Jacke.';
+    tip = t >= T.hotFrom ? tr('heute luftig und leicht.') : tr('heute geht es ohne Jacke.');
   }
 
-  return { season, outer, rain, line: `${Math.round(day.tempMax)}° und ${condition}: ${tip}` };
+  return { season, outer, rain, line: tr('{temp}° und {condition}: {tip}', { temp: Math.round(day.tempMax), condition, tip }) };
 }
 
 /** Kompakte Zusammenfassung für die Wetterzeile: „6° / 2° · Regen“. */
@@ -238,7 +239,7 @@ export function localSeason(date: string, lat: number): Season {
   return flip[season];
 }
 
-const SEASON_NAME: Record<Season, string> = { spring: 'Frühling', summer: 'Sommer', autumn: 'Herbst', winter: 'Winter' };
+const SEASON_NAME: Record<Season, string> = { spring: tr('Frühling'), summer: tr('Sommer'), autumn: tr('Herbst'), winter: tr('Winter') };
 
 /**
  * Rat für einen Tag ohne Vorhersage (zu weit weg oder offline): nur nach Jahreszeit am Ziel.
@@ -247,7 +248,7 @@ const SEASON_NAME: Record<Season, string> = { spring: 'Frühling', summer: 'Somm
 export function seasonalAdvice(date: string, lat: number): WeatherAdvice {
   const season = localSeason(date, lat);
   const outer: OuterNeed = season === 'winter' || season === 'autumn' ? 'required' : season === 'spring' ? 'optional' : 'none';
-  return { season, outer, rain: false, line: `Geplant nach Jahreszeit: ${SEASON_NAME[season]}` };
+  return { season, outer, rain: false, line: tr('Geplant nach Jahreszeit: {seasonName}', { seasonName: SEASON_NAME[season] }) };
 }
 
 /** „Winter“, „Sommer“ … für Hinweise. */

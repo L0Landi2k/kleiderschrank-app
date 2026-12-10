@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Button, Txt } from '@/components/ui';
 import { confirmAction } from '@/components/wardrobe/confirm';
+import { t } from '@/i18n';
 import { deleteAccount } from '@/services/backend/api';
 import { useBackup } from '@/store/backup';
 import { initAccount, useAccount } from '@/store/account';
@@ -22,7 +23,7 @@ export function AccountSection() {
     try {
       await fn();
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : 'Das hat nicht geklappt.' });
+      setMsg({ ok: false, text: e instanceof Error ? e.message : t('Das hat nicht geklappt.') });
     } finally {
       setBusy(null);
     }
@@ -34,22 +35,25 @@ export function AccountSection() {
   return (
     <View style={{ gap: spacing.sm }}>
       <Txt variant="small" muted>
-        Dein Konto wird automatisch angelegt, ganz ohne Anmeldung. Für ein neues Handy nutzt du oben „Sicherung“: Schrank und Abo ziehen
-        mit um.
+        {t(
+          'Dein Konto wird automatisch angelegt, ganz ohne Anmeldung. Für ein neues Handy nutzt du oben „Sicherung“: Schrank und Abo ziehen mit um.',
+        )}
       </Txt>
       <Button
         testID="account-delete"
         small
         variant="danger"
         icon="trash-outline"
-        label="Konto löschen"
+        label={t('Konto löschen')}
         loading={busy === 'delete'}
         onPress={async () => {
           if (
             await confirmAction(
-              'Konto löschen?',
-              'Dein Konto, dein Abo-Stand und die Cloud-Sicherung werden auf dem Server gelöscht. Ein gespeicherter Wiederherstellungscode funktioniert danach nicht mehr. Ein laufendes Abo kündigst du im App Store bzw. Play Store. Die Teile auf diesem Gerät bleiben.',
-              'Konto löschen',
+              t('Konto löschen?'),
+              t(
+                'Dein Konto, dein Abo-Stand und die Cloud-Sicherung werden auf dem Server gelöscht. Ein gespeicherter Wiederherstellungscode funktioniert danach nicht mehr. Ein laufendes Abo kündigst du im App Store bzw. Play Store. Die Teile auf diesem Gerät bleiben.',
+              ),
+              t('Konto löschen'),
             )
           ) {
             await run('delete', async () => {
@@ -58,14 +62,14 @@ export function AccountSection() {
               // Sicherung lag im Konto und ist mit gelöscht.
               useBackup.getState().reset();
               await initAccount(ids());
-              setMsg({ ok: true, text: 'Konto gelöscht. Ein neues, leeres Konto wurde angelegt.' });
+              setMsg({ ok: true, text: t('Konto gelöscht. Ein neues, leeres Konto wurde angelegt.') });
             });
           }
         }}
       />
       {userId ? (
         <Txt variant="caption" selectable testID="account-id">
-          Konto-ID: {userId}
+          {t('Konto-ID: {userId}', { userId })}
         </Txt>
       ) : null}
       {msg ? (

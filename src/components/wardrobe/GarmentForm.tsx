@@ -8,6 +8,7 @@ import { bagSizeOf } from '@/domain/outfitEngine';
 import { CONDITION_LABEL, conditionOf } from '@/domain/resale';
 import { garmentGender } from '@/domain/gender';
 import { BAG_SIZES, CATEGORIES, CONDITIONS, FITS, GARMENT_GENDERS, PATTERNS, SEASONS } from '@/domain/types';
+import { t } from '@/i18n';
 import { useOccasions } from '@/store/wardrobe';
 import type { GarmentFields } from '@/services/garmentPipeline';
 import { colors, spacing } from '@/theme';
@@ -23,7 +24,7 @@ const SEASON_OPTIONS = SEASONS.map((s) => ({ value: s, label: SEASON_LABEL[s] })
 const BAG_SIZE_OPTIONS = BAG_SIZES.map((b) => ({ value: b, label: BAG_SIZE_LABEL[b] }));
 const CONDITION_OPTIONS = CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABEL[c] }));
 const FORMALITY_OPTIONS = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }));
-export const FORMALITY_LABEL = ['', 'lässig', 'entspannt', 'gepflegt', 'schick', 'formell'];
+export const FORMALITY_LABEL = ['', t('lässig'), t('entspannt'), t('gepflegt'), t('schick'), t('formell')];
 
 function toggle<T>(list: readonly T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -60,30 +61,30 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
 
   return (
     <View style={styles.form}>
-      <Field label="Name">
+      <Field label={t('Name')}>
         <TextField
           testID="field-name"
-          accessibilityLabel="Name"
+          accessibilityLabel={t('Name')}
           value={value.name}
           onChangeText={(name) => set({ name })}
-          placeholder="z. B. Beige Trenchcoat"
+          placeholder={t('z. B. Beige Trenchcoat')}
           returnKeyType="done"
         />
       </Field>
 
-      <Field label="Marke" hint="optional">
+      <Field label={t('Marke')} hint={t('optional')}>
         <TextField
           testID="field-brand"
-          accessibilityLabel="Marke"
+          accessibilityLabel={t('Marke')}
           value={value.brand ?? ''}
           onChangeText={(brand) => set({ brand: brand || undefined })}
-          placeholder="z. B. Zara"
+          placeholder={t('z. B. Zara')}
           autoCorrect={false}
           returnKeyType="done"
         />
       </Field>
 
-      <Field label="Kategorie">
+      <Field label={t('Kategorie')}>
         <ChipGroup
           testIDPrefix="field-category"
           options={CATEGORY_OPTIONS}
@@ -92,48 +93,48 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
       </Field>
 
-      <Field label="Art">
+      <Field label={t('Art')}>
         <TextField
           testID="field-subcategory"
-          accessibilityLabel="Art"
+          accessibilityLabel={t('Art')}
           value={value.subcategory}
           onChangeText={(subcategory) => set({ subcategory })}
-          placeholder="z. B. Blazer, Jeans, Sneaker"
+          placeholder={t('z. B. Blazer, Jeans, Sneaker')}
           returnKeyType="done"
         />
       </Field>
 
       {bagSize ? (
-        <Field label="Taschengröße" hint={BAG_SIZE_HINT[bagSize]}>
+        <Field label={t('Taschengröße')} hint={BAG_SIZE_HINT[bagSize]}>
           <ChipGroup testIDPrefix="field-bag-size" options={BAG_SIZE_OPTIONS} selected={[bagSize]} onToggle={(b) => set({ bagSize: b })} />
         </Field>
       ) : null}
 
-      <Field label="Größe" hint="optional">
+      <Field label={t('Größe')} hint={t('optional')}>
         <TextField
           testID="field-size"
-          accessibilityLabel="Größe"
+          accessibilityLabel={t('Größe')}
           value={value.size ?? ''}
           onChangeText={(size) => set({ size: size || undefined })}
-          placeholder="z. B. M, 38, W32/L32"
+          placeholder={t('z. B. M, 38, W32/L32')}
           autoCorrect={false}
           returnKeyType="done"
         />
       </Field>
 
-      <Field label="Farben" hint="bis zu 3, erste = Hauptfarbe">
+      <Field label={t('Farben')} hint={t('bis zu 3, erste = Hauptfarbe')}>
         <ColorEditor value={value.colors} onChange={(c) => set({ colors: c })} />
       </Field>
 
-      <Field label="Muster">
+      <Field label={t('Muster')}>
         <ChipGroup testIDPrefix="field-pattern" options={PATTERN_OPTIONS} selected={[value.pattern]} onToggle={(pattern) => set({ pattern })} />
       </Field>
 
-      <Field label="Passform">
+      <Field label={t('Passform')}>
         <ChipGroup testIDPrefix="field-fit" options={FIT_OPTIONS} selected={[value.fit]} onToggle={(fit) => set({ fit })} />
       </Field>
 
-      <Field label="Zuordnung" hint="steuert die Outfit-Vorschläge">
+      <Field label={t('Zuordnung')} hint={t('steuert die Outfit-Vorschläge')}>
         <ChipGroup
           testIDPrefix="field-gender"
           options={GENDER_OPTIONS}
@@ -142,18 +143,18 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
       </Field>
 
-      <Field label="Material" hint="optional">
+      <Field label={t('Material')} hint={t('optional')}>
         <TextField
           testID="field-material"
-          accessibilityLabel="Material"
+          accessibilityLabel={t('Material')}
           value={value.material ?? ''}
           onChangeText={(material) => set({ material: material || undefined })}
-          placeholder="z. B. Baumwolle, Wolle"
+          placeholder={t('z. B. Baumwolle, Wolle')}
           returnKeyType="done"
         />
       </Field>
 
-      <Field label="Jahreszeiten">
+      <Field label={t('Jahreszeiten')}>
         <ChipGroup
           testIDPrefix="field-season"
           options={SEASON_OPTIONS}
@@ -162,7 +163,7 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
       </Field>
 
-      <Field label="Anlässe">
+      <Field label={t('Anlässe')}>
         <ChipGroup
           testIDPrefix="field-occasion"
           options={occasionOptions}
@@ -171,15 +172,15 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
       </Field>
 
-      <Field label="Formalität" hint={FORMALITY_LABEL[value.formality] ?? ''}>
+      <Field label={t('Formalität')} hint={FORMALITY_LABEL[value.formality] ?? ''}>
         <Segmented testIDPrefix="field-formality" options={FORMALITY_OPTIONS} value={value.formality} onChange={(formality) => set({ formality })} />
         <View style={styles.scale}>
-          <Txt variant="caption">lässig</Txt>
-          <Txt variant="caption">formell</Txt>
+          <Txt variant="caption">{t('lässig')}</Txt>
+          <Txt variant="caption">{t('formell')}</Txt>
         </View>
       </Field>
 
-      <Field label="Stil-Tags">
+      <Field label={t('Stil-Tags')}>
         {value.styleTags.length ? (
           <View style={styles.tags}>
             {value.styleTags.map((tag) => (
@@ -195,17 +196,17 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         ) : null}
         <TextField
           testID="field-tag-input"
-          accessibilityLabel="Stil-Tag hinzufügen"
+          accessibilityLabel={t('Stil-Tag hinzufügen')}
           value={tagDraft}
           onChangeText={setTagDraft}
           onSubmitEditing={addTag}
           submitBehavior="submit"
-          placeholder="Tag hinzufügen, z. B. minimalistisch"
+          placeholder={t('Tag hinzufügen, z. B. minimalistisch')}
           autoCapitalize="none"
           returnKeyType="done"
           right={
             tagDraft.trim() ? (
-              <Pressable testID="field-tag-add" accessibilityRole="button" accessibilityLabel="Tag hinzufügen" hitSlop={10} onPress={addTag}>
+              <Pressable testID="field-tag-add" accessibilityRole="button" accessibilityLabel={t('Tag hinzufügen')} hitSlop={10} onPress={addTag}>
                 <Ionicons name="add-circle-outline" size={22} color={colors.text} />
               </Pressable>
             ) : null
@@ -213,7 +214,7 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
       </Field>
 
-      <Field label="Zustand" hint="für die Wertschätzung">
+      <Field label={t('Zustand')} hint={t('für die Wertschätzung')}>
         <ChipGroup
           testIDPrefix="field-condition"
           options={CONDITION_OPTIONS}
@@ -222,10 +223,10 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
       </Field>
 
-      <Field label="Kaufpreis" hint="optional, macht die Wertschätzung genauer">
+      <Field label={t('Kaufpreis')} hint={t('optional, macht die Wertschätzung genauer')}>
         <TextField
           testID="field-price"
-          accessibilityLabel="Kaufpreis in Euro"
+          accessibilityLabel={t('Kaufpreis in Euro')}
           value={priceText}
           onChangeText={(text) => {
             setPriceText(text);
@@ -239,18 +240,18 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
         {priceInvalid ? (
           <Txt variant="caption" style={{ color: colors.dislike }}>
-            Bitte einen Betrag wie 39,90 eingeben.
+            {t('Bitte einen Betrag wie 39,90 eingeben.')}
           </Txt>
         ) : null}
       </Field>
 
-      <Field label="Notizen" hint="optional">
+      <Field label={t('Notizen')} hint={t('optional')}>
         <TextField
           testID="field-notes"
-          accessibilityLabel="Notizen"
+          accessibilityLabel={t('Notizen')}
           value={value.notes ?? ''}
           onChangeText={(notes) => set({ notes: notes || undefined })}
-          placeholder="Größe, Pflegehinweise, Kaufort …"
+          placeholder={t('Größe, Pflegehinweise, Kaufort …')}
           multiline
         />
       </Field>

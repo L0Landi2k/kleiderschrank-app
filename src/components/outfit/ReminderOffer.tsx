@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Txt } from '@/components/ui';
+import { t } from '@/i18n';
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
 import { useReminders } from '@/store/reminders';
 import { colors, radius, spacing } from '@/theme';
@@ -29,14 +30,16 @@ export function ReminderOffer({ show }: { show: boolean }) {
 
   return (
     <View style={styles.box} testID="reminder-offer">
-      <Txt variant="title">Morgens ans Outfit erinnern?</Txt>
+      <Txt variant="title">{t('Morgens ans Outfit erinnern?')}</Txt>
       <Txt variant="small" muted>
-        Jeden Morgen um {dailyHour}:15 Uhr liegen deine Vorschläge bereit, und du erfährst, wenn Teile lange ungetragen bleiben. Uhrzeit und Umfang änderst du
-        jederzeit im Profil.
+        {t(
+          'Jeden Morgen um {dailyHour}:15 Uhr liegen deine Vorschläge bereit, und du erfährst, wenn Teile lange ungetragen bleiben. Uhrzeit und Umfang änderst du jederzeit im Profil.',
+          { dailyHour },
+        )}
       </Txt>
       <View style={styles.row}>
-        <Button testID="reminder-offer-yes" small label="Einschalten" icon="notifications-outline" onPress={() => void enable()} />
-        <Button testID="reminder-offer-no" small variant="ghost" label="Nicht jetzt" onPress={() => set({ asked: true })} />
+        <Button testID="reminder-offer-yes" small label={t('Einschalten')} icon="notifications-outline" onPress={() => void enable()} />
+        <Button testID="reminder-offer-no" small variant="ghost" label={t('Nicht jetzt')} onPress={() => set({ asked: true })} />
       </View>
     </View>
   );

@@ -11,6 +11,7 @@ import { confirmAction } from '@/components/wardrobe/confirm';
 import { formatPrice } from '@/domain/catalog';
 import { fitLines, sizeRecommendation } from '@/domain/shopProduct';
 import type { Garment } from '@/domain/types';
+import { t, tp } from '@/i18n';
 import { shareFile, shareFileAvailable } from '@/services/shareImage';
 import {
   adoptShopItem,
@@ -45,8 +46,8 @@ export function ShopResultScreen() {
   if (!item) {
     return (
       <Screen>
-        <TopBar title="Shop-Anprobe" onBack={back} />
-        <EmptyState icon="bag-handle-outline" title="Nicht gefunden" text="Diese Anprobe gibt es nicht mehr." />
+        <TopBar title={t('Shop-Anprobe')} onBack={back} />
+        <EmptyState icon="bag-handle-outline" title={t('Nicht gefunden')} text={t('Diese Anprobe gibt es nicht mehr.')} />
       </Screen>
     );
   }
@@ -55,12 +56,12 @@ export function ShopResultScreen() {
   const partners = item.pairedIds.map((x) => byId.get(x)).filter((g): g is Garment => !!g);
   const similar = (item.feedback?.similarIds ?? []).map((x) => byId.get(x)).filter((g): g is Garment => !!g);
   const busy = item.status === 'analyzing' || item.status === 'dressing';
-  const title = item.product.name ?? item.fields?.name ?? 'Shop-Teil';
+  const title = item.product.name ?? item.fields?.name ?? t('Shop-Teil');
   const lines = fitLines(item.product.fit);
   const sizeHint = sizeRecommendation(item.product.fit, { heightCm, usualSize });
 
   const remove = async () => {
-    const ok = await confirmAction('Anprobe löschen?', `„${title}“ wird aus der Liste entfernt.`, 'Löschen');
+    const ok = await confirmAction(t('Anprobe löschen?'), t('„{title}“ wird aus der Liste entfernt.', { title }), t('Löschen'));
     if (!ok) return;
     removeShopTryOn(item.id);
     back();
@@ -73,7 +74,7 @@ export function ShopResultScreen() {
       const gid = await adoptShopItem(item.id);
       router.push(`/garment/${gid}` as never);
     } catch (e) {
-      setAdoptError(e instanceof Error ? e.message : 'Übernehmen fehlgeschlagen.');
+      setAdoptError(e instanceof Error ? e.message : t('Übernehmen fehlgeschlagen.'));
     } finally {
       setAdopting(false);
     }
@@ -90,7 +91,7 @@ export function ShopResultScreen() {
       <TopBar
         title={title}
         onBack={back}
-        right={<IconButton testID="shop-delete" icon="trash-outline" label="Anprobe löschen" onPress={() => void remove()} style={styles.iconBtn} />}
+        right={<IconButton testID="shop-delete" icon="trash-outline" label={t('Anprobe löschen')} onPress={() => void remove()} style={styles.iconBtn} />}
       />
       <ScrollView contentContainerStyle={styles.content} testID="shop-result" keyboardShouldPersistTaps="handled">
         <Stage item={item} />
@@ -99,23 +100,23 @@ export function ShopResultScreen() {
           <Notice
             tone="error"
             icon="alert-circle-outline"
-            text={item.error ?? 'Das hat nicht geklappt.'}
-            action={<TextLink testID="shop-retry" label="Erneut" onPress={() => retryShopTryOn(item.id)} />}
+            text={item.error ?? t('Das hat nicht geklappt.')}
+            action={<TextLink testID="shop-retry" label={t('Erneut')} onPress={() => retryShopTryOn(item.id)} />}
           />
         ) : null}
 
         {item.fields ? (
           <View style={styles.actionsRow}>
-            <Button testID="shop-other-combo" small variant="secondary" icon="shuffle" label="Neu kombinieren" onPress={otherCombo} disabled={busy} style={{ flex: 1 }} />
-            <Button testID="shop-alone" small variant="secondary" icon="person-outline" label="Nur das Teil" onPress={() => dressAlone(item.id)} disabled={busy || !partners.length} style={{ flex: 1 }} />
+            <Button testID="shop-other-combo" small variant="secondary" icon="shuffle" label={t('Neu kombinieren')} onPress={otherCombo} disabled={busy} style={{ flex: 1 }} />
+            <Button testID="shop-alone" small variant="secondary" icon="person-outline" label={t('Nur das Teil')} onPress={() => dressAlone(item.id)} disabled={busy || !partners.length} style={{ flex: 1 }} />
           </View>
         ) : null}
 
         {item.fields ? (
           <View style={styles.strip} testID="shop-pieces">
-            <Piece label="Neu" uri={item.imageUri} name={title} highlight />
+            <Piece label={t('Neu')} uri={item.imageUri} name={title} highlight />
             {partners.map((g) => (
-              <Pressable key={g.id} onPress={() => router.push(`/garment/${g.id}` as never)} accessibilityRole="button" accessibilityLabel={`${g.name} öffnen`} testID={`shop-partner-${g.id}`}>
+              <Pressable key={g.id} onPress={() => router.push(`/garment/${g.id}` as never)} accessibilityRole="button" accessibilityLabel={t('{name} öffnen', { name: g.name })} testID={`shop-partner-${g.id}`}>
                 <View style={styles.piece}>
                   <GarmentImage garment={g} style={styles.pieceImage} />
                   <Txt variant="caption" numberOfLines={1}>
@@ -131,23 +132,23 @@ export function ShopResultScreen() {
           <View style={styles.card} testID="shop-feedback">
             <VerdictBadge verdict={item.feedback.verdict} score={item.feedback.score} testID="shop-verdict" />
             {item.feedback.headline ? <Txt variant="title">{item.feedback.headline}</Txt> : null}
-            <FeedbackLine icon="color-palette-outline" label="Farben" text={item.feedback.colors} />
-            <FeedbackLine icon="sparkles-outline" label="Stil" text={item.feedback.style} />
+            <FeedbackLine icon="color-palette-outline" label={t('Farben')} text={item.feedback.colors} />
+            <FeedbackLine icon="sparkles-outline" label={t('Stil')} text={item.feedback.style} />
             <FeedbackLine
               icon="layers-outline"
-              label="Kombinierbar"
+              label={t('Kombinierbar')}
               text={
                 item.feedback.combinable
-                  ? `Passt farblich zu ${item.feedback.combinable} ${item.feedback.combinable === 1 ? 'Teil' : 'Teilen'} aus deinem Schrank.`
-                  : 'Farblich passt bisher kaum etwas aus deinem Schrank dazu.'
+                  ? tp(item.feedback.combinable, 'Passt farblich zu {count} Teil aus deinem Schrank.', 'Passt farblich zu {count} Teilen aus deinem Schrank.')
+                  : t('Farblich passt bisher kaum etwas aus deinem Schrank dazu.')
               }
             />
             {similar.length ? (
               <View style={styles.similar}>
-                <FeedbackLine icon="copy-outline" label="Ähnliches hast du schon" text={similar.map((g) => g.name).join(', ')} />
+                <FeedbackLine icon="copy-outline" label={t('Ähnliches hast du schon')} text={similar.map((g) => g.name).join(', ')} />
                 <View style={styles.strip}>
                   {similar.map((g) => (
-                    <Pressable key={g.id} onPress={() => router.push(`/garment/${g.id}` as never)} accessibilityRole="button" accessibilityLabel={`${g.name} öffnen`} testID={`shop-similar-${g.id}`}>
+                    <Pressable key={g.id} onPress={() => router.push(`/garment/${g.id}` as never)} accessibilityRole="button" accessibilityLabel={t('{name} öffnen', { name: g.name })} testID={`shop-similar-${g.id}`}>
                       <GarmentImage garment={g} style={styles.pieceImage} />
                     </Pressable>
                   ))}
@@ -159,7 +160,7 @@ export function ShopResultScreen() {
 
         {item.fields ? (
           <View style={styles.card} testID="shop-fit">
-            <Txt variant="label">Passform und Größe</Txt>
+            <Txt variant="label">{t('Passform und Größe')}</Txt>
             {lines.length ? (
               lines.map((l) => (
                 <View key={l} style={styles.bullet}>
@@ -171,18 +172,18 @@ export function ShopResultScreen() {
               ))
             ) : (
               <Txt variant="small" muted>
-                Im Screenshot standen keine Angaben zur Passform.
+                {t('Im Screenshot standen keine Angaben zur Passform.')}
               </Txt>
             )}
             {sizeHint ? (
               <Txt variant="small" style={styles.sizeHint} testID="shop-size-hint">
-                Empfehlung: {sizeHint}
+                {t('Empfehlung: {sizeHint}', { sizeHint })}
               </Txt>
             ) : null}
             {sizeOpen || !usualSize ? (
               <SizeFields testIDPrefix="shop-result-size" />
             ) : (
-              <TextLink testID="shop-size-edit" label="Meine Größe ändern" onPress={() => setSizeOpen(true)} />
+              <TextLink testID="shop-size-edit" label={t('Meine Größe ändern')} onPress={() => setSizeOpen(true)} />
             )}
           </View>
         ) : null}
@@ -192,9 +193,9 @@ export function ShopResultScreen() {
             <View style={styles.productRow}>
               <View style={{ flex: 1, gap: spacing.xxs }}>
                 <Txt variant="button">{title}</Txt>
-                <Txt variant="caption">{[item.product.brand, item.product.price != null ? formatPrice(item.product.price) : undefined].filter(Boolean).join(' · ') || 'Preis unbekannt'}</Txt>
+                <Txt variant="caption">{[item.product.brand, item.product.price != null ? formatPrice(item.product.price) : undefined].filter(Boolean).join(' · ') || t('Preis unbekannt')}</Txt>
               </View>
-              {item.product.url ? <TextLink testID="shop-open-url" label="Im Shop" onPress={() => void Linking.openURL(item.product.url!)} /> : null}
+              {item.product.url ? <TextLink testID="shop-open-url" label={t('Im Shop')} onPress={() => void Linking.openURL(item.product.url!)} /> : null}
             </View>
           </View>
         ) : null}
@@ -204,14 +205,14 @@ export function ShopResultScreen() {
         {item.fields ? (
           <View style={styles.footer}>
             {item.adoptedId ? (
-              <Button testID="shop-open-garment" label="Im Schrank ansehen" icon="shirt-outline" onPress={() => router.push(`/garment/${item.adoptedId}` as never)} />
+              <Button testID="shop-open-garment" label={t('Im Schrank ansehen')} icon="shirt-outline" onPress={() => router.push(`/garment/${item.adoptedId}` as never)} />
             ) : (
               <>
-                <Button testID="shop-adopt" label="Gekauft: in den Schrank" icon="checkmark" onPress={() => void adopt()} loading={adopting} />
+                <Button testID="shop-adopt" label={t('Gekauft: in den Schrank')} icon="checkmark" onPress={() => void adopt()} loading={adopting} />
                 <Button
                   testID="shop-save"
                   variant="outline"
-                  label={item.saved ? 'Auf der Merkliste' : 'Merken'}
+                  label={item.saved ? t('Auf der Merkliste') : t('Merken')}
                   icon={item.saved ? 'bookmark' : 'bookmark-outline'}
                   onPress={() => toggleSaved(item.id)}
                 />
@@ -227,7 +228,7 @@ export function ShopResultScreen() {
 function TopBar({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
   return (
     <View style={styles.topBar}>
-      <IconButton testID="shop-result-back" icon="chevron-back" size={26} label="Zurück" onPress={onBack} style={styles.iconBtn} />
+      <IconButton testID="shop-result-back" icon="chevron-back" size={26} label={t('Zurück')} onPress={onBack} style={styles.iconBtn} />
       <Txt variant="title" style={{ flex: 1 }} numberOfLines={1}>
         {title}
       </Txt>
@@ -246,7 +247,7 @@ function Stage({ item }: { item: ShopTryOn }) {
         style={StyleSheet.absoluteFill}
         contentFit={item.tryOnUri ? 'cover' : 'contain'}
         transition={200}
-        accessibilityLabel={item.tryOnUri ? 'Anprobe an deinem Modell' : 'Screenshot'}
+        accessibilityLabel={item.tryOnUri ? t('Anprobe an deinem Modell') : t('Screenshot')}
         testID={item.tryOnUri ? 'shop-tryon-image' : undefined}
       />
       {item.tryOnUri && item.status === 'done' && shareFileAvailable() ? (
@@ -254,17 +255,17 @@ function Stage({ item }: { item: ShopTryOn }) {
           testID="shop-share"
           icon="share-outline"
           size={20}
-          label="Anprobe-Bild teilen"
+          label={t('Anprobe-Bild teilen')}
           floating
           style={styles.stageShare}
-          onPress={() => void shareFile(item.tryOnUri!, 'Anprobe teilen').catch(() => undefined)}
+          onPress={() => void shareFile(item.tryOnUri!, t('Anprobe teilen')).catch(() => undefined)}
         />
       ) : null}
       {item.status === 'analyzing' ? (
         <View style={styles.stageOverlay}>
           <ActivityIndicator color={colors.onAccent} />
           <Txt variant="small" style={{ color: colors.onAccent }} testID="shop-analyzing">
-            Teil wird erkannt und bewertet …
+            {t('Teil wird erkannt und bewertet …')}
           </Txt>
         </View>
       ) : item.status === 'dressing' && item.startedAt ? (

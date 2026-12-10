@@ -1,6 +1,7 @@
 import { COLOR_INFO } from './catalog';
 import { addDays, daysBetween } from './rotation';
 import type { ColorName, Garment, WearEntry } from './types';
+import { t } from '../i18n';
 
 /**
  * Gewohnheit und Auswertung: Trage-Serie, Wochenübersicht, Ziele und „Dein Schrank in Zahlen“.
@@ -85,13 +86,13 @@ export function wearStreak(wearLog: readonly Pick<WearEntry, 'date'>[], today: s
 /** Kurzer Satz zur Serie für die Karte auf „Heute“. */
 export function streakMessage(s: Streak): string {
   if (s.loggedToday) {
-    if (s.current === 1) return 'Der Anfang ist gemacht. Morgen wird daraus eine Serie.';
-    if (s.toGoal === 0) return 'Stärker geht es kaum. Weiter so.';
-    return s.toGoal === 1 ? `Morgen erreichst du ${s.nextGoal} Tage in Folge.` : `Noch ${s.toGoal} Tage bis ${s.nextGoal} in Folge.`;
+    if (s.current === 1) return t('Der Anfang ist gemacht. Morgen wird daraus eine Serie.');
+    if (s.toGoal === 0) return t('Stärker geht es kaum. Weiter so.');
+    return s.toGoal === 1 ? t('Morgen erreichst du {nextGoal} Tage in Folge.', { nextGoal: s.nextGoal }) : t('Noch {toGoal} Tage bis {nextGoal} in Folge.', { toGoal: s.toGoal, nextGoal: s.nextGoal });
   }
-  if (s.atRisk) return 'Trag ein, was du heute anhast, damit deine Serie weiterläuft.';
-  if (s.longest > 1) return `Dein Rekord liegt bei ${s.longest} Tagen. Heute beginnt eine neue Serie.`;
-  return 'Trag ein, was du heute anhast. So lernt die App deinen Stil und dein Schrank wird messbar.';
+  if (s.atRisk) return t('Trag ein, was du heute anhast, damit deine Serie weiterläuft.');
+  if (s.longest > 1) return t('Dein Rekord liegt bei {longest} Tagen. Heute beginnt eine neue Serie.', { longest: s.longest });
+  return t('Trag ein, was du heute anhast. So lernt die App deinen Stil und dein Schrank wird messbar.');
 }
 
 export interface Insights {

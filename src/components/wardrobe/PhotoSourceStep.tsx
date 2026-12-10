@@ -3,13 +3,14 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Notice, Txt, type IconName } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 const TIPS = [
-  'Nur ein einzelnes Teil pro Foto',
-  'Glatt hinlegen oder am Bügel aufhängen',
-  'Gutes, gleichmäßiges Licht – am besten Tageslicht',
-  'Ruhiger, einfarbiger Hintergrund',
+  t('Nur ein einzelnes Teil pro Foto'),
+  t('Glatt hinlegen oder am Bügel aufhängen'),
+  t('Gutes, gleichmäßiges Licht – am besten Tageslicht'),
+  t('Ruhiger, einfarbiger Hintergrund'),
 ];
 
 export function PhotoSourceStep({
@@ -31,10 +32,10 @@ export function PhotoSourceStep({
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Txt variant="label" muted>
-        Schritt 1 von 3
+        {t('Schritt 1 von 3')}
       </Txt>
-      <Txt variant="display">Foto wählen</Txt>
-      <Txt muted>Wir stellen das Teil automatisch frei und zeigen es wie im Online-Shop.</Txt>
+      <Txt variant="display">{t('Foto wählen')}</Txt>
+      <Txt muted>{t('Wir stellen das Teil automatisch frei und zeigen es wie im Online-Shop.')}</Txt>
 
       {message ? (
         <View style={styles.message}>
@@ -47,16 +48,16 @@ export function PhotoSourceStep({
         <SourceOption
           testID="pick-camera"
           icon="camera-outline"
-          title="Foto aufnehmen"
-          text="Mit der Kamera fotografieren"
+          title={t('Foto aufnehmen')}
+          text={t('Mit der Kamera fotografieren')}
           onPress={onCamera}
           disabled={busy}
         />
         <SourceOption
           testID="pick-library"
           icon="images-outline"
-          title="Aus Galerie wählen"
-          text="Auch mehrere Fotos auf einmal"
+          title={t('Aus Galerie wählen')}
+          text={t('Auch mehrere Fotos auf einmal')}
           onPress={onLibrary}
           disabled={busy}
         />
@@ -66,14 +67,14 @@ export function PhotoSourceStep({
         <Pressable
           testID="pick-order-mail"
           accessibilityRole="button"
-          accessibilityLabel="Aus Bestellbestätigung"
+          accessibilityLabel={t('Aus Bestellbestätigung')}
           disabled={busy}
           onPress={onOrderMail}
           style={({ pressed }) => [styles.mailOption, (pressed || busy) && { opacity: 0.6 }]}>
           <Ionicons name="mail-outline" size={22} color={colors.text} />
           <View style={styles.optionText}>
-            <Txt variant="button">Aus Bestellbestätigung</Txt>
-            <Txt variant="caption">Online bestellt? Mail weiterleiten, Teile kommen mit Shop-Bild.</Txt>
+            <Txt variant="button">{t('Aus Bestellbestätigung')}</Txt>
+            <Txt variant="caption">{t('Online bestellt? Mail weiterleiten, Teile kommen mit Shop-Bild.')}</Txt>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>
@@ -81,7 +82,7 @@ export function PhotoSourceStep({
 
       <View style={styles.tips}>
         <Txt variant="label" muted>
-          Tipps für gute Fotos
+          {t('Tipps für gute Fotos')}
         </Txt>
         {TIPS.map((t) => (
           <View key={t} style={styles.tip}>

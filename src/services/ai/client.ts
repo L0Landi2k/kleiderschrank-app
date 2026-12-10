@@ -1,12 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import type { UsageKind } from '@/domain/costs';
+import { t } from '@/i18n';
 import { BACKEND_URL, BackendError, getToken, isBackendMode, isSignedOut, SIGNED_OUT_TEXT, signedOutError } from '@/services/backend/api';
 import { useSettings } from '@/store/settings';
 
 export class AiNotConfiguredError extends Error {
   constructor() {
-    super('Kein KI-Zugang eingerichtet. Bitte in den Einstellungen einen API-Schlüssel hinterlegen.');
+    super(t('Kein KI-Zugang eingerichtet. Bitte in den Einstellungen einen API-Schlüssel hinterlegen.'));
     this.name = 'AiNotConfiguredError';
   }
 }
@@ -56,20 +57,20 @@ function serverMessage(error: InstanceType<typeof Anthropic.APIError>): string |
 export function describeAiError(error: unknown): string {
   if (error instanceof AiNotConfiguredError || error instanceof BackendError) return error.message;
   if (isBackendMode() && error instanceof Anthropic.APIError && (error.status === 402 || error.status === 409 || error.status === 429)) {
-    return serverMessage(error) ?? 'Kontingent aufgebraucht.';
+    return serverMessage(error) ?? t('Kontingent aufgebraucht.');
   }
   if (error instanceof Anthropic.AuthenticationError) {
     // Mit Backend heißt 401 fast immer: Konto ist auf ein anderes Handy umgezogen.
-    if (isBackendMode()) return isSignedOut() ? SIGNED_OUT_TEXT : 'Anmeldung abgelaufen. Bitte die App neu starten.';
-    return 'Der API-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.';
+    if (isBackendMode()) return isSignedOut() ? SIGNED_OUT_TEXT : t('Anmeldung abgelaufen. Bitte die App neu starten.');
+    return t('Der API-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.');
   }
-  if (error instanceof Anthropic.PermissionDeniedError) return 'Der API-Schlüssel hat keine Berechtigung für dieses Modell.';
-  if (error instanceof Anthropic.RateLimitError) return 'Zu viele Anfragen. Bitte kurz warten und erneut versuchen.';
-  if (error instanceof Anthropic.APIConnectionTimeoutError) return 'Die KI-Analyse hat zu lange gedauert. Bitte erneut versuchen.';
-  if (error instanceof Anthropic.APIConnectionError) return 'Keine Verbindung zur KI. Bitte Internetverbindung prüfen.';
-  if (error instanceof Anthropic.APIError) return `KI-Fehler (${error.status ?? '?'}). Bitte später erneut versuchen.`;
+  if (error instanceof Anthropic.PermissionDeniedError) return t('Der API-Schlüssel hat keine Berechtigung für dieses Modell.');
+  if (error instanceof Anthropic.RateLimitError) return t('Zu viele Anfragen. Bitte kurz warten und erneut versuchen.');
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return t('Die KI-Analyse hat zu lange gedauert. Bitte erneut versuchen.');
+  if (error instanceof Anthropic.APIConnectionError) return t('Keine Verbindung zur KI. Bitte Internetverbindung prüfen.');
+  if (error instanceof Anthropic.APIError) return t('KI-Fehler ({status}). Bitte später erneut versuchen.', { status: error.status ?? '?' });
   // Technische Fehler aus fetch/JSON („Failed to fetch“, „Failed to parse URL …“, „Unexpected token“) nicht roh auf Englisch zeigen.
-  if (error instanceof TypeError) return 'Die KI war gerade nicht erreichbar. Bitte später erneut versuchen.';
-  if (error instanceof SyntaxError) return 'Die Antwort der KI war unvollständig. Bitte erneut versuchen.';
-  return error instanceof Error ? error.message : 'Unbekannter Fehler bei der KI-Analyse.';
+  if (error instanceof TypeError) return t('Die KI war gerade nicht erreichbar. Bitte später erneut versuchen.');
+  if (error instanceof SyntaxError) return t('Die Antwort der KI war unvollständig. Bitte erneut versuchen.');
+  return error instanceof Error ? error.message : t('Unbekannter Fehler bei der KI-Analyse.');
 }

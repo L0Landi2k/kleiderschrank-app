@@ -4,6 +4,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { Txt } from '@/components/ui';
 import type { MonthRecap } from '@/domain/monthRecap';
 import type { Garment } from '@/domain/types';
+import { t, tp } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 import { monthName } from './recapText';
@@ -15,17 +16,17 @@ import { monthName } from './recapText';
  */
 export function RecapPoster({ recap, garments }: { recap: MonthRecap; garments: Garment[] }) {
   const figures = [
-    { key: 'outfits', value: recap.outfits, label: recap.outfits === 1 ? 'Outfit' : 'Outfits' },
-    { key: 'pieces', value: recap.piecesWorn, label: recap.piecesWorn === 1 ? 'Teil' : 'Teile' },
+    { key: 'outfits', value: recap.outfits, label: tp(recap.outfits, 'Outfit', 'Outfits') },
+    { key: 'pieces', value: recap.piecesWorn, label: tp(recap.piecesWorn, 'Teil', 'Teile') },
     recap.longestRun >= 2
-      ? { key: 'run', value: recap.longestRun, label: 'Tage in Folge' }
-      : { key: 'days', value: recap.daysLogged, label: recap.daysLogged === 1 ? 'Tag' : 'Tage' },
+      ? { key: 'run', value: recap.longestRun, label: t('Tage in Folge') }
+      : { key: 'days', value: recap.daysLogged, label: tp(recap.daysLogged, 'Tag', 'Tage') },
   ];
   return (
-    <View style={styles.poster} testID="recap-poster" accessibilityLabel={`Rückblick-Karte ${monthName(recap.month)}`}>
+    <View style={styles.poster} testID="recap-poster" accessibilityLabel={t('Rückblick-Karte {month}', { month: monthName(recap.month) })}>
       <View style={styles.head}>
         <Txt variant="label" style={styles.kicker}>
-          {recap.running ? 'Mein Monat bisher' : 'Mein Monat im Schrank'}
+          {recap.running ? t('Mein Monat bisher') : t('Mein Monat im Schrank')}
         </Txt>
         <Txt variant="displayLarge" numberOfLines={1} adjustsFontSizeToFit>
           {monthName(recap.month)}

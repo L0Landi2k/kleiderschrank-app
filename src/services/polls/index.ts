@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { layoutCollage } from '@/domain/collage';
 import { POLL, POLL_INPUT_MESSAGE, validatePollInput, type PollOptionInput } from '@/domain/polls';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { apiFetch, BackendError, errorFrom, isBackendMode, isSignedOut } from '@/services/backend/api';
 import { shrinkForUpload } from '@/services/studio/shrink';
 
@@ -57,7 +58,7 @@ export interface ReferralInfo {
 }
 
 async function json<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (!isBackendMode()) throw new BackendError('Abstimmungen brauchen die Verbindung zum Server.');
+  if (!isBackendMode()) throw new BackendError(t('Abstimmungen brauchen die Verbindung zum Server.'));
   const res = await apiFetch(path, init);
   if (!res.ok) throw await errorFrom(res);
   return (await res.json()) as T;
@@ -168,5 +169,5 @@ export const redeemReferral = (code: string) => post<ReferralInfo>('/v1/referral
 
 /** Fehlertext für die Anzeige. */
 export function errorText(e: unknown): string {
-  return e instanceof Error && e.message ? e.message : 'Das hat nicht geklappt. Bitte später erneut versuchen.';
+  return e instanceof Error && e.message ? e.message : t('Das hat nicht geklappt. Bitte später erneut versuchen.');
 }

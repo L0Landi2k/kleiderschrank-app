@@ -4,15 +4,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router/js-tabs';
 
 import type { IconName } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, sizes } from '@/theme';
 
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
-  { name: 'index', title: 'Schrank', icon: 'shirt-outline', iconActive: 'shirt' },
-  { name: 'today', title: 'Heute', icon: 'sparkles-outline', iconActive: 'sparkles' },
-  { name: 'studio', title: 'Studio', icon: 'body-outline', iconActive: 'body' },
-  { name: 'diary', title: 'Tagebuch', icon: 'calendar-outline', iconActive: 'calendar' },
-  { name: 'profile', title: 'Profil', icon: 'person-outline', iconActive: 'person' },
+  { name: 'index', title: t('Schrank'), icon: 'shirt-outline', iconActive: 'shirt' },
+  { name: 'today', title: t('Heute'), icon: 'sparkles-outline', iconActive: 'sparkles' },
+  { name: 'studio', title: t('Studio'), icon: 'body-outline', iconActive: 'body' },
+  { name: 'diary', title: t('Tagebuch'), icon: 'calendar-outline', iconActive: 'calendar' },
+  { name: 'profile', title: t('Profil'), icon: 'person-outline', iconActive: 'person' },
 ];
+
+// Lange Beschriftungen (z. B. „Aujourd'hui“) etwas kleiner, damit sie auch auf schmalen Handys ganz passen.
+const LONG_LABELS = TABS.some((tab) => tab.title.length > 9);
 
 export default function TabsLayout() {
   // Feste Höhe plus Safe-Area unten, damit Symbol und Beschriftung überall Platz haben.
@@ -32,7 +36,7 @@ export default function TabsLayout() {
           paddingTop: 2,
           paddingBottom: insets.bottom,
         },
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, letterSpacing: 0.2, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: LONG_LABELS ? 10 : 11, lineHeight: 14, letterSpacing: LONG_LABELS ? 0 : 0.2, fontWeight: '600' },
         sceneStyle: { backgroundColor: colors.bg },
       }}>
       {TABS.map((tab) => (

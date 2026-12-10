@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Txt } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, radius, sizes, spacing } from '@/theme';
 
 /** Einstieg auf „Heute“: sieht aus wie ein Eingabefeld und öffnet den Stil-Chat. */
@@ -12,14 +13,14 @@ export function ChatEntry({ style }: { style?: StyleProp<ViewStyle> }) {
     <Pressable
       testID="chat-open"
       accessibilityRole="button"
-      accessibilityLabel="Deine Stylistin fragen"
+      accessibilityLabel={t('Deine Stylistin fragen')}
       onPress={() => router.push('/chat' as never)}
       style={({ pressed }) => [styles.pill, pressed && { backgroundColor: colors.surfacePressed }, style]}>
       <View style={styles.mark}>
         <Ionicons name="sparkles" size={14} color={colors.highlight} />
       </View>
       <Txt muted style={{ flex: 1 }} numberOfLines={1}>
-        Frag deine Stylistin …
+        {t('Frag deine Stylistin …')}
       </Txt>
       <Ionicons name="arrow-forward" size={18} color={colors.textMuted} />
     </Pressable>

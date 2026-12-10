@@ -5,6 +5,7 @@ import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
 import { applyPreset, sanitizePreset, type GarmentPreset } from '@/domain/mailImport';
+import { t } from '@/i18n';
 import { prewarmRemover } from '@/services/background/remover';
 import { useMailEnabled } from '@/services/mail/import';
 import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImport';
@@ -110,7 +111,7 @@ export function AddGarmentFlow() {
     } catch (e) {
       if (run !== runRef.current) return;
       const detail = e instanceof Error && e.message ? ` (${e.message})` : '';
-      setPhase({ kind: 'error', message: `Das Foto konnte nicht verarbeitet werden${detail}.` });
+      setPhase({ kind: 'error', message: t('Das Foto konnte nicht verarbeitet werden{detail}.', { detail }) });
     }
   };
 
@@ -124,7 +125,7 @@ export function AddGarmentFlow() {
       message:
         room.reason === 'trial'
           ? MESSAGE_TRIAL_OVER
-          : `Dein Kleiderschrank ist voll (${room.limit} Teile). Mit einem größeren Abo passen mehr Teile hinein.`,
+          : t('Dein Kleiderschrank ist voll ({limit} Teile). Mit einem größeren Abo passen mehr Teile hinein.', { limit: room.limit }),
       limitReached: true,
     });
     return null;
@@ -172,7 +173,7 @@ export function AddGarmentFlow() {
         if (ownIfRoom() != null) setPhase({ kind: 'choose', assets: result.assets.slice(0, MAX_LIBRARY) });
       } else start(result.assets);
     } catch (e) {
-      setPhase({ kind: 'pick', message: `Die Galerie konnte nicht geöffnet werden. ${e instanceof Error ? e.message : ''}`.trim() });
+      setPhase({ kind: 'pick', message: t('Die Galerie konnte nicht geöffnet werden. {error}', { error: e instanceof Error ? e.message : '' }).trim() });
     } finally {
       setPicking(false);
     }
@@ -187,8 +188,8 @@ export function AddGarmentFlow() {
           setPhase({
             kind: 'pick',
             message: permission.canAskAgain
-              ? 'Ohne Kamerazugriff können keine Fotos aufgenommen werden. Du kannst stattdessen ein Foto aus der Galerie wählen.'
-              : 'Der Kamerazugriff ist abgelehnt. Bitte erlaube ihn in den Einstellungen deines Geräts oder wähle ein Foto aus der Galerie.',
+              ? t('Ohne Kamerazugriff können keine Fotos aufgenommen werden. Du kannst stattdessen ein Foto aus der Galerie wählen.')
+              : t('Der Kamerazugriff ist abgelehnt. Bitte erlaube ihn in den Einstellungen deines Geräts oder wähle ein Foto aus der Galerie.'),
             canOpenSettings: !permission.canAskAgain,
           });
           return;
@@ -197,7 +198,7 @@ export function AddGarmentFlow() {
       const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
       if (!result.canceled && result.assets.length) start(result.assets);
     } catch (e) {
-      setPhase({ kind: 'pick', message: `Die Kamera ist nicht verfügbar. Bitte wähle ein Foto aus der Galerie. ${e instanceof Error ? `(${e.message})` : ''}`.trim() });
+      setPhase({ kind: 'pick', message: t('Die Kamera ist nicht verfügbar. Bitte wähle ein Foto aus der Galerie. {error}', { error: e instanceof Error ? `(${e.message})` : '' }).trim() });
     } finally {
       setPicking(false);
     }
@@ -208,7 +209,7 @@ export function AddGarmentFlow() {
     setSaving(true);
     setSaveError(undefined);
     try {
-      const fields: GarmentFields = { ...phase.fields, name: phase.fields.name.trim() || phase.fields.subcategory.trim() || 'Neues Teil' };
+      const fields: GarmentFields = { ...phase.fields, name: phase.fields.name.trim() || phase.fields.subcategory.trim() || t('Neues Teil') };
       const garment = await draftToGarment(phase.draft, fields);
       const { purchaseDate, sourceUrl } = presetFor(queue[index]?.uri) ?? {};
       addGarment({ ...garment, ...(purchaseDate ? { purchaseDate } : {}), ...(sourceUrl ? { sourceUrl } : {}) });
@@ -219,7 +220,7 @@ export function AddGarmentFlow() {
       setSavedCount(saved);
       advance(saved);
     } catch (e) {
-      setSaveError(`Speichern fehlgeschlagen. ${e instanceof Error ? e.message : ''}`.trim());
+      setSaveError(t('Speichern fehlgeschlagen. {error}', { error: e instanceof Error ? e.message : '' }).trim());
     } finally {
       setSaving(false);
     }
@@ -253,14 +254,14 @@ export function AddGarmentFlow() {
   }, [params.images]);
 
   const current = queue[index];
-  const counter = queue.length > 1 && phase.kind !== 'pick' && phase.kind !== 'choose' ? `Teil ${index + 1} von ${queue.length}` : '';
+  const counter = queue.length > 1 && phase.kind !== 'pick' && phase.kind !== 'choose' ? t('Teil {position} von {total}', { position: index + 1, total: queue.length }) : '';
 
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topBar}>
-        <IconButton testID="add-close" icon="close" size={26} label="Schließen" onPress={close} style={styles.close} />
+        <IconButton testID="add-close" icon="close" size={26} label={t('Schließen')} onPress={close} style={styles.close} />
         <Txt variant="label" style={styles.topTitle} numberOfLines={1}>
-          Teil hinzufügen
+          {t('Teil hinzufügen')}
         </Txt>
         <View style={styles.counter}>
           {counter ? (
@@ -280,9 +281,9 @@ export function AddGarmentFlow() {
           onOrderMail={mailEnabled ? () => router.replace('/mail-import' as never) : undefined}
           messageAction={
             phase.limitReached ? (
-              <Button testID="limit-open-plans" variant="secondary" small label="Abo-Stufen ansehen" onPress={() => router.push('/plans' as never)} />
+              <Button testID="limit-open-plans" variant="secondary" small label={t('Abo-Stufen ansehen')} onPress={() => router.push('/plans' as never)} />
             ) : phase.canOpenSettings && Platform.OS !== 'web' ? (
-              <Button testID="open-settings" variant="secondary" small label="Einstellungen öffnen" onPress={() => void Linking.openSettings()} />
+              <Button testID="open-settings" variant="secondary" small label={t('Einstellungen öffnen')} onPress={() => void Linking.openSettings()} />
             ) : null
           }
         />
@@ -303,15 +304,15 @@ export function AddGarmentFlow() {
         <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
           <EmptyState
             icon="alert-circle-outline"
-            title="Das hat nicht geklappt"
+            title={t('Das hat nicht geklappt')}
             text={phase.message}
             action={
               <View style={{ gap: spacing.md }}>
-                <Button testID="process-retry" label="Erneut versuchen" icon="refresh" onPress={() => current && void process(current)} />
+                <Button testID="process-retry" label={t('Erneut versuchen')} icon="refresh" onPress={() => current && void process(current)} />
                 <Button
                   testID="process-skip"
                   variant="secondary"
-                  label={index + 1 < queue.length ? 'Foto überspringen' : 'Anderes Foto wählen'}
+                  label={index + 1 < queue.length ? t('Foto überspringen') : t('Anderes Foto wählen')}
                   onPress={() => advance(savedCount)}
                 />
               </View>

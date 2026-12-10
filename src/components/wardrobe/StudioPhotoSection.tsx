@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Chip, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { createStudioImage, describeStudioError, isStudioAvailable, showImageVariant } from '@/services/studio';
 import { isQueued, useStudioQueue } from '@/services/studio/queue';
 import { useSettings } from '@/store/settings';
@@ -41,7 +42,7 @@ export function StudioPhotoSection({ garment }: { garment: Garment }) {
         <View style={styles.row}>
           <Chip
             testID="variant-cutout"
-            label="Original"
+            label={t('Original')}
             selected={showing === 'cutout'}
             onPress={() => showImageVariant(garment, 'cutout')}
             style={styles.chip}
@@ -49,33 +50,33 @@ export function StudioPhotoSection({ garment }: { garment: Garment }) {
           <Chip
             testID="variant-studio"
             icon="sparkles-outline"
-            label="Shop-Foto"
+            label={t('Shop-Foto')}
             selected={showing === 'studio'}
             onPress={() => showImageVariant(garment, 'studio')}
             style={styles.chip}
           />
           {available ? (
-            <Button testID="studio-regenerate" variant="secondary" small icon="refresh" label="Neu" loading={busy} onPress={generate} />
+            <Button testID="studio-regenerate" variant="secondary" small icon="refresh" label={t('Neu')} loading={busy} onPress={generate} />
           ) : null}
         </View>
       ) : available ? (
-        <Button testID="studio-generate" variant="secondary" small icon="sparkles-outline" label="Shop-Foto erzeugen" loading={busy} onPress={generate} />
+        <Button testID="studio-generate" variant="secondary" small icon="sparkles-outline" label={t('Shop-Foto erzeugen')} loading={busy} onPress={generate} />
       ) : (
         <View style={styles.tip}>
           <Ionicons name="sparkles-outline" size={12} color={colors.textFaint} />
           <Txt variant="caption" style={styles.tipText}>
-            Katalogbild per KI: Google-Schlüssel im Profil hinterlegen
+            {t('Katalogbild per KI: Google-Schlüssel im Profil hinterlegen')}
           </Txt>
         </View>
       )}
       {garment.studio && showing === 'studio' && garment.studio.score ? (
         <Txt testID="studio-score" variant="caption" center>
-          KI-Prüfung: {garment.studio.score}/10{garment.studio.model ? ` · ${modelLabel(garment.studio.model)}` : ''}
+          {t('KI-Prüfung: {score}/10', { score: garment.studio.score })}{garment.studio.model ? ` · ${modelLabel(garment.studio.model)}` : ''}
         </Txt>
       ) : null}
       {busy ? (
         <Txt variant="caption" center>
-          Das Shop-Foto wird erzeugt. Das dauert etwa 10 bis 30 Sekunden.
+          {t('Das Shop-Foto wird erzeugt. Das dauert etwa 10 bis 30 Sekunden.')}
         </Txt>
       ) : null}
       {(error ?? (!busy ? garment.studioError : undefined)) ? (

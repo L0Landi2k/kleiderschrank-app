@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TextLink, Txt } from '@/components/ui';
 import { pollResults, votesLabel } from '@/domain/polls';
+import { t, tp } from '@/i18n';
 import { fetchPolls, usePolls, usePollsEnabled } from '@/services/polls';
 import { colors, iconSize, radius, sizes, spacing } from '@/theme';
 
@@ -13,7 +14,7 @@ import { openPollCreator } from './PollCreateScreen';
 /** „Freundinnen fragen“ neben „Gespeicherte Outfits“ – nur, wenn die Funktion an ist und es zwei Outfits gibt. */
 export function AskFriendsLink({ outfitCount }: { outfitCount: number }) {
   if (!usePollsEnabled() || outfitCount < 2) return null;
-  return <TextLink testID="diary-ask-friends" label="Freundinnen fragen" accessibilityLabel="Freundinnen fragen, welches Outfit" onPress={() => openPollCreator()} />;
+  return <TextLink testID="diary-ask-friends" label={t('Freundinnen fragen')} accessibilityLabel={t('Freundinnen fragen, welches Outfit')} onPress={() => openPollCreator()} />;
 }
 
 /** Zeile „Abstimmungen“ im Tagebuch – nur, wenn an und schon eine Abstimmung existiert. */
@@ -26,19 +27,19 @@ export function PollsRow() {
   if (!enabled || !polls?.length) return null;
   const running = polls.filter((p) => !p.closed);
   const votes = running.reduce((n, p) => n + pollResults(p.options.map((o) => o.votes)).total, 0);
-  const value = running.length ? `${running.length} ${running.length === 1 ? 'läuft' : 'laufen'} · ${votesLabel(votes)}` : `${polls.length} beendet`;
+  const value = running.length ? tp(running.length, '{count} läuft · {votes}', '{count} laufen · {votes}', { votes: votesLabel(votes) }) : t('{count} beendet', { count: polls.length });
   return (
     <Pressable
       testID="diary-polls"
       accessibilityRole="button"
-      accessibilityLabel={`Abstimmungen, ${value}`}
+      accessibilityLabel={t('Abstimmungen, {value}', { value })}
       onPress={() => router.push('/poll' as never)}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfacePressed }]}>
       <View style={styles.icon}>
         <Ionicons name="people-outline" size={iconSize.sm} color={colors.text} />
       </View>
       <View style={styles.body}>
-        <Txt variant="button">Abstimmungen</Txt>
+        <Txt variant="button">{t('Abstimmungen')}</Txt>
         <Txt variant="caption" numberOfLines={1}>
           {value}
         </Txt>

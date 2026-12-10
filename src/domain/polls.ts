@@ -7,6 +7,8 @@
  * Nach `POLL.ttlDays` Tagen löscht der Server Bilder und Stimmen.
  */
 
+import { t, tp, locale } from '../i18n';
+
 export const POLL = {
   minOptions: 2,
   maxOptions: 4,
@@ -31,7 +33,7 @@ export const POLL = {
   votesPerIpHour: 60,
 } as const;
 
-export const DEFAULT_POLL_QUESTION = 'Welches Outfit soll ich anziehen?';
+export const DEFAULT_POLL_QUESTION = t('Welches Outfit soll ich anziehen?');
 
 /** Buchstaben der Optionen (Anzeige in App und Seite). */
 export const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
@@ -74,12 +76,12 @@ const GARMENT_ID = /^[\w-]{1,64}$/;
 export type PollInputError = 'options_count' | 'option_empty' | 'too_many_slots' | 'bad_slot' | 'images' | 'duplicate_options';
 
 export const POLL_INPUT_MESSAGE: Record<PollInputError, string> = {
-  options_count: `Wähle ${POLL.minOptions} bis ${POLL.maxOptions} Outfits.`,
-  option_empty: 'Ein Outfit hat keine Teile.',
-  too_many_slots: 'Ein Outfit hat zu viele Teile.',
-  bad_slot: 'Ein Bild liegt außerhalb der Karte.',
-  images: 'Die Bilder passen nicht zu den Outfits.',
-  duplicate_options: 'Zwei Outfits sind gleich. Wähle verschiedene.',
+  options_count: t('Wähle {min} bis {max} Outfits.', { min: POLL.minOptions, max: POLL.maxOptions }),
+  option_empty: t('Ein Outfit hat keine Teile.'),
+  too_many_slots: t('Ein Outfit hat zu viele Teile.'),
+  bad_slot: t('Ein Bild liegt außerhalb der Karte.'),
+  images: t('Die Bilder passen nicht zu den Outfits.'),
+  duplicate_options: t('Zwei Outfits sind gleich. Wähle verschiedene.'),
 };
 
 /**
@@ -134,9 +136,9 @@ export function validatePollInput(raw: unknown): { ok: true; value: PollInput } 
  * „Blaues Kleid“ verwirrend.
  */
 export function publicPollTitles(raw: readonly string[]): string[] {
-  const letter = (i: number) => `Outfit ${OPTION_LETTERS[i] ?? i + 1}`;
+  const letter = (i: number) => t('Outfit {letter}', { letter: OPTION_LETTERS[i] ?? i + 1 });
   const filled = raw.map((t, i) => cleanText(t, POLL.maxTitle) || letter(i));
-  const keys = filled.map((t) => t.toLocaleLowerCase('de'));
+  const keys = filled.map((t) => t.toLocaleLowerCase(locale()));
   return new Set(keys).size === keys.length ? filled : filled.map((_, i) => letter(i));
 }
 
@@ -172,15 +174,15 @@ export const pollExpiresAt = (createdAt: number) => createdAt + POLL.ttlDays * 8
 /** „noch 6 Tage“, „noch 5 Std.“, „noch wenige Minuten“ oder „beendet“. */
 export function pollTimeLeft(expiresAt: number, now = Date.now()): string {
   const ms = expiresAt - now;
-  if (ms <= 0) return 'beendet';
+  if (ms <= 0) return t('beendet');
   const hours = Math.floor(ms / 3_600_000);
-  if (hours >= 48) return `noch ${Math.floor(hours / 24)} Tage`;
-  if (hours >= 24) return 'noch 1 Tag';
-  if (hours >= 1) return `noch ${hours} Std.`;
-  return 'noch wenige Minuten';
+  if (hours >= 48) return t('noch {days} Tage', { days: Math.floor(hours / 24) });
+  if (hours >= 24) return t('noch 1 Tag');
+  if (hours >= 1) return t('noch {hours} Std.', { hours });
+  return t('noch wenige Minuten');
 }
 
-export const votesLabel = (n: number) => (n === 1 ? '1 Stimme' : `${n} Stimmen`);
+export const votesLabel = (n: number) => tp(n, '{count} Stimme', '{count} Stimmen');
 
 // ── Einladungsbonus ──────────────────────────────────────────────────────────────
 
@@ -211,12 +213,12 @@ export const isReferralCodeShape = (code: string) =>
 export type ReferralDenial = 'own_code' | 'already' | 'too_late' | 'no_device' | 'device_used' | 'same_device';
 
 export const REFERRAL_DENIAL_MESSAGE: Record<ReferralDenial, string> = {
-  own_code: 'Das ist dein eigener Code. Gib ihn einer Freundin.',
-  already: 'Du hast schon einen Einladungscode eingelöst.',
-  too_late: `Einladungscodes lassen sich nur in den ersten ${REFERRAL.redeemWindowDays} Tagen nach dem Start einlösen.`,
-  no_device: 'Bitte die App einmal schließen und neu öffnen, dann noch einmal versuchen.',
-  device_used: 'Auf diesem Handy wurde schon ein Einladungscode eingelöst.',
-  same_device: 'Einladungen gelten nur für ein anderes Handy.',
+  own_code: t('Das ist dein eigener Code. Gib ihn einer Freundin.'),
+  already: t('Du hast schon einen Einladungscode eingelöst.'),
+  too_late: t('Einladungscodes lassen sich nur in den ersten {days} Tagen nach dem Start einlösen.', { days: REFERRAL.redeemWindowDays }),
+  no_device: t('Bitte die App einmal schließen und neu öffnen, dann noch einmal versuchen.'),
+  device_used: t('Auf diesem Handy wurde schon ein Einladungscode eingelöst.'),
+  same_device: t('Einladungen gelten nur für ein anderes Handy.'),
 };
 
 /** Darf diese Nutzerin den Code einlösen? null = ja. Reihenfolge = was sie zuerst ändern kann. */
@@ -250,8 +252,8 @@ export const referralDue = (input: { garments: number; credited: boolean; invite
 /** Text zum Weitergeben des eigenen Codes. */
 export function referralShareText(code: string, appUrl?: string | null): string {
   const lines = [
-    `Ich plane meine Outfits mit der App „Kleiderschrank“. Mit meinem Code ${code} bekommen wir beide ${REFERRAL.bonusTryOns} Anproben extra.`,
-    'Einlösen im Profil unter „Einladungscode eingeben“.',
+    t('Ich plane meine Outfits mit der App „Kleiderschrank“. Mit meinem Code {code} bekommen wir beide {bonus} Anproben extra.', { code, bonus: REFERRAL.bonusTryOns }),
+    t('Einlösen im Profil unter „Einladungscode eingeben“.'),
   ];
   if (appUrl) lines.push(appUrl);
   return lines.join('\n');
@@ -262,7 +264,7 @@ export function referralShareText(code: string, appUrl?: string | null): string 
  * einschaltet (`withCode`); die App zeigt den Text vorher genau so an.
  */
 export function pollShareText(input: { question: string; url: string; code?: string | null; withCode?: boolean }): string {
-  const lines = [input.question, `Tipp kurz auf deinen Favoriten (ohne App, ohne Anmeldung): ${input.url}`];
-  if (input.withCode && input.code) lines.push('', `Selbst ausprobieren? App „Kleiderschrank“, Code ${input.code} = ${REFERRAL.bonusTryOns} Anproben extra.`);
+  const lines = [input.question, t('Tipp kurz auf deinen Favoriten (ohne App, ohne Anmeldung): {url}', { url: input.url })];
+  if (input.withCode && input.code) lines.push('', t('Selbst ausprobieren? App „Kleiderschrank“, Code {code} = {bonus} Anproben extra.', { code: input.code, bonus: REFERRAL.bonusTryOns }));
   return lines.join('\n');
 }

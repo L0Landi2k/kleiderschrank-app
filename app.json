@@ -86,6 +86,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "locales": {
+      "de": "./assets/locales/de.json",
+      "en": "./assets/locales/en.json",
+      "fr": "./assets/locales/fr.json",
+      "es": "./assets/locales/es.json",
+      "it": "./assets/locales/it.json",
+      "nl": "./assets/locales/nl.json",
+      "pl": "./assets/locales/pl.json",
+      "pt": "./assets/locales/pt.json",
+      "tr": "./assets/locales/tr.json"
     }
   }
 }

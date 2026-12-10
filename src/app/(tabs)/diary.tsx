@@ -19,6 +19,7 @@ import { recapTier } from '@/domain/monthRecap';
 import { isPlanValid } from '@/domain/planning';
 import { staleGarments } from '@/domain/rotation';
 import type { Garment, Outfit, PlannedOutfit, WearEntry } from '@/domain/types';
+import { t, tp } from '@/i18n';
 import { useReminders } from '@/store/reminders';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
@@ -120,7 +121,7 @@ export default function DiaryScreen() {
   if (!hydrated) {
     return (
       <Screen>
-        <Header title="Tagebuch" />
+        <Header title={t('Tagebuch')} />
         <View style={styles.center}>
           <ActivityIndicator color={colors.text} />
         </View>
@@ -132,12 +133,12 @@ export default function DiaryScreen() {
   if (garments.length === 0 && wearLog.length === 0 && outfits.length === 0) {
     return (
       <Screen>
-        <Header title="Tagebuch" subtitle="Was du getragen hast" />
+        <Header title={t('Tagebuch')} subtitle={t('Was du getragen hast')} />
         <EmptyState
           icon="calendar-outline"
-          title="Dein Tagebuch ist leer"
-          text="Füge zuerst Teile zu deinem Kleiderschrank hinzu. Danach trägst du hier ein, was du anhast."
-          action={<Button testID="diary-go-wardrobe" label="Zum Kleiderschrank" icon="arrow-forward" onPress={() => router.navigate('/' as never)} />}
+          title={t('Dein Tagebuch ist leer')}
+          text={t('Füge zuerst Teile zu deinem Kleiderschrank hinzu. Danach trägst du hier ein, was du anhast.')}
+          action={<Button testID="diary-go-wardrobe" label={t('Zum Kleiderschrank')} icon="arrow-forward" onPress={() => router.navigate('/' as never)} />}
         />
       </Screen>
     );
@@ -148,9 +149,9 @@ export default function DiaryScreen() {
   return (
     <Screen>
       <Header
-        title="Tagebuch"
-        subtitle="Was du getragen hast"
-        right={<IconButton testID="diary-trips" icon="briefcase-outline" label="Koffer packen" onPress={openTripPlanner} />}
+        title={t('Tagebuch')}
+        subtitle={t('Was du getragen hast')}
+        right={<IconButton testID="diary-trips" icon="briefcase-outline" label={t('Koffer packen')} onPress={openTripPlanner} />}
       />
       <ScrollView contentContainerStyle={styles.scroll} testID="diary-scroll">
         {recapMonth ? (
@@ -160,18 +161,18 @@ export default function DiaryScreen() {
         ) : null}
         {/* Monatskalender */}
         <View style={styles.monthBar}>
-          <IconButton testID="month-prev" icon="chevron-back" size={18} label="Vorheriger Monat" onPress={() => shiftMonth(-1)} />
+          <IconButton testID="month-prev" icon="chevron-back" size={18} label={t('Vorheriger Monat')} onPress={() => shiftMonth(-1)} />
           <Txt variant="label" testID="month-title">
             {MONTHS_DE[month.m]} {month.y}
           </Txt>
-          <IconButton testID="month-next" icon="chevron-forward" size={18} label="Nächster Monat" onPress={() => shiftMonth(1)} />
+          <IconButton testID="month-next" icon="chevron-forward" size={18} label={t('Nächster Monat')} onPress={() => shiftMonth(1)} />
         </View>
         {showRecapLink ? (
           <View style={styles.recapLink}>
             <TextLink
               testID="month-recap"
-              label={monthPrefix === today.slice(0, 7) ? 'Zwischenstand ansehen' : 'Monatsrückblick ansehen'}
-              accessibilityLabel={`Monatsrückblick ${MONTHS_DE[month.m]} ${month.y} öffnen`}
+              label={monthPrefix === today.slice(0, 7) ? t('Zwischenstand ansehen') : t('Monatsrückblick ansehen')}
+              accessibilityLabel={t('Monatsrückblick {month} {year} öffnen', { month: MONTHS_DE[month.m], year: month.y })}
               color={colors.highlight}
               onPress={() => router.push(`/recap/${monthPrefix}` as never)}
             />
@@ -198,7 +199,7 @@ export default function DiaryScreen() {
                 key={date}
                 testID={`day-${date}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${formatLongDate(parseIsoDate(date))}${entries ? `, ${entries.length} Einträge` : plan ? ', Outfit geplant' : ''}`}
+                accessibilityLabel={`${formatLongDate(parseIsoDate(date))}${entries ? t(', {count} Einträge', { count: entries.length }) : plan ? t(', Outfit geplant') : ''}`}
                 accessibilityState={{ selected: isSel }}
                 onPress={() => setSelected(date)}
                 style={styles.cell}>
@@ -234,25 +235,25 @@ export default function DiaryScreen() {
         {selectedPlan ? (
           <PlannedCard
             testID="diary-plan"
-            title={selected === today ? 'Für heute geplant' : 'Geplant'}
+            title={selected === today ? t('Für heute geplant') : t('Geplant')}
             subtitle={occasionLabel(selectedPlan.occasion, customOccasions) || undefined}
             garments={resolve(selectedPlan.garmentIds)}
             onPressGarment={openGarment}
             primary={
-              selected === today ? { testID: 'diary-plan-wear', label: 'Getragen', onPress: () => wearPlan(selectedPlan) } : undefined
+              selected === today ? { testID: 'diary-plan-wear', label: t('Getragen'), onPress: () => wearPlan(selectedPlan) } : undefined
             }
-            secondary={{ testID: 'diary-plan-remove', label: 'Plan entfernen', onPress: () => removePlan(selectedPlan.id) }}
+            secondary={{ testID: 'diary-plan-remove', label: t('Plan entfernen'), onPress: () => removePlan(selectedPlan.id) }}
             style={styles.dayCard}
           />
         ) : selectedEntries.length === 0 ? (
           <Hint>
             {selected === today
-              ? 'Heute noch nichts eingetragen. Tippe unter „Heute“ bei einem Vorschlag auf „Heute getragen“.'
+              ? t('Heute noch nichts eingetragen. Tippe unter „Heute“ bei einem Vorschlag auf „Heute getragen“.')
               : selected > today
                 ? combos.length
-                  ? 'Dieser Tag liegt noch vor dir.'
-                  : 'Dieser Tag liegt noch vor dir. Sobald du Outfits speicherst oder trägst, kannst du hier eines einplanen.'
-                : 'An diesem Tag ist nichts eingetragen.'}
+                  ? t('Dieser Tag liegt noch vor dir.')
+                  : t('Dieser Tag liegt noch vor dir. Sobald du Outfits speicherst oder trägst, kannst du hier eines einplanen.')
+                : t('An diesem Tag ist nichts eingetragen.')}
           </Hint>
         ) : (
           selectedEntries.map((w) => (
@@ -261,18 +262,18 @@ export default function DiaryScreen() {
               testID={`wear-entry-${w.id}`}
               tone="neutral"
               icon="checkmark-circle"
-              title="Getragen"
-              subtitle={occasionLabel(w.occasion, customOccasions) || 'Outfit'}
+              title={t('Getragen')}
+              subtitle={occasionLabel(w.occasion, customOccasions) || t('Outfit')}
               garments={resolve(w.garmentIds)}
               onPressGarment={openGarment}
-              emptyText="Teile wurden gelöscht"
+              emptyText={t('Teile wurden gelöscht')}
               headerAction={
                 <IconButton
                   testID={`wear-delete-${w.id}`}
                   icon="trash-outline"
                   size={18}
                   color={colors.textMuted}
-                  label="Eintrag löschen"
+                  label={t('Eintrag löschen')}
                   onPress={() => removeWear(w.id)}
                   style={styles.cardAction}
                 />
@@ -285,7 +286,7 @@ export default function DiaryScreen() {
         {canBackfill ? (
           <>
             <Hint style={styles.pickHint}>
-              {selected === today ? 'Oder direkt hier eintragen:' : 'Vergessen? Tippe auf das Outfit, das du getragen hast:'}
+              {selected === today ? t('Oder direkt hier eintragen:') : t('Vergessen? Tippe auf das Outfit, das du getragen hast:')}
             </Hint>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tileRow}>
               {combos.slice(0, 10).map((c, i) => (
@@ -293,7 +294,7 @@ export default function DiaryScreen() {
                   key={c.key}
                   testID={`backfill-${i}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`Als getragen eintragen: ${c.items.map((g) => g.name).join(', ')}`}
+                  accessibilityLabel={t('Als getragen eintragen: {items}', { items: c.items.map((g) => g.name).join(', ') })}
                   onPress={() => logWear({ garmentIds: c.items.map((g) => g.id), occasion: c.occasion, outfitId: c.outfitId, date: selected })}
                   style={({ pressed }) => [styles.pickTile, pressed && { opacity: 0.8 }]}>
                   <OutfitCollage garments={c.items} aspect={3 / 4} style={styles.savedCollage} />
@@ -305,14 +306,14 @@ export default function DiaryScreen() {
 
         {canPlan ? (
           <>
-            <Hint style={styles.pickHint}>Outfit für diesen Tag planen:</Hint>
+            <Hint style={styles.pickHint}>{t('Outfit für diesen Tag planen:')}</Hint>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tileRow}>
               {combos.slice(0, 10).map((c, i) => (
                 <Pressable
                   key={c.key}
                   testID={`plan-pick-${i}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`Für diesen Tag planen: ${c.items.map((g) => g.name).join(', ')}`}
+                  accessibilityLabel={t('Für diesen Tag planen: {items}', { items: c.items.map((g) => g.name).join(', ') })}
                   onPress={() => planOutfit({ date: selected, garmentIds: c.items.map((g) => g.id), occasion: c.occasion })}
                   style={({ pressed }) => [styles.pickTile, pressed && { opacity: 0.8 }]}>
                   <OutfitCollage garments={c.items} aspect={3 / 4} style={styles.savedCollage} />
@@ -328,7 +329,7 @@ export default function DiaryScreen() {
         <Divider style={styles.divider} />
 
         {/* Serie und Auswertung */}
-        <SectionTitle>Deine Serie</SectionTitle>
+        <SectionTitle>{t('Deine Serie')}</SectionTitle>
         <View style={styles.pad}>
           <HabitCard streak={streak} testID="diary-habit" />
         </View>
@@ -337,7 +338,7 @@ export default function DiaryScreen() {
           <DiaryIntro onStart={() => router.navigate('/(tabs)/today' as never)} />
         ) : (
           <>
-            <SectionTitle>Dein Schrank in Zahlen</SectionTitle>
+            <SectionTitle>{t('Dein Schrank in Zahlen')}</SectionTitle>
             {/* Ein Block: Nutzung oben, darunter Gesamt- und Monatszahlen im selben Raster. */}
             <View style={styles.numbers}>
               {insights.total > 0 ? (
@@ -345,7 +346,11 @@ export default function DiaryScreen() {
                   <View style={styles.usageHead}>
                     <Txt variant="display">{usagePct} %</Txt>
                     <Txt variant="small" muted style={{ flex: 1 }}>
-                      deines Schranks in den letzten {USAGE_DAYS} Tagen getragen – {insights.usedRecently} von {insights.total} Teilen
+                      {t('deines Schranks in den letzten {days} Tagen getragen – {used} von {total} Teilen', {
+                        days: USAGE_DAYS,
+                        used: insights.usedRecently,
+                        total: insights.total,
+                      })}
                     </Txt>
                   </View>
                   <View style={styles.bar}>
@@ -353,56 +358,59 @@ export default function DiaryScreen() {
                   </View>
                   {insights.total < insights.sizeGoal ? (
                     <Txt variant="caption">
-                      {insights.total} von {insights.sizeGoal} Teilen erfasst. Je vollständiger dein Schrank, desto treffender die Vorschläge.
+                      {t('{total} von {goal} Teilen erfasst. Je vollständiger dein Schrank, desto treffender die Vorschläge.', {
+                        total: insights.total,
+                        goal: insights.sizeGoal,
+                      })}
                     </Txt>
                   ) : null}
                 </View>
               ) : null}
               <View style={styles.statGroup}>
                 <Txt variant="label" muted>
-                  Insgesamt
+                  {t('Insgesamt')}
                 </Txt>
                 <View style={styles.statRow}>
-                  <Stat value={streak.daysLogged} label="Tage erfasst" />
-                  <Stat value={insights.neverWorn} label="Nie getragen" />
+                  <Stat value={streak.daysLogged} label={t('Tage erfasst')} />
+                  <Stat value={insights.neverWorn} label={t('Nie getragen')} />
                   {insights.costPerWear != null ? (
-                    <Stat value={formatPrice(insights.costPerWear)} label="Ø pro Tragen" />
+                    <Stat value={formatPrice(insights.costPerWear)} label={t('Ø pro Tragen')} />
                   ) : insights.topColor ? (
-                    <Stat value={insights.topColor.label} label="Lieblingsfarbe" />
+                    <Stat value={insights.topColor.label} label={t('Lieblingsfarbe')} />
                   ) : (
-                    <Stat value={insights.wears} label="Einsätze" />
+                    <Stat value={insights.wears} label={t('Einsätze')} />
                   )}
                 </View>
               </View>
               <View style={styles.statGroup}>
                 <Txt variant="label" muted>
-                  Im {MONTHS_DE[month.m]}
+                  {t('Im {month}', { month: MONTHS_DE[month.m] })}
                 </Txt>
                 <View style={styles.statRow}>
-                  <Stat value={monthEntries.length} label={monthEntries.length === 1 ? 'Outfit' : 'Outfits'} />
-                  <Stat value={new Set(monthEntries.flatMap((w) => w.garmentIds)).size} label="Teile im Einsatz" />
-                  <Stat value={longUnworn.length} label="Ladenhüter" />
+                  <Stat value={monthEntries.length} label={tp(monthEntries.length, 'Outfit', 'Outfits')} />
+                  <Stat value={new Set(monthEntries.flatMap((w) => w.garmentIds)).size} label={t('Teile im Einsatz')} />
+                  <Stat value={longUnworn.length} label={t('Ladenhüter')} />
                 </View>
               </View>
             </View>
 
-            <SectionTitle>Am häufigsten getragen</SectionTitle>
+            <SectionTitle>{t('Am häufigsten getragen')}</SectionTitle>
             {topWorn.length === 0 ? (
-              <Hint>Noch keine Trage-Daten. Sobald du Outfits als getragen markierst, siehst du hier deine Lieblinge.</Hint>
+              <Hint>{t('Noch keine Trage-Daten. Sobald du Outfits als getragen markierst, siehst du hier deine Lieblinge.')}</Hint>
             ) : (
-              <TileRow garments={topWorn} caption={(g) => `${g.wearCount}× getragen`} onPress={openGarment} prefix="top" />
+              <TileRow garments={topWorn} caption={(g) => t('{count}× getragen', { count: g.wearCount })} onPress={openGarment} prefix="top" />
             )}
 
             {costPerWear.length ? (
               <>
-                <SectionTitle>Kosten pro Tragen</SectionTitle>
+                <SectionTitle>{t('Kosten pro Tragen')}</SectionTitle>
                 <View style={styles.cpwList}>
                   {costPerWear.map((g) => (
                     <Pressable
                       key={g.id}
                       testID={`cpw-${g.id}`}
                       accessibilityRole="button"
-                      accessibilityLabel={`${g.name}: ${formatPrice(g.price! / g.wearCount)} pro Tragen`}
+                      accessibilityLabel={t('{name}: {price} pro Tragen', { name: g.name, price: formatPrice(g.price! / g.wearCount) })}
                       onPress={() => openGarment(g)}
                       style={({ pressed }) => [styles.cpwRow, pressed && { opacity: 0.6 }]}>
                       <View style={styles.cpwThumb}>
@@ -413,7 +421,7 @@ export default function DiaryScreen() {
                           {g.name}
                         </Txt>
                         <Txt variant="caption">
-                          {formatPrice(g.price)} · {g.wearCount}× getragen
+                          {t('{price} · {count}× getragen', { price: formatPrice(g.price), count: g.wearCount })}
                         </Txt>
                       </View>
                       <Txt variant="small" style={styles.cpwValue}>
@@ -425,13 +433,13 @@ export default function DiaryScreen() {
               </>
             ) : null}
 
-            <SectionTitle>Lange nicht getragen</SectionTitle>
+            <SectionTitle>{t('Lange nicht getragen')}</SectionTitle>
             {longUnworn.length === 0 ? (
-              <Hint>Alles im Einsatz – kein Teil liegt länger als {staleDays} Tage im Schrank.</Hint>
+              <Hint>{t('Alles im Einsatz – kein Teil liegt länger als {days} Tage im Schrank.', { days: staleDays })}</Hint>
             ) : (
               <TileRow
                 garments={longUnworn.slice(0, 12).map((s) => s.garment)}
-                caption={(g) => (g.lastWornAt ? `Vor ${daysBetweenIso(g.lastWornAt, today)} Tagen` : 'Noch nie getragen')}
+                caption={(g) => (g.lastWornAt ? t('Vor {days} Tagen', { days: daysBetweenIso(g.lastWornAt, today) }) : t('Noch nie getragen'))}
                 onPress={openGarment}
                 prefix="unworn"
               />
@@ -442,10 +450,10 @@ export default function DiaryScreen() {
         <Divider style={styles.divider} />
 
         {/* Gespeicherte Outfits */}
-        <SectionTitle right={<AskFriendsLink outfitCount={outfits.length} />}>Gespeicherte Outfits</SectionTitle>
+        <SectionTitle right={<AskFriendsLink outfitCount={outfits.length} />}>{t('Gespeicherte Outfits')}</SectionTitle>
         <PollsRow />
         {outfits.length === 0 ? (
-          <Hint>Noch keine Outfits gespeichert. Merke dir Vorschläge mit dem Lesezeichen oder stelle eigene im Studio zusammen.</Hint>
+          <Hint>{t('Noch keine Outfits gespeichert. Merke dir Vorschläge mit dem Lesezeichen oder stelle eigene im Studio zusammen.')}</Hint>
         ) : (
           <View style={styles.grid}>
             {outfits.map((o) => {
@@ -455,7 +463,7 @@ export default function DiaryScreen() {
                   <Pressable
                     testID={`saved-outfit-${o.id}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`${o.name ?? 'Outfit'} im Studio öffnen`}
+                    accessibilityLabel={t('{name} im Studio öffnen', { name: o.name ?? t('Outfit') })}
                     onPress={() => openOutfit(o)}
                     style={({ pressed }) => pressed && { opacity: 0.8 }}>
                     <OutfitCollage garments={items} aspect={3 / 4} style={styles.savedCollage} />
@@ -463,10 +471,10 @@ export default function DiaryScreen() {
                   <View style={styles.savedMeta}>
                     <View style={{ flex: 1 }}>
                       <Txt variant="small" numberOfLines={1} style={styles.savedName}>
-                        {o.name ?? 'Outfit'}
+                        {o.name ?? t('Outfit')}
                       </Txt>
                       <Txt variant="caption" numberOfLines={1}>
-                        {occasionLabel(o.occasion, customOccasions) || `${items.length} Teile`}
+                        {occasionLabel(o.occasion, customOccasions) || t('{count} Teile', { count: items.length })}
                       </Txt>
                     </View>
                     <IconButton
@@ -474,7 +482,7 @@ export default function DiaryScreen() {
                       icon="trash-outline"
                       size={18}
                       color={colors.textMuted}
-                      label="Outfit löschen"
+                      label={t('Outfit löschen')}
                       onPress={() => removeOutfit(o.id)}
                     />
                   </View>
@@ -498,18 +506,18 @@ function Hint({ children, style }: { children: ReactNode; style?: StyleProp<Text
 }
 
 const INTRO_POINTS: { icon: IconName; text: string }[] = [
-  { icon: 'heart-outline', text: 'Deine Lieblingsteile und was ein Teil pro Tragen kostet' },
-  { icon: 'pie-chart-outline', text: 'Wie viel von deinem Schrank wirklich im Einsatz ist' },
-  { icon: 'time-outline', text: 'Teile, die schon lange auf ihren Auftritt warten' },
+  { icon: 'heart-outline', text: t('Deine Lieblingsteile und was ein Teil pro Tragen kostet') },
+  { icon: 'pie-chart-outline', text: t('Wie viel von deinem Schrank wirklich im Einsatz ist') },
+  { icon: 'time-outline', text: t('Teile, die schon lange auf ihren Auftritt warten') },
 ];
 
 /** Statt einer Wand aus Nullen: was hier erscheint, sobald das erste Outfit eingetragen ist. */
 function DiaryIntro({ onStart }: { onStart: () => void }) {
   return (
     <View style={styles.intro} testID="diary-intro">
-      <Txt variant="headline">Dein Schrank in Zahlen</Txt>
+      <Txt variant="headline">{t('Dein Schrank in Zahlen')}</Txt>
       <Txt variant="small" muted>
-        Trag ein, was du anhast – schon ab dem ersten Outfit füllt sich diese Seite:
+        {t('Trag ein, was du anhast – schon ab dem ersten Outfit füllt sich diese Seite:')}
       </Txt>
       <View style={styles.introPoints}>
         {INTRO_POINTS.map((p) => (
@@ -523,7 +531,7 @@ function DiaryIntro({ onStart }: { onStart: () => void }) {
           </View>
         ))}
       </View>
-      <Button testID="diary-start" label="Zum heutigen Vorschlag" icon="arrow-forward" onPress={onStart} style={styles.introButton} />
+      <Button testID="diary-start" label={t('Zum heutigen Vorschlag')} icon="arrow-forward" onPress={onStart} style={styles.introButton} />
     </View>
   );
 }

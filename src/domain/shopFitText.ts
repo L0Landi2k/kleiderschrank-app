@@ -12,6 +12,8 @@
  *   „Größe des Models: 1,77 m, trägt Größe 36“
  */
 
+import { t } from '../i18n';
+
 export type FitCut = 'slim' | 'regular' | 'loose' | 'oversized';
 /** Empfehlung bei der Größenwahl: kleiner bestellen, normal, größer bestellen. */
 export type SizeAdvice = 'smaller' | 'true' | 'larger';
@@ -91,18 +93,18 @@ function parseModel(text: string): Pick<ShopFitHints, 'modelHeightCm' | 'modelSi
 function parseNotes(text: string): string[] {
   const notes: string[] = [];
   const stretch = text.match(/(\d{1,2})\s*%\s*(elast(h)?an|elastane|spandex|lycra)/i);
-  if (stretch) notes.push(`dehnbar (${stretch[1]} % Elasthan)`);
-  else if (/\b(stretch|dehnbar|elastisch)\b/i.test(text)) notes.push('dehnbar');
-  if (/\b(cropped|kurz geschnitten|bauchfrei)\b/i.test(text)) notes.push('kurz geschnitten');
-  if (/\b(longline|verlängert|extra lang|lang geschnitten)\b/i.test(text)) notes.push('lang geschnitten');
-  if (/\b(high[- ]?waist|hoher bund|hohe taille)\b/i.test(text)) notes.push('hoher Bund');
-  if (/\b(low[- ]?waist|tiefer bund)\b/i.test(text)) notes.push('tiefer Bund');
-  if (/\bdropped shoulders?\b|überschnittene schultern/i.test(text)) notes.push('überschnittene Schultern');
+  if (stretch) notes.push(t('dehnbar ({percent} % Elasthan)', { percent: stretch[1] }));
+  else if (/\b(stretch|dehnbar|elastisch)\b/i.test(text)) notes.push(t('dehnbar'));
+  if (/\b(cropped|kurz geschnitten|bauchfrei)\b/i.test(text)) notes.push(t('kurz geschnitten'));
+  if (/\b(longline|verlängert|extra lang|lang geschnitten)\b/i.test(text)) notes.push(t('lang geschnitten'));
+  if (/\b(high[- ]?waist|hoher bund|hohe taille)\b/i.test(text)) notes.push(t('hoher Bund'));
+  if (/\b(low[- ]?waist|tiefer bund)\b/i.test(text)) notes.push(t('tiefer Bund'));
+  if (/\bdropped shoulders?\b|überschnittene schultern/i.test(text)) notes.push(t('überschnittene Schultern'));
   return notes;
 }
 
 export function parseShopFitText(text: string): ShopFitHints {
-  const t = text.replace(/ /g, ' ');
+  const t = text.replace(/ /g, ' ');
   const hints: ShopFitHints = { notes: parseNotes(t), ...parseModel(t) };
   for (const [cut, re] of CUT_PATTERNS) {
     if (re.test(t)) {

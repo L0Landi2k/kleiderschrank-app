@@ -11,6 +11,7 @@ import type {
   WearEntry,
 } from './types';
 import type { WeatherCity } from './weather';
+import { t, tp } from '../i18n';
 
 /**
  * Cloud-Sicherung und Handywechsel – reine Logik (App und Server).
@@ -344,7 +345,7 @@ export function uploadGuard(
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MONTHS = [t('Januar'), t('Februar'), t('März'), t('April'), t('Mai'), t('Juni'), t('Juli'), t('August'), t('September'), t('Oktober'), t('November'), t('Dezember')];
 
 /** „3. Dezember“ (mit Jahr, wenn nicht das aktuelle). */
 export function backupDateLabel(at: number, now: number): string {
@@ -356,18 +357,18 @@ export function backupDateLabel(at: number, now: number): string {
 
 /** „Gesichert gerade eben / vor 5 Min / vor 3 Std / gestern / am 3. Dezember“. */
 export function backupAgeLabel(at: number | null, now: number): string {
-  if (!at) return 'Noch nicht gesichert';
+  if (!at) return t('Noch nicht gesichert');
   const diff = Math.max(0, now - at);
-  if (diff < MINUTE) return 'Gesichert gerade eben';
-  if (diff < HOUR) return `Gesichert vor ${Math.floor(diff / MINUTE)} Min`;
+  if (diff < MINUTE) return t('Gesichert gerade eben');
+  if (diff < HOUR) return t('Gesichert vor {minutes} Min', { minutes: Math.floor(diff / MINUTE) });
   const day = (t: number) => {
     const d = new Date(t);
     return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   };
   const days = Math.round((day(now) - day(at)) / (24 * HOUR));
-  if (days === 0) return `Gesichert vor ${Math.floor(diff / HOUR)} Std`;
-  if (days === 1) return 'Gesichert gestern';
-  return `Gesichert am ${backupDateLabel(at, now)}`;
+  if (days === 0) return t('Gesichert vor {hours} Std', { hours: Math.floor(diff / HOUR) });
+  if (days === 1) return t('Gesichert gestern');
+  return t('Gesichert am {date}', { date: backupDateLabel(at, now) });
 }
 
 /** Speicherplatz der Sicherung je Abo-Stufe (App und Server). */
@@ -403,7 +404,7 @@ export const cloudPieces = (meta: Pick<BackupMeta, 'garments'> & { own?: number 
 
 /** Rückfrage vor dem bewussten Überschreiben: nennt beide Stände mit Zahlen und was verloren geht. */
 export function overwriteWarning(cloud: (Pick<BackupMeta, 'garments'> & { own?: number }) | null, localOwn: number): string {
-  const here = plural(localOwn, 'eigenen Teil', 'eigenen Teilen');
-  const before = cloud ? `Die Sicherung mit ${plural(cloudPieces(cloud), 'Teil', 'Teilen')}` : 'Der Stand in der Cloud';
-  return `${before} wird durch den Schrank auf diesem Handy mit ${here} ersetzt. Was nur in der Sicherung liegt, geht verloren.`;
+  const here = tp(localOwn, '{count} eigenen Teil', '{count} eigenen Teilen');
+  const before = cloud ? tp(cloudPieces(cloud), 'Die Sicherung mit {count} Teil', 'Die Sicherung mit {count} Teilen') : t('Der Stand in der Cloud');
+  return t('{before} wird durch den Schrank auf diesem Handy mit {here} ersetzt. Was nur in der Sicherung liegt, geht verloren.', { before, here });
 }

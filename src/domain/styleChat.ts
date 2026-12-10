@@ -3,6 +3,7 @@ import { seasonOf, WARDROBE_TYPE_INFO } from './catalog';
 import { addDays, idleDays } from './rotation';
 import { wardrobeDigest } from './shopCheck';
 import { seasonName } from './weather';
+import { t as tr, locale } from '../i18n';
 
 /**
  * Stil-Chat: Die Stylistin beantwortet freie Fragen mit dem eigenen Schrank.
@@ -125,7 +126,7 @@ export function sanitizeAnswer(raw: RawAnswer, garments: readonly ChatGarment[])
     if (ids.length < 2 || seen.has(key)) continue;
     seen.add(key);
     outfits.push({
-      title: clip(scrubIds(o.title ?? '', byId), 60) || 'Outfit',
+      title: clip(scrubIds(o.title ?? '', byId), 60) || tr('Outfit'),
       garmentIds: ids,
       why: clip(scrubIds(o.why ?? '', byId), 220),
     });
@@ -139,7 +140,7 @@ export function sanitizeAnswer(raw: RawAnswer, garments: readonly ChatGarment[])
     .filter((gap) => gap.item)
     .slice(0, CHAT_MAX_GAPS);
   const followUps = [...new Set((raw.follow_ups ?? []).map((f) => clip(scrubIds(f, byId), 80)).filter(Boolean))].slice(0, CHAT_MAX_FOLLOW_UPS);
-  const reply = clip(scrubIds(raw.reply ?? '', byId), 900) || 'Schau mal, was ich dir zusammengestellt habe.';
+  const reply = clip(scrubIds(raw.reply ?? '', byId), 900) || tr('Schau mal, was ich dir zusammengestellt habe.');
   return { reply, pieces, outfits, gaps, followUps };
 }
 
@@ -149,7 +150,7 @@ function stableOrder<T extends Pick<Garment, 'id' | 'category' | 'name'>>(garmen
   return [...garments].sort(
     (a, b) =>
       (CATEGORY_RANK.get(a.category) ?? 0) - (CATEGORY_RANK.get(b.category) ?? 0) ||
-      a.name.localeCompare(b.name, 'de') ||
+      a.name.localeCompare(b.name, locale()) ||
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   );
 }
@@ -199,9 +200,9 @@ export function chatDigest(garments: readonly Garment[], wearLog: readonly WearE
   ].join('\n');
 }
 
-const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-const WEEKDAYS_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const WEEKDAYS = [tr('Sonntag'), tr('Montag'), tr('Dienstag'), tr('Mittwoch'), tr('Donnerstag'), tr('Freitag'), tr('Samstag')];
+const WEEKDAYS_SHORT = [tr('So'), tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa')];
+const MONTHS = [tr('Januar'), tr('Februar'), tr('März'), tr('April'), tr('Mai'), tr('Juni'), tr('Juli'), tr('August'), tr('September'), tr('Oktober'), tr('November'), tr('Dezember')];
 
 const parseIso = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -216,8 +217,8 @@ export function chatLongDate(iso: string): string {
 
 /** „Morgen“, „Fr 11.“ … für die Planen-Chips. */
 export function planDayLabel(iso: string, today: string): string {
-  if (iso === addDays(today, 1)) return 'Morgen';
-  if (iso === today) return 'Heute';
+  if (iso === addDays(today, 1)) return tr('Morgen');
+  if (iso === today) return tr('Heute');
   const d = parseIso(iso);
   return `${WEEKDAYS_SHORT[d.getDay()]} ${d.getDate()}.`;
 }
@@ -270,10 +271,10 @@ export function starterQuestions(garments: readonly Garment[], wearLog: readonly
   const season = seasonName(seasonOf(parseIso(today)));
   const rare = rarelyWorn(garments, wearLog, today);
   return [
-    'Was ziehe ich morgen ins Büro an?',
-    `Was fehlt mir für den ${season}?`,
-    rare ? `Womit kombiniere ich „${rare.name}“?` : 'Welche Teile passen am besten zusammen?',
-    'Ich bin zu einer Hochzeit eingeladen',
+    tr('Was ziehe ich morgen ins Büro an?'),
+    tr('Was fehlt mir für den {season}?', { season }),
+    rare ? tr('Womit kombiniere ich „{name}“?', { name: rare.name }) : tr('Welche Teile passen am besten zusammen?'),
+    tr('Ich bin zu einer Hochzeit eingeladen'),
   ];
 }
 
@@ -315,7 +316,7 @@ export function historyForApi(messages: readonly ChatMessage[]): { role: 'user' 
 /** Titel eines Gesprächs aus der ersten Frage, an einer Wortgrenze gekürzt. */
 export function conversationTitle(first: string): string {
   const t = first.replace(/\s+/g, ' ').trim();
-  if (t.length <= 48) return t || 'Gespräch';
+  if (t.length <= 48) return t || tr('Gespräch');
   const cut = t.slice(0, 48);
   const space = cut.lastIndexOf(' ');
   return `${(space > 24 ? cut.slice(0, space) : cut).replace(/[\s,.;:!?–-]+$/, '')}…`;

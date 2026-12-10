@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { PLANS, trialStatus, type Plan, type QuotaKey, type QuotaStatus, type TrialStatus } from '@/domain/plans';
+import { t } from '@/i18n';
 import { fetchAccount, isBackendMode, releaseGarment, syncGarments, type AccountStatus } from '@/services/backend/api';
 import { kvStorage } from '@/services/storage/kv';
 import { backupHydrated, isRestoring, useBackup } from '@/store/backup';
@@ -31,7 +32,7 @@ export const useAccount = create<AccountState>()(
         try {
           set({ status: await fetchAccount(), error: null, loading: false });
         } catch (e) {
-          set({ error: e instanceof Error ? e.message : 'Konto nicht erreichbar.', loading: false });
+          set({ error: e instanceof Error ? e.message : t('Konto nicht erreichbar.'), loading: false });
         }
       },
       clear: () => set({ status: null, error: null }),
@@ -80,7 +81,7 @@ export function useTrial(): TrialStatus | null {
   return trial;
 }
 
-export const MESSAGE_TRIAL_OVER = 'Deine Testphase ist vorbei. Mit Plus oder Premium geht es weiter, deine Teile bleiben erhalten.';
+export const MESSAGE_TRIAL_OVER = t('Deine Testphase ist vorbei. Mit Plus oder Premium geht es weiter, deine Teile bleiben erhalten.');
 
 /**
  * Darf noch ein Teil in den Schrank? Prüft lokal gegen die Schrankgröße der

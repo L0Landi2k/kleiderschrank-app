@@ -13,6 +13,7 @@ import { matchesOccasion } from '@/domain/occasions';
 import { sourceHost } from '@/domain/resale';
 import { idleDays, idleText } from '@/domain/rotation';
 import { SEASONS, type Garment } from '@/domain/types';
+import { locale, t } from '@/i18n';
 import { saveBackSide, type GarmentFields } from '@/services/garmentPipeline';
 import { deleteImage } from '@/services/storage/images';
 import { dropBackFit } from '@/services/studio/fit';
@@ -32,12 +33,12 @@ function formatDate(iso: string | undefined, short = false): string {
   const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
   return Number.isNaN(d.getTime())
     ? iso
-    : d.toLocaleDateString('de-DE', { day: 'numeric', month: short ? 'short' : 'long', year: 'numeric' });
+    : d.toLocaleDateString(locale(), { day: 'numeric', month: short ? 'short' : 'long', year: 'numeric' });
 }
 
 /** „Ganzjährig“ oder die Jahreszeiten in fester Reihenfolge. */
 function seasonText(seasons: Garment['seasons']): string {
-  if (SEASONS.every((s) => seasons.includes(s))) return 'Ganzjährig';
+  if (SEASONS.every((s) => seasons.includes(s))) return t('Ganzjährig');
   return SEASONS.filter((s) => seasons.includes(s))
     .map((s) => SEASON_LABEL[s])
     .join(', ');
@@ -64,7 +65,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
 
   const topBar = (right?: ReactNode) => (
     <View style={styles.topBar}>
-      <IconButton testID="garment-back" icon="chevron-back" size={26} label="Zurück" onPress={editing ? () => setEditing(null) : back} style={styles.iconBtn} />
+      <IconButton testID="garment-back" icon="chevron-back" size={26} label={t('Zurück')} onPress={editing ? () => setEditing(null) : back} style={styles.iconBtn} />
       <View style={{ flex: 1 }} />
       {right}
     </View>
@@ -77,9 +78,9 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         {hydrated ? (
           <EmptyState
             icon="shirt-outline"
-            title="Teil nicht gefunden"
-            text="Vielleicht wurde es gelöscht."
-            action={<Button testID="garment-missing-back" variant="secondary" label="Zum Kleiderschrank" onPress={() => router.replace('/')} />}
+            title={t('Teil nicht gefunden')}
+            text={t('Vielleicht wurde es gelöscht.')}
+            action={<Button testID="garment-missing-back" variant="secondary" label={t('Zum Kleiderschrank')} onPress={() => router.replace('/')} />}
           />
         ) : null}
       </Screen>
@@ -100,9 +101,9 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
     return (
       <Screen edges={['top', 'bottom', 'left', 'right']}>
         <View style={[styles.topBar, styles.topBarRule]}>
-          <IconButton testID="edit-cancel" icon="close" size={26} label="Bearbeiten abbrechen" onPress={() => setEditing(null)} style={styles.iconBtn} />
+          <IconButton testID="edit-cancel" icon="close" size={26} label={t('Bearbeiten abbrechen')} onPress={() => setEditing(null)} style={styles.iconBtn} />
           <Txt variant="label" style={{ flex: 1, textAlign: 'center' }}>
-            Bearbeiten
+            {t('Bearbeiten')}
           </Txt>
           <View style={styles.iconBtn} />
         </View>
@@ -112,8 +113,8 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           footer={
             <View style={styles.footer}>
               <View style={styles.footerRow}>
-                <Button testID="edit-cancel-button" variant="secondary" label="Abbrechen" onPress={() => setEditing(null)} style={styles.footerSecondary} />
-                <Button testID="edit-save" label="Speichern" onPress={save} style={styles.footerPrimary} />
+                <Button testID="edit-cancel-button" variant="secondary" label={t('Abbrechen')} onPress={() => setEditing(null)} style={styles.footerSecondary} />
+                <Button testID="edit-save" label={t('Speichern')} onPress={save} style={styles.footerPrimary} />
               </View>
             </View>
           }>
@@ -127,7 +128,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   }
 
   const remove = async () => {
-    const ok = await confirmAction('Teil löschen?', `„${garment.name}“ wird aus deinem Kleiderschrank und aus allen Outfits entfernt.`, 'Löschen');
+    const ok = await confirmAction(t('Teil löschen?'), t('„{name}“ wird aus deinem Kleiderschrank und aus allen Outfits entfernt.', { name: garment.name }), t('Löschen'));
     if (!ok) return;
     useWardrobe.getState().removeGarment(garment.id);
     back();
@@ -155,7 +156,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           testID="garment-favorite"
           icon={garment.favorite ? 'heart' : 'heart-outline'}
           size={24}
-          label={garment.favorite ? 'Favorit entfernen' : 'Als Favorit merken'}
+          label={garment.favorite ? t('Favorit entfernen') : t('Als Favorit merken')}
           onPress={() => useWardrobe.getState().toggleFavorite(garment.id)}
           style={styles.iconBtn}
         />,
@@ -166,19 +167,19 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
             <Notice
               tone="info"
               icon="sparkles-outline"
-              text="Automatisch erkannt. Stimmt alles?"
+              text={t('Automatisch erkannt. Stimmt alles?')}
               action={
                 <View style={styles.reviewActions}>
                   <TextLink
                     testID="review-ok"
-                    label="Passt so"
-                    accessibilityLabel="Angaben passen, Teil als geprüft markieren"
+                    label={t('Passt so')}
+                    accessibilityLabel={t('Angaben passen, Teil als geprüft markieren')}
                     onPress={() => useWardrobe.getState().updateGarment(garment.id, { needsReview: undefined })}
                   />
                   <TextLink
                     testID="review-edit"
-                    label="Bearbeiten"
-                    accessibilityLabel="Angaben bearbeiten"
+                    label={t('Bearbeiten')}
+                    accessibilityLabel={t('Angaben bearbeiten')}
                     color={colors.textMuted}
                     onPress={() => setEditing(fieldsOf(garment))}
                   />
@@ -189,7 +190,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         ) : null}
         <View style={styles.imageWrap}>
           <GarmentImage
-            garment={face === 'back' && garment.back ? { imageUri: garment.back.uri, name: `${garment.name}, Rückseite` } : garment}
+            garment={face === 'back' && garment.back ? { imageUri: garment.back.uri, name: t('{name}, Rückseite', { name: garment.name }) } : garment}
           />
         </View>
         {archived || (face === 'back' && garment.back) ? null : <StudioPhotoSection garment={garment} />}
@@ -220,15 +221,15 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           <Notice
             tone="info"
             icon="archive-outline"
-            text="Aussortiert: Dieses Teil kommt in keinem Vorschlag mehr vor."
+            text={t('Aussortiert: Dieses Teil kommt in keinem Vorschlag mehr vor.')}
             style={styles.banner}
-            action={<TextLink testID="garment-restore-link" label="Zurückholen" onPress={restore} />}
+            action={<TextLink testID="garment-restore-link" label={t('Zurückholen')} onPress={restore} />}
           />
         ) : stale ? (
           <Notice
             tone="info"
             icon="time-outline"
-            text={garment.lastWornAt ? `Ladenhüter: ${idleText(idle)} nicht getragen.` : `Ladenhüter: ${idleText(idle)} im Schrank und noch nie getragen.`}
+            text={garment.lastWornAt ? t('Ladenhüter: {idle} nicht getragen.', { idle: idleText(idle) }) : t('Ladenhüter: {idle} im Schrank und noch nie getragen.', { idle: idleText(idle) })}
             style={styles.banner}
           />
         ) : null}
@@ -257,8 +258,8 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
             <View style={styles.shopLink}>
               <TextLink
                 testID="garment-shop-link"
-                label="Im Shop ansehen"
-                accessibilityLabel={`Im Shop ansehen${shopHost ? ` (${shopHost})` : ''}, öffnet den Browser`}
+                label={t('Im Shop ansehen')}
+                accessibilityLabel={shopHost ? t('Im Shop ansehen ({shopHost}), öffnet den Browser', { shopHost }) : t('Im Shop ansehen, öffnet den Browser')}
                 onPress={() => void Linking.openURL(shopUrl).catch(() => undefined)}
               />
               {shopHost ? (
@@ -271,39 +272,39 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         </View>
 
         <View style={styles.figures}>
-          <Figure label="Getragen" value={`${garment.wearCount}×`} />
+          <Figure label={t('Getragen')} value={`${garment.wearCount}×`} />
           <View style={styles.figureRule} />
-          <Figure label="Zuletzt" value={garment.lastWornAt ? formatDate(garment.lastWornAt, true) : 'noch nie'} />
+          <Figure label={t('Zuletzt')} value={garment.lastWornAt ? formatDate(garment.lastWornAt, true) : t('noch nie')} />
           {garment.price != null ? (
             <>
               <View style={styles.figureRule} />
-              <Figure label="Pro Tragen" value={costPerWear != null ? formatPrice(costPerWear) : '–'} />
+              <Figure label={t('Pro Tragen')} value={costPerWear != null ? formatPrice(costPerWear) : '–'} />
             </>
           ) : null}
         </View>
 
         <View style={styles.primaryActions}>
           {archived ? (
-            <Button testID="garment-restore" label="Zurück in den Schrank" icon="arrow-undo-outline" onPress={restore} />
+            <Button testID="garment-restore" label={t('Zurück in den Schrank')} icon="arrow-undo-outline" onPress={restore} />
           ) : (
             <>
               <Button
                 testID="garment-outfit"
-                label="Outfit mit diesem Teil"
+                label={t('Outfit mit diesem Teil')}
                 icon="sparkles-outline"
                 onPress={() => openTab('/(tabs)/today', { anchor: garment.id })}
               />
               <Button
                 testID="garment-studio"
                 variant="outline"
-                label="Im Studio kombinieren"
+                label={t('Im Studio kombinieren')}
                 icon="body-outline"
                 onPress={() => openTab('/(tabs)/studio', { garments: garment.id })}
               />
               <Button
                 testID="garment-ask"
                 variant="ghost"
-                label="Dazu fragen"
+                label={t('Dazu fragen')}
                 icon="sparkles-outline"
                 onPress={() => router.push({ pathname: '/chat', params: { garment: garment.id } } as never)}
               />
@@ -311,9 +312,9 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           )}
         </View>
 
-        <Section title="Details">
+        <Section title={t('Details')}>
           <View style={styles.specs}>
-            <Spec label="Farbe">
+            <Spec label={t('Farbe')}>
               <View style={styles.colorValue}>
                 {garment.colors.map((c, i) => (
                   <View key={`${c.name}-${i}`} style={styles.colorItem}>
@@ -323,18 +324,18 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
                 ))}
               </View>
             </Spec>
-            <Spec label="Muster" value={PATTERN_LABEL[garment.pattern]} />
-            <Spec label="Passform" value={FIT_LABEL[garment.fit]} />
-            {garment.material ? <Spec label="Material" value={garment.material} /> : null}
-            {garment.size ? <Spec label="Größe" value={garment.size} /> : null}
-            {garment.category === 'bags' ? <Spec label="Taschengröße" value={BAG_SIZE_LABEL[bagSizeOf(garment)]} /> : null}
-            {seasons ? <Spec label="Saison" value={seasons} /> : null}
-            <Spec label="Formalität" value={`${garment.formality} von 5 · ${FORMALITY_LABEL[garment.formality] ?? ''}`} />
+            <Spec label={t('Muster')} value={PATTERN_LABEL[garment.pattern]} />
+            <Spec label={t('Passform')} value={FIT_LABEL[garment.fit]} />
+            {garment.material ? <Spec label={t('Material')} value={garment.material} /> : null}
+            {garment.size ? <Spec label={t('Größe')} value={garment.size} /> : null}
+            {garment.category === 'bags' ? <Spec label={t('Taschengröße')} value={BAG_SIZE_LABEL[bagSizeOf(garment)]} /> : null}
+            {seasons ? <Spec label={t('Saison')} value={seasons} /> : null}
+            <Spec label={t('Formalität')} value={t('{formality} von 5 · {label}', { formality: garment.formality, label: FORMALITY_LABEL[garment.formality] ?? '' })} />
           </View>
         </Section>
 
         {fitting.length || garment.styleTags.length ? (
-          <Section title="Anlässe und Stil">
+          <Section title={t('Anlässe und Stil')}>
             <View style={styles.tags}>
               {fitting.map((o) => (
                 <Tag key={o.id} icon={o.icon as IconName} label={o.label} />
@@ -347,7 +348,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         ) : null}
 
         {garment.notes ? (
-          <Section title="Notizen">
+          <Section title={t('Notizen')}>
             <Txt variant="small">{garment.notes}</Txt>
           </Section>
         ) : null}
@@ -355,19 +356,19 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         <ResaleCard garment={garment} />
 
         <View style={styles.quiet}>
-          <QuietAction testID="garment-edit" icon="create-outline" label="Bearbeiten" onPress={() => setEditing(fieldsOf(garment))} />
-          {archived ? null : <QuietAction testID="garment-archive" icon="archive-outline" label="Aussortieren" onPress={archive} />}
+          <QuietAction testID="garment-edit" icon="create-outline" label={t('Bearbeiten')} onPress={() => setEditing(fieldsOf(garment))} />
+          {archived ? null : <QuietAction testID="garment-archive" icon="archive-outline" label={t('Aussortieren')} onPress={archive} />}
           <QuietAction
             testID="garment-delete"
             icon="trash-outline"
-            label="Löschen"
-            accessibilityLabel="Endgültig löschen"
+            label={t('Löschen')}
+            accessibilityLabel={t('Endgültig löschen')}
             color={colors.dislike}
             onPress={remove}
           />
         </View>
         <Txt variant="caption" center style={styles.added}>
-          Hinzugefügt am {formatDate(isoDate(new Date(garment.createdAt)))}
+          {t('Hinzugefügt am {date}', { date: formatDate(isoDate(new Date(garment.createdAt))) })}
         </Txt>
       </ScrollView>
     </Screen>

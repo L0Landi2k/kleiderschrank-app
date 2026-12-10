@@ -1,4 +1,5 @@
 import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO, formatPrice } from './catalog';
+import { locale, t } from '../i18n';
 import type { NewPriceCheck } from './newPrice';
 import type { BrandTier, Category, Condition, Garment } from './types';
 
@@ -17,18 +18,18 @@ import type { BrandTier, Category, Condition, Garment } from './types';
  */
 
 export const CONDITION_LABEL: Record<Condition, string> = {
-  like_new: 'Wie neu',
-  very_good: 'Sehr gut',
-  good: 'Gut',
-  worn: 'Getragen',
+  like_new: t('Wie neu'),
+  very_good: t('Sehr gut'),
+  good: t('Gut'),
+  worn: t('Getragen'),
 };
 
 export const BRAND_TIER_LABEL: Record<BrandTier, string> = {
-  luxury: 'Luxusmarke',
-  premium: 'Premium-Marke',
-  mid: 'Mittelklasse',
-  fast_fashion: 'Günstige Marke',
-  unknown: 'Marke unbekannt',
+  luxury: t('Luxusmarke'),
+  premium: t('Premium-Marke'),
+  mid: t('Mittelklasse'),
+  fast_fashion: t('Günstige Marke'),
+  unknown: t('Marke unbekannt'),
 };
 
 /**
@@ -150,7 +151,7 @@ export function estimateResale(g: ResaleFields): ResaleEstimate {
   return { low, high, mid: Math.min(high, Math.max(low, mid)), condition, tier, newPrice, basis };
 }
 
-const euro = (v: number) => `${Math.round(v).toLocaleString('de-DE')} €`;
+const euro = (v: number) => `${Math.round(v).toLocaleString(locale())} €`;
 
 /**
  * Zeile zum Neupreis für die Anzeige, z. B. „Neupreis laut Onlinesuche: ca. 80 € (59–99 €)“.
@@ -160,15 +161,15 @@ export function newPriceLine(e: Pick<ResaleEstimate, 'basis' | 'newPrice'>, chec
   switch (e.basis) {
     case 'purchase':
       // Wie überall beim Kaufpreis (Kachel, Detailkopf) mit Cent: „34,95 €“.
-      return `Dein Kaufpreis: ${formatPrice(e.newPrice)}`;
+      return t('Dein Kaufpreis: {price}', { price: formatPrice(e.newPrice) });
     case 'web': {
       const range = check?.low != null && check?.high != null && check.high > check.low ? ` (${euro(check.low).replace(' €', '')}–${euro(check.high)})` : '';
-      return `Neupreis laut Onlinesuche: ca. ${euro(e.newPrice)}${range}`;
+      return t('Neupreis laut Onlinesuche: ca. {price}{range}', { price: euro(e.newPrice), range });
     }
     case 'ai':
-      return `Geschätzter Neupreis der Marke: ca. ${euro(e.newPrice)}`;
+      return t('Geschätzter Neupreis der Marke: ca. {price}', { price: euro(e.newPrice) });
     default:
-      return `Typischer Neupreis für diese Art: ca. ${euro(e.newPrice)}`;
+      return t('Typischer Neupreis für diese Art: ca. {price}', { price: euro(e.newPrice) });
   }
 }
 
@@ -180,7 +181,7 @@ export function sourceHost(url: string | undefined): string | undefined {
 
 /** „ca. 10–16 €“ */
 export function formatRange(e: Pick<ResaleEstimate, 'low' | 'high'>): string {
-  return `ca. ${e.low}–${e.high} €`;
+  return t('ca. {low}–{high} €', { low: e.low, high: e.high });
 }
 
 export interface WardrobeValue {
@@ -221,16 +222,16 @@ type ListingFields = ResaleFields &
 /** Fertiger Anzeigentext zum Kopieren (Titel, Beschreibung, Preisvorschlag). */
 export function listingText(g: ListingFields): { title: string; body: string; price: number } {
   const e = estimateResale(g);
-  const title = [g.brand, g.name, g.size ? `Gr. ${g.size}` : ''].filter(Boolean).join(' ').slice(0, 80);
+  const title = [g.brand, g.name, g.size ? t('Gr. {size}', { size: g.size }) : ''].filter(Boolean).join(' ').slice(0, 80);
   const colors = g.colors.map((c) => COLOR_INFO[c.name]?.label).filter(Boolean).join(', ');
   const lines = [
-    `${g.brand ? `${g.brand} ` : ''}${g.subcategory || CATEGORY_LABEL[g.category]}${colors ? ` in ${colors}` : ''}.`,
-    g.size ? `Größe: ${g.size}` : '',
-    g.category === 'bags' && g.bagSize ? `Format: ${BAG_SIZE_LABEL[g.bagSize]}` : '',
-    g.material ? `Material: ${g.material}` : '',
-    `Zustand: ${CONDITION_LABEL[e.condition]}${g.conditionNotes ? ` (${g.conditionNotes})` : ''}`,
+    `${g.brand ? `${g.brand} ` : ''}${g.subcategory || CATEGORY_LABEL[g.category]}${colors ? t(' in {colors}', { colors }) : ''}.`,
+    g.size ? t('Größe: {size}', { size: g.size }) : '',
+    g.category === 'bags' && g.bagSize ? t('Format: {format}', { format: BAG_SIZE_LABEL[g.bagSize] }) : '',
+    g.material ? t('Material: {material}', { material: g.material }) : '',
+    `${t('Zustand: {condition}', { condition: CONDITION_LABEL[e.condition] })}${g.conditionNotes ? ` (${g.conditionNotes})` : ''}`,
     '',
-    'Privatverkauf, keine Rücknahme. Versand möglich.',
+    t('Privatverkauf, keine Rücknahme. Versand möglich.'),
   ].filter((l, i, arr) => l !== '' || (i > 0 && arr[i - 1] !== ''));
   return { title, body: lines.join('\n'), price: e.mid };
 }

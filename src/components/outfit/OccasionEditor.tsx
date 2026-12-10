@@ -11,6 +11,7 @@ import { KeyboardScroll } from '@/components/wardrobe/KeyboardScroll';
 import { BAG_SIZE_LABEL, OCCASION_INFO } from '@/domain/catalog';
 import { EXCLUDE_PRESETS, OCCASION_ICONS, PREFER_PRESETS, isExcluded, matchesOccasion, normalizeTerm, resolveOccasion } from '@/domain/occasions';
 import { BAG_SIZES, OCCASIONS, type BagSize, type CustomOccasion, type CustomOccasionId, type Occasion } from '@/domain/types';
+import { t as tr, tp } from '@/i18n';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -72,7 +73,7 @@ function TermField({
       </View>
       <TextField
         testID={`${testIDPrefix}-input`}
-        accessibilityLabel={`${label}: eigenen Begriff hinzufügen`}
+        accessibilityLabel={tr('{label}: eigenen Begriff hinzufügen', { label })}
         value={draft}
         onChangeText={setDraft}
         onSubmitEditing={add}
@@ -82,7 +83,7 @@ function TermField({
         returnKeyType="done"
         right={
           draft.trim() ? (
-            <Pressable testID={`${testIDPrefix}-add`} accessibilityRole="button" accessibilityLabel="Begriff hinzufügen" hitSlop={10} onPress={add}>
+            <Pressable testID={`${testIDPrefix}-add`} accessibilityRole="button" accessibilityLabel={tr('Begriff hinzufügen')} hitSlop={10} onPress={add}>
               <Ionicons name="add-circle-outline" size={22} color={colors.text} />
             </Pressable>
           ) : null
@@ -110,9 +111,9 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
     return (
       <Screen>
         <View style={styles.topBar}>
-          <IconButton testID="occasion-back" icon="chevron-back" size={26} label="Zurück" onPress={back} style={styles.iconBtn} />
+          <IconButton testID="occasion-back" icon="chevron-back" size={26} label={tr('Zurück')} onPress={back} style={styles.iconBtn} />
         </View>
-        <EmptyState icon="pricetags-outline" title="Anlass nicht gefunden" text="Vielleicht wurde er gelöscht." />
+        <EmptyState icon="pricetags-outline" title={tr('Anlass nicht gefunden')} text={tr('Vielleicht wurde er gelöscht.')} />
       </Screen>
     );
   }
@@ -138,7 +139,11 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
 
   const remove = async () => {
     if (!existing) return;
-    const ok = await confirmAction('Anlass löschen?', `„${existing.label}“ wird entfernt. Deine Teile bleiben unverändert im Schrank.`, 'Löschen');
+    const ok = await confirmAction(
+      tr('Anlass löschen?'),
+      tr('„{label}“ wird entfernt. Deine Teile bleiben unverändert im Schrank.', { label: existing.label }),
+      tr('Löschen'),
+    );
     if (!ok) return;
     useWardrobe.getState().removeOccasion(existing.id as CustomOccasionId);
     back();
@@ -147,9 +152,9 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topBar}>
-        <IconButton testID="occasion-back" icon="close" size={26} label="Abbrechen" onPress={back} style={styles.iconBtn} />
+        <IconButton testID="occasion-back" icon="close" size={26} label={tr('Abbrechen')} onPress={back} style={styles.iconBtn} />
         <Txt variant="label" style={{ flex: 1, textAlign: 'center' }}>
-          {isNew ? 'Eigener Anlass' : 'Anlass bearbeiten'}
+          {isNew ? tr('Eigener Anlass') : tr('Anlass bearbeiten')}
         </Txt>
         <View style={styles.iconBtn} />
       </View>
@@ -160,38 +165,38 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
           <View style={styles.footer}>
             <View style={styles.footerRow}>
               <Txt variant="caption" style={{ flex: 1 }} testID="occasion-preview">
-                {fitting.length === 1 ? '1 Teil passt' : `${fitting.length} Teile passen`}
-                {excludedCount ? ` · ${excludedCount} ausgeschlossen` : ''}
+                {tp(fitting.length, '1 Teil passt', '{count} Teile passen')}
+                {excludedCount ? ` · ${tr('{excludedCount} ausgeschlossen', { excludedCount })}` : ''}
               </Txt>
-              <Button testID="occasion-save" label="Speichern" onPress={save} disabled={!canSave} style={styles.save} />
+              <Button testID="occasion-save" label={tr('Speichern')} onPress={save} disabled={!canSave} style={styles.save} />
             </View>
           </View>
         }>
-        <Field label="Name">
+        <Field label={tr('Name')}>
           <TextField
             testID="occasion-name"
-            accessibilityLabel="Name des Anlasses"
+            accessibilityLabel={tr('Name des Anlasses')}
             value={value.label}
             onChangeText={(label) => set({ label })}
-            placeholder="z. B. Brunch mit der Familie"
+            placeholder={tr('z. B. Brunch mit der Familie')}
             returnKeyType="done"
             maxLength={28}
           />
         </Field>
 
-        <Field label="Beschreibung" hint="optional">
+        <Field label={tr('Beschreibung')} hint={tr('optional')}>
           <TextField
             testID="occasion-hint"
-            accessibilityLabel="Beschreibung"
+            accessibilityLabel={tr('Beschreibung')}
             value={value.hint ?? ''}
             onChangeText={(hint) => set({ hint })}
-            placeholder="z. B. Locker, aber gepflegt"
+            placeholder={tr('z. B. Locker, aber gepflegt')}
             returnKeyType="done"
             maxLength={40}
           />
         </Field>
 
-        <Field label="Symbol">
+        <Field label={tr('Symbol')}>
           <View style={styles.icons}>
             {OCCASION_ICONS.map((icon) => {
               const active = value.icon === icon;
@@ -200,7 +205,7 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
                   key={icon}
                   testID={`occasion-icon-${icon}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`Symbol ${icon.replace('-outline', '')}`}
+                  accessibilityLabel={tr('Symbol {name}', { name: icon.replace('-outline', '') })}
                   accessibilityState={{ selected: active }}
                   onPress={() => set({ icon })}
                   style={[styles.icon, active && styles.iconActive]}>
@@ -211,42 +216,42 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
           </View>
         </Field>
 
-        <Field label="Wie schick?" hint={lo === hi ? FORMALITY_LABEL[lo] : `${FORMALITY_LABEL[lo]} bis ${FORMALITY_LABEL[hi]}`}>
-          <Txt variant="caption">Mindestens</Txt>
+        <Field label={tr('Wie schick?')} hint={lo === hi ? FORMALITY_LABEL[lo] : tr('{from} bis {to}', { from: FORMALITY_LABEL[lo], to: FORMALITY_LABEL[hi] })}>
+          <Txt variant="caption">{tr('Mindestens')}</Txt>
           <Segmented testIDPrefix="occasion-formality-min" options={FORMALITY_OPTIONS} value={lo} onChange={(n) => set({ formality: [n, Math.max(n, hi)] })} />
-          <Txt variant="caption">Höchstens</Txt>
+          <Txt variant="caption">{tr('Höchstens')}</Txt>
           <Segmented testIDPrefix="occasion-formality-max" options={FORMALITY_OPTIONS} value={hi} onChange={(n) => set({ formality: [Math.min(lo, n), n] })} />
           <View style={styles.scale}>
-            <Txt variant="caption">lässig</Txt>
-            <Txt variant="caption">formell</Txt>
+            <Txt variant="caption">{tr('lässig')}</Txt>
+            <Txt variant="caption">{tr('formell')}</Txt>
           </View>
         </Field>
 
-        <Field label="Passt wie" hint="Teile dieser Anlässe passen automatisch">
+        <Field label={tr('Passt wie')} hint={tr('Teile dieser Anlässe passen automatisch')}>
           <ChipGroup<Occasion> testIDPrefix="occasion-include" options={INCLUDE_OPTIONS} selected={value.includes} onToggle={(o) => set({ includes: toggle(value.includes, o) })} />
         </Field>
 
         <TermField
-          label="Nicht dabei"
-          hint="wird nie vorgeschlagen"
+          label={tr('Nicht dabei')}
+          hint={tr('wird nie vorgeschlagen')}
           value={value.excludeTerms}
           presets={EXCLUDE_PRESETS}
-          placeholder="Eigener Ausschluss, z. B. Cap"
+          placeholder={tr('Eigener Ausschluss, z. B. Cap')}
           testIDPrefix="occasion-exclude"
           onChange={(excludeTerms) => set({ excludeTerms })}
         />
 
         <TermField
-          label="Am liebsten"
-          hint="wird bevorzugt"
+          label={tr('Am liebsten')}
+          hint={tr('wird bevorzugt')}
           value={value.preferTerms}
           presets={PREFER_PRESETS}
-          placeholder="Eigener Wunsch, z. B. Leinen"
+          placeholder={tr('Eigener Wunsch, z. B. Leinen')}
           testIDPrefix="occasion-prefer"
           onChange={(preferTerms) => set({ preferTerms })}
         />
 
-        <Field label="Tasche" hint={value.bagSizes?.length ? 'nur diese Größen' : 'jede Größe'}>
+        <Field label={tr('Tasche')} hint={value.bagSizes?.length ? tr('nur diese Größen') : tr('jede Größe')}>
           <ChipGroup<BagSize>
             testIDPrefix="occasion-bag"
             options={BAG_OPTIONS}
@@ -258,13 +263,13 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
         <Divider />
         <ToggleRow
           testID="occasion-formal"
-          label="Strenge Farbregeln"
-          hint="Wie bei Business und Festlich, z. B. kein Braun zu Schwarz"
+          label={tr('Strenge Farbregeln')}
+          hint={tr('Wie bei Business und Festlich, z. B. kein Braun zu Schwarz')}
           value={!!value.formal}
           onChange={(formal) => set({ formal })}
         />
 
-        {existing ? <Button testID="occasion-delete" variant="danger" label="Anlass löschen" icon="trash-outline" onPress={remove} /> : null}
+        {existing ? <Button testID="occasion-delete" variant="danger" label={tr('Anlass löschen')} icon="trash-outline" onPress={remove} /> : null}
       </KeyboardScroll>
     </Screen>
   );

@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 
 import { buildSnapshot, checkSnapshot, collectUris, digestOf, metaOf, referencedFiles, uploadGuard, uploadPlan, type BackupSnapshot } from '@/domain/backup';
+import { t } from '@/i18n';
 import {
   BackendError,
   createRecoveryCode,
@@ -299,8 +300,8 @@ export async function prepareMove(): Promise<{ code: string }> {
   if (!useBackup.getState().enabled) patch({ enabled: true, offerDismissed: true });
   await runBackup({ manual: true });
   const st = useBackup.getState();
-  if (st.phase === 'offline') throw new Error('Keine Verbindung. Für den Umzug muss die Sicherung einmal komplett durchlaufen.');
-  if (st.pause) throw new Error('Die Sicherung ist angehalten. Bitte zuerst den Hinweis oben klären.');
+  if (st.phase === 'offline') throw new Error(t('Keine Verbindung. Für den Umzug muss die Sicherung einmal komplett durchlaufen.'));
+  if (st.pause) throw new Error(t('Die Sicherung ist angehalten. Bitte zuerst den Hinweis oben klären.'));
   return createRecoveryCode();
 }
 

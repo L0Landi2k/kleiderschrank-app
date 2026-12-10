@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { CATEGORY_LABEL, COLOR_INFO, FIT_LABEL, PATTERN_LABEL } from './catalog';
 import { colorPairScore } from './outfitEngine';
 import type { Category, Garment } from './types';
@@ -82,9 +83,9 @@ export const SHOP_VERDICTS = ['match', 'addition', 'exotic'] as const;
 export type ShopVerdict = (typeof SHOP_VERDICTS)[number];
 
 export const SHOP_VERDICT_LABEL: Record<ShopVerdict, string> = {
-  match: 'Passt zu deinem Stil',
-  addition: 'Schöne Ergänzung',
-  exotic: 'Eher ungewohnt für dich',
+  match: t('Passt zu deinem Stil'),
+  addition: t('Schöne Ergänzung'),
+  exotic: t('Eher ungewohnt für dich'),
 };
 
 /**

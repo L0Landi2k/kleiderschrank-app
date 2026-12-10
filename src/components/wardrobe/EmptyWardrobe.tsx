@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, TextLink, Txt, type IconName } from '@/components/ui';
+import { t } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { colors, radius, spacing } from '@/theme';
 
@@ -13,9 +14,9 @@ import { useDemoLoader } from './useDemoLoader';
 import { WardrobeTypeChooser } from './WardrobeTypeChooser';
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'camera-outline', title: 'Teile fotografieren', text: 'Ein Teil pro Foto. Aus der Galerie gehen auch viele auf einmal.' },
-  { icon: 'sparkles-outline', title: 'Wir erledigen den Rest', text: 'Freistellen, Art, Farbe und Anlässe erkennen: Dein Schrank sieht aus wie ein Shop.' },
-  { icon: 'layers-outline', title: 'Jeden Morgen gut angezogen', text: 'Passende Outfits aus deinen eigenen Sachen, für jeden Anlass und jedes Wetter.' },
+  { icon: 'camera-outline', title: t('Teile fotografieren'), text: t('Ein Teil pro Foto. Aus der Galerie gehen auch viele auf einmal.') },
+  { icon: 'sparkles-outline', title: t('Wir erledigen den Rest'), text: t('Freistellen, Art, Farbe und Anlässe erkennen: Dein Schrank sieht aus wie ein Shop.') },
+  { icon: 'layers-outline', title: t('Jeden Morgen gut angezogen'), text: t('Passende Outfits aus deinen eigenen Sachen, für jeden Anlass und jedes Wetter.') },
 ];
 
 export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
@@ -28,16 +29,16 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
     return (
       <ScrollView contentContainerStyle={styles.content}>
         <Txt variant="label" style={styles.kicker}>
-          Willkommen
+          {t('Willkommen')}
         </Txt>
         <Txt variant="display" style={styles.title}>
-          Dein Kleiderschrank, immer dabei
+          {t('Dein Kleiderschrank, immer dabei')}
         </Txt>
-        <Txt muted>Jeden Morgen passende Outfits aus deinen eigenen Sachen. Und nichts hängt mehr vergessen im Schrank.</Txt>
+        <Txt muted>{t('Jeden Morgen passende Outfits aus deinen eigenen Sachen. Und nichts hängt mehr vergessen im Schrank.')}</Txt>
         <View style={styles.chooser}>
-          <Txt variant="label">Für wen ist dein Schrank?</Txt>
+          <Txt variant="label">{t('Für wen ist dein Schrank?')}</Txt>
           <WardrobeTypeChooser value={undefined} onChange={(type) => setProfile({ wardrobeType: type })} />
-          <Txt variant="caption">Danach richten sich die Vorschläge. Du kannst es im Profil jederzeit ändern.</Txt>
+          <Txt variant="caption">{t('Danach richten sich die Vorschläge. Du kannst es im Profil jederzeit ändern.')}</Txt>
         </View>
         <RestoreLink />
       </ScrollView>
@@ -47,12 +48,12 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Txt variant="label" style={styles.kicker}>
-        Los geht’s
+        {t('Los geht’s')}
       </Txt>
       <Txt variant="display" style={styles.title}>
-        Bring deinen Schrank aufs Handy
+        {t('Bring deinen Schrank aufs Handy')}
       </Txt>
-      <Txt muted>So kommst du zu deinen ersten Outfits:</Txt>
+      <Txt muted>{t('So kommst du zu deinen ersten Outfits:')}</Txt>
       <View style={styles.steps}>
         {STEPS.map((s, i) => (
           <View key={s.title} style={styles.step}>
@@ -76,11 +77,11 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
       <View style={styles.goal}>
         <Ionicons name="flag-outline" size={18} color={colors.highlight} />
         <Txt variant="small" style={styles.goalText}>
-          Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.
+          {t('Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.')}
         </Txt>
       </View>
       <View style={styles.actions}>
-        <Button testID="add-first" label="Erstes Teil hinzufügen" icon="add" onPress={onAdd} />
+        <Button testID="add-first" label={t('Erstes Teil hinzufügen')} icon="add" onPress={onAdd} />
         <Button testID="load-demo" variant="secondary" label={demo.label} loading={false} disabled={demo.loading} onPress={demo.load} />
         {demo.error ? (
           <Txt variant="small" style={{ color: colors.dislike }}>
@@ -103,21 +104,21 @@ function RestoreLink() {
     return (
       <View style={styles.restore}>
         <Txt variant="small" muted>
-          Wiederherstellung unterbrochen.
+          {t('Wiederherstellung unterbrochen.')}
         </Txt>
-        <TextLink testID="restore-resume-link" accessibilityLabel="Wiederherstellung fortsetzen" label="Fortsetzen" onPress={() => router.push('/restore' as never)} />
+        <TextLink testID="restore-resume-link" accessibilityLabel={t('Wiederherstellung fortsetzen')} label={t('Fortsetzen')} onPress={() => router.push('/restore' as never)} />
       </View>
     );
   }
   return (
     <View style={styles.restore}>
       <Txt variant="small" muted>
-        Schon einen Schrank?
+        {t('Schon einen Schrank?')}
       </Txt>
       <TextLink
         testID="restore-link"
-        accessibilityLabel="Schon einen Schrank? Wiederherstellen"
-        label="Wiederherstellen"
+        accessibilityLabel={t('Schon einen Schrank? Wiederherstellen')}
+        label={t('Wiederherstellen')}
         color={colors.textMuted}
         onPress={() => router.push('/restore' as never)}
       />

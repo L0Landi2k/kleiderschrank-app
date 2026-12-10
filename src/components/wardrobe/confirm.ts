@@ -1,4 +1,5 @@
 import { Alert, Platform } from 'react-native';
+import { t } from '@/i18n';
 
 /**
  * Plattformübergreifende Sicherheitsabfrage. Im Web funktioniert Alert mit
@@ -14,7 +15,7 @@ export function confirmAction(title: string, message: string, confirmLabel: stri
       title,
       message,
       [
-        { text: 'Abbrechen', style: 'cancel', onPress: () => resolve(false) },
+        { text: t('Abbrechen'), style: 'cancel', onPress: () => resolve(false) },
         { text: confirmLabel, style: 'destructive', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },

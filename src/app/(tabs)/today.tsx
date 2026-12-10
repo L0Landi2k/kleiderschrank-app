@@ -26,6 +26,7 @@ import { planFor, validPlanFor } from '@/domain/planning';
 import { addDays, staleGarments } from '@/domain/rotation';
 import { weatherAdvice } from '@/domain/weather';
 import type { DislikeReason, Garment, OccasionId, OutfitSuggestion } from '@/domain/types';
+import { t, tp } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { useTrial } from '@/store/account';
 import { useBackup } from '@/store/backup';
@@ -239,7 +240,7 @@ export default function TodayScreen() {
       ))}
       <Chip
         testID="occasion-add"
-        label="Eigener Anlass"
+        label={t('Eigener Anlass')}
         icon="add"
         onPress={() => router.push('/occasion/new' as never)}
       />
@@ -248,7 +249,7 @@ export default function TodayScreen() {
 
   let content;
   if (trialOver) {
-    content = <TrialEnded what="Tägliche Outfit-Vorschläge" />;
+    content = <TrialEnded what={t('Tägliche Outfit-Vorschläge')} />;
   } else if (!hydrated) {
     content = (
       <View style={styles.center}>
@@ -259,12 +260,12 @@ export default function TodayScreen() {
     content = (
       <EmptyState
         icon="shirt-outline"
-        title="Noch keine Outfits möglich"
+        title={t('Noch keine Outfits möglich')}
         text={missing}
         action={
           <Button
             testID="go-wardrobe"
-            label="Zum Kleiderschrank"
+            label={t('Zum Kleiderschrank')}
             icon="arrow-forward"
             onPress={() => router.navigate('/' as never)}
           />
@@ -304,19 +305,19 @@ export default function TodayScreen() {
         {todayPlan ? (
           <PlannedCard
             testID="planned-today"
-            title="Für heute geplant"
+            title={t('Für heute geplant')}
             subtitle={occasionLabel(todayPlan.occasion, customOccasions) || undefined}
             garments={todayPlanItems}
             onPressGarment={openGarment}
-            primary={{ testID: 'planned-wear', label: 'Heute getragen', onPress: wearPlan }}
-            secondary={{ testID: 'planned-drop', label: 'Doch etwas anderes', onPress: () => removePlan(todayPlan.id) }}
+            primary={{ testID: 'planned-wear', label: t('Heute getragen'), onPress: wearPlan }}
+            secondary={{ testID: 'planned-drop', label: t('Doch etwas anderes'), onPress: () => removePlan(todayPlan.id) }}
             style={styles.planned}
           />
         ) : null}
         <View style={styles.intro}>
-          <Txt variant="label">{visible.length === 1 ? '1 Vorschlag' : visible.length ? `${visible.length} Vorschläge` : 'Vorschläge'}</Txt>
+          <Txt variant="label">{visible.length ? tp(visible.length, '{count} Vorschlag', '{count} Vorschläge') : t('Vorschläge')}</Txt>
           {rule.custom ? (
-            <TextLink testID="occasion-edit" label="Anlass bearbeiten" onPress={() => router.push(`/occasion/${rule.id}` as never)} />
+            <TextLink testID="occasion-edit" label={t('Anlass bearbeiten')} onPress={() => router.push(`/occasion/${rule.id}` as never)} />
           ) : (
             <Txt variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
               {rule.hint}
@@ -327,27 +328,27 @@ export default function TodayScreen() {
           <Notice
             tone="info"
             icon="shirt-outline"
-            text={`Outfits mit: ${anchor.name}`}
+            text={t('Outfits mit: {name}', { name: anchor.name })}
             style={styles.notice}
-            action={<TextLink testID="anchor-clear" label="Alle zeigen" onPress={clearAnchor} />}
+            action={<TextLink testID="anchor-clear" label={t('Alle zeigen')} onPress={clearAnchor} />}
           />
         ) : stale.length && !teaserTrip && !recapMonth ? (
           <Notice
             tone="info"
             icon="time-outline"
-            text={stale.length === 1 ? '1 Teil wartet schon lange auf seinen Einsatz.' : `${stale.length} Teile warten schon lange auf ihren Einsatz.`}
+            text={tp(stale.length, '{count} Teil wartet schon lange auf seinen Einsatz.', '{count} Teile warten schon lange auf ihren Einsatz.')}
             style={styles.notice}
-            action={<TextLink testID="open-shelf" label="Ansehen" onPress={() => router.push('/shelf' as never)} />}
+            action={<TextLink testID="open-shelf" label={t('Ansehen')} onPress={() => router.push('/shelf' as never)} />}
           />
         ) : null}
         {visible.length === 0 ? (
           <EmptyState
             icon="sparkles-outline"
-            title="Keine Vorschläge mehr"
+            title={t('Keine Vorschläge mehr')}
             text={
               anchor
-                ? 'Für dieses Teil findet sich bei diesem Anlass gerade keine Kombination. Probiere einen anderen Anlass.'
-                : 'Für diesen Anlass gibt es gerade keine weiteren Kombinationen. Hol dir neue Vorschläge oder wähle einen anderen Anlass.'
+                ? t('Für dieses Teil findet sich bei diesem Anlass gerade keine Kombination. Probiere einen anderen Anlass.')
+                : t('Für diesen Anlass gibt es gerade keine weiteren Kombinationen. Hol dir neue Vorschläge oder wähle einen anderen Anlass.')
             }
           />
         ) : (
@@ -376,7 +377,7 @@ export default function TodayScreen() {
           ))
         )}
         <View style={styles.footer}>
-          <Button testID="reshuffle" label="Neue Vorschläge" icon="shuffle" variant="secondary" onPress={reshuffle} />
+          <Button testID="reshuffle" label={t('Neue Vorschläge')} icon="shuffle" variant="secondary" onPress={reshuffle} />
         </View>
       </ScrollView>
     );
@@ -385,11 +386,11 @@ export default function TodayScreen() {
   return (
     <Screen>
       <Header
-        title="Heute"
+        title={t('Heute')}
         subtitle={formatLongDate(now)}
         right={
           hydrated && !missing && !trialOver ? (
-            <Button testID="reshuffle-top" label="Neu" icon="shuffle" variant="secondary" small onPress={reshuffle} />
+            <Button testID="reshuffle-top" label={t('Neu')} icon="shuffle" variant="secondary" small onPress={reshuffle} />
           ) : undefined
         }
       />

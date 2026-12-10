@@ -6,6 +6,7 @@ import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { Button, Chip, IconButton, Txt } from '@/components/ui';
 import { planDayLabel, planDays, type ChatOutfit } from '@/domain/styleChat';
 import type { Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 /**
@@ -45,7 +46,7 @@ export function ChatOutfitCard({
       <View testID={`${testID}-gone`} style={[styles.card, styles.gone]}>
         <Ionicons name="remove-circle-outline" size={18} color={colors.textMuted} />
         <Txt variant="small" muted style={{ flex: 1 }}>
-          {outfit.title}: Teil nicht mehr im Schrank
+          {t('{title}: Teil nicht mehr im Schrank', { title: outfit.title })}
         </Txt>
       </View>
     );
@@ -58,7 +59,7 @@ export function ChatOutfitCard({
         <IconButton
           testID={`${testID}-save`}
           icon={saved ? 'bookmark' : 'bookmark-outline'}
-          label={saved ? 'Gemerkt, nicht mehr merken' : 'Look merken'}
+          label={saved ? t('Gemerkt, nicht mehr merken') : t('Look merken')}
           floating
           size={20}
           onPress={onToggleSave}
@@ -76,7 +77,7 @@ export function ChatOutfitCard({
           <View style={styles.note} testID={`${testID}-saved-note`}>
             <Ionicons name="bookmark" size={13} color={colors.highlight} />
             <Txt variant="caption" style={{ color: colors.highlight }}>
-              In deinen Outfits gemerkt
+              {t('In deinen Outfits gemerkt')}
             </Txt>
           </View>
         ) : null}
@@ -84,15 +85,17 @@ export function ChatOutfitCard({
           <View style={styles.note} testID={`${testID}-planned-note`}>
             <Ionicons name="calendar" size={13} color={colors.highlight} />
             <Txt variant="caption" style={{ color: colors.highlight }}>
-              Geplant für {planDayLabel(plannedOn, today) === 'Morgen' ? 'morgen' : planDayLabel(plannedOn, today)}
+              {planDayLabel(plannedOn, today) === t('Morgen')
+                ? t('Geplant für morgen')
+                : t('Geplant für {day}', { day: planDayLabel(plannedOn, today) })}
             </Txt>
           </View>
         ) : null}
         <View style={styles.actions}>
-          <Button testID={`${testID}-wear`} label="Anziehen" icon="body-outline" small onPress={onWear} style={styles.action} />
+          <Button testID={`${testID}-wear`} label={t('Anziehen')} icon="body-outline" small onPress={onWear} style={styles.action} />
           <Button
             testID={`${testID}-plan`}
-            label={planning ? 'Tag wählen' : 'Planen'}
+            label={planning ? t('Tag wählen') : t('Planen')}
             icon="calendar-outline"
             variant="outline"
             small

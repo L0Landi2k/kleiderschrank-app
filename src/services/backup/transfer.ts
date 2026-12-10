@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 
 import { remoteName } from '@/domain/backup';
+import { t as tr } from '@/i18n';
 import { BACKEND_URL, currentToken, reportSignedOut } from '@/services/backend/api';
 
 import { TransferError } from './errors';
@@ -35,7 +36,7 @@ export async function identify(uri: string): Promise<{ name: string; size: numbe
 
 async function token(): Promise<string> {
   const t = await currentToken();
-  if (!t) throw new TransferError(401, 'Nicht angemeldet.');
+  if (!t) throw new TransferError(401, tr('Nicht angemeldet.'));
   return t;
 }
 
@@ -43,7 +44,7 @@ function check(status: number, body: string): void {
   if (status >= 200 && status < 300) return;
   if (status === 401) reportSignedOut();
   let type: string | undefined;
-  let message = `Serverfehler (${status}).`;
+  let message = tr('Serverfehler ({status}).', { status });
   try {
     const parsed = JSON.parse(body) as { error?: { type?: string; message?: string } };
     type = parsed.error?.type;
@@ -69,7 +70,7 @@ export async function upload(uri: string, name: string): Promise<void> {
       headers: { authorization: `Bearer ${await token()}`, 'content-type': mimeOf(name) },
     });
   } catch {
-    throw new TransferError(0, 'Keine Verbindung zum Server.');
+    throw new TransferError(0, tr('Keine Verbindung zum Server.'));
   } finally {
     if (source !== uri) void FileSystem.deleteAsync(source, { idempotent: true }).catch(() => undefined);
   }
@@ -99,7 +100,7 @@ export async function download(name: string): Promise<void> {
       headers: { authorization: `Bearer ${await token()}` },
     });
   } catch {
-    throw new TransferError(0, 'Keine Verbindung zum Server.');
+    throw new TransferError(0, tr('Keine Verbindung zum Server.'));
   }
   if (result.status < 200 || result.status >= 300) {
     void FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => undefined);

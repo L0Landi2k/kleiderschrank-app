@@ -10,6 +10,7 @@ import { Button, EmptyState, IconButton, Screen, TextLink, Txt, type IconName } 
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
+import { t } from '@/i18n';
 import { describeStudioError, isStudioAvailable } from '@/services/studio';
 import {
   enqueueFit,
@@ -151,12 +152,12 @@ export function StudioScreen() {
   useEffect(() => {
     if (!hydrated || !needsBackBase) return;
     let alive = true;
-    setBackBusy('Dein Modell wird von hinten erstellt… (einmalig, ca. 15 s)');
+    setBackBusy(t('Dein Modell wird von hinten erstellt… (einmalig, ca. 15 s)'));
     ensureBackBase()
       .catch((e) => {
         if (!alive) return;
         useStudio.getState().setView('front');
-        showToast(`Rückansicht nicht möglich: ${describeStudioError(e)}`, 4500);
+        showToast(t('Rückansicht nicht möglich: {error}', { error: describeStudioError(e) }), 4500);
       })
       .finally(() => {
         if (alive) setBackBusy(null);
@@ -201,9 +202,9 @@ export function StudioScreen() {
         <StudioHeader />
         <EmptyState
           icon="body-outline"
-          title="Dein Outfit-Studio"
-          text="Sobald Teile im Kleiderschrank sind, kannst du hier Outfits auf dem Mannequin zusammenstellen."
-          action={<Button label="Teile hinzufügen" icon="add" testID="studio-add" onPress={() => router.push('/add')} />}
+          title={t('Dein Outfit-Studio')}
+          text={t('Sobald Teile im Kleiderschrank sind, kannst du hier Outfits auf dem Mannequin zusammenstellen.')}
+          action={<Button label={t('Teile hinzufügen')} icon="add" testID="studio-add" onPress={() => router.push('/add')} />}
         />
       </Screen>
     );
@@ -285,7 +286,7 @@ export function StudioScreen() {
       source: existing && existing.id !== outfitId ? existing.source : 'manual',
     });
     tick('medium');
-    showToast(existing ? 'Outfit aktualisiert' : 'Outfit gespeichert');
+    showToast(existing ? t('Outfit aktualisiert') : t('Outfit gespeichert'));
     return saved;
   };
 
@@ -293,7 +294,7 @@ export function StudioScreen() {
     if (wornIds.length === 0) return;
     useWardrobe.getState().logWear({ garmentIds: wornIds, outfitId });
     tick('medium');
-    showToast('Für heute eingetragen');
+    showToast(t('Für heute eingetragen'));
   };
 
   const shuffle = () => {
@@ -322,24 +323,24 @@ export function StudioScreen() {
       const result = await pickMannequinPhoto(source, (stage) =>
         setPhotoBusy(
           stage === 'avatar'
-            ? 'Dein persönliches Modell wird erstellt… (ca. 10–15 s)'
-            : 'Foto wird vorbereitet…',
+            ? t('Dein persönliches Modell wird erstellt… (ca. 10–15 s)')
+            : t('Foto wird vorbereitet…'),
         ),
       );
-      if (result.status === 'denied') showToast('Kein Zugriff auf die Kamera. Bitte in den Einstellungen erlauben.', 4000);
+      if (result.status === 'denied') showToast(t('Kein Zugriff auf die Kamera. Bitte in den Einstellungen erlauben.'), 4000);
       else if (result.status === 'ok') {
         useStudio.setState({ placements: {} });
         showToast(
           result.avatar
-            ? 'Dein persönliches Modell ist fertig. Deine Teile werden jetzt einmalig daran angepasst.'
+            ? t('Dein persönliches Modell ist fertig. Deine Teile werden jetzt einmalig daran angepasst.')
             : result.avatarError
-              ? `Modell konnte nicht erstellt werden (${result.avatarError}). Das Foto wird direkt verwendet.`
-              : 'Foto übernommen. Für ein persönliches Modell im Profil einen Google-Schlüssel hinterlegen.',
+              ? t('Modell konnte nicht erstellt werden ({error}). Das Foto wird direkt verwendet.', { error: result.avatarError })
+              : t('Foto übernommen. Für ein persönliches Modell im Profil einen Google-Schlüssel hinterlegen.'),
           6000,
         );
       }
     } catch (error) {
-      showToast(error instanceof Error && error.message ? error.message : 'Das Foto konnte nicht übernommen werden.', 4000);
+      showToast(error instanceof Error && error.message ? error.message : t('Das Foto konnte nicht übernommen werden.'), 4000);
     } finally {
       setPhotoBusy(null);
     }
@@ -371,12 +372,12 @@ export function StudioScreen() {
         <StudioHeader
           right={
             <>
-              <IconButton icon="bag-handle-outline" label="Aus dem Shop anprobieren" testID="studio-shop" filled onPress={() => router.push('/shop' as never)} />
-              <IconButton icon="shuffle-outline" label="Zufall: leere Plätze füllen" testID="studio-shuffle" filled onPress={shuffle} />
+              <IconButton icon="bag-handle-outline" label={t('Aus dem Shop anprobieren')} testID="studio-shop" filled onPress={() => router.push('/shop' as never)} />
+              <IconButton icon="shuffle-outline" label={t('Zufall: leere Plätze füllen')} testID="studio-shuffle" filled onPress={shuffle} />
               <IconButton
                 filled
                 icon="trash-outline"
-                label="Mannequin leeren"
+                label={t('Mannequin leeren')}
                 testID="studio-clear"
                 onPress={() => useStudio.getState().clear()}
               />
@@ -423,7 +424,9 @@ export function StudioScreen() {
                   ? `${failed.name}: ${fitError(failed, side)}`
                   : fitQueue.stopped && !fitting
                     ? fitQueue.stopped
-                    : `${(fitting ?? unfitted[0]).name} wird ${side === 'back' ? 'von hinten ' : ''}ans Modell angepasst…`
+                    : side === 'back'
+                      ? t('{name} wird von hinten ans Modell angepasst…', { name: (fitting ?? unfitted[0]).name })
+                      : t('{name} wird ans Modell angepasst…', { name: (fitting ?? unfitted[0]).name })
               }
               busy={!failed && !(fitQueue.stopped && !fitting)}
               onRetry={
@@ -440,7 +443,7 @@ export function StudioScreen() {
             <>
               <IconButton
                 icon="chevron-back"
-                label={`Vorheriges Teil: ${CATEGORY_LABEL_SHORT[active]}`}
+                label={t('Vorheriges Teil: {category}', { category: CATEGORY_LABEL_SHORT[active] })}
                 testID="swipe-prev"
                 floating
                 size={20}
@@ -449,7 +452,7 @@ export function StudioScreen() {
               />
               <IconButton
                 icon="chevron-forward"
-                label={`Nächstes Teil: ${CATEGORY_LABEL_SHORT[active]}`}
+                label={t('Nächstes Teil: {category}', { category: CATEGORY_LABEL_SHORT[active] })}
                 testID="swipe-next"
                 floating
                 size={20}
@@ -461,7 +464,7 @@ export function StudioScreen() {
 
           <Pill
             icon={usePhoto ? 'person-outline' : 'camera-outline'}
-            label="Eigenes Foto"
+            label={t('Eigenes Foto')}
             testID="studio-photo"
             style={styles.topLeft}
             onPress={() => setPhotoMenu((v) => !v)}
@@ -470,7 +473,7 @@ export function StudioScreen() {
           {fittedMode ? (
             <Pill
               icon="sync-outline"
-              label={side === 'back' ? 'Vorderseite' : 'Rückseite'}
+              label={side === 'back' ? t('Vorderseite') : t('Rückseite')}
               testID="studio-view-toggle"
               selected={side === 'back'}
               style={styles.topRight}
@@ -485,14 +488,14 @@ export function StudioScreen() {
 
           {photoMenu ? (
             <View style={styles.menu} testID="studio-photo-menu">
-              <MenuRow icon="images-outline" label="Foto auswählen" testID="studio-photo-library" onPress={() => void choosePhoto('library')} />
+              <MenuRow icon="images-outline" label={t('Foto auswählen')} testID="studio-photo-library" onPress={() => void choosePhoto('library')} />
               {Platform.OS !== 'web' ? (
-                <MenuRow icon="camera-outline" label="Foto aufnehmen" testID="studio-photo-camera" onPress={() => void choosePhoto('camera')} />
+                <MenuRow icon="camera-outline" label={t('Foto aufnehmen')} testID="studio-photo-camera" onPress={() => void choosePhoto('camera')} />
               ) : null}
               {usePhoto ? (
                 <MenuRow
                   icon="close-outline"
-                  label="Foto entfernen"
+                  label={t('Foto entfernen')}
                   testID="studio-photo-remove"
                   onPress={() => {
                     setPhotoMenu(false);
@@ -526,20 +529,20 @@ export function StudioScreen() {
           {adjust && activeGarment ? (
             <>
               <Txt variant="caption" numberOfLines={2} style={styles.statusText} testID="studio-adjust-hint">
-                Auf dem Körper ziehen zum Verschieben
+                {t('Auf dem Körper ziehen zum Verschieben')}
               </Txt>
-              <IconButton icon="remove" size={18} label="Kleiner" testID="studio-smaller" filled style={styles.square} onPress={() => resize(1 / 1.06)} />
-              <IconButton icon="add" size={18} label="Größer" testID="studio-bigger" filled style={styles.square} onPress={() => resize(1.06)} />
+              <IconButton icon="remove" size={18} label={t('Kleiner')} testID="studio-smaller" filled style={styles.square} onPress={() => resize(1 / 1.06)} />
+              <IconButton icon="add" size={18} label={t('Größer')} testID="studio-bigger" filled style={styles.square} onPress={() => resize(1.06)} />
               <IconButton
                 icon="refresh"
                 size={18}
-                label="Position zurücksetzen"
+                label={t('Position zurücksetzen')}
                 testID="studio-reset"
                 filled
                 style={styles.square}
                 onPress={() => useStudio.getState().resetPlacement(activeGarment.id)}
               />
-              <TextLink testID="studio-adjust-done" accessibilityLabel="Anpassen beenden" label="Fertig" onPress={() => useStudio.getState().setAdjust(false)} />
+              <TextLink testID="studio-adjust-done" accessibilityLabel={t('Anpassen beenden')} label={t('Fertig')} onPress={() => useStudio.getState().setAdjust(false)} />
             </>
           ) : activeGarment ? (
             <>
@@ -553,7 +556,7 @@ export function StudioScreen() {
                 <IconButton
                   icon="resize-outline"
                   size={18}
-                  label={`Sitz von ${activeGarment.name} anpassen`}
+                  label={t('Sitz von {name} anpassen', { name: activeGarment.name })}
                   testID="studio-adjust"
                   filled
                   style={styles.square}
@@ -563,7 +566,7 @@ export function StudioScreen() {
               <IconButton
                 icon="close"
                 size={18}
-                label={`${activeGarment.name} vom Mannequin nehmen`}
+                label={t('{name} vom Mannequin nehmen', { name: activeGarment.name })}
                 testID="studio-remove"
                 filled
                 style={styles.square}
@@ -572,7 +575,7 @@ export function StudioScreen() {
             </>
           ) : (
             <Txt variant="caption" numberOfLines={2} style={styles.statusText}>
-              {activeList.length ? 'Am Körper wischen, um Teile zu wechseln' : ' '}
+              {activeList.length ? t('Am Körper wischen, um Teile zu wechseln') : ' '}
             </Txt>
           )}
         </View>
@@ -603,14 +606,14 @@ export function StudioScreen() {
         {/* Eine Hauptaktion (schwarz), zwei Nebenaktionen mit Rand; deaktiviert klar grau statt verblasst. */}
         <View style={styles.actions}>
           <ActionPill
-            label="Speichern"
+            label={t('Speichern')}
             testID="studio-save"
             disabled={wornIds.length === 0}
             onPress={save}
             style={styles.action}
           />
           <ActionPill
-            label={dressed ? 'Ebenen' : 'Anprobe'}
+            label={dressed ? t('Ebenen') : t('Anprobe')}
             icon={dressed ? 'layers-outline' : 'sparkles-outline'}
             testID="studio-tryon-toggle"
             disabled={wornIds.length === 0 || !studioAvailable || !!failed || side === 'back'}
@@ -619,7 +622,7 @@ export function StudioScreen() {
           />
           <ActionPill
             primary
-            label="Heute getragen"
+            label={t('Heute getragen')}
             testID="studio-worn"
             disabled={wornIds.length === 0}
             onPress={worn}
@@ -646,9 +649,9 @@ function FitStatus({ text, busy, onRetry }: { text: string; busy: boolean; onRet
         {text}
       </Txt>
       {onRetry ? (
-        <Pressable testID="studio-fit-retry" accessibilityRole="button" accessibilityLabel="Erneut anpassen" hitSlop={10} onPress={onRetry}>
+        <Pressable testID="studio-fit-retry" accessibilityRole="button" accessibilityLabel={t('Erneut anpassen')} hitSlop={10} onPress={onRetry}>
           <Txt variant="caption" style={{ color: colors.onAccent, fontWeight: '700', textDecorationLine: 'underline' }}>
-            Erneut
+            {t('Erneut')}
           </Txt>
         </Pressable>
       ) : null}
@@ -660,7 +663,7 @@ function StudioHeader({ right }: { right?: ReactNode }) {
   return (
     <View style={styles.header}>
       <Txt variant="headline" style={{ flex: 1 }} numberOfLines={1}>
-        Outfit-Studio
+        {t('Outfit-Studio')}
       </Txt>
       {right}
     </View>
@@ -735,7 +738,7 @@ function ActionPill({
         style,
       ]}>
       {icon ? <Ionicons name={icon} size={16} color={fg} /> : null}
-      <Txt variant="button" numberOfLines={1} style={[styles.actionText, { color: fg }]}>
+      <Txt variant="button" numberOfLines={2} style={[styles.actionText, { color: fg }]}>
         {label}
       </Txt>
     </Pressable>
@@ -866,13 +869,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xs + 2,
     paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
     borderRadius: radius.pill,
     borderWidth: 1,
   },
   actionPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
   actionSecondary: { backgroundColor: colors.bg, borderColor: colors.borderStrong },
   actionDisabled: { backgroundColor: colors.surface, borderColor: colors.surface },
-  actionText: { fontSize: 14 },
+  // Zwei Zeilen erlaubt: Übersetzungen (z. B. Französisch, Polnisch) sind oft länger als das Deutsche.
+  actionText: { fontSize: 13, lineHeight: 16, textAlign: 'center', flexShrink: 1 },
   ghost: { position: 'absolute', left: 0, top: 0, width: GHOST.width, height: GHOST.height, opacity: 0.92 },
   ghostImage: { width: '100%', height: '100%' },
 });

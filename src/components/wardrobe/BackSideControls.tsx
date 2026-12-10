@@ -4,6 +4,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button, TextLink, Txt } from '@/components/ui';
 import type { Category } from '@/domain/types';
+import { t } from '@/i18n';
 import { processBackPhoto, type BackSideDraft } from '@/services/garmentPipeline';
 import { colors, spacing } from '@/theme';
 
@@ -51,7 +52,7 @@ export function BackSideControls({
       if (source === 'camera' && Platform.OS !== 'web') {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          setError('Ohne Kamerazugriff bitte ein Foto aus der Galerie wählen.');
+          setError(t('Ohne Kamerazugriff bitte ein Foto aus der Galerie wählen.'));
           return;
         }
       }
@@ -64,7 +65,7 @@ export function BackSideControls({
       await onPicked(back);
       onFace('back');
     } catch (e) {
-      setError(`Die Rückseite konnte nicht übernommen werden. ${e instanceof Error ? e.message : ''}`.trim());
+      setError(t('Die Rückseite konnte nicht übernommen werden. {message}', { message: e instanceof Error ? e.message : '' }).trim());
     } finally {
       setBusy(false);
     }
@@ -86,17 +87,17 @@ export function BackSideControls({
               value={face}
               onChange={onFace}
               options={[
-                { value: 'front', label: 'Vorderseite' },
-                { value: 'back', label: 'Rückseite' },
+                { value: 'front', label: t('Vorderseite') },
+                { value: 'back', label: t('Rückseite') },
               ]}
             />
           </View>
           <View style={styles.links}>
-            <TextLink testID={`${testIDPrefix}-back-change`} label="Rückseite ändern" accessibilityLabel="Foto der Rückseite ändern" onPress={start} />
+            <TextLink testID={`${testIDPrefix}-back-change`} label={t('Rückseite ändern')} accessibilityLabel={t('Foto der Rückseite ändern')} onPress={start} />
             <TextLink
               testID={`${testIDPrefix}-back-remove`}
-              label="Entfernen"
-              accessibilityLabel="Foto der Rückseite entfernen"
+              label={t('Entfernen')}
+              accessibilityLabel={t('Foto der Rückseite entfernen')}
               color={colors.textMuted}
               onPress={() => {
                 onFace('front');
@@ -111,25 +112,25 @@ export function BackSideControls({
           variant="secondary"
           small
           icon="sync-outline"
-          label="Rückseite mit Motiv hinzufügen"
+          label={t('Rückseite mit Motiv hinzufügen')}
           loading={busy}
           onPress={start}
         />
       )}
       {choosing ? (
         <View style={styles.choices}>
-          <Button testID={`${testIDPrefix}-back-camera`} variant="outline" small icon="camera-outline" label="Fotografieren" onPress={() => void pick('camera')} />
-          <Button testID={`${testIDPrefix}-back-library`} variant="outline" small icon="images-outline" label="Aus Galerie" onPress={() => void pick('library')} />
+          <Button testID={`${testIDPrefix}-back-camera`} variant="outline" small icon="camera-outline" label={t('Fotografieren')} onPress={() => void pick('camera')} />
+          <Button testID={`${testIDPrefix}-back-library`} variant="outline" small icon="images-outline" label={t('Aus Galerie')} onPress={() => void pick('library')} />
         </View>
       ) : null}
       {busy && hasBack ? (
         <Txt variant="caption" center>
-          Rückseite wird freigestellt…
+          {t('Rückseite wird freigestellt…')}
         </Txt>
       ) : null}
       {!hasBack && !choosing && !busy ? (
         <Txt variant="caption" center style={styles.hint}>
-          Für Backprints und markante Rücken: Im Studio siehst du das Teil dann auch von hinten.
+          {t('Für Backprints und markante Rücken: Im Studio siehst du das Teil dann auch von hinten.')}
         </Txt>
       ) : null}
       {error ? (

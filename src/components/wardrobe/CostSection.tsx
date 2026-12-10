@@ -14,6 +14,7 @@ import {
   usageCsv,
   type UnitCost,
 } from '@/domain/costs';
+import { t, tp } from '@/i18n';
 import { useUsage } from '@/store/usage';
 import { colors, spacing } from '@/theme';
 
@@ -51,7 +52,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-const basis = (u: UnitCost) => (u.measured ? `gemessen aus ${u.samples} ${u.samples === 1 ? 'Vorgang' : 'Vorgängen'}` : 'Richtwert, noch nicht gemessen');
+const basis = (u: UnitCost) => (u.measured ? tp(u.samples, 'gemessen aus {count} Vorgang', 'gemessen aus {count} Vorgängen') : t('Richtwert, noch nicht gemessen'));
 
 const dayLabel = (day: string) => {
   const [y, m, d] = day.split('-');
@@ -71,44 +72,46 @@ export function CostSection() {
   const days = byDay(events);
 
   const exportCsv = () => {
-    void Share.share({ message: usageCsv(events), title: 'Kleiderschrank KI-Kosten' }).catch(() => undefined);
+    void Share.share({ message: usageCsv(events), title: t('Kleiderschrank KI-Kosten') }).catch(() => undefined);
   };
 
   const reset = async () => {
-    if (await confirmAction('Kosten-Protokoll leeren?', 'Alle bisher gezählten KI-Aufrufe werden gelöscht.', 'Leeren')) clear();
+    if (await confirmAction(t('Kosten-Protokoll leeren?'), t('Alle bisher gezählten KI-Aufrufe werden gelöscht.'), t('Leeren'))) clear();
   };
 
   return (
     <View style={styles.wrap} testID="cost-section">
       <Txt variant="small" muted>
-        Interner Überblick: Die App zählt jeden KI-Aufruf auf diesem Gerät mit und schätzt die Kosten nach den Listenpreisen der Anbieter (US-Cent,
-        Stand {dayLabel(PRICES_AS_OF)}). Outfit-Vorschläge berechnet die App selbst, sie kosten nichts.
+        {t(
+          'Interner Überblick: Die App zählt jeden KI-Aufruf auf diesem Gerät mit und schätzt die Kosten nach den Listenpreisen der Anbieter (US-Cent, Stand {date}). Outfit-Vorschläge berechnet die App selbst, sie kosten nichts.',
+          { date: dayLabel(PRICES_AS_OF) },
+        )}
       </Txt>
 
       <Row
         testID="cost-total"
-        label="Bisher gesamt"
-        hint={`${total.calls} ${total.calls === 1 ? 'Aufruf' : 'Aufrufe'}, ${total.images} ${total.images === 1 ? 'Bild' : 'Bilder'}`}
+        label={t('Bisher gesamt')}
+        hint={`${tp(total.calls, '{count} Aufruf', '{count} Aufrufe')}, ${tp(total.images, '{count} Bild', '{count} Bilder')}`}
         value={formatUsd(total.costUsd)}
       />
 
-      <Group title="Kosten je Vorgang">
-        <Row testID="cost-unit-analysis" label="Teil erkennen" hint={basis(units.analysis)} value={formatUsd(units.analysis.usd)} />
-        <Row testID="cost-unit-shop" label="Shop-Foto je Teil" hint={`inkl. Prüfung und Wiederholung · ${basis(units.shopPhoto)}`} value={formatUsd(units.shopPhoto.usd)} />
-        <Row testID="cost-unit-garment" label="Ein Teil komplett" hint="erkennen und Shop-Foto" value={formatUsd(units.garment.usd)} />
-        <Row testID="cost-unit-tryon" label="Eine Anprobe-Vorschau" hint={basis(units.tryOn)} value={formatUsd(units.tryOn.usd)} />
-        <Row testID="cost-unit-avatar" label="Persönliches Modell (einmalig)" hint={basis(units.avatar)} value={formatUsd(units.avatar.usd)} />
+      <Group title={t('Kosten je Vorgang')}>
+        <Row testID="cost-unit-analysis" label={t('Teil erkennen')} hint={basis(units.analysis)} value={formatUsd(units.analysis.usd)} />
+        <Row testID="cost-unit-shop" label={t('Shop-Foto je Teil')} hint={t('inkl. Prüfung und Wiederholung · {basis}', { basis: basis(units.shopPhoto) })} value={formatUsd(units.shopPhoto.usd)} />
+        <Row testID="cost-unit-garment" label={t('Ein Teil komplett')} hint={t('erkennen und Shop-Foto')} value={formatUsd(units.garment.usd)} />
+        <Row testID="cost-unit-tryon" label={t('Eine Anprobe-Vorschau')} hint={basis(units.tryOn)} value={formatUsd(units.tryOn.usd)} />
+        <Row testID="cost-unit-avatar" label={t('Persönliches Modell (einmalig)')} hint={basis(units.avatar)} value={formatUsd(units.avatar.usd)} />
       </Group>
 
-      <Group title="Hochrechnung">
+      <Group title={t('Hochrechnung')}>
         {projections(units).map((p) => (
-          <Row key={p.id} testID={`cost-projection-${p.id}`} label={p.label} hint={p.measured ? 'aus gemessenen Werten' : 'mit Richtwerten'} value={`ca. ${formatUsd(p.usd)}`} />
+          <Row key={p.id} testID={`cost-projection-${p.id}`} label={p.label} hint={p.measured ? t('aus gemessenen Werten') : t('mit Richtwerten')} value={t('ca. {amount}', { amount: formatUsd(p.usd) })} />
         ))}
       </Group>
 
       {events.length ? (
         <>
-          <Group title="Bisher nach Art">
+          <Group title={t('Bisher nach Art')}>
             {byKind(events).map(({ kind, sum }) => (
               <Row
                 key={kind}
@@ -120,31 +123,31 @@ export function CostSection() {
             ))}
           </Group>
 
-          <Group title="Bisher nach Modell">
+          <Group title={t('Bisher nach Modell')}>
             {byModel(events).map(({ model, sum }) => (
               <Row
                 key={model}
                 label={model}
-                hint={sum.images ? `${sum.calls} × · ${sum.images} ${sum.images === 1 ? 'Bild' : 'Bilder'}` : `${sum.calls} × · ${Math.round((sum.inputTokens + sum.outputTokens) / 1000)} Tsd. Tokens`}
+                hint={sum.images ? `${sum.calls} × · ${tp(sum.images, '{count} Bild', '{count} Bilder')}` : t('{calls} × · {tokens} Tsd. Tokens', { calls: sum.calls, tokens: Math.round((sum.inputTokens + sum.outputTokens) / 1000) })}
                 value={formatUsd(sum.costUsd)}
               />
             ))}
           </Group>
 
-          <Group title="Nach Tag">
+          <Group title={t('Nach Tag')}>
             {days.slice(0, MAX_DAYS).map(({ day, sum }) => (
-              <Row key={day} label={dayLabel(day)} hint={`${sum.calls} ${sum.calls === 1 ? 'Aufruf' : 'Aufrufe'}`} value={formatUsd(sum.costUsd)} />
+              <Row key={day} label={dayLabel(day)} hint={tp(sum.calls, '{count} Aufruf', '{count} Aufrufe')} value={formatUsd(sum.costUsd)} />
             ))}
           </Group>
 
           <View style={styles.actions}>
-            <Button testID="cost-export" variant="secondary" small icon="share-outline" label="Protokoll teilen" onPress={exportCsv} />
-            <Button testID="cost-clear" variant="danger" small icon="trash-outline" label="Leeren" onPress={reset} />
+            <Button testID="cost-export" variant="secondary" small icon="share-outline" label={t('Protokoll teilen')} onPress={exportCsv} />
+            <Button testID="cost-clear" variant="danger" small icon="trash-outline" label={t('Leeren')} onPress={reset} />
           </View>
         </>
       ) : (
         <Txt variant="caption" muted testID="cost-empty">
-          Noch keine KI-Aufrufe gezählt. Sobald du ein Teil fotografierst, ein Shop-Foto erzeugst oder eine Anprobe startest, erscheinen hier echte Werte.
+          {t('Noch keine KI-Aufrufe gezählt. Sobald du ein Teil fotografierst, ein Shop-Foto erzeugst oder eine Anprobe startest, erscheinen hier echte Werte.')}
         </Txt>
       )}
     </View>

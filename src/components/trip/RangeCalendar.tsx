@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { MONTHS_DE, WEEKDAYS_SHORT_MON, formatLongDate, parseIsoDate } from '@/components/outfit/dates';
 import { IconButton, Txt } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 export interface DateRange {
@@ -44,11 +45,11 @@ export function RangeCalendar({ value, onChange, today }: { value: DateRange; on
   return (
     <View testID="range-calendar">
       <View style={styles.monthBar}>
-        <IconButton testID="range-prev" icon="chevron-back" size={18} label="Vorheriger Monat" onPress={() => shift(-1)} disabled={atFirstMonth} />
+        <IconButton testID="range-prev" icon="chevron-back" size={18} label={t('Vorheriger Monat')} onPress={() => shift(-1)} disabled={atFirstMonth} />
         <Txt variant="label" testID="range-month">
           {MONTHS_DE[month.m]} {month.y}
         </Txt>
-        <IconButton testID="range-next" icon="chevron-forward" size={18} label="Nächster Monat" onPress={() => shift(1)} />
+        <IconButton testID="range-next" icon="chevron-forward" size={18} label={t('Nächster Monat')} onPress={() => shift(1)} />
       </View>
       <View style={styles.grid}>
         {WEEKDAYS_SHORT_MON.map((d) => (
@@ -73,7 +74,7 @@ export function RangeCalendar({ value, onChange, today }: { value: DateRange; on
               key={date}
               testID={`range-day-${date}`}
               accessibilityRole="button"
-              accessibilityLabel={`${formatLongDate(parseIsoDate(date))}${isStart ? ', Anreise' : isEnd ? ', Abreise' : ''}`}
+              accessibilityLabel={`${formatLongDate(parseIsoDate(date))}${isStart ? t(', Anreise') : isEnd ? t(', Abreise') : ''}`}
               accessibilityState={{ disabled: past, selected: edge || inRange }}
               disabled={past}
               onPress={() => tap(date)}

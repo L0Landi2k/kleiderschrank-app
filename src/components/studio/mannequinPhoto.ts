@@ -2,6 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
 import { newId } from '@/domain/id';
+import { t } from '@/i18n';
 import { analyzeBody } from '@/services/ai/analyzeBody';
 import { deleteImage, saveImage } from '@/services/storage/images';
 import { removeBackground } from '@/services/background/remover';
@@ -52,7 +53,7 @@ export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: 
   const image = await context.renderAsync();
   const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true });
   const base64 = result.base64 ?? '';
-  if (!base64) throw new Error('Das Foto konnte nicht verarbeitet werden.');
+  if (!base64) throw new Error(t('Das Foto konnte nicht verarbeitet werden.'));
   const aspect = result.width / Math.max(1, result.height);
 
   const previous = useWardrobe.getState().profile;

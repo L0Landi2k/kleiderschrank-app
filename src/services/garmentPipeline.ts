@@ -5,6 +5,7 @@ import { bagSizeOf } from '@/domain/outfitEngine';
 import { newId } from '@/domain/id';
 import { seasonOf } from '@/domain/catalog';
 import type { Category, Garment, GarmentColor } from '@/domain/types';
+import { t } from '@/i18n';
 import { analyzeGarment, type GarmentAnalysis } from '@/services/ai/analyzeGarment';
 import { describeAiError } from '@/services/ai/client';
 import { removeBackground, type CutoutResult } from '@/services/background/remover';
@@ -130,7 +131,7 @@ function fallbackFields(cutout: CutoutResult | null, category: Category = 'tops'
   return {
     category,
     subcategory: '',
-    name: 'Neues Teil',
+    name: t('Neues Teil'),
     colors: colorsFromCutout(cutout),
     pattern: 'solid',
     fit: 'regular',
@@ -175,13 +176,13 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
   if (!analysis) {
     warnings.push(
       aiConfigured
-        ? `Die automatische Erkennung hat nicht geklappt – bitte die Angaben kurz selbst ergänzen. ${aiError}`
-        : 'Ohne API-Schlüssel gibt es keine automatische Erkennung. Bitte die Angaben von Hand ergänzen.',
+        ? t('Die automatische Erkennung hat nicht geklappt – bitte die Angaben kurz selbst ergänzen. {aiError}', { aiError })
+        : t('Ohne API-Schlüssel gibt es keine automatische Erkennung. Bitte die Angaben von Hand ergänzen.'),
     );
   } else if (!analysis.is_garment) {
-    warnings.push('Auf dem Foto wurde kein Kleidungsstück erkannt. Bitte Angaben prüfen.');
+    warnings.push(t('Auf dem Foto wurde kein Kleidungsstück erkannt. Bitte Angaben prüfen.'));
   }
-  if (!cutout) warnings.push('Das Freistellen hat nicht geklappt, das Originalfoto wird verwendet.');
+  if (!cutout) warnings.push(t('Das Freistellen hat nicht geklappt, das Originalfoto wird verwendet.'));
 
   options.onStage?.('done');
   return {

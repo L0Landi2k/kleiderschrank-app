@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { GarmentImage } from '@/components/GarmentImage';
 import { Button, ColorDot, Notice, Txt } from '@/components/ui';
 import { CATEGORY_LABEL, formatPrice } from '@/domain/catalog';
+import { t } from '@/i18n';
 import type { BackSideDraft, GarmentDraft, GarmentFields } from '@/services/garmentPipeline';
 import { colors, spacing } from '@/theme';
 
@@ -51,10 +52,10 @@ export function ReviewStep({
             </Txt>
           ) : null}
           <View style={styles.footerRow}>
-            <Button testID="discard-garment" variant="secondary" label="Verwerfen" onPress={onDiscard} disabled={saving} style={styles.footerSecondary} />
+            <Button testID="discard-garment" variant="secondary" label={t('Verwerfen')} onPress={onDiscard} disabled={saving} style={styles.footerSecondary} />
             <Button
               testID="save-garment"
-              label={isLast ? 'Speichern' : 'Speichern & weiter'}
+              label={isLast ? t('Speichern') : t('Speichern & weiter')}
               onPress={onSave}
               loading={saving}
               style={styles.footerPrimary}
@@ -63,10 +64,10 @@ export function ReviewStep({
         </View>
       }>
       <Txt variant="label" muted>
-        Schritt 3 von 3
+        {t('Schritt 3 von 3')}
       </Txt>
-      <Txt variant="display">Prüfen</Txt>
-      <Txt muted>So erscheint das Teil in deinem Kleiderschrank.</Txt>
+      <Txt variant="display">{t('Prüfen')}</Txt>
+      <Txt muted>{t('So erscheint das Teil in deinem Kleiderschrank.')}</Txt>
 
       <View style={styles.preview}>
         <GarmentImage
@@ -78,7 +79,7 @@ export function ReviewStep({
             {fields.brand || CATEGORY_LABEL[fields.category]}
           </Txt>
           <Txt variant="small" numberOfLines={1}>
-            {fields.name || 'Ohne Namen'}
+            {fields.name || t('Ohne Namen')}
           </Txt>
           <View style={styles.metaRow}>
             <View style={styles.dots}>
@@ -102,8 +103,8 @@ export function ReviewStep({
             value={view}
             onChange={setView}
             options={[
-              { value: 'cutout', label: 'Freigestellt' },
-              { value: 'original', label: 'Original' },
+              { value: 'cutout', label: t('Freigestellt') },
+              { value: 'original', label: t('Original') },
             ]}
           />
         </View>

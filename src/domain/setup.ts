@@ -1,5 +1,6 @@
 import { missingForOutfits } from './outfitEngine';
 import type { Category, Garment } from './types';
+import { t } from '../i18n';
 
 /**
  * Schrank-Aufbau: Meilensteine nach Anzahl der Teile und Hinweise, welche
@@ -16,11 +17,11 @@ export interface SetupStage {
 }
 
 export const SETUP_STAGES: readonly SetupStage[] = [
-  { count: 3, title: 'Erste Outfits', unlock: 'Du bekommst deine ersten Outfit-Vorschläge aus den eigenen Sachen.' },
-  { count: 10, title: 'Vorschläge für jeden Anlass', unlock: 'Ob Büro, Abendessen oder Wochenende: Für jeden Anlass gibt es passende Vorschläge.' },
-  { count: 25, title: 'Echte Abwechslung', unlock: 'Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.' },
-  { count: 50, title: 'Dein halber Schrank', unlock: 'Statistik und Ladenhüter-Erkennung werden aussagekräftig.' },
-  { count: 100, title: 'Schrank komplett digital', unlock: 'Dein ganzer Schrank ist dabei, und kein Teil hängt mehr vergessen herum.' },
+  { count: 3, title: t('Erste Outfits'), unlock: t('Du bekommst deine ersten Outfit-Vorschläge aus den eigenen Sachen.') },
+  { count: 10, title: t('Vorschläge für jeden Anlass'), unlock: t('Ob Büro, Abendessen oder Wochenende: Für jeden Anlass gibt es passende Vorschläge.') },
+  { count: 25, title: t('Echte Abwechslung'), unlock: t('Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.') },
+  { count: 50, title: t('Dein halber Schrank'), unlock: t('Statistik und Ladenhüter-Erkennung werden aussagekräftig.') },
+  { count: 100, title: t('Schrank komplett digital'), unlock: t('Dein ganzer Schrank ist dabei, und kein Teil hängt mehr vergessen herum.') },
 ];
 
 export interface SetupProgress {
@@ -40,15 +41,15 @@ export interface SetupProgress {
 }
 
 /** Einzahl/Mehrzahl je Kategorie für die Hinweise. */
-const NOUN: Record<Category, { one: string; many: string; second: string }> = {
-  tops: { one: 'Oberteil', many: 'Oberteile', second: 'einem zweiten' },
-  bottoms: { one: 'Hose oder Rock', many: 'Hosen und Röcke', second: 'einem zweiten Teil' },
-  dresses: { one: 'Kleid', many: 'Kleider', second: 'einem zweiten' },
-  outerwear: { one: 'Jacke', many: 'Jacken', second: 'einer zweiten' },
-  shoes: { one: 'Paar Schuhe', many: 'Schuhe', second: 'einem zweiten Paar' },
-  bags: { one: 'Tasche', many: 'Taschen', second: 'einer zweiten' },
-  jewelry: { one: 'Schmuckstück', many: 'Schmuck', second: 'einem zweiten' },
-  accessories: { one: 'Accessoire', many: 'Accessoires', second: 'einem zweiten' },
+const NOUN: Record<Category, { one: string; many: string; second: string; onlyOne: string }> = {
+  tops: { one: t('Oberteil'), many: t('Oberteile'), second: 'einem zweiten', onlyOne: t('Nur 1 Oberteil: mit einem zweiten gibt es mehr Kombinationen') },
+  bottoms: { one: t('Hose oder Rock'), many: t('Hosen und Röcke'), second: 'einem zweiten Teil', onlyOne: t('Nur 1 Hose oder Rock: mit einem zweiten Teil gibt es mehr Kombinationen') },
+  dresses: { one: t('Kleid'), many: t('Kleider'), second: 'einem zweiten', onlyOne: t('Nur 1 Kleid: mit einem zweiten gibt es mehr Kombinationen') },
+  outerwear: { one: t('Jacke'), many: t('Jacken'), second: 'einer zweiten', onlyOne: t('Nur 1 Jacke: mit einer zweiten gibt es mehr Kombinationen') },
+  shoes: { one: t('Paar Schuhe'), many: t('Schuhe'), second: 'einem zweiten Paar', onlyOne: t('Nur 1 Paar Schuhe: mit einem zweiten Paar gibt es mehr Kombinationen') },
+  bags: { one: t('Tasche'), many: t('Taschen'), second: 'einer zweiten', onlyOne: t('Nur 1 Tasche: mit einer zweiten gibt es mehr Kombinationen') },
+  jewelry: { one: t('Schmuckstück'), many: t('Schmuck'), second: 'einem zweiten', onlyOne: t('Nur 1 Schmuckstück: mit einem zweiten gibt es mehr Kombinationen') },
+  accessories: { one: t('Accessoire'), many: t('Accessoires'), second: 'einem zweiten', onlyOne: t('Nur 1 Accessoire: mit einem zweiten gibt es mehr Kombinationen') },
 };
 
 /** Kategorien, bei denen ein einzelnes Teil die Kombinationen spürbar begrenzt. */
@@ -69,27 +70,27 @@ export function setupGaps(garments: Garment[]): string[] {
 
   // Grundausstattung für Outfits: Oberteil + Hose/Rock oder ein Kleid.
   if (!c.dresses) {
-    if (!c.tops) gaps.push('Oberteile fehlen noch');
-    if (!c.bottoms) gaps.push('Hosen oder Röcke fehlen noch');
+    if (!c.tops) gaps.push(t('Oberteile fehlen noch'));
+    if (!c.bottoms) gaps.push(t('Hosen oder Röcke fehlen noch'));
   }
-  if (!c.shoes) gaps.push('Schuhe fehlen noch');
-  if (n >= 6 && !c.outerwear) gaps.push('Jacken fehlen noch: für kühle Tage fehlt die äußere Schicht');
+  if (!c.shoes) gaps.push(t('Schuhe fehlen noch'));
+  if (n >= 6 && !c.outerwear) gaps.push(t('Jacken fehlen noch: für kühle Tage fehlt die äußere Schicht'));
 
   // Knappe Kategorien: ein einzelnes Teil neben gut gefüllten anderen.
   const filled = Math.max(c.tops, c.bottoms + c.dresses);
   if (filled >= 3) {
     for (const cat of CORE) {
-      if (c[cat] === 1) gaps.push(`Nur 1 ${NOUN[cat].one}: mit ${NOUN[cat].second} gibt es mehr Kombinationen`);
+      if (c[cat] === 1) gaps.push(NOUN[cat].onlyOne);
     }
     // Starkes Ungleichgewicht zwischen Ober- und Unterteilen.
     if (c.bottoms >= 2 && c.tops >= c.bottoms * 3) {
-      gaps.push(`${c.tops} Oberteile, aber nur ${c.bottoms} Hosen oder Röcke: ein, zwei mehr bringen Abwechslung`);
+      gaps.push(t('{tops} Oberteile, aber nur {bottoms} Hosen oder Röcke: ein, zwei mehr bringen Abwechslung', { tops: c.tops, bottoms: c.bottoms }));
     } else if (c.tops >= 2 && c.bottoms >= c.tops * 3) {
-      gaps.push(`${c.bottoms} Hosen und Röcke, aber nur ${c.tops} Oberteile: ein, zwei mehr bringen Abwechslung`);
+      gaps.push(t('{bottoms} Hosen und Röcke, aber nur {tops} Oberteile: ein, zwei mehr bringen Abwechslung', { bottoms: c.bottoms, tops: c.tops }));
     }
   }
-  if (n >= 10 && !c.bags) gaps.push('Noch keine Tasche: Sie rundet jedes Outfit ab');
-  else if (n >= 10 && !c.jewelry && !c.accessories) gaps.push('Noch kein Schmuck und keine Accessoires: Kette, Uhr oder Gürtel runden Outfits ab');
+  if (n >= 10 && !c.bags) gaps.push(t('Noch keine Tasche: Sie rundet jedes Outfit ab'));
+  else if (n >= 10 && !c.jewelry && !c.accessories) gaps.push(t('Noch kein Schmuck und keine Accessoires: Kette, Uhr oder Gürtel runden Outfits ab'));
 
   return gaps.slice(0, 2);
 }

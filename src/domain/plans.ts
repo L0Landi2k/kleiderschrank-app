@@ -11,6 +11,8 @@
  * pro Aktion.
  */
 
+import { t as tr, tp } from '../i18n';
+
 export const PLAN_IDS = ['free', 'plus', 'premium'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
@@ -49,8 +51,8 @@ export const PLANS: Record<PlanId, Plan> = {
   // Kennung bleibt „free“ (Datenbank, Webhook), für die Nutzerin ist es die Testphase.
   free: {
     id: 'free',
-    label: 'Testphase',
-    tagline: 'Zwei Wochen alles ausprobieren',
+    label: tr('Testphase'),
+    tagline: tr('Zwei Wochen alles ausprobieren'),
     trialDays: 14,
     priceMonthEur: null,
     priceYearEur: null,
@@ -66,7 +68,7 @@ export const PLANS: Record<PlanId, Plan> = {
   plus: {
     id: 'plus',
     label: 'Plus',
-    tagline: 'Dein ganzer Kleiderschrank im Shop-Look',
+    tagline: tr('Dein ganzer Kleiderschrank im Shop-Look'),
     priceMonthEur: 5.99,
     priceYearEur: 49.99,
     limits: {
@@ -82,7 +84,7 @@ export const PLANS: Record<PlanId, Plan> = {
   premium: {
     id: 'premium',
     label: 'Premium',
-    tagline: 'Für große Kleiderschränke und tägliche Anproben',
+    tagline: tr('Für große Kleiderschränke und tägliche Anproben'),
     priceMonthEur: 9.99,
     priceYearEur: 89.99,
     limits: {
@@ -117,9 +119,9 @@ export function trialStatus(plan: Plan, startedAt: number, now: number = Date.no
 
 /** „noch 3 Tage“, „noch 1 Tag“, „endet heute“ bzw. „vorbei“. */
 export function trialLeftLabel(t: TrialStatus): string {
-  if (t.expired) return 'vorbei';
-  if (t.endsAt - Date.now() < DAY_MS) return 'endet heute';
-  return t.daysLeft === 1 ? 'noch 1 Tag' : `noch ${t.daysLeft} Tage`;
+  if (t.expired) return tr('vorbei');
+  if (t.endsAt - Date.now() < DAY_MS) return tr('endet heute');
+  return tp(t.daysLeft, 'noch 1 Tag', 'noch {count} Tage');
 }
 
 /** Produkt-IDs in App Store / Play Store (und RevenueCat) → Stufe und Laufzeit. */
@@ -163,12 +165,12 @@ export const BODY_ANCHORS_PER_AVATAR = 3;
 export type QuotaKey = 'items' | 'newItems' | 'shopPhotos' | 'tryOns' | 'avatars' | 'styleChat';
 
 export const QUOTA_LABEL: Record<QuotaKey, string> = {
-  items: 'Teile im Schrank',
-  newItems: 'Neue Teile',
-  shopPhotos: 'Shop-Fotos',
-  tryOns: 'Anproben',
-  avatars: 'Persönliches Modell',
-  styleChat: 'Stil-Fragen',
+  items: tr('Teile im Schrank'),
+  newItems: tr('Neue Teile'),
+  shopPhotos: tr('Shop-Fotos'),
+  tryOns: tr('Anproben'),
+  avatars: tr('Persönliches Modell'),
+  styleChat: tr('Stil-Fragen'),
 };
 
 /** Ein Kontingent mit Verbrauch, wie es der Server an die App meldet. */
@@ -267,19 +269,19 @@ export function planFeatures(plan: Plan): string[] {
   const l = plan.limits;
   if (plan.trialDays) {
     return [
-      `${plan.trialDays} Tage alles kostenlos ausprobieren`,
-      `Platz für ${l.maxItems} Teile`,
-      `${l.shopPhotos} Shop-Fotos und ${l.tryOns.count} Anproben im Studio`,
-      `${l.styleChat.count} Fragen an deine Stylistin`,
-      'Danach weiter mit Plus oder Premium, deine Teile bleiben',
+      tr('{days} Tage alles kostenlos ausprobieren', { days: plan.trialDays }),
+      tr('Platz für {maxItems} Teile', { maxItems: l.maxItems }),
+      tr('{shopPhotos} Shop-Fotos und {tryOns} Anproben im Studio', { shopPhotos: l.shopPhotos, tryOns: l.tryOns.count }),
+      tr('{questions} Fragen an deine Stylistin', { questions: l.styleChat.count }),
+      tr('Danach weiter mit Plus oder Premium, deine Teile bleiben'),
     ];
   }
   return [
-    `Platz für ${l.maxItems} Teile`,
-    l.shopPhotos === 'all' ? 'Jedes Teil als einheitliches Shop-Foto' : `${l.shopPhotos} Shop-Fotos zum Ausprobieren`,
-    l.tryOns.lifetime ? `${l.tryOns.count} Anproben im Studio zum Ausprobieren` : `${l.tryOns.count} Anproben im Studio pro Monat`,
-    l.styleChat.lifetime ? `${l.styleChat.count} Fragen an deine Stylistin` : `Stilberatung im Chat: ${l.styleChat.count} Fragen pro Monat`,
-    'Outfit-Vorschläge und Tagebuch ohne Grenze',
+    tr('Platz für {maxItems} Teile', { maxItems: l.maxItems }),
+    l.shopPhotos === 'all' ? tr('Jedes Teil als einheitliches Shop-Foto') : tr('{shopPhotos} Shop-Fotos zum Ausprobieren', { shopPhotos: l.shopPhotos }),
+    l.tryOns.lifetime ? tr('{tryOns} Anproben im Studio zum Ausprobieren', { tryOns: l.tryOns.count }) : tr('{tryOns} Anproben im Studio pro Monat', { tryOns: l.tryOns.count }),
+    l.styleChat.lifetime ? tr('{questions} Fragen an deine Stylistin', { questions: l.styleChat.count }) : tr('Stilberatung im Chat: {questions} Fragen pro Monat', { questions: l.styleChat.count }),
+    tr('Outfit-Vorschläge und Tagebuch ohne Grenze'),
   ];
 }
 

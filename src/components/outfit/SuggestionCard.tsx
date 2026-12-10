@@ -3,6 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Badge, Button, Chip, IconButton, Txt } from '@/components/ui';
 import type { DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
+import { t } from '@/i18n';
 import { dailyLookIncluded } from '@/store/account';
 import { colors, radius, sizes, spacing } from '@/theme';
 
@@ -11,10 +12,10 @@ import { PieceStrip } from './PieceStrip';
 import { TRY_ON_SETUP_HINT, TryOnPanel, useTryOnShown } from './TryOnPanel';
 
 export const DISLIKE_REASONS: { reason: DislikeReason; label: string }[] = [
-  { reason: 'colors', label: 'Farben passen nicht' },
-  { reason: 'style', label: 'Nicht mein Stil' },
-  { reason: 'occasion', label: 'Passt nicht zum Anlass' },
-  { reason: 'other', label: 'Anderer Grund' },
+  { reason: 'colors', label: t('Farben passen nicht') },
+  { reason: 'style', label: t('Nicht mein Stil') },
+  { reason: 'occasion', label: t('Passt nicht zum Anlass') },
+  { reason: 'other', label: t('Anderer Grund') },
 ];
 
 /** Karte eines Outfit-Vorschlags mit Collage, Begründungen und Aktionen. */
@@ -89,7 +90,7 @@ export function SuggestionCard({
           testID={`save-${index}`}
           icon={saved ? 'bookmark' : 'bookmark-outline'}
           size={20}
-          label={saved ? 'Gespeichertes Outfit entfernen' : 'Outfit speichern'}
+          label={saved ? t('Gespeichertes Outfit entfernen') : t('Outfit speichern')}
           active={saved}
           floating
           onPress={onSave}
@@ -100,7 +101,7 @@ export function SuggestionCard({
             testID={`share-${index}`}
             icon="share-outline"
             size={20}
-            label="Outfit teilen"
+            label={t('Outfit teilen')}
             floating
             onPress={onShare}
             style={styles.share}
@@ -113,7 +114,7 @@ export function SuggestionCard({
           <Txt variant="headline" style={{ flex: 1 }} numberOfLines={1}>
             {suggestion.title}
           </Txt>
-          <Badge tone="highlight" icon="sparkles" label={`${suggestion.score} % Match`} />
+          <Badge tone="highlight" icon="sparkles" label={t('{score} % Match', { score: suggestion.score })} />
         </View>
         {reasons ? (
           <Txt variant="small" muted numberOfLines={2} style={styles.reasons}>
@@ -126,7 +127,7 @@ export function SuggestionCard({
         <View style={styles.actions}>
           <Button
             testID={`worn-${index}`}
-            label={worn ? 'Getragen' : 'Heute getragen'}
+            label={worn ? t('Getragen') : t('Heute getragen')}
             icon={worn ? 'checkmark-circle' : undefined}
             variant={worn ? 'secondary' : 'primary'}
             disabled={worn}
@@ -138,7 +139,7 @@ export function SuggestionCard({
             testID={`like-${index}`}
             icon={liked ? 'thumbs-up' : 'thumbs-up-outline'}
             size={20}
-            label={liked ? 'Gefällt mir (gespeichert)' : 'Gefällt mir'}
+            label={liked ? t('Gefällt mir (gespeichert)') : t('Gefällt mir')}
             active={liked}
             filled
             onPress={onLike}
@@ -147,7 +148,7 @@ export function SuggestionCard({
             testID={`dislike-${index}`}
             icon={dislikeOpen ? 'thumbs-down' : 'thumbs-down-outline'}
             size={20}
-            label="Gefällt mir nicht"
+            label={t('Gefällt mir nicht')}
             active={dislikeOpen}
             filled
             onPress={onToggleDislike}
@@ -156,26 +157,26 @@ export function SuggestionCard({
             testID={`plan-${index}`}
             icon={planned ? 'calendar' : 'calendar-outline'}
             size={20}
-            label={planned ? 'Plan für morgen entfernen' : 'Für morgen planen'}
+            label={planned ? t('Plan für morgen entfernen') : t('Für morgen planen')}
             active={planned}
             filled
             onPress={onPlan}
           />
-          <IconButton testID={`studio-${index}`} icon="body-outline" size={20} label="Im Studio" filled onPress={onStudio} />
+          <IconButton testID={`studio-${index}`} icon="body-outline" size={20} label={t('Im Studio')} filled onPress={onStudio} />
         </View>
 
         {planned ? (
           <View style={styles.note} testID={`planned-note-${index}`}>
             <Ionicons name="calendar-outline" size={13} color={colors.highlight} />
             <Txt variant="caption" style={{ flex: 1, color: colors.highlight }} numberOfLines={1}>
-              Für morgen geplant – wartet morgen oben auf „Heute“.
+              {t('Für morgen geplant – wartet morgen oben auf „Heute“.')}
             </Txt>
           </View>
         ) : null}
 
         {dislikeOpen ? (
           <View style={styles.dislikeBox} testID={`dislike-reasons-${index}`}>
-            <Txt variant="label">Was passt nicht?</Txt>
+            <Txt variant="label">{t('Was passt nicht?')}</Txt>
             <View style={styles.reasonChips}>
               {DISLIKE_REASONS.map((r) => (
                 <Chip

@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Kleiderschrank",
+    "NSCameraUsageDescription": "O Kleiderschrank usa a câmera para que você possa fotografar suas roupas.",
+    "NSPhotoLibraryUsageDescription": "O Kleiderschrank acessa suas fotos para que você possa adicionar peças de roupa.",
+    "NSCalendarsUsageDescription": "O Kleiderschrank lê seus compromissos para sugerir a ocasião certa.",
+    "NSCalendarsFullAccessUsageDescription": "O Kleiderschrank lê seus compromissos para sugerir a ocasião certa."
+  }
+}

@@ -3,12 +3,9 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { TextLink, Txt } from '@/components/ui';
+import { t, tp } from '@/i18n';
 import { cancelQuickImport, hasQuickImportStatus, resetQuickImport, useQuickImport } from '@/services/quickImport';
 import { colors, GUTTER, radius, spacing } from '@/theme';
-
-function photos(n: number): string {
-  return n === 1 ? '1 Foto' : `${n} Fotos`;
-}
 
 /** Schmale Statuszeile über dem Raster: Fortschritt bzw. Ergebnis des Schnell-Imports. */
 export function QuickImportStatus() {
@@ -24,27 +21,27 @@ export function QuickImportStatus() {
         <ActivityIndicator size="small" color={colors.highlight} />
         <View style={styles.text}>
           <Txt variant="small" style={styles.title}>
-            Import läuft: {current} von {total} {total === 1 ? 'Teil' : 'Teilen'}
+            {tp(total, 'Import läuft: {current} von {count} Teil', 'Import läuft: {current} von {count} Teilen', { current })}
           </Txt>
-          <Txt variant="caption">Du kannst die App weiter nutzen.</Txt>
+          <Txt variant="caption">{t('Du kannst die App weiter nutzen.')}</Txt>
         </View>
-        <TextLink testID="quick-import-cancel" label="Abbrechen" accessibilityLabel="Schnell-Import abbrechen" onPress={cancelQuickImport} />
+        <TextLink testID="quick-import-cancel" label={t('Abbrechen')} accessibilityLabel={t('Schnell-Import abbrechen')} onPress={cancelQuickImport} />
       </View>
     );
   }
 
   const notes: string[] = [];
-  if (failed) notes.push(`${photos(failed)} ${failed === 1 ? 'konnte' : 'konnten'} nicht erkannt werden.`);
-  if (skippedForLimit) notes.push(`${photos(skippedForLimit)} ${skippedForLimit === 1 ? 'passt' : 'passen'} nicht mehr in deinen Schrank.`);
+  if (failed) notes.push(tp(failed, '1 Foto konnte nicht erkannt werden.', '{count} Fotos konnten nicht erkannt werden.'));
+  if (skippedForLimit) notes.push(tp(skippedForLimit, '1 Foto passt nicht mehr in deinen Schrank.', '{count} Fotos passen nicht mehr in deinen Schrank.'));
 
   return (
     <View testID="quick-import-status" style={styles.row}>
       <Ionicons name={done ? 'checkmark-circle' : 'alert-circle-outline'} size={20} color={done ? colors.like : colors.warningText} />
       <View style={styles.text}>
         <Txt variant="small" style={styles.title}>
-          {done === 0 ? 'Import hat nicht geklappt' : done === 1 ? '1 Teil importiert' : `${done} Teile importiert`}
+          {done === 0 ? t('Import hat nicht geklappt') : tp(done, '1 Teil importiert', '{count} Teile importiert')}
         </Txt>
-        {done ? <Txt variant="caption">Mit „Neu“ markierte Teile kannst du in Ruhe prüfen.</Txt> : null}
+        {done ? <Txt variant="caption">{t('Mit „Neu“ markierte Teile kannst du in Ruhe prüfen.')}</Txt> : null}
         {done === 0 && lastError ? (
           <Txt variant="caption" numberOfLines={3}>
             {lastError}
@@ -59,15 +56,15 @@ export function QuickImportStatus() {
           <View style={styles.link}>
             <TextLink
               testID="quick-import-plans"
-              label="Mehr Platz im Abo"
-              accessibilityLabel="Abo-Stufen ansehen"
+              label={t('Mehr Platz im Abo')}
+              accessibilityLabel={t('Abo-Stufen ansehen')}
               color={colors.highlight}
               onPress={() => router.push('/plans' as never)}
             />
           </View>
         ) : null}
       </View>
-      <TextLink testID="quick-import-dismiss" label="OK" accessibilityLabel="Import-Hinweis ausblenden" onPress={resetQuickImport} />
+      <TextLink testID="quick-import-dismiss" label={t('OK')} accessibilityLabel={t('Import-Hinweis ausblenden')} onPress={resetQuickImport} />
     </View>
   );
 }

@@ -1,6 +1,7 @@
 import type { BackupMeta, BackupPreview } from '@/domain/backup';
 import type { MailLogEntry } from '@/domain/mailImport';
 import type { Plan, PlanId, BillingPeriod, QuotaStatus } from '@/domain/plans';
+import { t } from '@/i18n';
 import { getSecret, setSecret } from '@/services/storage/secret';
 import { useBackup } from '@/store/backup';
 
@@ -31,7 +32,7 @@ async function createAccount(): Promise<string> {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(device ? { device } : {}),
   });
-  if (!res.ok) throw new BackendError(`Konto konnte nicht angelegt werden (${res.status}).`, res.status);
+  if (!res.ok) throw new BackendError(t('Konto konnte nicht angelegt werden ({status}).', { status: res.status }), res.status);
   const { token } = (await res.json()) as { token: string };
   await setSecret(KEY_TOKEN, token);
   return token;
@@ -54,7 +55,7 @@ const KEY_TRANSFERABLE = 'backend_transferable';
 let signedOutListener: (() => void) | null = null;
 
 /** Meldung für alles, was ein abgemeldetes Handy nicht mehr darf (KI, Abo, Shop-Eingang). */
-export const SIGNED_OUT_TEXT = 'Dieses Handy ist abgemeldet, weil dein Konto auf ein anderes Handy umgezogen ist. Im Profil unter „Sicherung“ geht es weiter.';
+export const SIGNED_OUT_TEXT = t('Dieses Handy ist abgemeldet, weil dein Konto auf ein anderes Handy umgezogen ist. Im Profil unter „Sicherung“ geht es weiter.');
 
 /**
  * Abgemeldet (Konto auf ein anderes Handy geholt)? Dann ruft die App den Server nicht mehr im
@@ -110,7 +111,7 @@ export class BackendError extends Error {
 
 /** Fehlermeldung aus einer Server-Antwort (Format wie bei der Anthropic-API). */
 export async function errorFrom(res: Response): Promise<BackendError> {
-  let message = `Serverfehler (${res.status}).`;
+  let message = t('Serverfehler ({status}).', { status: res.status });
   let quota: string | undefined;
   let type: string | undefined;
   let reason: string | undefined;
@@ -134,7 +135,7 @@ export async function apiFetch(path: string, init: RequestInit = {}, retry = tru
   try {
     res = await fetch(`${BACKEND_URL}${path}`, { ...init, headers: { ...(init.headers as Record<string, string>), authorization: `Bearer ${token}` } });
   } catch {
-    throw new BackendError('Keine Verbindung zum Server. Bitte Internet prüfen.');
+    throw new BackendError(t('Keine Verbindung zum Server. Bitte Internet prüfen.'));
   }
   if (res.status === 401) {
     if (await isTransferable()) {
@@ -196,7 +197,7 @@ export async function recoverAccount(code: string): Promise<void> {
   try {
     res = await fetch(`${BACKEND_URL}/v1/auth/recover`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
   } catch {
-    throw new BackendError('Keine Verbindung zum Server. Bitte Internet prüfen.');
+    throw new BackendError(t('Keine Verbindung zum Server. Bitte Internet prüfen.'));
   }
   if (!res.ok) throw await errorFrom(res);
   const { token } = (await res.json()) as { token: string };
@@ -259,7 +260,7 @@ export async function peekBackup(code: string): Promise<{ exists: boolean; meta:
   try {
     res = await fetch(`${BACKEND_URL}/v1/backup/peek`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
   } catch {
-    throw new BackendError('Keine Verbindung zum Server. Bitte Internet prüfen.');
+    throw new BackendError(t('Keine Verbindung zum Server. Bitte Internet prüfen.'));
   }
   if (!res.ok) throw await errorFrom(res);
   return (await res.json()) as { exists: boolean; meta: BackupPreview | null };

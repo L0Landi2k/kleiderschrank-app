@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Button, Divider, Notice, TextLink, Txt } from '@/components/ui';
 import { confirmAction } from '@/components/wardrobe/confirm';
 import { backupAgeLabel, cloudPieces, overwriteWarning, plural } from '@/domain/backup';
+import { t } from '@/i18n';
 import { deleteCloudBackup, overwriteCloud, runBackup, startFreshHere, switchBackupOff } from '@/services/backup/sync';
 import { useBackup, type BackupPause } from '@/store/backup';
 import { useWardrobe } from '@/store/wardrobe';
@@ -32,18 +33,18 @@ export function BackupSection() {
       ) : restoring ? (
         <>
           <Txt variant="small" testID="backup-status">
-            Wiederherstellung unterbrochen
+            {t('Wiederherstellung unterbrochen')}
           </Txt>
-          <Button testID="backup-restore-resume" small variant="secondary" icon="cloud-download-outline" label="Fortsetzen" onPress={() => openRestore()} />
+          <Button testID="backup-restore-resume" small variant="secondary" icon="cloud-download-outline" label={t('Fortsetzen')} onPress={() => openRestore()} />
         </>
       ) : !enabled ? (
         <>
           <Txt variant="small" muted testID="backup-status">
-            Sichere deinen Schrank in der Cloud. Dann ist er auch nach einem Handywechsel oder Verlust wieder da, mit allen Fotos und Outfits.
+            {t('Sichere deinen Schrank in der Cloud. Dann ist er auch nach einem Handywechsel oder Verlust wieder da, mit allen Fotos und Outfits.')}
           </Txt>
-          <Button testID="backup-enable" small icon="cloud-upload-outline" label="Sicherung einschalten" onPress={() => setSheet('on')} />
+          <Button testID="backup-enable" small icon="cloud-upload-outline" label={t('Sicherung einschalten')} onPress={() => setSheet('on')} />
           <View style={styles.links}>
-            <TextLink testID="backup-restore" label="Schrank wiederherstellen" onPress={() => openRestore()} />
+            <TextLink testID="backup-restore" label={t('Schrank wiederherstellen')} onPress={() => openRestore()} />
           </View>
         </>
       ) : (
@@ -64,22 +65,22 @@ function SignedOutBody({ onRestore }: { onRestore: () => void }) {
           style={styles.flat}
           tone="info"
           icon="phone-portrait-outline"
-          text="Dieses Handy ist abgemeldet: Dein Konto ist auf ein anderes Handy umgezogen. Die Teile hier bleiben erhalten."
+          text={t('Dieses Handy ist abgemeldet: Dein Konto ist auf ein anderes Handy umgezogen. Die Teile hier bleiben erhalten.')}
         />
       </View>
-      <Button testID="backup-restore" small variant="secondary" icon="cloud-download-outline" label="Mit Code wiederherstellen" onPress={onRestore} />
+      <Button testID="backup-restore" small variant="secondary" icon="cloud-download-outline" label={t('Mit Code wiederherstellen')} onPress={onRestore} />
       <Button
         testID="backup-start-fresh"
         small
         variant="secondary"
-        label="Auf diesem Handy neu beginnen"
+        label={t('Auf diesem Handy neu beginnen')}
         loading={busy}
         onPress={async () => {
           if (
             await confirmAction(
-              'Neu beginnen?',
-              'Dieses Handy bekommt ein neues, eigenes Konto. Deine Teile hier bleiben, dein Abo und die Sicherung bleiben beim anderen Handy.',
-              'Neu beginnen',
+              t('Neu beginnen?'),
+              t('Dieses Handy bekommt ein neues, eigenes Konto. Deine Teile hier bleiben, dein Abo und die Sicherung bleiben beim anderen Handy.'),
+              t('Neu beginnen'),
             )
           ) {
             setBusy(true);
@@ -104,38 +105,38 @@ function EnabledBody({ onMove, onRestore }: { onMove: () => void; onRestore: () 
       <BackupPauseNotice onRestore={onRestore} />
       {decisionPending ? null : (
         <>
-          <Button testID="backup-now" small variant="secondary" icon="refresh-outline" label="Jetzt sichern" onPress={() => void runBackup({ manual: true })} />
-          <Button testID="backup-move" small variant="secondary" icon="phone-portrait-outline" label="Auf neues Handy umziehen" onPress={onMove} />
+          <Button testID="backup-now" small variant="secondary" icon="refresh-outline" label={t('Jetzt sichern')} onPress={() => void runBackup({ manual: true })} />
+          <Button testID="backup-move" small variant="secondary" icon="phone-portrait-outline" label={t('Auf neues Handy umziehen')} onPress={onMove} />
         </>
       )}
       <Divider style={{ marginVertical: spacing.xs }} />
       <View style={styles.links}>
         <TextLink
           testID="backup-disable"
-          label="Ausschalten"
+          label={t('Ausschalten')}
           color={colors.textMuted}
           onPress={async () => {
-            if (await confirmAction('Sicherung ausschalten?', 'Änderungen werden nicht mehr gesichert. Die letzte Sicherung bleibt in der Cloud, bis du sie löschst.', 'Ausschalten')) {
+            if (await confirmAction(t('Sicherung ausschalten?'), t('Änderungen werden nicht mehr gesichert. Die letzte Sicherung bleibt in der Cloud, bis du sie löschst.'), t('Ausschalten'))) {
               switchBackupOff();
             }
           }}
         />
         <TextLink
           testID="backup-delete"
-          label="In der Cloud löschen"
+          label={t('In der Cloud löschen')}
           color={colors.dislike}
           disabled={deleting}
           onPress={async () => {
             if (
               await confirmAction(
-                'Sicherung löschen?',
-                'Die Sicherung wird vom Server gelöscht und die automatische Sicherung ausgeschaltet. Dein Schrank auf diesem Handy bleibt.',
-                'Löschen',
+                t('Sicherung löschen?'),
+                t('Die Sicherung wird vom Server gelöscht und die automatische Sicherung ausgeschaltet. Dein Schrank auf diesem Handy bleibt.'),
+                t('Löschen'),
               )
             ) {
               setDeleting(true);
               setError(null);
-              await deleteCloudBackup().catch((e: unknown) => setError(e instanceof Error ? e.message : 'Löschen hat nicht geklappt.'));
+              await deleteCloudBackup().catch((e: unknown) => setError(e instanceof Error ? e.message : t('Löschen hat nicht geklappt.')));
               setDeleting(false);
             }
           }}
@@ -165,7 +166,9 @@ function BackupStatus() {
         <View style={styles.status}>
           <ActivityIndicator size="small" color={colors.text} />
           <Txt variant="small" testID="backup-status" style={{ flexShrink: 1 }}>
-            {progress && progress.total > 0 ? `Sichert … ${progress.done} von ${plural(progress.total, 'Bild', 'Bildern')}` : 'Sichert …'}
+            {progress && progress.total > 0
+              ? t('Sichert … {done} von {images}', { done: progress.done, images: plural(progress.total, t('Bild'), t('Bildern')) })
+              : t('Sichert …')}
           </Txt>
         </View>
         {progress && progress.total > 0 ? <ProgressBar done={progress.done} total={progress.total} /> : null}
@@ -177,10 +180,10 @@ function BackupStatus() {
   // Nur eigene Teile zählen (Beispielteile nicht); ohne eigene Teile keine Zahl.
   const ownCount = counts ? (counts.own ?? counts.garments) : 0;
   const text = offline
-    ? 'Wartet auf Internet'
+    ? t('Wartet auf Internet')
     : paused
-      ? 'Sicherung angehalten'
-      : `${backupAgeLabel(lastBackupAt, now)}${ownCount ? ` · ${plural(ownCount, 'eigenes Teil', 'eigene Teile')}` : ''}`;
+      ? t('Sicherung angehalten')
+      : `${backupAgeLabel(lastBackupAt, now)}${ownCount ? ` · ${plural(ownCount, t('eigenes Teil'), t('eigene Teile'))}` : ''}`;
   const icon = offline ? 'cloud-offline-outline' : paused ? 'pause-circle-outline' : lastBackupAt ? 'cloud-done-outline' : 'cloud-outline';
   return (
     <View style={{ gap: spacing.xxs }}>
@@ -190,9 +193,9 @@ function BackupStatus() {
           {text}
         </Txt>
       </View>
-      {offline ? <Txt variant="caption">Deine Änderungen sind auf dem Handy sicher und werden nachgeholt, sobald du online bist.</Txt> : null}
+      {offline ? <Txt variant="caption">{t('Deine Änderungen sind auf dem Handy sicher und werden nachgeholt, sobald du online bist.')}</Txt> : null}
       {!offline && !paused && skipped ? (
-        <Txt variant="caption">{plural(skipped, 'Bild war', 'Bilder waren')} zu groß und wurden nicht gesichert.</Txt>
+        <Txt variant="caption">{t('{images} zu groß und wurden nicht gesichert.', { images: plural(skipped, t('Bild war'), t('Bilder waren')) })}</Txt>
       ) : null}
     </View>
   );
@@ -202,18 +205,23 @@ function pauseText(p: BackupPause): string {
   switch (p.reason) {
     case 'restore-pending':
       return p.cloud
-        ? `In deiner Sicherung liegt ein Schrank mit ${plural(cloudPieces(p.cloud), 'Teil', 'Teilen')}. Auf diesem Handy ist noch nichts Eigenes, darum überschreiben wir sie nicht von selbst.`
-        : 'In deiner Sicherung liegt schon ein Schrank. Darum überschreiben wir sie nicht von selbst.';
+        ? t('In deiner Sicherung liegt ein Schrank mit {pieces}. Auf diesem Handy ist noch nichts Eigenes, darum überschreiben wir sie nicht von selbst.', {
+            pieces: plural(cloudPieces(p.cloud), t('Teil'), t('Teilen')),
+          })
+        : t('In deiner Sicherung liegt schon ein Schrank. Darum überschreiben wir sie nicht von selbst.');
     case 'shrink':
-      return `Dein Schrank ist deutlich kleiner als die Sicherung (${p.local} statt ${p.cloud ? cloudPieces(p.cloud) : 'mehr'} Teile). Sicherung mit dem kleineren Schrank überschreiben?`;
+      return t('Dein Schrank ist deutlich kleiner als die Sicherung ({local} statt {cloud} Teile). Sicherung mit dem kleineren Schrank überschreiben?', {
+        local: p.local,
+        cloud: p.cloud ? cloudPieces(p.cloud) : t('mehr'),
+      });
     case 'foreign':
-      return 'Ein anderes Handy hat inzwischen in deine Sicherung geschrieben. Welcher Stand soll gelten?';
+      return t('Ein anderes Handy hat inzwischen in deine Sicherung geschrieben. Welcher Stand soll gelten?');
     case 'full':
-      return 'Der Speicher deiner Sicherung ist voll. Neue Fotos werden erst wieder gesichert, wenn Platz ist, zum Beispiel mit einem größeren Abo.';
+      return t('Der Speicher deiner Sicherung ist voll. Neue Fotos werden erst wieder gesichert, wenn Platz ist, zum Beispiel mit einem größeren Abo.');
     case 'error':
       return p.text;
     case 'signed-out':
-      return 'Dieses Handy ist abgemeldet.';
+      return t('Dieses Handy ist abgemeldet.');
   }
 }
 
@@ -225,7 +233,7 @@ function BackupPauseNotice({ onRestore }: { onRestore: () => void }) {
   if (!pause || pause.reason === 'signed-out') return null;
   const cloud = 'cloud' in pause ? pause.cloud : null;
   const overwrite = async () => {
-    if (await confirmAction('Sicherung überschreiben?', overwriteWarning(cloud, localOwn), 'Überschreiben')) {
+    if (await confirmAction(t('Sicherung überschreiben?'), overwriteWarning(cloud, localOwn), t('Überschreiben'))) {
       void overwriteCloud();
     }
   };
@@ -235,14 +243,14 @@ function BackupPauseNotice({ onRestore }: { onRestore: () => void }) {
         {pauseText(pause)}
       </Txt>
       {pause.reason === 'full' ? (
-        <Button testID="backup-plans" small variant="secondary" label="Abos ansehen" onPress={() => router.push('/plans' as never)} />
+        <Button testID="backup-plans" small variant="secondary" label={t('Abos ansehen')} onPress={() => router.push('/plans' as never)} />
       ) : pause.reason === 'error' ? null : (
         <>
           <Button
             testID="backup-pause-restore"
             small
             icon="cloud-download-outline"
-            label={pause.reason === 'shrink' ? 'Aus der Sicherung zurückholen' : 'Sicherung wiederherstellen'}
+            label={pause.reason === 'shrink' ? t('Aus der Sicherung zurückholen') : t('Sicherung wiederherstellen')}
             onPress={onRestore}
           />
           {/* Ohne eigene Teile hier gäbe es nichts zu sichern – nur die Sicherung zu verlieren. */}
@@ -251,7 +259,7 @@ function BackupPauseNotice({ onRestore }: { onRestore: () => void }) {
               testID="backup-pause-overwrite"
               small
               variant="secondary"
-              label="Mit diesem Schrank überschreiben"
+              label={t('Mit diesem Schrank überschreiben')}
               onPress={() => void overwrite()}
             />
           ) : null}

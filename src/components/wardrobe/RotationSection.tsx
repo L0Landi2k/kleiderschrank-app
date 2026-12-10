@@ -8,6 +8,7 @@ import { Button, Notice, RadioRow, TextLink, ToggleRow, Txt, type IconName } fro
 import { formatPrice } from '@/domain/catalog';
 import { formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
 import { activeGarments, archivedGarments, STALE_DAY_OPTIONS, staleGarments } from '@/domain/rotation';
+import { t, tp } from '@/i18n';
 import { calendarAvailable, calendarPermission, requestCalendar } from '@/services/calendar';
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
 import { useReminders } from '@/store/reminders';
@@ -31,7 +32,7 @@ export function ValueSection() {
   if (!active.length && !archived.length) {
     return (
       <Txt variant="small" muted>
-        Sobald Teile im Schrank sind, siehst du hier, was dein Kleiderschrank aus zweiter Hand ungefähr wert ist.
+        {t('Sobald Teile im Schrank sind, siehst du hier, was dein Kleiderschrank aus zweiter Hand ungefähr wert ist.')}
       </Txt>
     );
   }
@@ -42,16 +43,20 @@ export function ValueSection() {
           {formatRange(value)}
         </Txt>
         <Txt variant="caption">
-          Geschätzter Wiederverkaufswert von {active.length === 1 ? '1 Teil' : `${active.length} Teilen`}, vorsichtig gerechnet aus Marke, Art und Zustand.
+          {tp(
+            active.length,
+            'Geschätzter Wiederverkaufswert von 1 Teil, vorsichtig gerechnet aus Marke, Art und Zustand.',
+            'Geschätzter Wiederverkaufswert von {count} Teilen, vorsichtig gerechnet aus Marke, Art und Zustand.',
+          )}
         </Txt>
       </View>
       <View style={styles.stats}>
-        {withPrice.length ? <Stat label={`Bezahlt (${withPrice.length} Teile mit Preis)`} value={formatPrice(paid)} /> : null}
-        {unsold.length ? <Stat label="Aussortiert, noch zu verkaufen" value={formatRange(wardrobeValue(unsold))} /> : null}
-        {sold.count ? <Stat label="Schon verkauft" value={formatPrice(sold.sum)} /> : null}
+        {withPrice.length ? <Stat label={t('Bezahlt ({count} Teile mit Preis)', { count: withPrice.length })} value={formatPrice(paid)} /> : null}
+        {unsold.length ? <Stat label={t('Aussortiert, noch zu verkaufen')} value={formatRange(wardrobeValue(unsold))} /> : null}
+        {sold.count ? <Stat label={t('Schon verkauft')} value={formatPrice(sold.sum)} /> : null}
       </View>
       {archived.length ? (
-        <Button testID="value-open-archived" small variant="secondary" label="Aussortiertes verkaufen" icon="pricetag-outline" onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })} />
+        <Button testID="value-open-archived" small variant="secondary" label={t('Aussortiertes verkaufen')} icon="pricetag-outline" onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })} />
       ) : null}
     </>
   );
@@ -95,14 +100,14 @@ export function RotationSection() {
   return (
     <>
       <Txt variant="small" muted>
-        Lange Ungetragenes kommt auf die Ladenhüter-Liste und öfter in die Vorschläge.
+        {t('Lange Ungetragenes kommt auf die Ladenhüter-Liste und öfter in die Vorschläge.')}
       </Txt>
-      <LinkRow testID="profile-open-shelf" icon="time-outline" label="Ladenhüter" value={stale ? String(stale) : 'keine'} onPress={() => router.push('/shelf')} />
+      <LinkRow testID="profile-open-shelf" icon="time-outline" label={t('Ladenhüter')} value={stale ? String(stale) : t('keine')} onPress={() => router.push('/shelf')} />
       <LinkRow
         testID="profile-open-archived"
         icon="archive-outline"
-        label="Aussortiert"
-        value={archived ? String(archived) : 'nichts'}
+        label={t('Aussortiert')}
+        value={archived ? String(archived) : t('nichts')}
         onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })}
       />
 
@@ -110,38 +115,42 @@ export function RotationSection() {
       <ExpandRow
         testID="profile-rotation-settings"
         icon="options-outline"
-        label="Einstellungen"
-        value={`ab ${staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6'} Monaten${staleNotify || dailyNotify ? ' · Hinweise an' : ''}`}
+        label={t('Einstellungen')}
+        value={
+          staleNotify || dailyNotify
+            ? t('ab {months} Monaten · Hinweise an', { months: staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6' })
+            : t('ab {months} Monaten', { months: staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6' })
+        }
         divider>
         <Txt variant="label" style={styles.sub}>
-          Ladenhüter ab
+          {t('Ladenhüter ab')}
         </Txt>
         {STALE_DAY_OPTIONS.map((d) => (
           <RadioRow
             key={d}
             testID={`stale-days-${d}`}
-            label={d === 60 ? '2 Monaten ohne Tragen' : d === 90 ? '3 Monaten ohne Tragen' : '6 Monaten ohne Tragen'}
+            label={d === 60 ? t('2 Monaten ohne Tragen') : d === 90 ? t('3 Monaten ohne Tragen') : t('6 Monaten ohne Tragen')}
             selected={staleDays === d}
             onPress={() => update({ staleDays: d })}
           />
         ))}
 
         <Txt variant="label" style={styles.sub}>
-          Benachrichtigungen
+          {t('Benachrichtigungen')}
         </Txt>
         {available ? (
           <>
             <ToggleRow
               testID="notify-stale"
-              label="Lange nicht getragen"
-              hint="Höchstens einmal pro Woche, mit „Outfit damit“ und „Aussortieren“"
+              label={t('Lange nicht getragen')}
+              hint={t('Höchstens einmal pro Woche, mit „Outfit damit“ und „Aussortieren“')}
               value={staleNotify}
               onChange={(on) => void toggle('staleNotify', on)}
             />
             <ToggleRow
               testID="notify-daily"
-              label="Outfit des Tages"
-              hint={`Jeden Morgen um ${dailyHour}:15 Uhr`}
+              label={t('Outfit des Tages')}
+              hint={t('Jeden Morgen um {hour}:15 Uhr', { hour: dailyHour })}
               value={dailyNotify}
               onChange={(on) => void toggle('dailyNotify', on)}
             />
@@ -152,7 +161,7 @@ export function RotationSection() {
                     key={h}
                     testID={`notify-hour-${h}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`${h}:15 Uhr`}
+                    accessibilityLabel={t('{hour}:15 Uhr', { hour: h })}
                     accessibilityState={{ selected: dailyHour === h }}
                     onPress={() => update({ dailyHour: h })}
                     style={[styles.hour, dailyHour === h && styles.hourActive]}>
@@ -166,7 +175,7 @@ export function RotationSection() {
           </>
         ) : (
           <Txt variant="small" muted testID="notify-unavailable">
-            Benachrichtigungen brauchen die aktuelle App-Version auf dem Handy. Die Ladenhüter-Liste funktioniert auch ohne.
+            {t('Benachrichtigungen brauchen die aktuelle App-Version auf dem Handy. Die Ladenhüter-Liste funktioniert auch ohne.')}
           </Txt>
         )}
       </ExpandRow>
@@ -181,7 +190,7 @@ export function OccasionsSection() {
   return (
     <>
       <Txt variant="small" muted>
-        Eigene Anlässe wie „Brunch mit der Familie“ oder „Sport“, mit eigenen Regeln.
+        {t('Eigene Anlässe wie „Brunch mit der Familie“ oder „Sport“, mit eigenen Regeln.')}
       </Txt>
       {occasions.map((o) => (
         <LinkRow
@@ -189,11 +198,11 @@ export function OccasionsSection() {
           testID={`profile-occasion-${o.id}`}
           icon={o.icon as IconName}
           label={o.label}
-          value={o.excludeTerms.length ? `ohne ${o.excludeTerms.slice(0, 2).join(', ')}${o.excludeTerms.length > 2 ? ' …' : ''}` : ''}
+          value={o.excludeTerms.length ? t('ohne {terms}', { terms: `${o.excludeTerms.slice(0, 2).join(', ')}${o.excludeTerms.length > 2 ? ' …' : ''}` }) : ''}
           onPress={() => router.push(`/occasion/${o.id}`)}
         />
       ))}
-      <Button testID="profile-occasion-add" small variant="secondary" label="Anlass anlegen" icon="add" onPress={() => router.push('/occasion/new')} />
+      <Button testID="profile-occasion-add" small variant="secondary" label={t('Anlass anlegen')} icon="add" onPress={() => router.push('/occasion/new')} />
       <CalendarToggle />
     </>
   );
@@ -235,8 +244,8 @@ function CalendarToggle() {
     <>
       <ToggleRow
         testID="profile-calendar"
-        label="Anlass aus dem Kalender"
-        hint="Liest nur Titel und Uhrzeit deiner Termine. Alles bleibt auf deinem Handy, gewechselt wird nur auf Tippen."
+        label={t('Anlass aus dem Kalender')}
+        hint={t('Liest nur Titel und Uhrzeit deiner Termine. Alles bleibt auf deinem Handy, gewechselt wird nur auf Tippen.')}
         value={on && !denied}
         onChange={(v) => void toggle(v)}
       />
@@ -244,13 +253,13 @@ function CalendarToggle() {
         <Notice
           tone="info"
           icon="calendar-outline"
-          text="Der Kalenderzugriff ist in den Einstellungen deines Handys ausgeschaltet."
+          text={t('Der Kalenderzugriff ist in den Einstellungen deines Handys ausgeschaltet.')}
           style={styles.flush}
           action={
             <TextLink
               testID="profile-calendar-settings"
-              label="Erlauben"
-              accessibilityLabel="In den Einstellungen erlauben"
+              label={t('Erlauben')}
+              accessibilityLabel={t('In den Einstellungen erlauben')}
               onPress={() => void Linking.openSettings()}
             />
           }

@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, IconButton, Notice, Screen, TextLink, Txt, ty
 import { confirmAction } from '@/components/wardrobe/confirm';
 import { formatPrice } from '@/domain/catalog';
 import { isInWardrobe, mailLogLine, ownedToUntick, type MailLogEntry } from '@/domain/mailImport';
+import { locale, t, tp } from '@/i18n';
 import { acceptMailItems, createAddress, deleteAddress, dismissMailItems, refreshMailStatus, useMail, type PendingMailItem } from '@/services/mail/import';
 import { isQuickImportAvailable } from '@/services/quickImport';
 import { pullShopInbox } from '@/services/shop/inbox';
@@ -16,7 +17,7 @@ import { colors, GUTTER, radius, sizes, spacing } from '@/theme';
 
 import { COPY_ADDRESS_DONE, COPY_ADDRESS_ICON, COPY_ADDRESS_LABEL, copyAddress } from './copyAddress';
 
-const PRIVACY = 'Wir lesen die bestellten Artikel automatisch (per KI) aus. Die Mail selbst wird nicht gespeichert.';
+const PRIVACY = t('Wir lesen die bestellten Artikel automatisch (per KI) aus. Die Mail selbst wird nicht gespeichert.');
 /** Solange der Screen offen ist, so oft nach neuen Mails sehen. */
 const POLL_MS = 10_000;
 
@@ -62,7 +63,7 @@ export function MailImportScreen() {
       </View>
     );
   } else if (!status.enabled) {
-    body = <EmptyState icon="mail-outline" title="Gerade nicht verfügbar" text="Bestellungen per Mail sind im Moment ausgeschaltet." />;
+    body = <EmptyState icon="mail-outline" title={t('Gerade nicht verfügbar')} text={t('Bestellungen per Mail sind im Moment ausgeschaltet.')} />;
   } else if (!address) {
     body = <Intro />;
   } else if (items.length) {
@@ -74,9 +75,9 @@ export function MailImportScreen() {
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
-        <IconButton testID="mail-back" icon="chevron-back" size={26} label="Zurück" onPress={close} />
+        <IconButton testID="mail-back" icon="chevron-back" size={26} label={t('Zurück')} onPress={close} />
         <Txt variant="title" style={styles.headerTitle} numberOfLines={1}>
-          Aus Bestellungen
+          {t('Aus Bestellungen')}
         </Txt>
         <View style={styles.headerSide} />
       </View>
@@ -88,9 +89,9 @@ export function MailImportScreen() {
 // ── Ohne Adresse: drei Schritte ──────────────────────────────────────────────────
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'at-outline', title: 'Adresse erstellen', text: 'Du bekommst eine eigene Adresse nur für deinen Schrank.' },
-  { icon: 'arrow-redo-outline', title: 'Bestellung weiterleiten', text: 'Leite die Bestellbestätigung deines Shops an diese Adresse weiter.' },
-  { icon: 'checkmark-done-outline', title: 'Teile auswählen', text: 'Wir zeigen dir die bestellten Teile mit Bild, Größe und Preis. Du entscheidest, was in den Schrank kommt.' },
+  { icon: 'at-outline', title: t('Adresse erstellen'), text: t('Du bekommst eine eigene Adresse nur für deinen Schrank.') },
+  { icon: 'arrow-redo-outline', title: t('Bestellung weiterleiten'), text: t('Leite die Bestellbestätigung deines Shops an diese Adresse weiter.') },
+  { icon: 'checkmark-done-outline', title: t('Teile auswählen'), text: t('Wir zeigen dir die bestellten Teile mit Bild, Größe und Preis. Du entscheidest, was in den Schrank kommt.') },
 ];
 
 function Intro() {
@@ -102,15 +103,15 @@ function Intro() {
     try {
       await createAddress();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Das hat nicht geklappt.');
+      setError(e instanceof Error ? e.message : t('Das hat nicht geklappt.'));
     } finally {
       setBusy(false);
     }
   };
   return (
     <ScrollView contentContainerStyle={styles.content} testID="mail-intro">
-      <Txt variant="display">Neue Teile ohne Fotografieren</Txt>
-      <Txt muted>Online bestellt? Leite die Bestellbestätigung weiter, und die Teile landen mit Shop-Bild, Größe und Kaufpreis in deinem Schrank.</Txt>
+      <Txt variant="display">{t('Neue Teile ohne Fotografieren')}</Txt>
+      <Txt muted>{t('Online bestellt? Leite die Bestellbestätigung weiter, und die Teile landen mit Shop-Bild, Größe und Kaufpreis in deinem Schrank.')}</Txt>
       <View style={styles.steps}>
         {STEPS.map((s, i) => (
           <View key={s.title} style={styles.step}>
@@ -129,7 +130,7 @@ function Intro() {
         ))}
       </View>
       <Privacy />
-      <Button testID="mail-create-address" icon="at-outline" label="Meine Adresse erstellen" loading={busy} onPress={() => void create()} />
+      <Button testID="mail-create-address" icon="at-outline" label={t('Meine Adresse erstellen')} loading={busy} onPress={() => void create()} />
       {error ? <Notice style={styles.notice} tone="error" icon="alert-circle-outline" text={error} /> : null}
     </ScrollView>
   );
@@ -167,16 +168,16 @@ function Waiting({
   return (
     <ScrollView contentContainerStyle={styles.content} testID="mail-waiting">
       <AddressCard address={address} />
-      {importing ? <Notice style={styles.notice} tone="info" icon="sync-outline" text={`${importing === 1 ? '1 Teil wird' : `${importing} Teile werden`} gerade in deinen Schrank übernommen.`} /> : null}
+      {importing ? <Notice style={styles.notice} tone="info" icon="sync-outline" text={tp(importing, '1 Teil wird gerade in deinen Schrank übernommen.', '{count} Teile werden gerade in deinen Schrank übernommen.')} /> : null}
       {fresh && last.status === 'no_order' ? (
         <View style={styles.noOrder} testID="mail-no-order">
           <Notice
             style={styles.notice}
             tone="info"
             icon="search-outline"
-            text="In deiner letzten Mail haben wir keine bestellten Teile gefunden. Newsletter und Versandinfos ohne Artikelliste erkennen wir nicht – leite am besten die Bestellbestätigung selbst weiter."
+            text={t('In deiner letzten Mail haben wir keine bestellten Teile gefunden. Newsletter und Versandinfos ohne Artikelliste erkennen wir nicht – leite am besten die Bestellbestätigung selbst weiter.')}
           />
-          <Button testID="mail-add-photo" small variant="outline" icon="camera-outline" label="Foto stattdessen hinzufügen" onPress={() => router.push('/add')} />
+          <Button testID="mail-add-photo" small variant="outline" icon="camera-outline" label={t('Foto stattdessen hinzufügen')} onPress={() => router.push('/add')} />
         </View>
       ) : null}
       {fresh && last.status === 'trial' ? (
@@ -185,18 +186,18 @@ function Waiting({
           tone="info"
           icon="time-outline"
           text={mailLogLine(last)}
-          action={<TextLink testID="mail-trial-plans" label="Abo" accessibilityLabel="Abo-Stufen ansehen" onPress={() => router.push('/plans' as never)} />}
+          action={<TextLink testID="mail-trial-plans" label={t('Abo')} accessibilityLabel={t('Abo-Stufen ansehen')} onPress={() => router.push('/plans' as never)} />}
         />
       ) : null}
       {fresh && last.status === 'verify' && last.code ? (
-        <Notice style={styles.notice} tone="success" icon="key-outline" text={`Gmail-Bestätigungscode: ${last.code}. Trag ihn in Gmail unter „Weiterleitung“ ein.`} />
+        <Notice style={styles.notice} tone="success" icon="key-outline" text={t('Gmail-Bestätigungscode: {code}. Trag ihn in Gmail unter „Weiterleitung“ ein.', { code: last.code })} />
       ) : null}
-      <Button testID="mail-check" variant="secondary" icon="refresh-outline" label="Nach neuen Mails sehen" loading={checking} onPress={onCheck} />
+      <Button testID="mail-check" variant="secondary" icon="refresh-outline" label={t('Nach neuen Mails sehen')} loading={checking} onPress={onCheck} />
       <HowTo />
       {recent.length ? (
         <View style={styles.block}>
           <Txt variant="label" muted>
-            Zuletzt empfangen
+            {t('Zuletzt empfangen')}
           </Txt>
           {recent.map((e) => (
             <View key={`${e.at}-${e.status}`} style={styles.logRow} testID="mail-log-row">
@@ -217,9 +218,9 @@ function Waiting({
 
 function when(at: number): string {
   const d = new Date(at);
-  const time = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  if (d.toDateString() === new Date().toDateString()) return `heute ${time}`;
-  return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  const time = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return t('heute {time}', { time });
+  return d.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' });
 }
 
 function AddressCard({ address }: { address: string }) {
@@ -231,7 +232,7 @@ function AddressCard({ address }: { address: string }) {
   return (
     <Card soft style={styles.addressCard} testID="mail-address-card">
       <Txt variant="label" muted>
-        Deine Adresse für Bestellungen
+        {t('Deine Adresse für Bestellungen')}
       </Txt>
       <Txt variant="title" selectable testID="mail-address" style={styles.address}>
         {address}
@@ -244,8 +245,8 @@ function AddressCard({ address }: { address: string }) {
         label={copied ? COPY_ADDRESS_DONE : COPY_ADDRESS_LABEL}
         onPress={() => void copy()}
       />
-      {copied === false ? <Txt variant="caption">Kopieren ging nicht – halte die Adresse gedrückt, um sie zu markieren.</Txt> : null}
-      <Txt variant="caption">Leite eine Bestellbestätigung an diese Adresse weiter. Die Teile erscheinen hier meist nach wenigen Sekunden.</Txt>
+      {copied === false ? <Txt variant="caption">{t('Kopieren ging nicht – halte die Adresse gedrückt, um sie zu markieren.')}</Txt> : null}
+      <Txt variant="caption">{t('Leite eine Bestellbestätigung an diese Adresse weiter. Die Teile erscheinen hier meist nach wenigen Sekunden.')}</Txt>
     </Card>
   );
 }
@@ -254,26 +255,26 @@ const GUIDES: { id: string; title: string; once: string; auto: string }[] = [
   {
     id: 'gmail',
     title: 'Gmail',
-    once: 'Bestellbestätigung öffnen → „⋯“ → „Weiterleiten“ → Adresse einfügen → Senden.',
-    auto: 'Automatisch: In Gmail im Browser unter Einstellungen → „Weiterleitung und POP/IMAP“ die Adresse hinzufügen. Den Bestätigungscode von Google zeigen wir dir hier an. Danach einen Filter anlegen, z. B. Betreff enthält „Bestellbestätigung“ → weiterleiten.',
+    once: t('Bestellbestätigung öffnen → „⋯“ → „Weiterleiten“ → Adresse einfügen → Senden.'),
+    auto: t('Automatisch: In Gmail im Browser unter Einstellungen → „Weiterleitung und POP/IMAP“ die Adresse hinzufügen. Den Bestätigungscode von Google zeigen wir dir hier an. Danach einen Filter anlegen, z. B. Betreff enthält „Bestellbestätigung“ → weiterleiten.'),
   },
   {
     id: 'apple',
     title: 'Apple Mail (iPhone)',
-    once: 'Bestellbestätigung öffnen → Pfeil unten → „Weiterleiten“ → Adresse einfügen → Senden.',
-    auto: 'Automatisch: Auf icloud.com unter Mail → Einstellungen → Regeln eine Regel anlegen, die Mails deiner Shops weiterleitet.',
+    once: t('Bestellbestätigung öffnen → Pfeil unten → „Weiterleiten“ → Adresse einfügen → Senden.'),
+    auto: t('Automatisch: Auf icloud.com unter Mail → Einstellungen → Regeln eine Regel anlegen, die Mails deiner Shops weiterleitet.'),
   },
   {
     id: 'outlook',
     title: 'Outlook',
-    once: 'Bestellbestätigung öffnen → „⋯“ → „Weiterleiten“ → Adresse einfügen → Senden.',
-    auto: 'Automatisch: Auf outlook.com unter Einstellungen → E-Mail → Regeln eine Regel „Weiterleiten an“ anlegen.',
+    once: t('Bestellbestätigung öffnen → „⋯“ → „Weiterleiten“ → Adresse einfügen → Senden.'),
+    auto: t('Automatisch: Auf outlook.com unter Einstellungen → E-Mail → Regeln eine Regel „Weiterleiten an“ anlegen.'),
   },
   {
     id: 'gmx',
-    title: 'GMX und Web.de',
-    once: 'Bestellbestätigung öffnen → „Weiterleiten“ → Adresse einfügen → Senden.',
-    auto: 'Automatisch: Unter Einstellungen → Filterregeln eine Regel „weiterleiten an“ anlegen (je nach Tarif verfügbar).',
+    title: t('GMX und Web.de'),
+    once: t('Bestellbestätigung öffnen → „Weiterleiten“ → Adresse einfügen → Senden.'),
+    auto: t('Automatisch: Unter Einstellungen → Filterregeln eine Regel „weiterleiten an“ anlegen (je nach Tarif verfügbar).'),
   },
 ];
 
@@ -282,7 +283,7 @@ function HowTo() {
   return (
     <View style={styles.block}>
       <Txt variant="label" muted>
-        So leitest du weiter
+        {t('So leitest du weiter')}
       </Txt>
       <Card style={styles.howto}>
         {GUIDES.map((g, i) => {
@@ -292,7 +293,7 @@ function HowTo() {
               <Pressable
                 testID={`mail-howto-${g.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={`Anleitung ${g.title}`}
+                accessibilityLabel={t('Anleitung {title}', { title: g.title })}
                 accessibilityState={{ expanded: isOpen }}
                 onPress={() => setOpen(isOpen ? null : g.id)}
                 style={({ pressed }) => [styles.howtoRow, pressed && { opacity: 0.7 }]}>
@@ -322,8 +323,8 @@ function AddressActions() {
   const run = async (kind: 'new' | 'off') => {
     const ok =
       kind === 'new'
-        ? await confirmAction('Neue Adresse erzeugen?', 'Die bisherige Adresse nimmt danach keine Mails mehr an. Automatische Weiterleitungen musst du anpassen.', 'Neue Adresse')
-        : await confirmAction('Adresse abschalten?', 'Mails an diese Adresse werden danach abgewiesen. Du kannst jederzeit eine neue erstellen.', 'Abschalten');
+        ? await confirmAction(t('Neue Adresse erzeugen?'), t('Die bisherige Adresse nimmt danach keine Mails mehr an. Automatische Weiterleitungen musst du anpassen.'), t('Neue Adresse'))
+        : await confirmAction(t('Adresse abschalten?'), t('Mails an diese Adresse werden danach abgewiesen. Du kannst jederzeit eine neue erstellen.'), t('Abschalten'));
     if (!ok) return;
     setBusy(kind);
     try {
@@ -336,8 +337,8 @@ function AddressActions() {
   };
   return (
     <View style={styles.actions}>
-      <Button testID="mail-rotate" small variant="ghost" icon="refresh-circle-outline" label="Neue Adresse" loading={busy === 'new'} onPress={() => void run('new')} />
-      <Button testID="mail-disable" small variant="ghost" icon="close-circle-outline" label="Abschalten" loading={busy === 'off'} onPress={() => void run('off')} />
+      <Button testID="mail-rotate" small variant="ghost" icon="refresh-circle-outline" label={t('Neue Adresse')} loading={busy === 'new'} onPress={() => void run('new')} />
+      <Button testID="mail-disable" small variant="ghost" icon="close-circle-outline" label={t('Abschalten')} loading={busy === 'off'} onPress={() => void run('off')} />
     </View>
   );
 }
@@ -378,9 +379,9 @@ function PendingList({ items, address, onDone }: { items: PendingMailItem[]; add
   };
   const dismissRest = async () => {
     const ok = await confirmAction(
-      rest.length === 1 ? '1 Teil verwerfen?' : `${rest.length} Teile verwerfen?`,
-      'Die nicht angehakten Teile werden aus der Liste entfernt.',
-      'Verwerfen',
+      tp(rest.length, '1 Teil verwerfen?', '{count} Teile verwerfen?'),
+      t('Die nicht angehakten Teile werden aus der Liste entfernt.'),
+      t('Verwerfen'),
     );
     if (ok) await dismissMailItems(rest.map((i) => i.id));
   };
@@ -388,10 +389,16 @@ function PendingList({ items, address, onDone }: { items: PendingMailItem[]; add
     <View style={styles.flex}>
       <ScrollView contentContainerStyle={styles.content} testID="mail-pending">
         <Txt variant="display">
-          {items.length === 1 ? 'Ein Teil aus deiner Bestellung' : `${items.length} Teile aus ${batches > 1 ? 'deinen Bestellungen' : 'deiner Bestellung'}`}
+          {items.length === 1
+            ? t('Ein Teil aus deiner Bestellung')
+            : batches > 1
+              ? tp(items.length, 'Ein Teil aus deinen Bestellungen', '{count} Teile aus deinen Bestellungen')
+              : tp(items.length, 'Ein Teil aus deiner Bestellung', '{count} Teile aus deiner Bestellung')}
         </Txt>
         <Txt muted>
-          {shops.length ? `Von ${shops.join(', ')}. ` : ''}Hake an, was du behalten hast. Du kannst alles später im Teil noch ändern.
+          {shops.length
+            ? t('Von {shops}. Hake an, was du behalten hast. Du kannst alles später im Teil noch ändern.', { shops: shops.join(', ') })
+            : t('Hake an, was du behalten hast. Du kannst alles später im Teil noch ändern.')}
         </Txt>
         <View style={styles.list}>
           {items.map((p) => (
@@ -400,12 +407,12 @@ function PendingList({ items, address, onDone }: { items: PendingMailItem[]; add
         </View>
         {rest.length ? (
           <View style={styles.actions}>
-            <TextLink testID="mail-dismiss-rest" label={`Nicht angehakte verwerfen (${rest.length})`} onPress={() => void dismissRest()} />
+            <TextLink testID="mail-dismiss-rest" label={t('Nicht angehakte verwerfen ({count})', { count: rest.length })} onPress={() => void dismissRest()} />
           </View>
         ) : null}
         <Privacy />
         <Txt variant="caption" center>
-          Weitere Bestellungen an {address}
+          {t('Weitere Bestellungen an {address}', { address })}
         </Txt>
       </ScrollView>
       <View style={styles.footer}>
@@ -413,22 +420,22 @@ function PendingList({ items, address, onDone }: { items: PendingMailItem[]; add
           <Notice
             style={styles.notice}
             icon="albums-outline"
-            text={room.reason === 'trial' ? 'Deine Testphase ist vorbei. Mit einem Abo kommen neue Teile in den Schrank.' : 'Dein Schrank ist voll.'}
-            action={<TextLink testID="mail-open-plans" label="Abo" accessibilityLabel="Abo-Stufen ansehen" color={colors.warningText} onPress={() => router.push('/plans' as never)} />}
+            text={room.reason === 'trial' ? t('Deine Testphase ist vorbei. Mit einem Abo kommen neue Teile in den Schrank.') : t('Dein Schrank ist voll.')}
+            action={<TextLink testID="mail-open-plans" label={t('Abo')} accessibilityLabel={t('Abo-Stufen ansehen')} color={colors.warningText} onPress={() => router.push('/plans' as never)} />}
           />
         ) : !canImport ? (
-          <Notice style={styles.notice} icon="key-outline" text="Für die Übernahme fehlt der KI-Zugang." />
+          <Notice style={styles.notice} icon="key-outline" text={t('Für die Übernahme fehlt der KI-Zugang.')} />
         ) : null}
         <Button
           testID="mail-accept"
           icon="add"
-          label={n === 0 ? 'Nichts ausgewählt' : n === 1 ? '1 Teil in den Schrank' : `${n} Teile in den Schrank`}
+          label={n === 0 ? t('Nichts ausgewählt') : tp(n, '1 Teil in den Schrank', '{count} Teile in den Schrank')}
           disabled={n === 0 || !room.ok || !canImport}
           onPress={accept}
         />
         {n > 0 && rest.length ? (
           <Txt variant="caption" center testID="mail-accept-hint">
-            {rest.length === 1 ? 'Das nicht angehakte Teil wird dabei verworfen.' : `Die ${rest.length} nicht angehakten Teile werden dabei verworfen.`}
+            {tp(rest.length, 'Das nicht angehakte Teil wird dabei verworfen.', 'Die {count} nicht angehakten Teile werden dabei verworfen.')}
           </Txt>
         ) : null}
       </View>
@@ -438,12 +445,12 @@ function PendingList({ items, address, onDone }: { items: PendingMailItem[]; add
 
 function PendingRow({ pending, checked, owned, onToggle }: { pending: PendingMailItem; checked: boolean; owned: boolean; onToggle: () => void }) {
   const { item } = pending;
-  const details = [item.colors?.[0], item.size ? `Größe ${item.size}` : undefined, item.quantity && item.quantity > 1 ? `${item.quantity} Stück` : undefined].filter(Boolean).join(' · ');
+  const details = [item.colors?.[0], item.size ? t('Größe {size}', { size: item.size }) : undefined, item.quantity && item.quantity > 1 ? t('{quantity} Stück', { quantity: item.quantity }) : undefined].filter(Boolean).join(' · ');
   return (
     <Pressable
       testID={`mail-item-${pending.id}`}
       accessibilityRole="checkbox"
-      accessibilityLabel={[item.brand, item.name, item.size ? `Größe ${item.size}` : '', item.price != null ? formatPrice(item.price) : ''].filter(Boolean).join(', ')}
+      accessibilityLabel={[item.brand, item.name, item.size ? t('Größe {size}', { size: item.size }) : '', item.price != null ? formatPrice(item.price) : ''].filter(Boolean).join(', ')}
       accessibilityState={{ checked }}
       onPress={onToggle}
       style={({ pressed }) => [styles.row, checked && styles.rowChecked, pressed && { opacity: 0.85 }]}>
@@ -452,7 +459,7 @@ function PendingRow({ pending, checked, owned, onToggle }: { pending: PendingMai
       </View>
       <View style={styles.rowText}>
         <Txt variant="label" numberOfLines={1}>
-          {item.brand || item.shop || 'Bestellung'}
+          {item.brand || item.shop || t('Bestellung')}
         </Txt>
         <Txt variant="small" numberOfLines={2}>
           {item.name}
@@ -469,7 +476,7 @@ function PendingRow({ pending, checked, owned, onToggle }: { pending: PendingMai
         ) : null}
         {owned ? (
           <Txt variant="caption" style={{ color: colors.highlight }}>
-            Schon in deinem Schrank
+            {t('Schon in deinem Schrank')}
           </Txt>
         ) : null}
       </View>
