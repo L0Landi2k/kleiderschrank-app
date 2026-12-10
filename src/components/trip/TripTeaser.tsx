@@ -24,7 +24,7 @@ export function TripTeaser({ trip }: { trip: Trip }) {
   const n = daysBetweenIso(today, trip.start);
   const title =
     trip.start <= today ? `Unterwegs in ${trip.city.name}` : n === 1 ? `Morgen nach ${trip.city.name}` : `In ${n} Tagen nach ${trip.city.name}`;
-  const sub = trip.start <= today ? 'Outfits und Koffer ansehen' : p.done === p.total && p.total ? 'Alles gepackt. Gute Reise.' : `${p.done} von ${p.total} gepackt`;
+  const sub = trip.start <= today ? 'Outfits und Koffer ansehen' : p.done === p.total && p.total ? 'Alles gepackt. Gute Reise.' : p.total ? `${p.done} von ${p.total} gepackt` : 'Outfits und Packliste ansehen';
   return (
     <Pressable
       testID="trip-teaser"
