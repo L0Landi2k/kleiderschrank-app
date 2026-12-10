@@ -1,4 +1,5 @@
 import type { BackupMeta, BackupPreview } from '@/domain/backup';
+import type { MailLogEntry } from '@/domain/mailImport';
 import type { Plan, PlanId, BillingPeriod, QuotaStatus } from '@/domain/plans';
 import { getSecret, setSecret } from '@/services/storage/secret';
 import { useBackup } from '@/store/backup';
@@ -300,8 +301,12 @@ export interface InboxItem {
   id: string;
   createdAt: number;
   mimeType: string;
-  /** ShopProductInfo, so wie die Erweiterung sie gelesen hat. */
+  /** ShopProductInfo, so wie die Erweiterung sie gelesen hat (bzw. MailItem bei Quelle `mail`). */
   product: Record<string, unknown>;
+  /** Herkunft: Browser-Erweiterung oder weitergeleitete Bestellmail. Fehlt bei älteren Servern (= ext). */
+  source?: 'ext' | 'mail';
+  /** Bei Quelle `mail`: Kennung der Mail, aus der das Teil stammt. */
+  batch?: string;
 }
 
 export const fetchShopInbox = () => apiJson<{ items: InboxItem[] }>('/v1/inbox');
@@ -317,3 +322,19 @@ export async function fetchInboxImage(item: InboxItem): Promise<string> {
 }
 
 export const deleteInboxItem = (id: string) => apiJson<{ deleted: boolean }>(`/v1/inbox/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+// ---------------------------------------------------------------------------
+// Bestellmails weiterleiten (Server: server/src/mail.ts). Aus, solange der Server „enabled: false“ meldet.
+
+export interface MailStatusInfo {
+  enabled: boolean;
+  address: string | null;
+  recent: MailLogEntry[];
+}
+
+export const fetchMailStatus = () => apiJson<MailStatusInfo>('/v1/mail');
+
+/** Adresse anlegen oder erneuern (die alte nimmt danach nichts mehr an). */
+export const createMailAddress = () => apiJson<{ address: string }>('/v1/mail/address', { method: 'POST' });
+
+export const deleteMailAddress = () => apiJson<{ address: null }>('/v1/mail/address', { method: 'DELETE' });

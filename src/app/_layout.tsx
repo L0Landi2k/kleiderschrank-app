@@ -131,6 +131,9 @@ export default function RootLayout() {
           <Stack.Screen name="market/sell" />
           <Stack.Screen name="market/mine" />
           <Stack.Screen name="market/order/[id]" />
+          <Stack.Screen name="poll/index" />
+          <Stack.Screen name="poll/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="poll/[id]" />
           <Stack.Screen name="trip/index" />
           <Stack.Screen name="trip/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="trip/[id]" />
@@ -138,6 +141,8 @@ export default function RootLayout() {
           <Stack.Screen name="recap/[month]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="restore" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="chat" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="mail-import" />
+          <Stack.Screen name="share" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
         <BackgroundRemoverHost />
         <UpdateBanner visible={update.ready} onApply={update.apply} />

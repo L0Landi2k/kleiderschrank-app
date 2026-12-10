@@ -62,16 +62,23 @@ const ONCE: readonly Occasion[] = ['evening', 'festive'];
 /**
  * Anlass je Tag: die gewählten Anlässe reihum; Abend und Festlich höchstens einmal, und zwar gegen
  * Ende der Reise (vorletzter Tag), nicht am Anreisetag.
+ * `fixed` (Datum → Anlass, z. B. aus dem Kalender: „Hochzeit am Samstag“) steht fest; ein dort schon
+ * gesetzter Einmal-Anlass wird nicht ein zweites Mal verteilt, der Rest verteilt sich auf die freien Tage.
  */
-export function dayOccasions(dates: readonly string[], occasions: readonly OccasionId[]): OccasionId[] {
+export function dayOccasions(dates: readonly string[], occasions: readonly OccasionId[], fixed: Readonly<Record<string, OccasionId>> = {}): OccasionId[] {
   const list = [...new Set(occasions)];
-  const once = list.filter((o) => (ONCE as readonly string[]).includes(o));
+  const fixedSet = new Set(dates.map((d) => fixed[d]).filter((o): o is OccasionId => !!o));
+  const once = list.filter((o) => (ONCE as readonly string[]).includes(o) && !fixedSet.has(o));
   const base = list.filter((o) => !(ONCE as readonly string[]).includes(o));
-  const n = dates.length;
-  const out: OccasionId[] = dates.map((_, i) => (base.length ? base[i % base.length] : 'casual'));
+  const free = dates.map((d, i) => (fixed[d] ? -1 : i)).filter((i) => i >= 0);
+  const n = free.length;
+  const out: OccasionId[] = dates.map((d) => fixed[d] ?? 'casual');
+  free.forEach((idx, k) => {
+    out[idx] = base.length ? base[k % base.length] : 'casual';
+  });
   once.forEach((o, k) => {
     const pos = n >= 2 ? n - 2 - k : 0;
-    if (pos >= 0 && pos < n && k < n) out[pos] = o;
+    if (pos >= 0 && pos < n && k < n) out[free[pos]] = o;
   });
   return out;
 }
@@ -88,8 +95,13 @@ export function tripDayWeather(day: Pick<TripDay, 'date' | 'weather'>, lat: numb
 }
 
 /** Neue Reisetage ohne Outfits: Anlass reihum, Wetter aus der Vorhersage, wo vorhanden. */
-export function planTripDays(dates: readonly string[], occasions: readonly OccasionId[], forecast: readonly DayWeather[] = []): TripDay[] {
-  const occ = dayOccasions(dates, occasions);
+export function planTripDays(
+  dates: readonly string[],
+  occasions: readonly OccasionId[],
+  forecast: readonly DayWeather[] = [],
+  fixed: Readonly<Record<string, OccasionId>> = {},
+): TripDay[] {
+  const occ = dayOccasions(dates, occasions, fixed);
   return dates.map((date, i) => {
     const weather = weatherFor(forecast, date);
     return { date, occasion: occ[i], garmentIds: [], weather, source: weather ? 'forecast' : 'season' };

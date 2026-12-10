@@ -56,7 +56,14 @@ async function forecastFor(city: Pick<WeatherCity, 'lat' | 'lon'>, dates: readon
 }
 
 /** Legt eine Reise an und packt den Koffer. Ohne Netz geht es nach Jahreszeit weiter. */
-export async function createTrip(input: { city: WeatherCity; start: string; end: string; occasions: OccasionId[] }): Promise<Trip> {
+export async function createTrip(input: {
+  city: WeatherCity;
+  start: string;
+  end: string;
+  occasions: OccasionId[];
+  /** Feste Anlässe je Datum (aus dem Kalender), z. B. Festlich am Tag der Hochzeit. */
+  fixedOccasions?: Record<string, OccasionId>;
+}): Promise<Trip> {
   const dates = tripDates(input.start, input.end);
   const forecast = await forecastFor(input.city, dates);
   const base: Trip = {
@@ -66,7 +73,7 @@ export async function createTrip(input: { city: WeatherCity; start: string; end:
     start: input.start,
     end: input.end,
     occasions: input.occasions.length ? input.occasions : ['casual'],
-    days: planTripDays(dates, input.occasions, forecast ?? []),
+    days: planTripDays(dates, input.occasions, forecast ?? [], input.fixedOccasions),
     packed: [],
     extras: [],
     weatherAt: forecast?.length ? Date.now() : undefined,

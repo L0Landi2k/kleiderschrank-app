@@ -13,7 +13,12 @@ import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/stu
 import { AccountSection } from '@/components/account/AccountSection';
 import { BackupSection } from '@/components/backup/BackupSection';
 import { useMarketEnabled } from '@/services/market';
+import { InviteSection } from '@/components/poll/InviteSection';
+import { usePollsEnabled } from '@/services/polls';
 import { ExtensionSection } from '@/components/shop/ExtensionSection';
+import { ExpandRow } from '@/components/ExpandRow';
+import { MailSection } from '@/components/mail/MailSection';
+import { useMailEnabled } from '@/services/mail/import';
 import { PlanSection } from '@/components/account/PlanSection';
 import { SummaryCard } from '@/components/account/SummaryCard';
 import { openTripPlanner } from '@/components/trip/TripEntry';
@@ -30,7 +35,7 @@ import { TextField } from './fields';
 import { KeyboardScroll } from './KeyboardScroll';
 import { currentUpdate } from '@/services/updates';
 
-import { OccasionsSection, RotationSection, ValueSection } from './RotationSection';
+import { LinkRow, OccasionsSection, RotationSection, ValueSection } from './RotationSection';
 import { useDemoLoader } from './useDemoLoader';
 import { WardrobeTypeChooser } from './WardrobeTypeChooser';
 
@@ -80,20 +85,13 @@ export function ProfileScreen() {
           <RotationSection />
         </Section>
         <WeatherSection />
-        <Section title="Reisen">
-          <Txt variant="small" muted>
-            Outfits und Packliste für eine Reise, passend zum Wetter am Ziel.
-          </Txt>
-          <Button testID="profile-trips" small variant="secondary" icon="briefcase-outline" label="Koffer packen" onPress={openTripPlanner} />
-        </Section>
         <StyleSection />
         {backend ? (
           <>
             <StudioSection />
             <MarketSection />
-            <Section title="Browser-Erweiterung">
-              <ExtensionSection />
-            </Section>
+            <InviteBlock />
+            <ShopSourcesSection />
             <Section title="Konto">
               <AccountSection />
             </Section>
@@ -134,23 +132,43 @@ function MarketSection() {
   );
 }
 
-/** Ort für das Wetter in den Vorschlägen (Einrichtung auf eigener Seite). */
+/** Einladungsbonus: nur sichtbar, wenn der Server Abstimmungen und Einladungen für dieses Konto anschaltet. */
+function InviteBlock() {
+  if (!usePollsEnabled()) return null;
+  return (
+    <Section title="Freundin einladen">
+      <InviteSection />
+    </Section>
+  );
+}
+
+/** Wetter-Ort (Einrichtung auf eigener Seite) und Reisen als zwei kurze Zeilen. */
 function WeatherSection() {
   const router = useRouter();
   const city = useWeather((s) => s.city);
   return (
-    <Section title="Wetter">
-      <Txt variant="small" muted>
-        {city ? `Deine Vorschläge richten sich nach dem Wetter in ${city.name}.` : 'Lege deinen Ort fest, dann passen die Outfit-Vorschläge zum Wetter des Tages.'}
-      </Txt>
-      <Button
+    <Section title="Wetter und Reisen">
+      <LinkRow
         testID="profile-weather"
-        small
-        variant="secondary"
         icon="partly-sunny-outline"
-        label={city ? 'Ort ändern' : 'Ort festlegen'}
+        label="Ort fürs Wetter"
+        value={city ? city.name : 'festlegen'}
         onPress={() => router.push('/weather' as never)}
       />
+      <LinkRow testID="profile-trips" icon="briefcase-outline" label="Koffer packen" value="Outfits und Packliste" onPress={openTripPlanner} />
+    </Section>
+  );
+}
+
+/** „Aus Shops“: Bestellungen per Mail und Browser-Erweiterung als zwei aufklappbare Zeilen. */
+function ShopSourcesSection() {
+  const mail = useMailEnabled();
+  return (
+    <Section title="Aus Shops">
+      <MailSection />
+      <ExpandRow testID="profile-extension" icon="extension-puzzle-outline" label="Browser-Erweiterung" value="Chrome" divider={mail}>
+        <ExtensionSection />
+      </ExpandRow>
     </Section>
   );
 }

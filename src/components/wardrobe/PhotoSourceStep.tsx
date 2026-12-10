@@ -18,12 +18,15 @@ export function PhotoSourceStep({
   message,
   messageAction,
   busy,
+  onOrderMail,
 }: {
   onCamera: () => void;
   onLibrary: () => void;
   message?: string;
   messageAction?: ReactNode;
   busy?: boolean;
+  /** Nur gesetzt, wenn „Bestellungen per Mail“ eingeschaltet ist. */
+  onOrderMail?: () => void;
 }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -58,6 +61,23 @@ export function PhotoSourceStep({
           disabled={busy}
         />
       </View>
+
+      {onOrderMail ? (
+        <Pressable
+          testID="pick-order-mail"
+          accessibilityRole="button"
+          accessibilityLabel="Aus Bestellbestätigung"
+          disabled={busy}
+          onPress={onOrderMail}
+          style={({ pressed }) => [styles.mailOption, (pressed || busy) && { opacity: 0.6 }]}>
+          <Ionicons name="mail-outline" size={22} color={colors.text} />
+          <View style={styles.optionText}>
+            <Txt variant="button">Aus Bestellbestätigung</Txt>
+            <Txt variant="caption">Online bestellt? Mail weiterleiten, Teile kommen mit Shop-Bild.</Txt>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
 
       <View style={styles.tips}>
         <Txt variant="label" muted>
@@ -127,7 +147,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
   },
   optionIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  optionText: { gap: spacing.xxs },
+  optionText: { gap: spacing.xxs, flexShrink: 1 },
+  mailOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 64,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.tile,
+  },
   tips: {
     marginTop: spacing.md,
     gap: spacing.md,

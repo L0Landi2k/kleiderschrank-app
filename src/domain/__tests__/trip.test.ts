@@ -99,6 +99,28 @@ describe('dayOccasions', () => {
     expect(dayOccasions(dates, [])).toEqual(Array(5).fill('casual'));
     expect(dayOccasions(['2026-12-14'], ['casual', 'evening'])).toEqual(['evening']);
   });
+  it('feste Anlässe (Kalender) landen am richtigen Tag', () => {
+    // Hochzeit am Mittwoch (3. Tag): Festlich genau dort, nicht noch einmal am vorletzten Tag.
+    const occ = dayOccasions(dates, ['casual', 'festive'], { '2026-12-16': 'festive' });
+    expect(occ[2]).toBe('festive');
+    expect(occ.filter((o) => o === 'festive')).toHaveLength(1);
+    expect(occ.filter((o) => o === 'casual')).toHaveLength(4);
+  });
+  it('feste Tage überspringen die Verteilung, Einmal-Anlässe gehen auf freie Tage', () => {
+    const occ = dayOccasions(dates, ['business', 'evening'], { '2026-12-17': 'festive' });
+    expect(occ[3]).toBe('festive');
+    expect(occ.filter((o) => o === 'evening')).toHaveLength(1);
+    expect(occ[3]).not.toBe('evening');
+    // Freie Tage: 14, 15, 16, 18 → Abend auf dem vorletzten freien Tag (16.)
+    expect(occ[2]).toBe('evening');
+  });
+  it('feste Anlässe außerhalb der Reise werden ignoriert', () => {
+    expect(dayOccasions(dates, ['casual'], { '2027-01-01': 'festive' })).toEqual(Array(5).fill('casual'));
+  });
+  it('planTripDays übernimmt feste Anlässe', () => {
+    const days = planTripDays(dates, ['casual'], [], { '2026-12-15': 'business' });
+    expect(days.map((d) => d.occasion)).toEqual(['casual', 'business', 'casual', 'casual', 'casual']);
+  });
 });
 
 describe('buildCapsule', () => {

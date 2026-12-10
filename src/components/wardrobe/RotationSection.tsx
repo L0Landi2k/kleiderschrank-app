@@ -1,13 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, RadioRow, ToggleRow, Txt, type IconName } from '@/components/ui';
+import { ExpandRow } from '@/components/ExpandRow';
+import { Button, Notice, RadioRow, TextLink, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import { formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
 import { activeGarments, archivedGarments, STALE_DAY_OPTIONS, staleGarments } from '@/domain/rotation';
+import { calendarAvailable, calendarPermission, requestCalendar } from '@/services/calendar';
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
 import { useReminders } from '@/store/reminders';
+import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -91,8 +95,7 @@ export function RotationSection() {
   return (
     <>
       <Txt variant="small" muted>
-        Teile, die lange ungetragen bleiben, landen in der Ladenhüter-Liste und werden wieder häufiger vorgeschlagen. Dort kannst du sie behalten oder
-        aussortieren.
+        Lange Ungetragenes kommt auf die Ladenhüter-Liste und öfter in die Vorschläge.
       </Txt>
       <LinkRow testID="profile-open-shelf" icon="time-outline" label="Ladenhüter" value={stale ? String(stale) : 'keine'} onPress={() => router.push('/shelf')} />
       <LinkRow
@@ -103,62 +106,70 @@ export function RotationSection() {
         onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })}
       />
 
-      <Txt variant="label" style={styles.sub}>
-        Ladenhüter ab
-      </Txt>
-      {STALE_DAY_OPTIONS.map((d) => (
-        <RadioRow
-          key={d}
-          testID={`stale-days-${d}`}
-          label={d === 60 ? '2 Monaten ohne Tragen' : d === 90 ? '3 Monaten ohne Tragen' : '6 Monaten ohne Tragen'}
-          selected={staleDays === d}
-          onPress={() => update({ staleDays: d })}
-        />
-      ))}
-
-      <Txt variant="label" style={styles.sub}>
-        Benachrichtigungen
-      </Txt>
-      {available ? (
-        <>
-          <ToggleRow
-            testID="notify-stale"
-            label="Lange nicht getragen"
-            hint="Höchstens einmal pro Woche, mit „Outfit damit“ und „Aussortieren“"
-            value={staleNotify}
-            onChange={(on) => void toggle('staleNotify', on)}
-          />
-          <ToggleRow
-            testID="notify-daily"
-            label="Outfit des Tages"
-            hint={`Jeden Morgen um ${dailyHour}:15 Uhr`}
-            value={dailyNotify}
-            onChange={(on) => void toggle('dailyNotify', on)}
-          />
-          {dailyNotify ? (
-            <View style={styles.hours}>
-              {DAILY_HOURS.map((h) => (
-                <Pressable
-                  key={h}
-                  testID={`notify-hour-${h}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${h}:15 Uhr`}
-                  accessibilityState={{ selected: dailyHour === h }}
-                  onPress={() => update({ dailyHour: h })}
-                  style={[styles.hour, dailyHour === h && styles.hourActive]}>
-                  <Txt variant="small" style={{ color: dailyHour === h ? colors.onAccent : colors.text, fontWeight: '600' }}>
-                    {h}:15
-                  </Txt>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-        </>
-      ) : (
-        <Txt variant="small" muted testID="notify-unavailable">
-          Benachrichtigungen brauchen die aktuelle App-Version auf dem Handy. Die Ladenhüter-Liste funktioniert auch ohne.
+      {/* Einstellungen zugeklappt, damit das Profil kurz bleibt. */}
+      <ExpandRow
+        testID="profile-rotation-settings"
+        icon="options-outline"
+        label="Einstellungen"
+        value={`ab ${staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6'} Monaten${staleNotify || dailyNotify ? ' · Hinweise an' : ''}`}
+        divider>
+        <Txt variant="label" style={styles.sub}>
+          Ladenhüter ab
         </Txt>
-      )}
+        {STALE_DAY_OPTIONS.map((d) => (
+          <RadioRow
+            key={d}
+            testID={`stale-days-${d}`}
+            label={d === 60 ? '2 Monaten ohne Tragen' : d === 90 ? '3 Monaten ohne Tragen' : '6 Monaten ohne Tragen'}
+            selected={staleDays === d}
+            onPress={() => update({ staleDays: d })}
+          />
+        ))}
+
+        <Txt variant="label" style={styles.sub}>
+          Benachrichtigungen
+        </Txt>
+        {available ? (
+          <>
+            <ToggleRow
+              testID="notify-stale"
+              label="Lange nicht getragen"
+              hint="Höchstens einmal pro Woche, mit „Outfit damit“ und „Aussortieren“"
+              value={staleNotify}
+              onChange={(on) => void toggle('staleNotify', on)}
+            />
+            <ToggleRow
+              testID="notify-daily"
+              label="Outfit des Tages"
+              hint={`Jeden Morgen um ${dailyHour}:15 Uhr`}
+              value={dailyNotify}
+              onChange={(on) => void toggle('dailyNotify', on)}
+            />
+            {dailyNotify ? (
+              <View style={styles.hours}>
+                {DAILY_HOURS.map((h) => (
+                  <Pressable
+                    key={h}
+                    testID={`notify-hour-${h}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${h}:15 Uhr`}
+                    accessibilityState={{ selected: dailyHour === h }}
+                    onPress={() => update({ dailyHour: h })}
+                    style={[styles.hour, dailyHour === h && styles.hourActive]}>
+                    <Txt variant="small" style={{ color: dailyHour === h ? colors.onAccent : colors.text, fontWeight: '600' }}>
+                      {h}:15
+                    </Txt>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <Txt variant="small" muted testID="notify-unavailable">
+            Benachrichtigungen brauchen die aktuelle App-Version auf dem Handy. Die Ladenhüter-Liste funktioniert auch ohne.
+          </Txt>
+        )}
+      </ExpandRow>
     </>
   );
 }
@@ -170,8 +181,7 @@ export function OccasionsSection() {
   return (
     <>
       <Txt variant="small" muted>
-        Lege Anlässe an, die zu deinem Alltag passen, etwa „Brunch mit der Familie“ oder „Sport“. Sie funktionieren wie Business oder Casual, mit eigenen
-        Regeln und Ausschlüssen.
+        Eigene Anlässe wie „Brunch mit der Familie“ oder „Sport“, mit eigenen Regeln.
       </Txt>
       {occasions.map((o) => (
         <LinkRow
@@ -184,11 +194,73 @@ export function OccasionsSection() {
         />
       ))}
       <Button testID="profile-occasion-add" small variant="secondary" label="Anlass anlegen" icon="add" onPress={() => router.push('/occasion/new')} />
+      <CalendarToggle />
     </>
   );
 }
 
-function LinkRow({ icon, label, value, onPress, testID }: { icon: IconName; label: string; value?: string; onPress: () => void; testID: string }) {
+/** Kalender-Vorschläge (nur in der App ab 0.2.0): Termine lesen, um auf „Heute“ den Anlass vorzuschlagen. */
+function CalendarToggle() {
+  const on = useSettings((s) => s.calendarHints);
+  const setCalendarHints = useSettings((s) => s.setCalendarHints);
+  const [denied, setDenied] = useState(false);
+  const available = calendarAvailable();
+
+  // Eingeschaltet, aber in den Systemeinstellungen entzogen: Hinweis statt stiller Funktionslosigkeit.
+  useEffect(() => {
+    if (!available || !on) return;
+    let alive = true;
+    void calendarPermission().then((p) => {
+      if (alive) setDenied(p === 'denied');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [available, on]);
+
+  if (!available) return null;
+
+  const toggle = async (value: boolean) => {
+    if (!value) {
+      setDenied(false);
+      await setCalendarHints(false);
+      return;
+    }
+    const granted = await requestCalendar();
+    if (!granted) setDenied((await calendarPermission()) === 'denied');
+    await setCalendarHints(granted);
+  };
+
+  return (
+    <>
+      <ToggleRow
+        testID="profile-calendar"
+        label="Anlass aus dem Kalender"
+        hint="Liest nur Titel und Uhrzeit deiner Termine. Alles bleibt auf deinem Handy, gewechselt wird nur auf Tippen."
+        value={on && !denied}
+        onChange={(v) => void toggle(v)}
+      />
+      {denied ? (
+        <Notice
+          tone="info"
+          icon="calendar-outline"
+          text="Der Kalenderzugriff ist in den Einstellungen deines Handys ausgeschaltet."
+          style={styles.flush}
+          action={
+            <TextLink
+              testID="profile-calendar-settings"
+              label="Erlauben"
+              accessibilityLabel="In den Einstellungen erlauben"
+              onPress={() => void Linking.openSettings()}
+            />
+          }
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function LinkRow({ icon, label, value, onPress, testID }: { icon: IconName; label: string; value?: string; onPress: () => void; testID: string }) {
   return (
     <Pressable
       testID={testID}
@@ -214,6 +286,7 @@ const styles = StyleSheet.create({
   sub: { marginTop: spacing.sm },
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   linkValue: { flex: 1, textAlign: 'right' },
+  flush: { marginHorizontal: 0 },
   hours: { flexDirection: 'row', gap: spacing.sm },
   hour: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.surface },
   hourActive: { backgroundColor: colors.accent },

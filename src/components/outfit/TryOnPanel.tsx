@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 
 import { IconButton, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
+import { shareFile, shareFileAvailable } from '@/services/shareImage';
 import { isStudioAvailable } from '@/services/studio';
 import { createTryOn, tryOnKey, useTryOn } from '@/services/studio/tryOn';
 import { useSettings } from '@/store/settings';
@@ -73,6 +74,20 @@ export function TryOnPanel({
     createTryOn(garments, { force }).catch(() => undefined);
   };
 
+  // Teilen nur auf ausdrückliches Tippen (das Bild kann das eigene Körperfoto zeigen) und nur, wo es geht.
+  const shareButton =
+    result && !running && shareFileAvailable() ? (
+      <IconButton
+        testID={`${testID}-share`}
+        icon="share-outline"
+        size={18}
+        label="Anprobe-Bild teilen"
+        floating
+        style={styles.share}
+        onPress={() => void shareFile(result.uri, 'Anprobe teilen').catch(() => undefined)}
+      />
+    ) : null;
+
   // Automatisch anziehen: „Look des Tages“ auf Heute sofort, im Studio nach kurzem Verweilen
   // (schnelles Durchwischen löst nichts aus). Fertige Bilder kommen aus dem Zwischenspeicher.
   useEffect(() => {
@@ -114,6 +129,7 @@ export function TryOnPanel({
             onPress={() => start(true)}
           />
         ) : null}
+        {shareButton}
       </View>
     );
   }
@@ -144,6 +160,7 @@ export function TryOnPanel({
               onPress={() => start(true)}
             />
           ) : null}
+          {shareButton}
         </>
       ) : startedAt ? (
         <View style={styles.center}>
@@ -211,4 +228,5 @@ const styles = StyleSheet.create({
   cta: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   ctaMuted: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   regen: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
+  share: { position: 'absolute', left: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
 });

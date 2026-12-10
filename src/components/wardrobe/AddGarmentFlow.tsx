@@ -1,11 +1,14 @@
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
+import { applyPreset, sanitizePreset, type GarmentPreset } from '@/domain/mailImport';
 import { prewarmRemover } from '@/services/background/remover';
+import { useMailEnabled } from '@/services/mail/import';
 import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImport';
+import { isSharedImageUri } from '@/services/shareIn';
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields, type PipelineStage } from '@/services/garmentPipeline';
 import { isStudioAvailable } from '@/services/studio';
 import { enqueueStudio } from '@/services/studio/queue';
@@ -31,6 +34,24 @@ const MAX_BATCH = 20;
 /** Höchstzahl Fotos aus der Galerie (Schnell-Import). */
 const MAX_LIBRARY = 30;
 
+/**
+ * Bilder aus „Teilen → Kleiderschrank“ (`/add?images=<JSON-Liste lokaler URIs>`). Nur Dateien aus der
+ * Ablage für geteilte Bilder (siehe services/shareIn), keine beliebigen Pfade oder Adressen.
+ */
+function sharedAssets(raw: string | undefined): ImagePicker.ImagePickerAsset[] {
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw) as unknown;
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((u): u is string => typeof u === 'string' && isSharedImageUri(u))
+      .slice(0, MAX_BATCH)
+      .map((uri) => ({ uri, width: 0, height: 0 }));
+  } catch {
+    return [];
+  }
+}
+
 /** Freie Plätze im Schrank laut Abo-Stufe (ohne Backend unbegrenzt). */
 function currentRoom(own: number): number {
   const plan = currentPlan();
@@ -48,8 +69,14 @@ export function AddGarmentFlow() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | undefined>();
   const [picking, setPicking] = useState(false);
+  const mailEnabled = useMailEnabled();
   // Laufnummer: Ergebnisse abgebrochener Verarbeitungen werden verworfen.
   const runRef = useRef(0);
+  const params = useLocalSearchParams<{ images?: string; preset?: string }>();
+  const sharedHandled = useRef(false);
+  // Vorbelegung aus einem geteilten Produktlink (Name, Marke, Preis, Shop-Link) für genau dieses Bild.
+  const sharedPreset = useRef<{ uri: string; preset: GarmentPreset } | null>(null);
+  const presetFor = (uri: string | undefined) => (uri && sharedPreset.current?.uri === uri ? sharedPreset.current.preset : undefined);
 
   useEffect(() => {
     prewarmRemover();
@@ -77,7 +104,9 @@ export function AddGarmentFlow() {
         },
       });
       if (run !== runRef.current) return;
-      setPhase({ kind: 'review', draft, fields: draft.fields });
+      // Kaufdatum und Shop-Link sind keine Formularfelder (siehe save).
+      const { purchaseDate: _date, sourceUrl: _url, ...formPreset } = presetFor(asset.uri) ?? {};
+      setPhase({ kind: 'review', draft, fields: applyPreset(draft.fields, formPreset) });
     } catch (e) {
       if (run !== runRef.current) return;
       const detail = e instanceof Error && e.message ? ` (${e.message})` : '';
@@ -181,7 +210,8 @@ export function AddGarmentFlow() {
     try {
       const fields: GarmentFields = { ...phase.fields, name: phase.fields.name.trim() || phase.fields.subcategory.trim() || 'Neues Teil' };
       const garment = await draftToGarment(phase.draft, fields);
-      addGarment(garment);
+      const { purchaseDate, sourceUrl } = presetFor(queue[index]?.uri) ?? {};
+      addGarment({ ...garment, ...(purchaseDate ? { purchaseDate } : {}), ...(sourceUrl ? { sourceUrl } : {}) });
       // Shop-Foto im Hintergrund erzeugen; das Original bleibt wählbar.
       if (useSettings.getState().studioAuto && isStudioAvailable() && shopPhotosLeft() > 0) enqueueStudio([garment.id]);
       void useAccount.getState().refresh();
@@ -206,6 +236,21 @@ export function AddGarmentFlow() {
     setQueue([]);
     setPhase({ kind: 'pick' });
   };
+
+  // Geteilte Bilder: direkt verarbeiten (ein Bild) bzw. Schnell-Import anbieten (mehrere).
+  useEffect(() => {
+    if (sharedHandled.current) return;
+    const assets = sharedAssets(typeof params.images === 'string' ? params.images : undefined);
+    if (!assets.length) return;
+    sharedHandled.current = true;
+    const preset = assets.length === 1 ? sanitizePreset(typeof params.preset === 'string' ? params.preset : undefined) : undefined;
+    if (preset) sharedPreset.current = { uri: assets[0].uri, preset };
+    if (assets.length >= 2 && isQuickImportAvailable()) {
+      if (ownIfRoom() != null) setPhase({ kind: 'choose', assets });
+    } else start(assets);
+    // Nur beim Öffnen auswerten.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.images]);
 
   const current = queue[index];
   const counter = queue.length > 1 && phase.kind !== 'pick' && phase.kind !== 'choose' ? `Teil ${index + 1} von ${queue.length}` : '';
@@ -232,6 +277,7 @@ export function AddGarmentFlow() {
           onLibrary={pickLibrary}
           message={phase.message}
           busy={picking}
+          onOrderMail={mailEnabled ? () => router.replace('/mail-import' as never) : undefined}
           messageAction={
             phase.limitReached ? (
               <Button testID="limit-open-plans" variant="secondary" small label="Abo-Stufen ansehen" onPress={() => router.push('/plans' as never)} />

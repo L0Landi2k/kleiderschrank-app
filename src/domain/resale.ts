@@ -1,4 +1,4 @@
-import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO } from './catalog';
+import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO, formatPrice } from './catalog';
 import type { NewPriceCheck } from './newPrice';
 import type { BrandTier, Category, Condition, Garment } from './types';
 
@@ -159,7 +159,8 @@ const euro = (v: number) => `${Math.round(v).toLocaleString('de-DE')} €`;
 export function newPriceLine(e: Pick<ResaleEstimate, 'basis' | 'newPrice'>, check?: Pick<NewPriceCheck, 'low' | 'high'>): string {
   switch (e.basis) {
     case 'purchase':
-      return `Dein Kaufpreis: ${euro(e.newPrice)}`;
+      // Wie überall beim Kaufpreis (Kachel, Detailkopf) mit Cent: „34,95 €“.
+      return `Dein Kaufpreis: ${formatPrice(e.newPrice)}`;
     case 'web': {
       const range = check?.low != null && check?.high != null && check.high > check.low ? ` (${euro(check.low).replace(' €', '')}–${euro(check.high)})` : '';
       return `Neupreis laut Onlinesuche: ca. ${euro(e.newPrice)}${range}`;

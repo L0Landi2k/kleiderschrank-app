@@ -2,10 +2,16 @@
 # Deploy läuft über GitHub Actions (.github/workflows/server.yml).
 # Geheimnisse (nie hier eintragen): ANTHROPIC_API_KEY, GEMINI_API_KEY, REVENUECAT_WEBHOOK_AUTH,
 #   später für den Marktplatz: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
+#   für die Abstimmungen (empfohlen): POLL_IP_SECRET (Zusatz für IP-Hashes; ohne ihn dient ANTHROPIC_API_KEY dazu)
 #   npx wrangler secret put ANTHROPIC_API_KEY
 name = "kleiderschrank-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+
+# Bestellmails weiterleiten (src/mail.ts): Sobald eine eigene Domain als Zone bei Cloudflare liegt und
+# Email Routing aktiv ist, hier die Sammeladresse eintragen (nur die Zone selbst, keine Subdomain) und unten
+# MAIL_DOMAIN auf dieselbe Domain setzen. workers.dev kann keine Mails empfangen.
+# addresses = ["*@deine-domain.de"]
 
 [vars]
 ANTHROPIC_BASE_URL = "https://api.anthropic.com"
@@ -13,8 +19,19 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com"
 # Marktplatz: aus, bis genug Nutzer da sind ("1" = an). Tester: Konto-IDs kommagetrennt.
 MARKET_ENABLED = "0"
 MARKET_TESTERS = ""
+# Freundinnen-Abstimmung „Welches Outfit?“ + Einladungsbonus: aus bis zum Store-Start ("1" = an). Tester: Konto-IDs kommagetrennt.
+POLLS_ENABLED = "0"
+POLLS_TESTERS = ""
+# Öffentliche Adresse der Abstimmungsseiten /p/<id> (leer = Adresse des Workers). Store-Link für Einladungen (leer = ohne).
+POLLS_PUBLIC_URL = ""
+APP_URL = ""
+# Impressum/Datenschutz auf öffentlichen Seiten. Pflicht: Fehlt eines, bleiben Abstimmungen aus (Status „aus“, /p/* = 503 „noch nicht verfügbar“).
+LEGAL_IMPRINT_URL = ""
+LEGAL_PRIVACY_URL = ""
+# Bestellmails: Domain der persönlichen Adressen (schrank-xxxxxxxx@MAIL_DOMAIN). Leer = Funktion aus, die App zeigt nichts.
+MAIL_DOMAIN = ""
 
-# Zeitjob für Marktplatz-Fristen (tut nichts, solange es keine Bestellungen gibt)
+# Zeitjob für Marktplatz-Fristen und Ablauf der Abstimmungen (tut nichts, solange es nichts zu tun gibt)
 [triggers]
 crons = ["*/15 * * * *"]
 

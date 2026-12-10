@@ -19,6 +19,7 @@ import { CategoryTabs } from './CategoryTabs';
 import { EmptyWardrobe } from './EmptyWardrobe';
 import { SearchField } from './fields';
 import { FilterButton, FilterPanel } from './FilterPanel';
+import { MailPendingBanner } from '@/components/mail/MailPendingBanner';
 import { QuickImportStatus } from './QuickImportStatus';
 import { SetupCard } from './SetupCard';
 import { applyFilter, presentColors, useWardrobeFilter } from './useWardrobeFilter';
@@ -97,6 +98,7 @@ export function WardrobeScreen() {
         <TopBar count={0} onAdd={add} onShelf={archivedCount ? () => router.push('/shelf') : undefined} />
         {aiNotice ? <View style={styles.chrome}>{aiNotice}</View> : null}
         <QuickImportStatus />
+        <MailPendingBanner />
         <EmptyWardrobe onAdd={add} />
       </Screen>
     );
@@ -145,6 +147,7 @@ export function WardrobeScreen() {
         <FilterPanel filter={filter} update={update} colorsPresent={colorsPresent} activeCount={activeCount} reset={reset} />
       ) : null}
       <QuickImportStatus />
+      <MailPendingBanner />
 
       <FlatList
         key={`cols-${columns}`}

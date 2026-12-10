@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import { sanitizeShopProduct } from '@/domain/shopInbox';
 import { deleteInboxItem, fetchInboxImage, fetchShopInbox, isBackendMode, isSignedOut } from '@/services/backend/api';
+import { receiveMailItems } from '@/services/mail/import';
 import { isShopTryOnAvailable, startShopTryOn } from './tryOn';
 
 /**
@@ -12,6 +13,9 @@ import { isShopTryOnAvailable, startShopTryOn } from './tryOn';
  * Shop-Anprobe übergeben. Läuft beim Start und immer, wenn die App wieder in
  * den Vordergrund kommt (nur mit Backend; ohne Konto gibt es keinen Eingang).
  * Neue Teile öffnen danach direkt das Ergebnis, so wie „An Anprobe senden“ es verspricht.
+ *
+ * Teile aus weitergeleiteten Bestellmails (Quelle `mail`) liegen im selben Eingang, gehen aber
+ * nicht in die Anprobe, sondern zur Auswahl nach /mail-import (src/services/mail/import.ts).
  */
 
 interface InboxState {
@@ -27,15 +31,17 @@ let lastRun = 0;
 let running = false;
 
 export async function pullShopInbox(force = false, open = true): Promise<number> {
-  // Ohne Claude/Bild-KI bleiben die Teile im Eingang, bis die Anprobe verfügbar ist.
-  if (!isBackendMode() || isSignedOut() || running || !isShopTryOnAvailable()) return 0;
+  if (!isBackendMode() || isSignedOut() || running) return 0;
   if (!force && Date.now() - lastRun < MIN_INTERVAL_MS) return 0;
   running = true;
   lastRun = Date.now();
   useShopInbox.setState({ busy: true });
   let count = 0;
   try {
-    const { items } = await fetchShopInbox();
+    const { items: all } = await fetchShopInbox();
+    await receiveMailItems(all.filter((i) => i.source === 'mail')).catch(() => 0);
+    // Ohne Claude/Bild-KI bleiben Shop-Teile im Eingang, bis die Anprobe verfügbar ist.
+    const items = isShopTryOnAvailable() ? all.filter((i) => i.source !== 'mail') : [];
     for (const item of items) {
       try {
         const imageUri = await fetchInboxImage(item);

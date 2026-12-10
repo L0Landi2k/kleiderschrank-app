@@ -1,14 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { GarmentImage } from '@/components/GarmentImage';
 import { openTab } from '@/components/nav';
 import { Button, ColorDot, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO, FIT_LABEL, formatPrice, isoDate, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
+import { safeSourceUrl } from '@/domain/mailImport';
 import { bagSizeOf } from '@/domain/outfitEngine';
 import { matchesOccasion } from '@/domain/occasions';
+import { sourceHost } from '@/domain/resale';
 import { idleDays, idleText } from '@/domain/rotation';
 import { SEASONS, type Garment } from '@/domain/types';
 import { saveBackSide, type GarmentFields } from '@/services/garmentPipeline';
@@ -140,6 +142,8 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const stale = !archived && idle >= staleDays;
   const fitting = occasions.filter((o) => matchesOccasion(garment, o));
 
+  const shopUrl = safeSourceUrl(garment.sourceUrl);
+  const shopHost = shopUrl ? sourceHost(shopUrl) : undefined;
   const costPerWear = garment.price != null && garment.wearCount > 0 ? garment.price / garment.wearCount : undefined;
   const seasons = seasonText(garment.seasons);
   const subline = [garment.subcategory, garment.brand ? CATEGORY_LABEL[garment.category] : ''].filter(Boolean).join(' · ');
@@ -245,6 +249,21 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
               {garment.price != null ? (
                 <Txt variant="title" style={styles.price}>
                   {formatPrice(garment.price)}
+                </Txt>
+              ) : null}
+            </View>
+          ) : null}
+          {shopUrl ? (
+            <View style={styles.shopLink}>
+              <TextLink
+                testID="garment-shop-link"
+                label="Im Shop ansehen"
+                accessibilityLabel={`Im Shop ansehen${shopHost ? ` (${shopHost})` : ''}, öffnet den Browser`}
+                onPress={() => void Linking.openURL(shopUrl).catch(() => undefined)}
+              />
+              {shopHost ? (
+                <Txt variant="caption" numberOfLines={1} style={styles.shopHost}>
+                  {shopHost}
                 </Txt>
               ) : null}
             </View>
@@ -449,6 +468,8 @@ const styles = StyleSheet.create({
   backSide: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   info: { paddingHorizontal: GUTTER, gap: spacing.xs, marginTop: -spacing.xs },
   subRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
+  shopLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  shopHost: { flexShrink: 1 },
   banner: { marginHorizontal: GUTTER },
   price: { fontWeight: '600' },
   figures: {

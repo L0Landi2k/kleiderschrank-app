@@ -30,6 +30,8 @@ export interface GarmentDraft {
   aiOk: boolean;
   /** Hinweis für die Nutzerin, wenn ein Schritt nicht geklappt hat. */
   warning?: string;
+  /** Nur ohne Erkennung: verständlicher Grund (deutsch), z. B. „Kontingent aufgebraucht.“ */
+  aiError?: string;
   /** Vorbelegte, editierbare Felder. */
   fields: GarmentFields;
   /** Rückseite (z. B. Backprint), beim Prüfen ergänzt. */
@@ -169,10 +171,11 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
   }
 
   const warnings: string[] = [];
+  const aiError = !analysis && aiConfigured ? describeAiError((aiResult as PromiseRejectedResult).reason) : undefined;
   if (!analysis) {
     warnings.push(
       aiConfigured
-        ? `Automatische Erkennung fehlgeschlagen: ${describeAiError((aiResult as PromiseRejectedResult).reason)}`
+        ? `Die automatische Erkennung hat nicht geklappt – bitte die Angaben kurz selbst ergänzen. ${aiError}`
         : 'Ohne API-Schlüssel gibt es keine automatische Erkennung. Bitte die Angaben von Hand ergänzen.',
     );
   } else if (!analysis.is_garment) {
@@ -189,6 +192,7 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
     cutoutOk: !!cutout,
     aiOk: !!analysis,
     warning: warnings.length ? warnings.join(' ') : undefined,
+    ...(aiError ? { aiError } : {}),
     fields: analysis ? fieldsFromAnalysis(analysis, cutout) : fallbackFields(cutout),
   };
 }

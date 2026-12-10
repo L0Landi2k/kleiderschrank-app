@@ -1,0 +1,59 @@
+From: Zalando <info@service-mail.zalando.de>
+To: schrank@mail.test
+Subject: Danke =?utf-8?q?f=C3=BCr?= deine Bestellung
+Date: Sun, 30 Nov 2025 10:53:20 -0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============0162905333501239040=="
+
+--===============0162905333501239040==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Danke f=C3=BCr deine Bestellung bei Zalando (Textfassung).
+
+--===============0162905333501239040==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><head><style>.x{color:red}</style><title>Bestellung</title></head><body>
+<img src=3D"http://127.0.0.1:18431/img/zalando-logo.png" width=3D"140" height=
+=3D"40" alt=3D"Zalando">
+<img src=3D"http://127.0.0.1:18431/img/open.gif?u=3D123" width=3D"1" height=
+=3D"1">
+<h1>Danke f=C3=BCr deine Bestellung bei Zalando!</h1>
+<p>Hallo Anna, wir haben deine Bestellung 10203040506 vom 28.11.2026 erhalten=
+.</p>
+<p>Lieferadresse: Anna Beispiel, Musterstra=C3=9Fe 1, 12345 Musterstadt</p>
+<p>E-Mail: anna.beispiel@example.com</p><p>Telefon: +49 170 1234567</p>
+<table>
+<tr><td><a href=3D"https://shop.example/p/pullover-123?utm_source=3Dmail&amp;=
+utm_medium=3Demail"><img src=3D"http://127.0.0.1:18431/img/d06.png" width=3D"=
+120" height=3D"160" alt=3D"Feinstrick-Pullover mit V-Ausschnitt"></a></td>
+<td><p><b>Esprit</b></p><p>Feinstrick-Pullover mit V-Ausschnitt</p><p>Farbe: =
+Dunkelgrau</p><p>Gr=C3=B6=C3=9Fe: M</p><p>Menge: 1</p><p>39,99 =E2=82=AC</p><=
+/td></tr>
+<tr><td><a href=3D"https://shop.example/p/jacke-456?utm_source=3Dmail&amp;utm=
+_medium=3Demail"><img src=3D"http://127.0.0.1:18431/img/d11.png" width=3D"120=
+" height=3D"160" alt=3D"Nylonjacke mit Tailleng=C3=BCrtel"></a></td>
+<td><p><b>Mango</b></p><p>Nylonjacke mit Tailleng=C3=BCrtel</p><p>Farbe: Oliv=
+</p><p>Gr=C3=B6=C3=9Fe: S</p><p>Menge: 1</p><p>79,99 =E2=82=AC</p></td></tr>
+<tr><td><a href=3D"https://shop.example/p/hose-789?utm_source=3Dmail&amp;utm_=
+medium=3Demail"><img src=3D"http://127.0.0.1:18431/img/d15.png" width=3D"120"=
+ height=3D"160" alt=3D"Stoffhose mit B=C3=BCgelfalte"></a></td>
+<td><p><b>Vero Moda</b></p><p>Stoffhose mit B=C3=BCgelfalte</p><p>Farbe: Ros=
+=C3=A9</p><p>Gr=C3=B6=C3=9Fe: 38</p><p>Menge: 1</p><p>34,95 =E2=82=AC</p></td=
+></tr>
+</table>
+<p>Gesamtsumme: 154,93 =E2=82=AC</p>
+<p>Bezahlt per Lastschrift, IBAN DE89 3704 0044 0532 0130 00</p>
+<h2>Das k=C3=B6nnte dir auch gefallen</h2>
+<img src=3D"http://127.0.0.1:18431/img/d20.png" width=3D"80" alt=3D"Empfehlun=
+g: Canvas-Sneaker">
+<p><img src=3D"http://127.0.0.1:18431/img/facebook-icon.png" width=3D"24" hei=
+ght=3D"24"> <img src=3D"http://127.0.0.1:18431/img/instagram.png" width=3D"24=
+" height=3D"24"></p>
+</body></html>
+
+--===============0162905333501239040==--

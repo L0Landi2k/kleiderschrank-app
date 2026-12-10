@@ -65,7 +65,7 @@ export async function decrement(env: Env, userId: string, key: string, period: s
     .run();
 }
 
-async function counter(env: Env, userId: string, key: string, period: string): Promise<number> {
+export async function counter(env: Env, userId: string, key: string, period: string): Promise<number> {
   const row = await env.DB.prepare('SELECT count FROM counters WHERE user_id = ? AND key = ? AND period = ?').bind(userId, key, period).first<{ count: number }>();
   return row?.count ?? 0;
 }
@@ -78,7 +78,7 @@ interface GarmentRow {
   shop: number;
 }
 
-async function activeItems(env: Env, userId: string): Promise<number> {
+export async function activeItems(env: Env, userId: string): Promise<number> {
   const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM garments WHERE user_id = ? AND deleted_at IS NULL').bind(userId).first<{ n: number }>();
   return row?.n ?? 0;
 }
@@ -120,6 +120,32 @@ async function bumpCounter(env: Env, user: User, key: string, quota: QuotaKey, l
   return () => decrement(env, user.id, key, period);
 }
 
+/** Einladungsbonus (polls.ts): gutgeschriebene und davon verbrauchte Extra-Anproben, beide einmalig. */
+export const BONUS_TRY_ONS = 'bonusTryOns';
+const BONUS_TRY_ONS_USED = 'bonusTryOnsUsed';
+
+/** Anprobe: erst das reguläre Kontingent, dann Extra-Anproben aus dem Einladungsbonus. */
+async function reserveTryOn(env: Env, user: User): Promise<() => Promise<void>> {
+  const { count, lifetime } = PLANS[user.plan].limits.tryOns;
+  const period = periodOf(lifetime);
+  if (await increment(env, user.id, 'tryOns', period, count)) return () => decrement(env, user.id, 'tryOns', period);
+  const granted = await counter(env, user.id, BONUS_TRY_ONS, 'lifetime');
+  if (granted > 0 && (await increment(env, user.id, BONUS_TRY_ONS_USED, 'lifetime', granted))) {
+    return () => decrement(env, user.id, BONUS_TRY_ONS_USED, 'lifetime');
+  }
+  throw quotaError('tryOns', user);
+}
+
+/** Extra-Anproben gutschreiben (Einladungsbonus). */
+export async function grantBonusTryOns(env: Env, userId: string, n: number): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO counters (user_id, key, period, count) VALUES (?1, ?2, 'lifetime', ?3)
+     ON CONFLICT (user_id, key, period) DO UPDATE SET count = count + ?3`,
+  )
+    .bind(userId, BONUS_TRY_ONS, n)
+    .run();
+}
+
 /** Kontingent für einen KI-Aufruf reservieren. Liefert eine Funktion zum Zurückgeben. */
 export async function reserve(env: Env, user: User, kind: UsageKind, ref: string | null): Promise<() => Promise<void>> {
   if (user.trialExpired) throw trialError(user);
@@ -148,7 +174,7 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       return bumpItem(env, user, ref!, 'fits', PER_ITEM_CAPS.fits);
     }
     case 'try-on':
-      return bumpCounter(env, user, 'tryOns', 'tryOns', limits.tryOns.count, limits.tryOns.lifetime);
+      return reserveTryOn(env, user);
     case 'shop-check':
       // Shop-Anprobe: Prüfen gehört zur Anprobe (die selbst als Anprobe zählt); großzügig, aber begrenzt.
       return bumpCounter(env, user, 'shopChecks', 'tryOns', limits.tryOns.count * SHOP_CHECKS_PER_TRY_ON, limits.tryOns.lifetime);
@@ -170,19 +196,23 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
 export async function quotaStatus(env: Env, user: User): Promise<{ quotas: QuotaStatus[]; resetAt: number }> {
   const plan = PLANS[user.plan];
   const l = plan.limits;
-  const [items, newItems, shopPhotos, tryOns, avatars, styleChat] = await Promise.all([
+  const [items, newItems, shopPhotos, tryOns, avatars, styleChat, bonus, bonusUsed] = await Promise.all([
     activeItems(env, user.id),
     counter(env, user.id, 'newItems', periodOf(l.newItems.lifetime)),
     counter(env, user.id, 'shopPhotos', 'lifetime'),
     counter(env, user.id, 'tryOns', periodOf(l.tryOns.lifetime)),
     counter(env, user.id, 'avatars', periodOf(l.avatars.lifetime)),
     counter(env, user.id, 'styleChat', periodOf(l.styleChat.lifetime)),
+    counter(env, user.id, BONUS_TRY_ONS, 'lifetime'),
+    counter(env, user.id, BONUS_TRY_ONS_USED, 'lifetime'),
   ]);
+  // Übrige Extra-Anproben erhöhen das Limit (verbrauchte zählen nicht in „used“, das gehört zum Zeitraum).
+  const bonusLeft = Math.max(0, bonus - bonusUsed);
   const quotas: QuotaStatus[] = [
     { key: 'items', used: items, limit: l.maxItems, lifetime: true },
     { key: 'newItems', used: newItems, limit: newItemsLimit(plan, user.billingPeriod), lifetime: l.newItems.lifetime },
     { key: 'shopPhotos', used: shopPhotos, limit: l.shopPhotos === 'all' ? null : l.shopPhotos, lifetime: true },
-    { key: 'tryOns', used: tryOns, limit: l.tryOns.count, lifetime: l.tryOns.lifetime },
+    { key: 'tryOns', used: tryOns, limit: l.tryOns.count + bonusLeft, lifetime: l.tryOns.lifetime },
     { key: 'avatars', used: avatars, limit: l.avatars.count, lifetime: l.avatars.lifetime },
     { key: 'styleChat', used: styleChat, limit: l.styleChat.count, lifetime: l.styleChat.lifetime },
   ];

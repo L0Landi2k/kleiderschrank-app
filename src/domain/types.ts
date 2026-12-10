@@ -226,6 +226,8 @@ export interface Garment {
   price?: number;
   purchaseDate?: string;
   notes?: string;
+  /** Produktseite im Shop (aus Bestellmail oder geteiltem Link), angezeigt als „Im Shop ansehen“. Nur http(s). */
+  sourceUrl?: string;
   favorite: boolean;
   wearCount: number;
   /** ISO-Datum (YYYY-MM-DD) des letzten Tragens. */

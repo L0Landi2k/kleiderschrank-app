@@ -2,18 +2,24 @@
 // Start: npm test (im Ordner server)
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 
 import { unstable_dev } from 'wrangler';
 
+import { IMAGE_PORT, isMailExtraction, mailMessage, serveImage } from './fixtures/mailMock.mjs';
+
 const PERSIST = '.wrangler-test';
 let worker;
 let mock;
 let mockMode = 'ok';
 let priceSearches = 0;
+/** Bestellmails: Aufrufe an die KI und zuletzt gesehener Text. */
+let mailCalls = 0;
+let lastMailText = '';
+let images;
 /** Aufrufe an den Stripe-Mock (Pfad + Formular). */
 const stripeCalls = [];
 let stripeAccountSeq = 0;
@@ -45,6 +51,12 @@ before(async () => {
       }
       if (req.url.startsWith('/v1/messages')) {
         assert.equal(req.headers['x-api-key'], 'sk-test');
+        const parsed = JSON.parse(body);
+        if (isMailExtraction(parsed)) {
+          mailCalls++;
+          lastMailText = parsed.messages[0].content;
+          return res.end(JSON.stringify(mailMessage(parsed)));
+        }
         if (body.includes('"web_search"')) {
           priceSearches++;
           const text = 'Bei Zalando gefunden.\n{"price_eur": 79.95, "low_eur": 59, "high_eur": 99, "source_url": "https://www.zalando.de/hemd"}';
@@ -59,6 +71,8 @@ before(async () => {
     });
   });
   await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+  images = createServer(serveImage);
+  await new Promise((r) => images.listen(IMAGE_PORT, '127.0.0.1', r));
   const base = `http://127.0.0.1:${mock.address().port}`;
   worker = await unstable_dev('src/index.ts', {
     experimental: { disableExperimentalWarning: true },
@@ -75,6 +89,12 @@ before(async () => {
       STRIPE_SECRET_KEY: 'sk_stripe_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
       STRIPE_BASE_URL: base,
+      MAIL_DOMAIN: 'mail.test',
+      POLLS_ENABLED: '1',
+      LEGAL_IMPRINT_URL: 'https://example.test/impressum',
+      LEGAL_PRIVACY_URL: 'https://example.test/datenschutz',
+      POLL_IP_SECRET: 'poll-secret-test',
+      ALLOW_INSECURE_FETCH: '1',
     },
   });
 });
@@ -82,6 +102,7 @@ before(async () => {
 after(async () => {
   await worker?.stop();
   mock?.close();
+  images?.close();
   rmSync(PERSIST, { recursive: true, force: true });
 });
 
@@ -516,6 +537,8 @@ test('Browser-Erweiterung: koppeln, senden, abholen, entkoppeln', async () => {
   assert.equal(sent.status, 201);
   assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageBase64: 'AAAA', mimeType: 'text/html' } })).status, 400);
   assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageUrl: 'http://example.com/a.jpg' } })).status, 400);
+  // Zu großes Bild ohne content-length (chunked): Abbruch beim Lesen statt alles in den Speicher
+  assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageUrl: `http://127.0.0.1:${IMAGE_PORT}/img/huge.png` } })).status, 413);
 
   const list = await call('/v1/inbox', { token });
   assert.equal(list.status, 200);
@@ -751,3 +774,451 @@ test('Marktplatz: Sofortsperre bei Betrug erstattet offene Verkäufe und sperrt 
   await grant(second.userId);
   assert.equal((await call('/v1/market/status', { token: second.token })).json.denial, 'banned');
 });
+
+test('Bestellmails: Adresse, Auslesen, Eingang, Grenzen, Konto löschen, Funktion aus', async () => {
+  mockMode = 'ok';
+  const { token, userId } = await newAccount();
+  const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+  const ingest = async (to, raw, from = 'anna@example.com') => {
+    const res = await worker.fetch(`/v1/admin/mail/ingest?to=${encodeURIComponent(to)}`, {
+      method: 'POST',
+      body: raw,
+      headers: { authorization: 'Bearer admin-test', 'x-mail-from': from, 'content-type': 'message/rfc822' },
+    });
+    return { status: res.status, json: await res.json() };
+  };
+  const mailItems = async () => (await call('/v1/inbox', { token })).json.items.filter((i) => i.source === 'mail');
+
+  // Status ohne Adresse, dann anlegen
+  assert.deepEqual((await call('/v1/mail', { token })).json, { enabled: true, address: null, recent: [] });
+  const created = await call('/v1/mail/address', { token, method: 'POST' });
+  assert.equal(created.status, 201);
+  const address = created.json.address;
+  assert.match(address, /^schrank-[a-hjkmnp-z2-9]{8}@mail\.test$/);
+  assert.equal((await call('/v1/mail', { token })).json.address, address);
+
+  // Testeingang nur mit Admin-Token
+  assert.equal((await worker.fetch(`/v1/admin/mail/ingest?to=${address}`, { method: 'POST', body: 'x', headers: { authorization: 'Bearer falsch' } })).status, 401);
+  // Unbekannte Adresse bzw. fremde Domain
+  assert.equal((await ingest('schrank-aaaaaaaa@mail.test', fixture('zalando.eml'))).json.status, 'unknown');
+  assert.equal((await ingest(address.replace('mail.test', 'other.test'), fixture('zalando.eml'))).json.status, 'unknown');
+
+  // Zalando-ähnlich (quoted-printable): drei Teile mit Bild, Logo/Pixel/Social/Empfehlung nicht
+  const z = await ingest(address.toUpperCase(), fixture('zalando.eml'));
+  assert.equal(z.status, 200);
+  assert.deepEqual(z.json, { status: 'ok', items: 3, skipped: 0, shop: 'Zalando' });
+  assert.equal(mailCalls, 1);
+  // Persönliche Angaben gehen nicht an die KI; Bilder und Links nur als Nummern
+  assert.ok(!lastMailText.includes('anna.beispiel@example.com'));
+  assert.ok(!lastMailText.includes('170 1234567'));
+  assert.ok(!lastMailText.includes('DE89'));
+  assert.ok(!lastMailText.includes('http'));
+  assert.ok(!lastMailText.includes('color:red'));
+  let items = await mailItems();
+  assert.equal(items.length, 3);
+  const pullover = items.find((i) => i.product.name.startsWith('Feinstrick'));
+  assert.deepEqual(pullover.product, {
+    name: 'Feinstrick-Pullover mit V-Ausschnitt',
+    brand: 'Esprit',
+    url: 'https://shop.example/p/pullover-123',
+    price: 39.99,
+    currency: 'EUR',
+    colors: ['Dunkelgrau'],
+    size: 'M',
+    quantity: 1,
+    shop: 'Zalando',
+    orderedAt: '2026-11-28',
+  });
+  assert.ok(pullover.batch);
+  const img = await worker.fetch(`/v1/inbox/${pullover.id}/image`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.ok((await img.arrayBuffer()).byteLength > 1000);
+  // Dieselbe Mail noch einmal: nichts doppelt
+  assert.deepEqual((await ingest(address, fixture('zalando.eml'))).json, { status: 'ok', items: 0, skipped: 0, shop: 'Zalando' });
+  assert.equal((await mailItems()).length, 3);
+
+  // Gmail-Weiterleitung (base64): ein Bild fehlt → übersprungen und gezählt
+  assert.deepEqual((await ingest(address, fixture('gmail-zara.eml'))).json, { status: 'ok', items: 1, skipped: 1, shop: 'Zara' });
+  // Bild als Anhang (cid:)
+  assert.deepEqual((await ingest(address, fixture('cid-image.eml'))).json, { status: 'ok', items: 1, skipped: 0, shop: 'COS' });
+  // JSON-LD: ohne KI; CHF-Preis wird nicht als Kaufpreis übernommen
+  const callsBefore = mailCalls;
+  assert.deepEqual((await ingest(address, fixture('jsonld-order.eml'))).json, { status: 'ok', items: 2, skipped: 0, shop: 'Mango' });
+  assert.equal(mailCalls, callsBefore);
+  items = await mailItems();
+  assert.equal(items.length, 7);
+  const bluse = items.find((i) => i.product.name.startsWith('Spitzenbluse'));
+  assert.equal(bluse.product.price, undefined);
+  assert.equal(bluse.product.currency, 'CHF');
+  assert.equal(items.find((i) => i.product.name.startsWith('Tweed')).product.orderedAt, '2026-11-25');
+  // Newsletter: keine Bestellung, nichts im Eingang
+  assert.deepEqual((await ingest(address, fixture('newsletter.eml'))).json, { status: 'no_order', items: 0, skipped: 0 });
+  // Gmail-Bestätigung: Code im Protokoll, zählt nicht
+  assert.equal((await ingest(address, fixture('gmail-verify.eml'), 'forwarding-noreply@google.com')).json.status, 'verify');
+  // Umschlag-Absender ist eine Bounce-Adresse, nur die Kopfzeile „From“ nennt forwarding-noreply@google.com
+  assert.equal((await ingest(address, fixture('gmail-verify.eml'), 'bounce+abc123=mail.test@bounces.google.com')).json.status, 'verify');
+  // Kaputte Mail
+  assert.equal((await ingest(address, new Uint8Array([0xff, 0xfe, 0x00]))).json.status, 'no_order');
+  // Zu groß
+  assert.equal((await ingest(address, 'X'.repeat(5 * 1024 * 1024 + 10))).status, 413);
+
+  const status = (await call('/v1/mail', { token })).json;
+  assert.equal(status.recent.length, 5);
+  assert.deepEqual(status.recent[1], { at: status.recent[1].at, status: 'verify', items: 0, skipped: 0, shop: null, code: '834201775' });
+  assert.deepEqual(status.recent[2], { at: status.recent[2].at, status: 'verify', items: 0, skipped: 0, shop: null, code: '834201775' });
+  assert.equal(status.recent[3].status, 'no_order');
+
+  // Erweiterungs-Eingang zählt getrennt; App-Liste bringt source mit
+  assert.ok((await call('/v1/inbox', { token })).json.items.every((i) => i.source === 'mail'));
+
+  // Abgeholt: löschen wie bisher
+  assert.equal((await call(`/v1/inbox/${pullover.id}`, { token, method: 'DELETE' })).status, 200);
+  assert.equal((await mailItems()).length, 6);
+
+  // Tagesgrenze: 10 Mails je Tag (bisher gezählt: Zalando ×2, Zara, COS, Mango, Newsletter, kaputt = 7)
+  for (let i = 0; i < 3; i++) assert.equal((await ingest(address, fixture('newsletter.eml'))).json.status, 'no_order');
+  assert.equal((await ingest(address, fixture('newsletter.eml'))).json.status, 'limit');
+
+  // Erneuern: alte Adresse nimmt nichts mehr an
+  const rotated = (await call('/v1/mail/address', { token, method: 'POST' })).json.address;
+  assert.notEqual(rotated, address);
+  assert.equal((await ingest(address, fixture('zalando.eml'))).json.status, 'unknown');
+  // Abschalten
+  assert.equal((await call('/v1/mail/address', { token, method: 'DELETE' })).status, 200);
+  assert.equal((await call('/v1/mail', { token })).json.address, null);
+  assert.equal((await ingest(rotated, fixture('zalando.eml'))).json.status, 'unknown');
+
+  // Testphase vorbei: keine Verarbeitung (eigener Status „trial“, nicht die Tagesgrenze)
+  const late = await newAccount();
+  const lateAddress = (await call('/v1/mail/address', { token: late.token, method: 'POST' })).json.address;
+  assert.equal((await admin({ userId: late.userId, plan: 'free', trialStartedAt: Date.now() - 15 * 86400_000 })).status, 200);
+  assert.equal((await ingest(lateAddress, fixture('zalando.eml'))).json.status, 'trial');
+  assert.equal((await call('/v1/mail', { token: late.token })).json.recent[0].status, 'trial');
+
+  // Konto löschen räumt Adresse und Protokoll ab
+  const fresh = (await call('/v1/mail/address', { token, method: 'POST' })).json.address;
+  assert.equal((await call('/v1/me', { token, method: 'DELETE' })).status, 200);
+  assert.equal((await ingest(fresh, fixture('newsletter.eml'))).json.status, 'unknown');
+  const left = execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--json', '--command',
+    `SELECT (SELECT COUNT(*) FROM mail_aliases WHERE user_id = '${userId}') + (SELECT COUNT(*) FROM mail_log WHERE user_id = '${userId}') + (SELECT COUNT(*) FROM shop_inbox WHERE user_id = '${userId}') AS n`], { env: { ...process.env, CI: '1' } }).toString();
+  assert.equal(JSON.parse(left)[0].results[0].n, 0);
+
+  // Funktion aus (MAIL_DOMAIN leer): kein Hinweis, keine Adresse, kein Eingang
+  const OFF = '.wrangler-test-mailoff';
+  rmSync(OFF, { recursive: true, force: true });
+  execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'kleiderschrank', '--local', '--persist-to', OFF], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+  const off = await unstable_dev('src/index.ts', {
+    experimental: { disableExperimentalWarning: true },
+    persistTo: OFF,
+    logLevel: 'error',
+    vars: { ANTHROPIC_BASE_URL: 'http://127.0.0.1:9', GEMINI_BASE_URL: 'http://127.0.0.1:9', ADMIN_TOKEN: 'admin-test', MAIL_DOMAIN: '' },
+  });
+  try {
+    const acc = await (await off.fetch('/v1/auth/anonymous', { method: 'POST' })).json();
+    const auth = { authorization: `Bearer ${acc.token}` };
+    assert.deepEqual(await (await off.fetch('/v1/mail', { headers: auth })).json(), { enabled: false, address: null, recent: [] });
+    assert.equal((await off.fetch('/v1/mail/address', { method: 'POST', headers: auth })).status, 404);
+    assert.equal((await off.fetch('/v1/admin/mail/ingest?to=schrank-aaaaaaaa@mail.test', { method: 'POST', body: 'x', headers: { authorization: 'Bearer admin-test' } })).status, 404);
+  } finally {
+    await off.stop();
+    rmSync(OFF, { recursive: true, force: true });
+  }
+});
+
+// 1×1-PNG (Inhalt egal, Signatur zählt)
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const slotOf = (img) => ({ img, left: 10, top: 5, width: 50, height: 40 });
+const pollBody = (question = 'Welches für <b>Samstag</b>?') => ({
+  question,
+  images: [{ mime: 'image/png', data: PNG }, { mime: 'image/png', data: PNG }, { mime: 'image/png', data: PNG }],
+  options: [
+    { title: 'Blaues Kleid', garmentIds: ['g_dress', 'g_shoes'], slots: [slotOf(0), slotOf(2)] },
+    { title: 'Jeans & Bluse', garmentIds: ['g_jeans', 'g_shoes'], slots: [slotOf(1), slotOf(2)] },
+  ],
+});
+
+/** Öffentliche Seite/Stimme ohne Anmeldung, mit Cookie und Adresse. */
+async function publicFetch(path, { method = 'GET', cookie, ip = '203.0.113.5', form, body } = {}) {
+  const headers = { 'cf-connecting-ip': ip, ...(cookie ? { cookie } : {}) };
+  if (form !== undefined) headers['content-type'] = 'application/x-www-form-urlencoded';
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  const res = await worker.fetch(path, { method, headers, redirect: 'manual', body: form ?? (body !== undefined ? JSON.stringify(body) : undefined) });
+  return { status: res.status, headers: res.headers, text: await res.text() };
+}
+
+const d1 = (sql) =>
+  JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--json', '--command', sql], { env: { ...process.env, CI: '1' } }).toString())[0].results;
+
+test('Abstimmung und Einladungsbonus: anlegen, abstimmen, Grenzen, Ablauf, löschen, Einladung, Konto löschen, Funktion aus', async () => {
+  const owner = await newAccount({ device: 'android-poll-owner-0001' });
+  const token = owner.token;
+  assert.deepEqual((await call('/v1/polls/status', { token })).json, { enabled: true, referral: true, appUrl: null });
+
+  // Ungültig: nur ein Outfit, Bild ohne Signatur, doppelte Outfits
+  const one = pollBody();
+  one.options = [one.options[0]];
+  one.images = one.images.slice(0, 1);
+  one.options[0].slots = [slotOf(0)];
+  assert.equal((await call('/v1/polls', { token, method: 'POST', body: one })).status, 400);
+  const fake = pollBody();
+  fake.images[0] = { mime: 'image/png', data: btoa('<svg onload=alert(1)>') };
+  assert.equal((await call('/v1/polls', { token, method: 'POST', body: fake })).status, 400);
+  const dup = pollBody();
+  dup.options = [dup.options[0], { title: 'y', slots: [slotOf(2), slotOf(0)] }, { title: 'x', slots: [slotOf(1)] }];
+  assert.equal((await call('/v1/polls', { token, method: 'POST', body: dup })).json.error.reason, 'duplicate_options');
+
+  // Anlegen
+  const created = await call('/v1/polls', { token, method: 'POST', body: pollBody() });
+  assert.equal(created.status, 201);
+  const { id, url } = created.json;
+  assert.match(url, new RegExp(`/p/${id}$`));
+  const days = (created.json.expiresAt - Date.now()) / 86400_000;
+  assert.ok(days > 6.9 && days <= 7);
+
+  // Öffentliche Seite: Frage escaped, keine Skripte, Bilder vom eigenen Server, Impressum/Datenschutz
+  const pageRes = await publicFetch(`/p/${id}`);
+  assert.equal(pageRes.status, 200);
+  assert.match(pageRes.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.ok(pageRes.text.includes('Welches für &lt;b&gt;Samstag&lt;/b&gt;?'));
+  assert.ok(!pageRes.text.includes('<script'));
+  assert.ok(pageRes.text.includes('Für A stimmen') && pageRes.text.includes('Für B stimmen'));
+  assert.ok(pageRes.text.includes(`/p/${id}/img/2`));
+  assert.ok(pageRes.text.includes('href="https://example.test/impressum"') && pageRes.text.includes('href="https://example.test/datenschutz"'));
+  assert.ok(!pageRes.text.includes('kleiderschrank.app'), 'keine Platzhalter-Links');
+  assert.ok(pageRes.text.includes('og:title') && !pageRes.text.includes('og:image'), 'Vorschau ohne Teil-Bild');
+  assert.ok(!pageRes.text.includes('g_dress'), 'Teil-IDs bleiben privat');
+  const img = await publicFetch(`/p/${id}/img/0`);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.equal((await publicFetch(`/p/${id}/img/3`)).status, 404);
+
+  // Abstimmen per Formular: Cookie, zurück zur Seite, Ergebnis sichtbar
+  const vote = await publicFetch(`/p/${id}/vote`, { method: 'POST', form: 'option=1', ip: '203.0.113.10' });
+  assert.equal(vote.status, 303);
+  assert.equal(vote.headers.get('location'), `/p/${id}`);
+  const cookie = vote.headers.get('set-cookie').split(';')[0];
+  assert.match(cookie, /^ksv=/);
+  const after = await publicFetch(`/p/${id}`, { cookie });
+  assert.ok(after.text.includes('Danke für deine Stimme'));
+  assert.ok(after.text.includes('Deine Wahl'));
+  assert.ok(after.text.includes('100 %'));
+  assert.ok(after.text.includes(`href="/p/${id}?aendern=1"`) && after.text.includes('Stimme ändern'));
+  const changing = await publicFetch(`/p/${id}?aendern=1`, { cookie });
+  assert.ok(changing.text.includes('Für A stimmen') && changing.text.includes('Bisher'));
+  // IP nur als Hash mit geheimem Zusatz gespeichert
+  const stored = d1(`SELECT ip_hash FROM poll_votes WHERE poll_id = '${id}'`)[0].ip_hash;
+  assert.equal(stored, createHmac('sha256', 'polls:poll-secret-test').update(`pollip:${id}:203.0.113.10`).digest('hex'));
+  // Noch einmal mit demselben Cookie: Stimme ändern (zählt nicht doppelt), gleiche Wahl = schon abgestimmt
+  const again = await publicFetch(`/p/${id}/vote`, { method: 'POST', body: { option: 0 }, cookie, ip: '203.0.113.10' });
+  assert.equal(again.status, 200);
+  assert.equal(JSON.parse(again.text).result, 'changed');
+  assert.deepEqual(JSON.parse(again.text).counts, [1, 0]);
+  const back = await publicFetch(`/p/${id}/vote`, { method: 'POST', form: 'option=1', cookie, ip: '203.0.113.10' });
+  assert.equal(back.headers.get('location'), `/p/${id}`);
+  const same = await publicFetch(`/p/${id}/vote`, { method: 'POST', body: { option: 1 }, cookie, ip: '203.0.113.10' });
+  assert.equal(JSON.parse(same.text).result, 'already');
+  assert.deepEqual(JSON.parse(same.text).counts, [0, 1]);
+  // Ungültige Option
+  assert.equal((await publicFetch(`/p/${id}/vote`, { method: 'POST', body: { option: 5 }, ip: '203.0.113.11' })).status, 400);
+
+  // Gleiches Netz: höchstens 8 Stimmen je Abstimmung, dann Bremse (Formular: Hinweis auf der Seite)
+  for (let i = 0; i < 8; i++) {
+    const r = await publicFetch(`/p/${id}/vote`, { method: 'POST', body: { option: 0 }, ip: '198.51.100.99' });
+    assert.equal(JSON.parse(r.text).result, 'ok');
+  }
+  const limited = await publicFetch(`/p/${id}/vote`, { method: 'POST', body: { option: 0 }, ip: '198.51.100.99' });
+  assert.equal(limited.status, 429);
+  assert.deepEqual(JSON.parse(limited.text), { result: 'limit' }, 'ohne Zahlen');
+  const limitedForm = await publicFetch(`/p/${id}/vote`, { method: 'POST', form: 'option=0', ip: '198.51.100.99' });
+  assert.equal(limitedForm.headers.get('location'), `/p/${id}?e=limit`);
+  assert.equal(limitedForm.headers.get('set-cookie'), null);
+
+  // Ergebnis in der App (nur Erstellerin), Liste
+  const result = (await call(`/v1/polls/${id}`, { token })).json.poll;
+  assert.equal(result.total, 9);
+  assert.deepEqual(result.options.map((o) => o.votes), [8, 1]);
+  assert.deepEqual(result.options[0].garmentIds, ['g_dress', 'g_shoes']);
+  assert.equal(result.closed, false);
+  const stranger = await newAccount();
+  assert.equal((await call(`/v1/polls/${id}`, { token: stranger.token })).status, 404);
+  assert.equal((await call(`/v1/polls/${id}`, { token: stranger.token, method: 'DELETE' })).status, 404);
+  assert.equal((await call('/v1/polls', { token })).json.polls.length, 1);
+
+  // Höchstens 5 laufende Abstimmungen
+  for (let i = 0; i < 4; i++) assert.equal((await call('/v1/polls', { token, method: 'POST', body: pollBody(`Frage ${i}`) })).status, 201);
+  const sixth = await call('/v1/polls', { token, method: 'POST', body: pollBody() });
+  assert.equal(sixth.status, 429);
+  assert.equal(sixth.json.error.type, 'poll_limit');
+
+  // Neue je Tag: Anlegen und gleich Löschen umgeht die Grenze nicht
+  const daily = await newAccount({ device: 'android-poll-daily-0009' });
+  for (let i = 0; i < 10; i++) {
+    const c = await call('/v1/polls', { token: daily.token, method: 'POST', body: pollBody() });
+    assert.equal(c.status, 201, `Abstimmung ${i + 1}`);
+    assert.equal((await call(`/v1/polls/${c.json.id}`, { token: daily.token, method: 'DELETE' })).status, 200);
+  }
+  const eleventh = await call('/v1/polls', { token: daily.token, method: 'POST', body: pollBody() });
+  assert.equal(eleventh.status, 429);
+  assert.match(eleventh.json.error.message, /Für heute/);
+
+  // Löschen: sofort weg (Seite, Bild, Ergebnis)
+  const extra = (await call('/v1/polls', { token })).json.polls.find((p) => p.question === 'Frage 3');
+  assert.equal((await call(`/v1/polls/${extra.id}`, { token, method: 'DELETE' })).status, 200);
+  assert.equal((await publicFetch(`/p/${extra.id}`)).status, 404);
+  assert.equal((await publicFetch(`/p/${extra.id}/img/0`)).status, 404);
+  assert.equal((await call(`/v1/polls/${extra.id}`, { token })).status, 404);
+
+  // Ablauf nach 7 Tagen: Seite freundlich beendet, Bilder und Stimmen gelöscht, Endstand bleibt der Erstellerin
+  const run = (now) => call('/v1/admin/polls/run', { method: 'POST', headers: { authorization: 'Bearer admin-test' }, body: { now } });
+  assert.equal((await call('/v1/admin/polls/run', { method: 'POST', body: {} })).status, 401);
+  assert.equal((await run(Date.now() + 7 * 86400_000 + 60_000)).json.closed, 4);
+  const ended = await publicFetch(`/p/${id}`, { cookie });
+  assert.equal(ended.status, 410);
+  assert.ok(ended.text.includes('Diese Abstimmung ist beendet'));
+  assert.equal((await publicFetch(`/p/${id}/img/0`)).status, 404);
+  assert.equal((await publicFetch(`/p/${id}/vote`, { method: 'POST', form: 'option=0' })).status, 410);
+  const final = (await call(`/v1/polls/${id}`, { token })).json.poll;
+  assert.equal(final.closed, true);
+  assert.deepEqual(final.options.map((o) => o.votes), [8, 1]);
+  assert.equal(d1(`SELECT COUNT(*) AS n FROM poll_votes WHERE poll_id = '${id}'`)[0].n, 0);
+  // Nach weiteren 30 Tagen ist auch der Endstand weg
+  assert.equal((await run(Date.now() + 38 * 86400_000)).json.removed, 4);
+  assert.equal((await call(`/v1/polls/${id}`, { token })).status, 404);
+  assert.equal((await publicFetch('/p/unbekannt1')).status, 404);
+
+  // ── Einladungsbonus ──
+  const ref = (await call('/v1/referral', { token })).json;
+  assert.match(ref.code, /^[A-Z2-9]{6}$/);
+  assert.equal(ref.canRedeem, true);
+  assert.equal((await call('/v1/referral', { token })).json.code, ref.code, 'Code bleibt gleich');
+  const redeem = (t, code) => call('/v1/referral/redeem', { token: t, method: 'POST', body: { code } });
+  assert.equal((await redeem(token, ref.code)).json.error.reason, 'own_code');
+  const friend = await newAccount({ device: 'android-poll-friend-0002' });
+  assert.equal((await redeem(friend.token, 'ZZZZZZ')).status, 404);
+  const redeemed = await redeem(friend.token, ref.code.toLowerCase().replace(/^(...)/, '$1-'));
+  assert.equal(redeemed.status, 200);
+  assert.equal(redeemed.json.redeemed.status, 'pending');
+  assert.equal(redeemed.json.redeemed.garments, 0);
+  assert.equal(redeemed.json.canRedeem, false);
+  assert.equal((await redeem(friend.token, ref.code)).json.error.reason, 'already');
+  // Gleiches Handy wie die Freundin (neu installiert): kein zweiter Bonus
+  const reinstall = await newAccount({ device: 'android-poll-friend-0002' });
+  assert.equal((await redeem(reinstall.token, ref.code)).json.error.reason, 'device_used');
+  // Gleiches Handy wie die Einladende
+  const sameDevice = await newAccount({ device: 'android-poll-owner-0001' });
+  assert.equal((await redeem(sameDevice.token, ref.code)).json.error.reason, 'same_device');
+  // Ohne Gerätekennung
+  const noDevice = await newAccount();
+  assert.equal((await redeem(noDevice.token, ref.code)).json.error.reason, 'no_device');
+  // Zu spät (Konto älter als 30 Tage)
+  const late = await newAccount({ device: 'android-poll-late-00003' });
+  d1(`UPDATE users SET created_at = ${Date.now() - 31 * 86400_000} WHERE id = '${late.userId}'`);
+  assert.equal((await redeem(late.token, ref.code)).json.error.reason, 'too_late');
+
+  // Bonus erst ab 5 eigenen Teilen und einem Tag Kontoalter – dann für beide 5 Anproben extra
+  mockMode = 'ok';
+  for (let i = 0; i < 4; i++) assert.equal((await claude(friend.token, 'garment-analysis', `g_ref_${i}`)).status, 200);
+  assert.equal((await quota(friend.token, 'tryOns')).limit, 5);
+  assert.equal((await quota(token, 'tryOns')).limit, 5);
+  assert.equal((await claude(friend.token, 'garment-analysis', 'g_ref_4')).status, 200);
+  assert.equal((await quota(friend.token, 'tryOns')).limit, 5, 'Konto noch keinen Tag alt');
+  const waiting = (await call('/v1/referral', { token: friend.token })).json.redeemed;
+  assert.equal(waiting.status, 'pending');
+  assert.equal(waiting.garments, 5);
+  assert.ok(waiting.readyAt > Date.now());
+  d1(`UPDATE users SET created_at = ${Date.now() - 25 * 3600_000} WHERE id = '${friend.userId}'`);
+  assert.equal((await quota(friend.token, 'tryOns')).limit, 10, 'Abruf von /v1/me schreibt gut');
+  assert.equal((await quota(token, 'tryOns')).limit, 10);
+  const info = (await call('/v1/referral', { token })).json;
+  assert.equal(info.invited, 1);
+  assert.equal((await call('/v1/referral', { token: friend.token })).json.redeemed.status, 'credited');
+  // Nur einmal: erneuter Abruf schreibt nicht noch einmal gut
+  assert.equal((await quota(friend.token, 'tryOns')).limit, 10);
+  // Extra-Anproben werden nach dem regulären Kontingent verbraucht
+  for (let i = 0; i < 10; i++) assert.equal((await gemini(friend.token, 'try-on')).status, 200, `Anprobe ${i + 1}`);
+  assert.equal((await gemini(friend.token, 'try-on')).status, 402);
+  const used = await quota(friend.token, 'tryOns');
+  assert.equal(used.limit - used.used, 0);
+
+  // Grenze je Einladende auf Lebenszeit: gelöschte Eingeladene machen keinen Platz frei (vorher 5 → 45 Anproben)
+  const host = await newAccount({ device: 'android-poll-host-000010' });
+  const hostCode = (await call('/v1/referral', { token: host.token })).json.code;
+  const fakes = [];
+  for (let k = 0; k < 11; k++) {
+    const f = await newAccount({ device: `android-poll-fake-${String(k).padStart(6, '0')}` });
+    // eigene Adresse je Freundin (die Code-Bremse je Netz ist hier nicht Thema)
+    assert.equal((await call('/v1/referral/redeem', { token: f.token, method: 'POST', body: { code: hostCode }, headers: { 'cf-connecting-ip': `192.0.2.${k + 1}` } })).status, 200);
+    for (let i = 0; i < 5; i++) assert.equal((await claude(f.token, 'garment-analysis', `g_fake_${k}_${i}`)).status, 200);
+    fakes.push(f);
+  }
+  // Frisch angelegt: noch keine Gutschrift, auch nicht für die Einladende
+  assert.equal((await quota(fakes[0].token, 'tryOns')).limit, 5);
+  assert.equal((await quota(host.token, 'tryOns')).limit, 5);
+  d1(`UPDATE users SET created_at = ${Date.now() - 25 * 3600_000} WHERE id IN (${fakes.map((f) => `'${f.userId}'`).join(',')})`);
+  for (const f of fakes) {
+    assert.equal((await quota(f.token, 'tryOns')).limit, 10, 'Eingeladene bekommt ihren Bonus');
+    assert.equal((await call('/v1/me', { token: f.token, method: 'DELETE' })).status, 200);
+  }
+  assert.equal((await quota(host.token, 'tryOns')).limit, 5 + 10 * 5, 'höchstens 10 Gutschriften');
+  assert.equal((await call('/v1/referral', { token: host.token })).json.capReached, true);
+
+  // Konto löschen: Abstimmungen, Bilder, Code weg
+  const kept = await call('/v1/polls', { token, method: 'POST', body: pollBody('Letzte') });
+  assert.equal(kept.status, 201);
+  assert.equal((await call('/v1/me', { token, method: 'DELETE' })).status, 200);
+  assert.equal((await publicFetch(`/p/${kept.json.id}`)).status, 404);
+  assert.equal(d1(`SELECT (SELECT COUNT(*) FROM polls WHERE user_id = '${owner.userId}') + (SELECT COUNT(*) FROM referral_codes WHERE user_id = '${owner.userId}') AS n`)[0].n, 0);
+  assert.equal(d1(`SELECT COUNT(*) AS n FROM referrals WHERE invitee_id = '${friend.userId}'`)[0].n, 1, 'Einladung der Freundin bleibt');
+
+  // Funktion aus: Status aus, alles andere 404, öffentliche Seite unbekannt
+  await withWorker({ POLLS_ENABLED: '0' }, async (off) => {
+    const acc = await (await off.fetch('/v1/auth/anonymous', { method: 'POST' })).json();
+    const auth = { authorization: `Bearer ${acc.token}`, 'content-type': 'application/json' };
+    assert.deepEqual(await (await off.fetch('/v1/polls/status', { headers: auth })).json(), { enabled: false, referral: false, appUrl: null });
+    assert.equal((await off.fetch('/v1/polls', { method: 'POST', headers: auth, body: JSON.stringify(pollBody()) })).status, 404);
+    assert.equal((await off.fetch('/v1/polls', { headers: auth })).status, 404);
+    assert.equal((await off.fetch('/v1/referral', { headers: auth })).status, 404);
+    assert.equal((await off.fetch('/v1/referral/redeem', { method: 'POST', headers: auth, body: '{"code":"ABCDEF"}' })).status, 404);
+    assert.equal((await off.fetch('/p/abcdefgh')).status, 404);
+  });
+
+  // Eingeschaltet, aber Impressum/Datenschutz fehlen: Status aus mit Grund, Seiten freundlich „noch nicht verfügbar“ (503)
+  await withWorker({ POLLS_ENABLED: '1', LEGAL_IMPRINT_URL: 'https://example.test/impressum' }, async (noLegal, persist) => {
+    const acc = await (await noLegal.fetch('/v1/auth/anonymous', { method: 'POST' })).json();
+    const auth = { authorization: `Bearer ${acc.token}`, 'content-type': 'application/json' };
+    assert.deepEqual(await (await noLegal.fetch('/v1/polls/status', { headers: auth })).json(), { enabled: false, referral: false, appUrl: null, reason: 'legal_missing' });
+    const blocked = await noLegal.fetch('/v1/polls', { method: 'POST', headers: auth, body: JSON.stringify(pollBody()) });
+    assert.equal(blocked.status, 503);
+    assert.equal((await blocked.json()).error.reason, 'legal_missing');
+    // Eine früher angelegte Abstimmung: Seite 503 ohne Platzhalter-Links, Bild und Stimme gesperrt
+    const pid = 'legal0001';
+    execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', persist, '--command',
+      `INSERT INTO polls (id, user_id, created_at, expires_at, question, options, image_count) VALUES ('${pid}', '${acc.userId}', ${Date.now()}, ${Date.now() + 86400_000}, 'Q', '[{"title":"a","garmentIds":[],"slots":[{"img":0,"left":0,"top":0,"width":50,"height":50}]},{"title":"b","garmentIds":[],"slots":[{"img":0,"left":0,"top":0,"width":50,"height":50}]}]', 1)`], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+    const page = await noLegal.fetch(`/p/${pid}`);
+    assert.equal(page.status, 503);
+    const html = await page.text();
+    assert.ok(html.includes('Noch nicht verfügbar'));
+    assert.ok(!html.includes('kleiderschrank.app') && !html.includes('Impressum'));
+    assert.equal((await noLegal.fetch(`/p/${pid}/img/0`)).status, 404);
+    assert.equal((await noLegal.fetch(`/p/${pid}/vote`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"option":0}' })).status, 503);
+  });
+});
+
+/** Zweiten Worker mit eigenen Einstellungen und eigener Datenbank starten, danach wieder abräumen. */
+async function withWorker(vars, fn) {
+  const dir = `.wrangler-test-polls-${Math.random().toString(36).slice(2, 8)}`;
+  rmSync(dir, { recursive: true, force: true });
+  execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'kleiderschrank', '--local', '--persist-to', dir], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+  const w = await unstable_dev('src/index.ts', {
+    experimental: { disableExperimentalWarning: true },
+    persistTo: dir,
+    logLevel: 'error',
+    vars: { ANTHROPIC_BASE_URL: 'http://127.0.0.1:9', GEMINI_BASE_URL: 'http://127.0.0.1:9', ...vars },
+  });
+  try {
+    await fn(w, dir);
+  } finally {
+    await w.stop();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}

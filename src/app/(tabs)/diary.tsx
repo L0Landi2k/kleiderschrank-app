@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { GarmentImage } from '@/components/GarmentImage';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
+import { AskFriendsLink, PollsRow } from '@/components/poll/PollEntry';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
 import { openTripPlanner, TripEntry } from '@/components/trip/TripEntry';
@@ -441,7 +442,8 @@ export default function DiaryScreen() {
         <Divider style={styles.divider} />
 
         {/* Gespeicherte Outfits */}
-        <SectionTitle>Gespeicherte Outfits</SectionTitle>
+        <SectionTitle right={<AskFriendsLink outfitCount={outfits.length} />}>Gespeicherte Outfits</SectionTitle>
+        <PollsRow />
         {outfits.length === 0 ? (
           <Hint>Noch keine Outfits gespeichert. Merke dir Vorschläge mit dem Lesezeichen oder stelle eigene im Studio zusammen.</Hint>
         ) : (

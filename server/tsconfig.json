@@ -9,5 +9,5 @@
     "types": ["@cloudflare/workers-types"],
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "../src/domain/plans.ts", "../src/domain/costs.ts", "../src/domain/market.ts"]
+  "include": ["src/**/*.ts", "../src/domain/plans.ts", "../src/domain/costs.ts", "../src/domain/market.ts", "../src/domain/polls.ts"]
 }

@@ -44,8 +44,43 @@ export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 }
 
 export const radius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
 
-/** Standardhöhen für Touch-Ziele (≥ 44 pt). */
-export const sizes = { control: 50, controlSmall: 40, icon: 44, tabBar: 60 } as const;
+/** Standardhöhen für Touch-Ziele (≥ 44 pt) und wiederkehrende Elementgrößen. */
+export const sizes = {
+  control: 50,
+  controlSmall: 40,
+  icon: 44,
+  tabBar: 60,
+  /** Listenzeilen (Einstieg, Liste mit zwei Textzeilen). */
+  listRow: 56,
+  listRowTall: 64,
+  /** Runde Fläche hinter einem Icon in Zeilen und Hinweis-Punkten. */
+  iconCircle: 32,
+  /** Buchstaben-/Auswahl-Kreis auf Kacheln (groß bzw. auf kleinen Vorschaubildern). */
+  badge: 28,
+  badgeSmall: 22,
+  /** Großes Erfolgszeichen (Häkchen im Kreis). */
+  mark: 56,
+  /** Vorschaubild in Ergebniszeilen und größte Kachel in Vorschau-Reihen. */
+  thumb: 96,
+  previewTile: 140,
+  /** Höhe von Fortschritts-/Ergebnisbalken. */
+  bar: 8,
+} as const;
+
+/** Icon-Größen (Ionicons). */
+export const iconSize = { sm: 18, md: 22, lg: 28 } as const;
+
+/** Rahmenstärken (Auswahlrahmen, Auswahlkreis). */
+export const stroke = { thin: 1.5, thick: 2 } as const;
+
+/** Deckkraft für Zustände (gedrückt, gesperrt). */
+export const opacity = { pressed: 0.85, disabled: 0.4 } as const;
+
+/** Schriftstärken außerhalb der Textvarianten (z. B. Hervorhebung in einer kleinen Zeile). */
+export const fontWeight = { regular: '400', semibold: '600' } as const;
+
+/** Laufweite für Codes zum Abtippen. */
+export const tracking = { code: 3 } as const;
 
 /** Schatten für schwebende Elemente (FAB, Banner, Menüs) – boxShadow läuft auf allen Plattformen. */
 export const shadow = {

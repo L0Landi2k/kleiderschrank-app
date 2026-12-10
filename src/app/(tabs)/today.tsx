@@ -5,12 +5,15 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { TrialEnded, TrialNotice } from '@/components/account/Trial';
 import { SignedOutNotice } from '@/components/backup/SignedOutNotice';
 import { ChatEntry } from '@/components/chat/ChatEntry';
+import { CalendarLine, CalendarOffer, useCalendarOfferDue, useCalendarToday } from '@/components/outfit/CalendarHint';
 import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { ReminderOffer, useReminderOfferDue } from '@/components/outfit/ReminderOffer';
 import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
+import { openPollCreator } from '@/components/poll/PollCreateScreen';
+import { OutfitShareSheet } from '@/components/share/OutfitShareSheet';
 import { WeatherRow } from '@/components/outfit/WeatherRow';
 import { TripTeaser, useTeaserTrip } from '@/components/trip/TripTeaser';
 import { Button, Chip, EmptyState, Header, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
@@ -63,6 +66,7 @@ export default function TodayScreen() {
   const recapMonth = useRecapOffer();
   // Erinnerungs-Angebot (einmalig, nach dem ersten Eintrag) steht an der Stelle der Serie.
   const reminderDue = useReminderOfferDue(wearLog.length > 0);
+  const calendarPick = useCalendarToday();
   const signedOut = useBackup((s) => s.signedOut) && isBackendMode();
   // Testphase vorbei: Vorschläge gibt es nur mit Abo, der Schrank bleibt sichtbar.
   const trialOver = !!useTrial()?.expired;
@@ -83,6 +87,10 @@ export default function TodayScreen() {
   const travelling = tripDay && teaserTrip ? teaserTrip : undefined;
   const todayWeather = tripDay?.weather ?? homeWeather;
   const weatherCity = travelling ? travelling.city : city;
+  // Kalender: höchstens eine schmale Zeile unter den Anlässen. Das einmalige Angebot wartet, solange das
+  // Erinnerungs-Angebot oder der Hinweis „Ort festlegen“ steht, und nimmt dann den Platz der Serie ein.
+  const weatherPrompt = !weatherCity && !setupDismissed;
+  const calendarOfferDue = useCalendarOfferDue(reminderDue || weatherPrompt);
   const advice = todayWeather ? weatherAdvice(todayWeather) : undefined;
   const cityKey = city ? `${city.lat},${city.lon}` : '';
   const runningTripId = teaserTrip && teaserTrip.start <= today ? teaserTrip.id : '';
@@ -108,6 +116,7 @@ export default function TodayScreen() {
   const [liked, setLiked] = useState<string[]>([]);
   const [dislikeOpen, setDislikeOpen] = useState<string | null>(null);
   const [batch, setBatch] = useState<Batch>({ sig: '', list: [] });
+  const [shareFor, setShareFor] = useState<OutfitSuggestion | null>(null);
 
   // Vorschläge bleiben im gewählten Schranktyp; im Schrank selbst liegt weiterhin alles.
   const pool = forWardrobe(garments, wardrobeType);
@@ -287,7 +296,7 @@ export default function TodayScreen() {
             <RecapTeaser month={recapMonth} testID="recap-teaser-today" />
           ) : reminderDue ? (
             <ReminderOffer show />
-          ) : (
+          ) : calendarOfferDue ? null : (
             <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
           )}
         </View>
@@ -362,6 +371,7 @@ export default function TodayScreen() {
               onSave={() => toggleSave(s)}
               onPlan={() => togglePlan(s)}
               onStudio={() => openStudio(s)}
+              onShare={() => setShareFor(s)}
             />
           ))
         )}
@@ -384,7 +394,28 @@ export default function TodayScreen() {
         }
       />
       {trialOver ? null : occasionChips}
+      {!trialOver && hydrated && !missing ? (
+        calendarOfferDue ? (
+          <CalendarOffer style={styles.calendar} />
+        ) : (
+          <CalendarLine pick={calendarPick} current={occasion} onApply={chooseOccasion} style={styles.calendar} />
+        )
+      ) : null}
       {content}
+      <OutfitShareSheet
+        visible={!!shareFor}
+        onClose={() => setShareFor(null)}
+        garments={shareFor ? shareFor.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g) : []}
+        title={shareFor?.title ?? ''}
+        occasion={rule.label}
+        onAskFriends={() => {
+          if (!shareFor) return;
+          // Dieses Outfit vorgewählt, die übrigen Vorschläge von heute zur Auswahl.
+          const others = visible.filter((s) => s.key !== shareFor.key);
+          setShareFor(null);
+          openPollCreator([shareFor, ...others].map((s) => ({ ids: s.garmentIds, title: s.title })));
+        }}
+      />
     </Screen>
   );
 }
@@ -392,6 +423,7 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   chipsScroll: { flexGrow: 0, flexShrink: 0 },
   chips: { paddingHorizontal: spacing.lg, paddingTop: spacing.xxs, paddingBottom: spacing.md, gap: spacing.sm },
+  calendar: { paddingHorizontal: spacing.lg, marginTop: -spacing.sm, marginBottom: spacing.xs },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingBottom: spacing.xxl * 2 },
   intro: {
