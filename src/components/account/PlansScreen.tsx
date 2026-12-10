@@ -108,7 +108,7 @@ export function PlansScreen() {
 
         <View style={[styles.block, { gap: spacing.md }]}>
           {PLAN_IDS.map((id) => (
-            <PlanCard key={id} plan={PLANS[id]} period={period} current={id === currentId && !trial?.expired} recommended={id === recommended && id !== currentId} reason={reason} />
+            <PlanCard key={id} plan={PLANS[id]} period={period} current={!signedOut && id === currentId && !trial?.expired} recommended={id === recommended && id !== currentId} reason={reason} />
           ))}
           <View style={styles.storeNote} testID="plans-store-note">
             <Ionicons name="time-outline" size={18} color={colors.highlight} />
