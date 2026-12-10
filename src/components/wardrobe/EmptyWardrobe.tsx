@@ -1,9 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, Txt, type IconName } from '@/components/ui';
+import { Button, TextLink, Txt, type IconName } from '@/components/ui';
+import { isBackendMode } from '@/services/backend/api';
 import { colors, radius, spacing } from '@/theme';
 
+import { useBackup } from '@/store/backup';
 import { useWardrobe } from '@/store/wardrobe';
 
 import { useDemoLoader } from './useDemoLoader';
@@ -36,6 +39,7 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
           <WardrobeTypeChooser value={undefined} onChange={(type) => setProfile({ wardrobeType: type })} />
           <Txt variant="caption">Danach richten sich die Vorschläge. Du kannst es im Profil jederzeit ändern.</Txt>
         </View>
+        <RestoreLink />
       </ScrollView>
     );
   }
@@ -84,7 +88,40 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
           </Txt>
         ) : null}
       </View>
+      <RestoreLink />
     </ScrollView>
+  );
+}
+
+/** Neues Handy: dezenter Weg zur Wiederherstellung (nur mit Backend). */
+function RestoreLink() {
+  const router = useRouter();
+  const interrupted = useBackup((s) => !!s.restore);
+  if (!isBackendMode()) return null;
+  if (interrupted) {
+    // Wiederherstellung wurde unterbrochen (App geschlossen, Netz weg): hier direkt weitermachen.
+    return (
+      <View style={styles.restore}>
+        <Txt variant="small" muted>
+          Wiederherstellung unterbrochen.
+        </Txt>
+        <TextLink testID="restore-resume-link" accessibilityLabel="Wiederherstellung fortsetzen" label="Fortsetzen" onPress={() => router.push('/restore' as never)} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.restore}>
+      <Txt variant="small" muted>
+        Schon einen Schrank?
+      </Txt>
+      <TextLink
+        testID="restore-link"
+        accessibilityLabel="Schon einen Schrank? Wiederherstellen"
+        label="Wiederherstellen"
+        color={colors.textMuted}
+        onPress={() => router.push('/restore' as never)}
+      />
+    </View>
   );
 }
 
@@ -123,4 +160,5 @@ const styles = StyleSheet.create({
   },
   goalText: { flex: 1, color: colors.text },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
+  restore: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.lg },
 });

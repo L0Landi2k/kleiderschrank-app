@@ -46,15 +46,22 @@ export async function searchCity(query: string, signal?: AbortSignal): Promise<W
   return parseGeocoding(json);
 }
 
-/** Vorhersage für heute und die nächsten zwei Tage; bei jedem Fehler `null`. */
-export async function fetchForecast(city: Pick<WeatherCity, 'lat' | 'lon'>): Promise<DayWeather[] | null> {
+/** Längste Vorhersage, die Open-Meteo liefert (Tage ab heute). */
+export const MAX_FORECAST_DAYS = 16;
+
+/**
+ * Vorhersage ab heute über `days` Tage (Standard: heute und die nächsten zwei, höchstens 16);
+ * bei jedem Fehler `null`.
+ */
+export async function fetchForecast(city: Pick<WeatherCity, 'lat' | 'lon'>, days = 3): Promise<DayWeather[] | null> {
+  const count = Math.max(1, Math.min(MAX_FORECAST_DAYS, Math.round(days)));
   const params =
     `latitude=${city.lat.toFixed(4)}&longitude=${city.lon.toFixed(4)}` +
     '&daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_probability_max,weather_code' +
-    '&timezone=auto&forecast_days=3';
+    `&timezone=auto&forecast_days=${count}`;
   try {
-    const days = parseForecast(await getJson(`${FORECAST_URL}?${params}`));
-    return days.length ? days : null;
+    const list = parseForecast(await getJson(`${FORECAST_URL}?${params}`));
+    return list.length ? list : null;
   } catch {
     return null;
   }

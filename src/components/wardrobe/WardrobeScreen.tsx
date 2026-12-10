@@ -13,6 +13,7 @@ import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, GUTTER, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
 
 import { LimitNotice } from '@/components/account/LimitNotice';
+import { BackupOffer } from '@/components/backup/BackupOffer';
 
 import { CategoryTabs } from './CategoryTabs';
 import { EmptyWardrobe } from './EmptyWardrobe';
@@ -131,6 +132,7 @@ export function WardrobeScreen() {
           </View>
         ) : null}
         <LimitNotice />
+        <BackupOffer />
         <View style={styles.searchRow}>
           <View style={{ flex: 1 }}>
             <SearchField testID="search-input" value={filter.query} onChangeText={(query) => update({ query })} placeholder="Suchen: Name, Marke, Art, Tag" />

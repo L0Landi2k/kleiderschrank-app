@@ -21,6 +21,7 @@ import {
 } from '@/domain/plans';
 import { isBackendMode } from '@/services/backend/api';
 import { useAccount, useTrial } from '@/store/account';
+import { useBackup } from '@/store/backup';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
 import { OfflineLine, QuotaBar } from './QuotaBar';
@@ -40,6 +41,7 @@ export function PlansScreen() {
   const summary = useWardrobeSummary();
   const items = useItemUsage();
   const trial = useTrial();
+  const signedOut = useBackup((s) => s.signedOut);
   const [period, setPeriod] = useState<BillingPeriod>('year');
 
   const currentId: PlanId | null = backend ? (status?.user.plan ?? 'free') : null;
@@ -50,7 +52,7 @@ export function PlansScreen() {
   const reason = recommendReason(recommended, count);
   const quotas: QuotaStatus[] = [
     ...(items ? [items] : []),
-    ...(status?.quotas ?? []).filter((q) => q.limit != null && (q.key === 'tryOns' || q.key === 'shopPhotos')),
+    ...(status?.quotas ?? []).filter((q) => q.limit != null && (q.key === 'tryOns' || q.key === 'shopPhotos' || q.key === 'styleChat')),
   ];
   const maxSaving = Math.max(...PLAN_IDS.map((id) => yearlySavingPercent(PLANS[id]) ?? 0));
 
@@ -79,7 +81,8 @@ export function PlansScreen() {
           </View>
         ) : null}
 
-        {backend ? (
+        {/* Abgemeldet: Verbrauch gehört zum umgezogenen Konto – nicht veraltet anzeigen. */}
+        {backend && !signedOut ? (
           <View style={styles.block} testID="plans-usage">
             <Txt variant="label" style={styles.blockTitle}>
               {trial ? `Deine Testphase: ${trialLeftLabel(trial)}` : `Dein Abo: ${PLANS[currentId ?? 'free'].label}`}
@@ -89,7 +92,7 @@ export function PlansScreen() {
                 <QuotaBar key={q.key} quota={q} />
               ))}
               {status && quotas.some((q) => !q.lifetime && q.key !== 'items') ? (
-                <Txt variant="caption">Anproben und Shop-Fotos füllen sich am {new Date(status.resetAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} wieder auf.</Txt>
+                <Txt variant="caption">Anproben und Stil-Fragen füllen sich am {new Date(status.resetAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} wieder auf.</Txt>
               ) : null}
               {error ? <OfflineLine /> : null}
             </Card>
@@ -105,7 +108,7 @@ export function PlansScreen() {
 
         <View style={[styles.block, { gap: spacing.md }]}>
           {PLAN_IDS.map((id) => (
-            <PlanCard key={id} plan={PLANS[id]} period={period} current={id === currentId && !trial?.expired} recommended={id === recommended && id !== currentId} reason={reason} />
+            <PlanCard key={id} plan={PLANS[id]} period={period} current={!signedOut && id === currentId && !trial?.expired} recommended={id === recommended && id !== currentId} reason={reason} />
           ))}
           <View style={styles.storeNote} testID="plans-store-note">
             <Ionicons name="time-outline" size={18} color={colors.highlight} />

@@ -41,6 +41,17 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   zwischengespeichert (`server/src/prices.ts`). Keine Abfrage beim Nutzer.
 - Gewohnheit (`src/domain/habit.ts`): Trage-Serie, Wochenübersicht, „Schrank in Zahlen“ und Nachtragen werden nur aus Trage-Log und
   Bestand gerechnet (kein eigener Speicher). Anzeige über `HabitCard` auf „Heute“ und im Tagebuch.
+- Monatsrückblick (`src/domain/monthRecap.ts`, `src/components/recap/`, Route `/recap/JJJJ-MM`): nur aus Trage-Log und Bestand gerechnet;
+  Stufen leer/dünn/voll, keine Geldbeträge im teilbaren Teil. Hinweis in der ersten Monatswoche (`recapSeen` im Schrank-Store).
+- Koffer packen (`src/domain/trip.ts`, `src/services/trip`, Store `src/store/trips.ts` = eigener Schlüssel `trips-v1`, Routen `/trip`):
+  Kapsel aus der Outfit-Engine je Reisetag, Wetter am Ziel (Open-Meteo, bis 16 Tage, sonst Jahreszeit), Packliste mit Extras.
+- „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie), damit das erste Outfit sichtbar bleibt.
+- Cloud-Sicherung (`src/domain/backup.ts`, `src/services/backup`, `src/store/backup.ts`, Server `server/src/backup.ts`): nur im Backend-Modus,
+  freiwillig; Zustand + Bilder (ohne Originale/Masken) inkrementell, Schutz vor Überschreiben mit leerem/kleinerem Schrank,
+  Handywechsel über Wiederherstellungscode (Vorschau per `/v1/backup/peek`). Nach Einlösen ist das alte Handy „abgemeldet“
+  (`isSignedOut()`): dann keine Server-Aufrufe und kein neues Konto im Hintergrund. Neue persistierte Stores in die Sicherung aufnehmen.
+- Stil-Chat (`src/domain/styleChat.ts`, `src/services/ai/styleChat.ts`, Route `/chat`): Art `style-chat`, Modell fest `STYLE_CHAT_MODEL`
+  (Server erzwingt Modell, `max_tokens` und Größe), Kontingent `styleChat` in `plans.ts`; Antwort-IDs immer über `sanitizeAnswer`.
 - Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte
   Apps haben das native Modul nicht und bekommen den Code trotzdem per Update).
 - Browser-Erweiterung (`extension/`, Chrome MV3): Rechtsklick im Shop → Server-Eingang (`server/src/inbox.ts`, eigenes `kx_`-Token,

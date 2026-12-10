@@ -11,10 +11,12 @@ import { describeAiError, getAiClient } from '@/services/ai/client';
 import { needsStudio } from '@/services/studio';
 import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
 import { AccountSection } from '@/components/account/AccountSection';
+import { BackupSection } from '@/components/backup/BackupSection';
 import { useMarketEnabled } from '@/services/market';
 import { ExtensionSection } from '@/components/shop/ExtensionSection';
 import { PlanSection } from '@/components/account/PlanSection';
 import { SummaryCard } from '@/components/account/SummaryCard';
+import { openTripPlanner } from '@/components/trip/TripEntry';
 import { isBackendMode } from '@/services/backend/api';
 import { AI_MODELS, isAiConfigured, isStudioConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
@@ -65,6 +67,11 @@ export function ProfileScreen() {
         <Section title="Abo">
           <PlanSection />
         </Section>
+        {backend ? (
+          <Section title="Sicherung">
+            <BackupSection />
+          </Section>
+        ) : null}
         <WardrobeTypeSection />
         <Section title="Eigene Anlässe">
           <OccasionsSection />
@@ -73,6 +80,12 @@ export function ProfileScreen() {
           <RotationSection />
         </Section>
         <WeatherSection />
+        <Section title="Reisen">
+          <Txt variant="small" muted>
+            Outfits und Packliste für eine Reise, passend zum Wetter am Ziel.
+          </Txt>
+          <Button testID="profile-trips" small variant="secondary" icon="briefcase-outline" label="Koffer packen" onPress={openTripPlanner} />
+        </Section>
         <StyleSection />
         {backend ? (
           <>

@@ -33,6 +33,8 @@ export function PlannedCard({
   tone = 'highlight',
   headerAction,
   emptyText,
+  note,
+  children,
 }: {
   title: string;
   subtitle?: string;
@@ -48,6 +50,10 @@ export function PlannedCard({
   headerAction?: ReactNode;
   /** Hinweis, wenn keine Teile (mehr) da sind. */
   emptyText?: string;
+  /** Kleine Zeile unter dem Titel (z. B. Wetter des Tages). */
+  note?: ReactNode;
+  /** Eigene Inhalte unter den Teilen (z. B. Aktionen einer Reise). */
+  children?: ReactNode;
 }) {
   const t = TONES[tone];
   return (
@@ -65,6 +71,7 @@ export function PlannedCard({
               {subtitle}
             </Txt>
           ) : null}
+          {note}
         </View>
         {headerAction}
       </View>
@@ -81,6 +88,7 @@ export function PlannedCard({
           {secondary ? <TextLink testID={secondary.testID} label={secondary.label} onPress={secondary.onPress} color={colors.textMuted} /> : null}
         </View>
       ) : null}
+      {children}
     </View>
   );
 }

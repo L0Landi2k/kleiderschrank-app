@@ -9,6 +9,12 @@ import { colors, radius, spacing } from '@/theme';
  * Einmaliges Angebot, Erinnerungen einzuschalten – erst nachdem das erste Outfit eingetragen ist,
  * also in dem Moment, in dem der Nutzen klar ist. Danach nur noch über das Profil.
  */
+/** Steht das Angebot gerade an? (Auf „Heute“ ersetzt es dann einmalig die Serien-Karte.) */
+export function useReminderOfferDue(show: boolean): boolean {
+  const asked = useReminders((s) => s.asked);
+  return show && !asked && remindersAvailable();
+}
+
 export function ReminderOffer({ show }: { show: boolean }) {
   const asked = useReminders((s) => s.asked);
   const dailyHour = useReminders((s) => s.dailyHour);

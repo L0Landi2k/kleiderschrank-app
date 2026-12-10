@@ -1,5 +1,7 @@
+import type { BackupMeta, BackupPreview } from '@/domain/backup';
 import type { Plan, PlanId, BillingPeriod, QuotaStatus } from '@/domain/plans';
 import { getSecret, setSecret } from '@/services/storage/secret';
+import { useBackup } from '@/store/backup';
 
 import { deviceId } from './device';
 
@@ -42,6 +44,47 @@ export function getToken(): Promise<string> {
   return tokenPromise;
 }
 
+/**
+ * Konto ist übertragbar (Wiederherstellungscode erstellt oder eingelöst). Meldet der Server dann 401,
+ * wurde es auf ein anderes Handy geholt: Dieses Gerät gilt als abgemeldet und legt nicht still ein
+ * neues, leeres Konto an.
+ */
+const KEY_TRANSFERABLE = 'backend_transferable';
+let signedOutListener: (() => void) | null = null;
+
+/** Meldung für alles, was ein abgemeldetes Handy nicht mehr darf (KI, Abo, Shop-Eingang). */
+export const SIGNED_OUT_TEXT = 'Dieses Handy ist abgemeldet, weil dein Konto auf ein anderes Handy umgezogen ist. Im Profil unter „Sicherung“ geht es weiter.';
+
+/**
+ * Abgemeldet (Konto auf ein anderes Handy geholt)? Dann ruft die App den Server nicht mehr im
+ * Hintergrund an – bis die Nutzerin wiederherstellt oder neu beginnt (Profil → Sicherung).
+ */
+export function isSignedOut(): boolean {
+  return isBackendMode() && useBackup.getState().signedOut;
+}
+
+/** Fehler für Aufrufe, die ein abgemeldetes Handy gar nicht erst stellt. */
+export const signedOutError = () => new BackendError(SIGNED_OUT_TEXT, 401, undefined, 'signed_out');
+
+/** Wird aufgerufen, wenn das Konto auf ein anderes Gerät umgezogen ist (siehe `src/store/backup.ts`). */
+export function setSignedOutListener(fn: (() => void) | null): void {
+  signedOutListener = fn;
+}
+
+export async function markTransferable(on: boolean): Promise<void> {
+  await setSecret(KEY_TRANSFERABLE, on ? '1' : '').catch(() => undefined);
+}
+
+async function isTransferable(): Promise<boolean> {
+  return (await getSecret(KEY_TRANSFERABLE).catch(() => null)) === '1';
+}
+
+/** Nach dem Umzug: auf diesem Gerät bewusst mit einem neuen, leeren Konto weitermachen. */
+export async function startFreshAccount(): Promise<void> {
+  await markTransferable(false);
+  await resetToken();
+}
+
 /** Token verwerfen (z. B. nach 401 oder Kontolöschung); das nächste getToken legt neu an. */
 export async function resetToken(token?: string): Promise<void> {
   tokenPromise = null;
@@ -55,6 +98,9 @@ export class BackendError extends Error {
     public status?: number,
     /** Bei 402: welches Kontingent aufgebraucht ist. */
     public quota?: string,
+    /** Fehlerart des Servers (z. B. `backup_conflict`, `backup_full`) und ggf. Grund. */
+    public type?: string,
+    public reason?: string,
   ) {
     super(message);
     this.name = 'BackendError';
@@ -65,18 +111,23 @@ export class BackendError extends Error {
 export async function errorFrom(res: Response): Promise<BackendError> {
   let message = `Serverfehler (${res.status}).`;
   let quota: string | undefined;
+  let type: string | undefined;
+  let reason: string | undefined;
   try {
-    const body = (await res.json()) as { error?: { message?: string; quota?: string } };
+    const body = (await res.json()) as { error?: { message?: string; quota?: string; type?: string; reason?: string } };
     if (body.error?.message) message = body.error.message;
     quota = body.error?.quota;
+    type = body.error?.type;
+    reason = body.error?.reason;
   } catch {
     // keine JSON-Antwort
   }
-  return new BackendError(message, res.status, quota);
+  return new BackendError(message, res.status, quota, type, reason);
 }
 
 /** Authentifizierter Aufruf; bei abgelaufener Anmeldung wird einmal ein neues Konto angelegt. */
 export async function apiFetch(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
+  if (isSignedOut()) throw signedOutError();
   const token = await getToken();
   let res: Response;
   try {
@@ -84,9 +135,16 @@ export async function apiFetch(path: string, init: RequestInit = {}, retry = tru
   } catch {
     throw new BackendError('Keine Verbindung zum Server. Bitte Internet prüfen.');
   }
-  if (res.status === 401 && retry) {
-    await resetToken();
-    return apiFetch(path, init, false);
+  if (res.status === 401) {
+    if (await isTransferable()) {
+      // Konto wurde auf ein anderes Handy geholt: abgemeldet bleiben statt Geisterkonto.
+      signedOutListener?.();
+      return res;
+    }
+    if (retry) {
+      await resetToken();
+      return apiFetch(path, init, false);
+    }
   }
   return res;
 }
@@ -125,7 +183,11 @@ export const syncGarments = (ids: string[]) =>
 
 export const releaseGarment = (id: string) => apiJson<{ ok: boolean }>(`/v1/garments/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
-export const createRecoveryCode = () => apiJson<{ code: string }>('/v1/auth/recovery-code', { method: 'POST' });
+export async function createRecoveryCode(): Promise<{ code: string }> {
+  const result = await apiJson<{ code: string }>('/v1/auth/recovery-code', { method: 'POST' });
+  await markTransferable(true);
+  return result;
+}
 
 /** Konto mit Wiederherstellungscode auf dieses Gerät holen. */
 export async function recoverAccount(code: string): Promise<void> {
@@ -138,11 +200,90 @@ export async function recoverAccount(code: string): Promise<void> {
   if (!res.ok) throw await errorFrom(res);
   const { token } = (await res.json()) as { token: string };
   await resetToken(token);
+  await markTransferable(true);
 }
 
 export async function deleteAccount(): Promise<void> {
   await apiJson<{ deleted: boolean }>('/v1/me', { method: 'DELETE' });
+  await markTransferable(false);
   await resetToken();
+}
+
+// ---------------------------------------------------------------------------
+// Cloud-Sicherung (Server: server/src/backup.ts). Nie mit automatischem Neuanlegen des Kontos:
+// Ein 401 heißt hier „abgemeldet“, nicht „neu anfangen“.
+
+export interface BackupInfo {
+  exists: boolean;
+  etag: string | null;
+  meta: BackupMeta | null;
+  bytesUsed: number;
+  bytesLimit: number;
+}
+
+async function backupJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await apiFetch(path, init, false);
+  if (!res.ok) throw await errorFrom(res);
+  return (await res.json()) as T;
+}
+
+export const fetchBackupInfo = () => backupJson<BackupInfo>('/v1/backup');
+
+export const listBackupFiles = () => backupJson<{ files: string[] }>('/v1/backup/files');
+
+export async function fetchBackupState(): Promise<unknown> {
+  return backupJson<unknown>('/v1/backup/state');
+}
+
+/** Stand hochladen. `ifMatch` = ETag des zuletzt gesehenen Stands; `force` überschreibt auch einen volleren Stand. */
+export const putBackupState = (body: string, meta: BackupMeta, options: { ifMatch?: string | null; force?: boolean } = {}) =>
+  backupJson<{ ok: boolean; etag: string; bytes: number }>('/v1/backup/state', {
+    method: 'PUT',
+    body,
+    headers: {
+      'content-type': 'application/json',
+      'x-ks-backup-meta': JSON.stringify(meta),
+      ...(options.ifMatch ? { 'if-match': options.ifMatch } : {}),
+      ...(options.force ? { 'x-ks-force': '1' } : {}),
+    },
+  });
+
+export const deleteBackupFile = (name: string) => backupJson<{ deleted: boolean }>(`/v1/backup/files/${encodeURIComponent(name)}`, { method: 'DELETE' });
+
+export const deleteBackup = () => backupJson<{ deleted: boolean }>('/v1/backup', { method: 'DELETE' });
+
+/** Vorschau mit dem Code (ohne das Konto zu übernehmen). */
+export async function peekBackup(code: string): Promise<{ exists: boolean; meta: BackupPreview | null }> {
+  let res: Response;
+  try {
+    res = await fetch(`${BACKEND_URL}/v1/backup/peek`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
+  } catch {
+    throw new BackendError('Keine Verbindung zum Server. Bitte Internet prüfen.');
+  }
+  if (!res.ok) throw await errorFrom(res);
+  return (await res.json()) as { exists: boolean; meta: BackupPreview | null };
+}
+
+/** Für Datei-Übertragungen außerhalb von fetch (FileSystem.uploadAsync). Legt kein Konto an. */
+export async function currentToken(): Promise<string | null> {
+  return (await getSecret(KEY_TOKEN).catch(() => null)) || null;
+}
+
+/**
+ * 401 bei einem Aufruf außerhalb von apiFetch (z. B. KI über das SDK): War das Konto übertragbar,
+ * ist es umgezogen – dann gilt dieses Handy als abgemeldet. Liefert, ob das so ist.
+ */
+export async function noteUnauthorized(): Promise<boolean> {
+  if (!isBackendMode()) return false;
+  if (isSignedOut()) return true;
+  if (!(await isTransferable())) return false;
+  signedOutListener?.();
+  return true;
+}
+
+/** Meldet einer Übertragung außerhalb von apiFetch, dass das Konto weg ist. */
+export function reportSignedOut(): void {
+  signedOutListener?.();
 }
 
 // ---------------------------------------------------------------------------

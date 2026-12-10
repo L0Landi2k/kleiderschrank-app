@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { PLANS, trialStatus, type Plan, type QuotaKey, type QuotaStatus, type TrialStatus } from '@/domain/plans';
 import { fetchAccount, isBackendMode, releaseGarment, syncGarments, type AccountStatus } from '@/services/backend/api';
 import { kvStorage } from '@/services/storage/kv';
+import { backupHydrated, isRestoring, useBackup } from '@/store/backup';
 
 /**
  * Konto und Abo-Stufe. Der Server ist maßgeblich; hier liegt der zuletzt
@@ -24,7 +25,8 @@ export const useAccount = create<AccountState>()(
       loading: false,
       error: null,
       refresh: async () => {
-        if (!isBackendMode()) return;
+        // Abgemeldetes Handy: keine Abfragen mehr, bis wiederhergestellt oder neu begonnen wird.
+        if (!isBackendMode() || useBackup.getState().signedOut) return;
         set({ loading: true });
         try {
           set({ status: await fetchAccount(), error: null, loading: false });
@@ -71,7 +73,9 @@ export function isTrialOver(status: AccountStatus | null = useAccount.getState()
 /** Testphase-Stand als Hook (für Hinweise und Sperren). */
 export function useTrial(): TrialStatus | null {
   const status = useAccount((s) => s.status);
-  const trial = trialOf(status);
+  // Abgemeldet: Die Testphase gehört zum umgezogenen Konto, nichts Veraltetes anzeigen.
+  const signedOut = useBackup((s) => s.signedOut);
+  const trial = signedOut ? null : trialOf(status);
   if (status?.user.trialExpired && trial && !trial.expired) return { ...trial, daysLeft: 0, expired: true };
   return trial;
 }
@@ -92,7 +96,9 @@ export function canAddGarment(localCount: number): { ok: true } | { ok: false; l
 /** Beim App-Start: Konto anlegen bzw. prüfen, Schrank abgleichen, Stand laden. */
 export async function initAccount(garmentIds: string[]): Promise<void> {
   if (!isBackendMode()) return;
-  await syncGarments(garmentIds).catch(() => undefined);
+  // Während einer Wiederherstellung ist der Schrank hier noch leer: kein Abgleich, sonst gibt der Server alle Plätze frei.
+  await backupHydrated();
+  if (!isRestoring() && !useBackup.getState().signedOut) await syncGarments(garmentIds).catch(() => undefined);
   await useAccount.getState().refresh();
 }
 

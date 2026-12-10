@@ -171,6 +171,75 @@ test('Testphase vorbei: keine KI mehr, bis ein Abo da ist; Teile bleiben', async
   assert.equal((await claude(token, 'garment-analysis', 'g_t3')).status, 402);
 });
 
+test('Stil-Chat: eigenes Kontingent (Testphase 15 Fragen), Rückgabe bei Fehlern, gesperrt nach der Testphase', async () => {
+  mockMode = 'ok';
+  const { token, userId } = await newAccount();
+  const ask = () =>
+    call('/v1/anthropic/v1/messages', {
+      token,
+      method: 'POST',
+      headers: { 'x-ks-kind': 'style-chat', 'x-ks-ref': 'c_test1' },
+      body: { model: 'claude-sonnet-5-5', max_tokens: 3000, messages: [{ role: 'user', content: 'Was ziehe ich morgen an?' }] },
+    });
+  assert.equal((await ask()).status, 200);
+  assert.deepEqual(await quota(token, 'styleChat'), { key: 'styleChat', used: 1, limit: 15, lifetime: true });
+  // Fehler beim Anbieter: Frage zählt nicht
+  mockMode = 'fail';
+  assert.equal((await ask()).status, 500);
+  mockMode = 'ok';
+  assert.equal((await quota(token, 'styleChat')).used, 1);
+  for (let i = 1; i < 15; i++) assert.equal((await ask()).status, 200);
+  const over = await ask();
+  assert.equal(over.status, 402);
+  assert.equal(over.json.error.quota, 'styleChat');
+  // Testphase: einmalig, nicht „diesen Monat“
+  assert.equal(over.json.error.message, 'Deine 15 Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter.');
+  // Zählt weder Teile noch Anproben
+  assert.equal((await quota(token, 'items')).used, 0);
+  assert.equal((await quota(token, 'tryOns')).used, 0);
+  // Mit Plus: 40 pro Monat, Premium 120
+  assert.equal((await admin({ userId, plan: 'plus' })).status, 200);
+  assert.equal((await quota(token, 'styleChat')).limit, 40);
+  assert.deepEqual(await quota(token, 'styleChat'), { key: 'styleChat', used: 0, limit: 40, lifetime: false });
+  assert.equal((await ask()).status, 200);
+  // Testphase vorbei: gesperrt
+  assert.equal((await admin({ userId, plan: 'free', trialStartedAt: Date.now() - 15 * 86400_000 })).status, 200);
+  const trial = await ask();
+  assert.equal(trial.status, 402);
+  assert.equal(trial.json.error.quota, 'trial');
+});
+
+test('Stil-Chat: festes Modell, begrenzte Antwortlänge und Anfragegröße', async () => {
+  mockMode = 'ok';
+  const { token } = await newAccount();
+  const ask = (body) => call('/v1/anthropic/v1/messages', { token, method: 'POST', headers: { 'x-ks-kind': 'style-chat', 'x-ks-ref': 'c_pin1' }, body });
+  const msg = [{ role: 'user', content: 'Was ziehe ich an?' }];
+  // Anderes (teureres) Modell: abgelehnt
+  assert.equal((await ask({ model: 'claude-opus-5-5', max_tokens: 3000, messages: msg })).status, 400);
+  // Zu lange Antwort verlangt: abgelehnt
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 3001, messages: msg })).status, 400);
+  // Zu große Anfrage (> 200 KB): abgelehnt
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 3000, messages: [{ role: 'user', content: 'x'.repeat(210 * 1024) }] })).status, 413);
+  // Nichts davon kostet eine Frage
+  assert.equal((await quota(token, 'styleChat')).used, 0);
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 3000, messages: msg })).status, 200);
+  assert.equal((await quota(token, 'styleChat')).used, 1);
+  // Andere Arten dürfen weiterhin andere Modelle und große Anfragen nutzen
+  assert.equal((await claude(token, 'garment-analysis', 'g_pin1')).status, 200);
+});
+
+test('Code-Eingaben (Vorschau und Übernahme): IP-Bremse', async () => {
+  const headers = { 'cf-connecting-ip': '198.51.100.9' };
+  for (let i = 0; i < 10; i++) assert.equal((await call('/v1/backup/peek', { method: 'POST', headers, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
+  for (let i = 0; i < 10; i++) assert.equal((await call('/v1/auth/recover', { method: 'POST', headers, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
+  const blocked = await call('/v1/backup/peek', { method: 'POST', headers, body: { code: 'AAAA-AAAA-AAAA-AAAA' } });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.json.error.type, 'rate_limit_error');
+  assert.equal((await call('/v1/auth/recover', { method: 'POST', headers, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 429);
+  // Andere Adresse: unberührt
+  assert.equal((await call('/v1/backup/peek', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.10' }, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
+});
+
 test('Gleiches Gerät bekommt keine zweite Testphase (auch nach Neuinstallation)', async () => {
   mockMode = 'ok';
   const device = 'android-1234567890abcdef';
@@ -343,8 +412,73 @@ test('Cloud-Sicherung und Konto löschen', async () => {
   assert.equal((await call('/v1/backup/files/g_1.png', { token, method: 'PUT', body: 'PNGDATA', headers: { 'content-type': 'image/png' } })).status, 200);
   assert.deepEqual((await call('/v1/backup/files', { token })).json.files, ['g_1.png']);
   assert.equal((await call('/v1/backup/files/..%2Fx', { token, method: 'PUT', body: 'x' })).status, 400);
+
+  // Meta-Angaben und ETag: GET /v1/backup kennt den Stand, ohne ihn zu laden.
+  const meta = (garments) => ({ 'x-ks-backup-meta': JSON.stringify({ v: 1, savedAt: 1, installId: 'i_a', garments, own: garments, outfits: 1, files: 1 }) });
+  const put1 = await call('/v1/backup/state', { token, method: 'PUT', body: { n: 1 }, headers: meta(12) });
+  assert.equal(put1.status, 200);
+  let info = (await call('/v1/backup', { token })).json;
+  assert.equal(info.exists, true);
+  assert.equal(info.etag, put1.json.etag);
+  assert.equal(info.meta.garments, 12);
+  assert.equal(info.bytesUsed, 7);
+  assert.ok(info.bytesLimit >= 50 * 1024 * 1024);
+
+  // If-Match: veralteter Stand wird abgelehnt, aktueller angenommen; der vorige bleibt als state.prev.json.
+  const put2 = await call('/v1/backup/state', { token, method: 'PUT', body: { n: 2 }, headers: { ...meta(12), 'if-match': put1.json.etag } });
+  assert.equal(put2.status, 200);
+  const stale = await call('/v1/backup/state', { token, method: 'PUT', body: { n: 3 }, headers: { ...meta(12), 'if-match': put1.json.etag } });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.json.error.type, 'backup_conflict');
+  assert.deepEqual((await call('/v1/backup/state', { token })).json, { n: 2 });
+
+  // Leerer Schrank überschreibt keinen vollen – außer ausdrücklich gewollt.
+  const empty = await call('/v1/backup/state', { token, method: 'PUT', body: { n: 0 }, headers: meta(0) });
+  assert.equal(empty.status, 409);
+  assert.equal(empty.json.error.reason, 'empty');
+  assert.equal((await call('/v1/backup/state', { token, method: 'PUT', body: { n: 0 }, headers: { ...meta(0), 'x-ks-force': '1' } })).status, 200);
+  assert.deepEqual((await call('/v1/backup/state', { token })).json, { n: 0 });
+
+  // Vorschau mit dem Code: zeigt die Sicherung, übernimmt das Konto aber nicht.
+  const { json: rc } = await call('/v1/auth/recovery-code', { token, method: 'POST' });
+  const peek = await call('/v1/backup/peek', { method: 'POST', body: { code: rc.code } });
+  assert.equal(peek.status, 200);
+  assert.equal(peek.json.exists, true);
+  // Nur, was die Vorschau braucht
+  assert.deepEqual(Object.keys(peek.json).sort(), ['exists', 'meta']);
+  assert.deepEqual(Object.keys(peek.json.meta).sort(), ['garments', 'outfits', 'savedAt']);
+  assert.equal(peek.json.meta.garments, 0);
+  assert.equal((await call('/v1/me', { token })).status, 200);
+  assert.equal((await call('/v1/backup/peek', { method: 'POST', body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
+
+  // Einzelne Datei löschen, Speicher wird frei.
+  assert.equal((await call('/v1/backup/files/g_1.png', { token, method: 'DELETE' })).status, 200);
+  assert.deepEqual((await call('/v1/backup/files', { token })).json.files, []);
+  assert.equal((await call('/v1/backup', { token })).json.bytesUsed, 0);
+
+  // Speicherlimit: Testphase = 50 MB + 4 MB × 25 Teile = 150 MB. Ohne große Uploads: Zähler direkt füllen.
+  const userId = (await call('/v1/me', { token })).json.user.id;
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--command',
+    `INSERT INTO backup_files (user_id, name, bytes) VALUES ('${userId}', 'big.png', ${150 * 1024 * 1024 - 3})`], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+  const full = await call('/v1/backup/files/g_2.png', { token, method: 'PUT', body: 'PNGDATA', headers: { 'content-type': 'image/png' } });
+  assert.equal(full.status, 413);
+  assert.equal(full.json.error.type, 'backup_full');
+  assert.equal((await call('/v1/backup/files/g_2.png', { token, method: 'PUT', body: 'PN', headers: { 'content-type': 'image/png' } })).status, 200);
+
+  // Ganze Sicherung löschen.
+  assert.equal((await call('/v1/backup', { token, method: 'DELETE' })).status, 200);
+  info = (await call('/v1/backup', { token })).json;
+  assert.equal(info.exists, false);
+  assert.equal(info.bytesUsed, 0);
+  assert.equal((await call('/v1/backup/state', { token })).status, 404);
+
+  // Konto löschen räumt auch die Speicher-Zähler ab.
+  assert.equal((await call('/v1/backup/files/g_3.png', { token, method: 'PUT', body: 'PNGDATA', headers: { 'content-type': 'image/png' } })).status, 200);
   assert.equal((await call('/v1/me', { token, method: 'DELETE' })).status, 200);
   assert.equal((await call('/v1/me', { token })).status, 401);
+  const left = execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--json', '--command',
+    `SELECT COUNT(*) AS n FROM backup_files WHERE user_id = '${userId}'`], { env: { ...process.env, CI: '1' } }).toString();
+  assert.equal(JSON.parse(left)[0].results[0].n, 0);
 });
 
 test('Admin kann eine Stufe von Hand setzen (Tester)', async () => {

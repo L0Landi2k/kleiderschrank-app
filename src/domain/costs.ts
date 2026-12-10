@@ -8,7 +8,7 @@
 
 export const PRICES_AS_OF = '2026-11-28';
 
-export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup'] as const;
+export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
@@ -22,6 +22,7 @@ export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
   'avatar-back': 'Modell von hinten',
   'shop-check': 'Shop-Teil prüfen',
   'price-lookup': 'Neupreis-Suche',
+  'style-chat': 'Stil-Chat',
 };
 
 export type UsageProvider = 'anthropic' | 'google';
@@ -191,6 +192,8 @@ export const REFERENCE_UNIT_USD: Record<UsageKind, number> = {
   'shop-check': 0.035,
   // Haiku + 1–2 Websuchen; nur Teile mit Marke, und je Marke + Art nur einmal für alle.
   'price-lookup': 0.012,
+  // Sonnet 5.5, Aufwand „low“: Mittel aus erster Frage (Cache-Aufbau) und Folgefragen.
+  'style-chat': 0.012,
 };
 
 export interface UnitCost {

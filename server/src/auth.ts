@@ -162,6 +162,28 @@ export async function createAnonymous(request: Request, env: Env): Promise<Respo
   return json(201, { userId: id, token });
 }
 
+/** Versuche mit einem Wiederherstellungscode (Vorschau + Übernahme) je IP-Adresse und Stunde. */
+export const CODE_TRIES_PER_IP_HOUR = 20;
+
+/**
+ * IP-Bremse für Code-Eingaben (Vorschau und Übernahme). Nutzt die Zähltabelle der Kontoanlage
+ * mit eigenem Schlüssel je Stunde; ohne Adresse (lokal, Tests) keine Bremse.
+ */
+export async function codeAttemptBrake(request: Request, env: Env): Promise<void> {
+  const ip = request.headers.get('cf-connecting-ip');
+  if (!ip) return;
+  const hour = new Date().toISOString().slice(0, 13);
+  const row = await env.DB.prepare(
+    `INSERT INTO signups (ip_hash, day, count) VALUES (?1, ?2, 1)
+     ON CONFLICT (ip_hash, day) DO UPDATE SET count = count + 1 RETURNING count`,
+  )
+    .bind(await sha256(`code:${hour}:${ip}`), `code:${hour}`)
+    .first<{ count: number }>();
+  if ((row?.count ?? 0) > CODE_TRIES_PER_IP_HOUR) {
+    throw new HttpError(429, 'rate_limit_error', 'Zu viele Versuche mit einem Code. Bitte versuche es in einer Stunde noch einmal.');
+  }
+}
+
 /** Lesbarer Code ohne verwechselbare Zeichen, z. B. „K7QF-2M9X-HC4T-8RWA“. */
 function recoveryCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -181,6 +203,7 @@ export async function createRecoveryCode(env: Env, user: User): Promise<Response
 
 /** POST /v1/auth/recover {code} – Konto auf neuem Gerät übernehmen; das alte Gerät wird abgemeldet. */
 export async function recover(request: Request, env: Env): Promise<Response> {
+  await codeAttemptBrake(request, env);
   const { body } = await readJson<{ code?: string }>(request, 1000);
   const code = normalizeCode(body.code ?? '');
   if (code.length !== 16) throw new HttpError(400, 'invalid_request_error', 'Der Code hat 16 Zeichen.');
@@ -206,6 +229,7 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     env.DB.prepare('DELETE FROM ext_pair_codes WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM ext_tokens WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM shop_inbox WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM backup_files WHERE user_id = ?').bind(user.id),
     // Marktplatz: Inserate verschwinden; Bestellungen und Sperren bleiben (Nachweis- und Aufbewahrungspflicht).
     env.DB.prepare("UPDATE listings SET status = 'removed' WHERE seller_id = ? AND status IN ('draft', 'active')").bind(user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),

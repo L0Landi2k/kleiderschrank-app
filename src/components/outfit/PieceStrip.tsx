@@ -14,7 +14,7 @@ export const PIECE_LABEL: Record<Category, string> = {
   shoes: 'Schuhe',
   bags: 'Tasche',
   jewelry: 'Schmuck',
-  accessories: 'Accessoire',
+  accessories: 'Extra',
 };
 
 /**

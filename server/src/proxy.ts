@@ -1,3 +1,4 @@
+import { STYLE_CHAT_MAX_TOKENS, STYLE_CHAT_MODEL } from '../../src/domain/styleChat';
 import { USAGE_KINDS, claudeCostUsd, imageCost, type ClaudeUsage, type GeminiUsage, type UsageKind } from '../../src/domain/costs';
 
 import type { User } from './auth';
@@ -13,6 +14,8 @@ import { reserve } from './quota';
 
 const CLAUDE_MODELS = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']);
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
+/** Stil-Chat: nur Text (Schrank-Kurzfassung + Verlauf), daher deutlich kleiner. */
+const STYLE_CHAT_MAX_BODY_BYTES = 200 * 1024;
 
 function kindOf(request: Request): { kind: UsageKind; ref: string | null } {
   const kind = request.headers.get('x-ks-kind') as UsageKind | null;
@@ -46,8 +49,13 @@ function passThrough(status: number, text: string, contentType: string | null): 
 /** POST /v1/anthropic/v1/messages – kompatibel zum Anthropic-SDK (baseURL = …/v1/anthropic). */
 export async function proxyClaude(request: Request, env: Env, user: User, ctx: ExecutionContext): Promise<Response> {
   const { kind, ref } = kindOf(request);
-  const { raw, body } = await readJson<{ model?: string; stream?: boolean; max_tokens?: number }>(request, MAX_BODY_BYTES);
+  const chat = kind === 'style-chat';
+  const { raw, body } = await readJson<{ model?: string; stream?: boolean; max_tokens?: number }>(request, chat ? STYLE_CHAT_MAX_BODY_BYTES : MAX_BODY_BYTES);
   if (!body.model || !CLAUDE_MODELS.has(body.model) || body.stream || (body.max_tokens ?? 0) > 8000) {
+    throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
+  }
+  // Stil-Chat: festes Modell und begrenzte Antwortlänge (Kosten je Frage sind so kalkuliert).
+  if (chat && (body.model !== STYLE_CHAT_MODEL || (body.max_tokens ?? 0) > STYLE_CHAT_MAX_TOKENS)) {
     throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
   }
   const release = await reserve(env, user, kind, ref);

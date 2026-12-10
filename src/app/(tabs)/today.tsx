@@ -3,12 +3,16 @@ import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstanc
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { TrialEnded, TrialNotice } from '@/components/account/Trial';
+import { SignedOutNotice } from '@/components/backup/SignedOutNotice';
+import { ChatEntry } from '@/components/chat/ChatEntry';
 import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
-import { ReminderOffer } from '@/components/outfit/ReminderOffer';
+import { ReminderOffer, useReminderOfferDue } from '@/components/outfit/ReminderOffer';
+import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
 import { WeatherRow } from '@/components/outfit/WeatherRow';
+import { TripTeaser, useTeaserTrip } from '@/components/trip/TripTeaser';
 import { Button, Chip, EmptyState, Header, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
@@ -19,8 +23,12 @@ import { planFor, validPlanFor } from '@/domain/planning';
 import { addDays, staleGarments } from '@/domain/rotation';
 import { weatherAdvice } from '@/domain/weather';
 import type { DislikeReason, Garment, OccasionId, OutfitSuggestion } from '@/domain/types';
+import { isBackendMode } from '@/services/backend/api';
 import { useTrial } from '@/store/account';
+import { useBackup } from '@/store/backup';
+import { checkTripForecast } from '@/services/trip';
 import { useReminders } from '@/store/reminders';
+import { useTrips } from '@/store/trips';
 import { useActiveGarments, useOccasions, useWardrobe } from '@/store/wardrobe';
 import { useDayWeather, useWeather } from '@/store/weather';
 import { colors, spacing } from '@/theme';
@@ -31,7 +39,10 @@ interface Batch {
 }
 
 export default function TodayScreen() {
-  const hydrated = useWardrobe((s) => s.hydrated);
+  // Schrank und Reisen geladen: erst dann steht das Statusband fest (nichts springt nachträglich hinein).
+  const wardrobeHydrated = useWardrobe((s) => s.hydrated);
+  const tripsHydrated = useTrips((s) => s.hydrated);
+  const hydrated = wardrobeHydrated && tripsHydrated;
   const garments = useActiveGarments();
   const allGarments = useWardrobe((s) => s.garments);
   const customOccasions = useWardrobe((s) => s.customOccasions);
@@ -49,6 +60,10 @@ export default function TodayScreen() {
   const planned = useWardrobe((s) => s.planned);
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const removePlan = useWardrobe((s) => s.removePlan);
+  const recapMonth = useRecapOffer();
+  // Erinnerungs-Angebot (einmalig, nach dem ersten Eintrag) steht an der Stelle der Serie.
+  const reminderDue = useReminderOfferDue(wearLog.length > 0);
+  const signedOut = useBackup((s) => s.signedOut) && isBackendMode();
   // Testphase vorbei: Vorschläge gibt es nur mit Abo, der Schrank bleibt sichtbar.
   const trialOver = !!useTrial()?.expired;
 
@@ -61,11 +76,21 @@ export default function TodayScreen() {
   const weatherStatus = useWeather((s) => s.status);
   const setupDismissed = useWeather((s) => s.setupDismissed);
   const dismissSetup = useWeather((s) => s.dismissSetup);
-  const todayWeather = useDayWeather(today);
+  const homeWeather = useDayWeather(today);
+  // Unterwegs: Wetter und Vorschläge für den Reiseort (aus der Reise-Vorhersage), sonst für zu Hause.
+  const teaserTrip = useTeaserTrip();
+  const tripDay = teaserTrip && teaserTrip.start <= today ? teaserTrip.days.find((d) => d.date === today && d.weather) : undefined;
+  const travelling = tripDay && teaserTrip ? teaserTrip : undefined;
+  const todayWeather = tripDay?.weather ?? homeWeather;
+  const weatherCity = travelling ? travelling.city : city;
   const advice = todayWeather ? weatherAdvice(todayWeather) : undefined;
   const cityKey = city ? `${city.lat},${city.lon}` : '';
+  const runningTripId = teaserTrip && teaserTrip.start <= today ? teaserTrip.id : '';
   useFocusEffect(() => {
     if (cityKey) void useWeather.getState().refreshWeather();
+    // Laufende Reise: Vorhersage am Reiseort still auffrischen (höchstens alle drei Stunden).
+    const running = runningTripId ? useTrips.getState().trips.find((t) => t.id === runningTripId) : undefined;
+    if (running) void checkTripForecast(running);
   });
   const scrollRef = useRef<ScrollViewInstance>(null);
 
@@ -244,16 +269,29 @@ export default function TodayScreen() {
         <View style={styles.status}>
           <TrialNotice />
           <WeatherRow
-            city={city}
+            city={weatherCity}
             day={todayWeather}
-            status={weatherStatus}
+            status={travelling ? 'idle' : weatherStatus}
             dismissed={setupDismissed}
-            onOpen={() => router.push('/weather' as never)}
+            onOpen={() => router.push((travelling ? `/trip/${travelling.id}` : '/weather') as never)}
             onDismiss={dismissSetup}
           />
-          <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
-          <ReminderOffer show={wearLog.length > 0} />
+          {/* Neben dem Wetter genau eine Karte, damit der erste Vorschlag oben bleibt: Reise vor Rückblick vor Serie.
+              Das einmalige Erinnerungs-Angebot nimmt den Platz der Serie ein, bis es beantwortet ist;
+              ein abgemeldetes Handy (Konto umgezogen) geht allem vor. */}
+          {signedOut ? (
+            <SignedOutNotice flat />
+          ) : teaserTrip ? (
+            <TripTeaser trip={teaserTrip} />
+          ) : recapMonth ? (
+            <RecapTeaser month={recapMonth} testID="recap-teaser-today" />
+          ) : reminderDue ? (
+            <ReminderOffer show />
+          ) : (
+            <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
+          )}
         </View>
+        <ChatEntry style={styles.chatEntry} />
         {todayPlan ? (
           <PlannedCard
             testID="planned-today"
@@ -284,7 +322,7 @@ export default function TodayScreen() {
             style={styles.notice}
             action={<TextLink testID="anchor-clear" label="Alle zeigen" onPress={clearAnchor} />}
           />
-        ) : stale.length ? (
+        ) : stale.length && !teaserTrip && !recapMonth ? (
           <Notice
             tone="info"
             icon="time-outline"
@@ -368,5 +406,6 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: spacing.lg },
   status: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   planned: { marginHorizontal: spacing.lg, marginTop: spacing.lg },
+  chatEntry: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   notice: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
 });

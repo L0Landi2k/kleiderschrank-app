@@ -1,0 +1,676 @@
+import { outfitKey, RAIN_UNSUITABLE_SHOES, suggestOutfits, type SuggestOptions } from './outfitEngine';
+import { matchesAnyTerm, resolveOccasion } from './occasions';
+import { addDays } from './rotation';
+import {
+  CATEGORIES,
+  type Category,
+  type CustomOccasion,
+  type Garment,
+  type Occasion,
+  type OccasionId,
+  type Season,
+  type StylePrefs,
+  type Trip,
+  type TripDay,
+  type TripExtra,
+} from './types';
+import { feltTemperature, isWet, seasonalAdvice, weatherAdvice, weatherFor, type DayWeather, type WeatherAdvice } from './weather';
+
+/**
+ * Koffer packen: reine Funktionen ohne Netz und Speicher.
+ *
+ * Eine Reise hat je Tag einen Anlass, ein Wetter (Vorhersage oder Jahreszeit am Ziel) und ein Outfit.
+ * Die Outfits stammen aus der normalen Outfit-Engine, werden aber als „Kapsel“ gewählt: möglichst
+ * wenige Teile, die sich oft wiederverwenden lassen (Schuhe, Jacken, Taschen am sparsamsten).
+ * Die Kapsel wird einmal gebaut und gespeichert; die Anzeige ruft die Engine nie auf.
+ */
+
+/** So viele Tage werden höchstens geplant. */
+export const TRIP_MAX_DAYS = 14;
+/** So weit reicht die Vorhersage (Tage ab heute, heute eingeschlossen). */
+export const FORECAST_DAYS = 16;
+/** So viele Reisen bleiben gespeichert (die ältesten vergangenen fallen weg). */
+export const TRIP_KEEP = 20;
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Reisetage von `start` bis `end` (eingeschlossen), höchstens `TRIP_MAX_DAYS`. */
+export function tripDates(start: string, end: string): string[] {
+  if (!ISO.test(start)) return [];
+  const last = ISO.test(end) && end >= start ? end : start;
+  const out: string[] = [];
+  for (let d = start; d <= last && out.length < TRIP_MAX_DAYS; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+/** Volle Länge der Reise in Tagen (ohne Deckel). */
+export function tripLength(start: string, end: string): number {
+  if (!ISO.test(start) || !ISO.test(end) || end < start) return 1;
+  let n = 1;
+  for (let d = start; d < end && n < 400; d = addDays(d, 1)) n++;
+  return n;
+}
+
+/** Letzter Tag, für den es schon eine echte Vorhersage gibt. */
+export function forecastReach(today: string): string {
+  return addDays(today, FORECAST_DAYS - 1);
+}
+
+/** Anlässe, die auf einer Reise meist nur einmal vorkommen (ein Abendessen, eine Feier). */
+const ONCE: readonly Occasion[] = ['evening', 'festive'];
+
+/**
+ * Anlass je Tag: die gewählten Anlässe reihum; Abend und Festlich höchstens einmal, und zwar gegen
+ * Ende der Reise (vorletzter Tag), nicht am Anreisetag.
+ */
+export function dayOccasions(dates: readonly string[], occasions: readonly OccasionId[]): OccasionId[] {
+  const list = [...new Set(occasions)];
+  const once = list.filter((o) => (ONCE as readonly string[]).includes(o));
+  const base = list.filter((o) => !(ONCE as readonly string[]).includes(o));
+  const n = dates.length;
+  const out: OccasionId[] = dates.map((_, i) => (base.length ? base[i % base.length] : 'casual'));
+  once.forEach((o, k) => {
+    const pos = n >= 2 ? n - 2 - k : 0;
+    if (pos >= 0 && pos < n && k < n) out[pos] = o;
+  });
+  return out;
+}
+
+/** Wetter-Rat für einen Reisetag: aus der Vorhersage, sonst nach Jahreszeit am Ziel. */
+export function tripDayAdvice(day: Pick<TripDay, 'date' | 'weather'>, lat: number): WeatherAdvice {
+  return day.weather ? weatherAdvice(day.weather) : seasonalAdvice(day.date, lat);
+}
+
+/** Die Engine-Angabe zum Wetter eines Reisetags. */
+export function tripDayWeather(day: Pick<TripDay, 'date' | 'weather'>, lat: number): NonNullable<SuggestOptions['weather']> {
+  const a = tripDayAdvice(day, lat);
+  return { season: a.season, outer: a.outer, rain: a.rain };
+}
+
+/** Neue Reisetage ohne Outfits: Anlass reihum, Wetter aus der Vorhersage, wo vorhanden. */
+export function planTripDays(dates: readonly string[], occasions: readonly OccasionId[], forecast: readonly DayWeather[] = []): TripDay[] {
+  const occ = dayOccasions(dates, occasions);
+  return dates.map((date, i) => {
+    const weather = weatherFor(forecast, date);
+    return { date, occasion: occ[i], garmentIds: [], weather, source: weather ? 'forecast' : 'season' };
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// KAPSEL
+// ═══════════════════════════════════════════════════════════════════════════
+
+export interface CapsuleInput {
+  date: string;
+  occasion: OccasionId;
+  weather?: SuggestOptions['weather'];
+  /** Von Hand gewählter Tag: bleibt so, seine Teile zählen zur Kapsel. */
+  lockedIds?: string[];
+}
+
+export interface CapsuleOptions {
+  customOccasions?: readonly CustomOccasion[];
+  bagMode?: SuggestOptions['bagMode'];
+  seed?: number;
+  /** Schon gepackte (abgehakte) Teile: kosten nichts, werden also bevorzugt wiederverwendet. */
+  keep?: readonly string[];
+  /** Länge der Reise in Tagen (ab drei Tagen ist das zweite Paar Schuhe frei). Standard: Zahl der Eingabetage. */
+  tripDays?: number;
+}
+
+export interface Capsule {
+  /** In der Reihenfolge der Eingabe; Lücken haben leere `garmentIds`. */
+  days: { date: string; garmentIds: string[] }[];
+  /** Alle Teile der Kapsel (Vereinigung). */
+  pieces: string[];
+  /** Tage ohne passendes Outfit. */
+  gaps: string[];
+}
+
+/** Abzug je neuem Teil: Schuhe und Jacken sind im Koffer am teuersten, Oberteile am billigsten. */
+const NEW_PIECE_PENALTY: Record<Category, number> = {
+  shoes: 18,
+  outerwear: 20,
+  bags: 12,
+  bottoms: 10,
+  dresses: 8,
+  tops: 3,
+  jewelry: 3,
+  accessories: 3,
+};
+
+/** Höchstzahl je Kategorie im Koffer. */
+export const CAPSULE_CAPS: Partial<Record<Category, number>> = { shoes: 3, outerwear: 2, bags: 2 };
+
+/** Ab so vielen Reisetagen kostet das zweite Paar Schuhe nichts (ein Paar für alles wirkt unglaubwürdig). */
+const SECOND_SHOES_FROM_DAYS = 3;
+
+/**
+ * Schuhe, die bei Regen im Koffer nichts taugen: offene Schuhe wie in der Engine, dazu luftige
+ * Materialien (perforiert, Canvas, Mesh, Leinen) – auf Reisen gibt es keine Ausweichschuhe zu Hause.
+ */
+export const TRIP_RAIN_UNSUITABLE_SHOES: readonly string[] = [...RAIN_UNSUITABLE_SHOES, 'perforiert', 'canvas', 'mesh', 'leinen', 'stoffschuh', 'nubuk', 'wildleder', 'velours'];
+
+/** Jacken, die Regen abkönnen; gibt es eine, kommt sie an Regentagen statt Blazer und Strick mit. */
+export const RAIN_OUTERWEAR: readonly string[] = ['nylon', 'regen', 'trench', 'parka', 'wasserdicht', 'windbreaker', 'softshell', 'funktion', 'anorak', 'wachs', 'gummi'];
+
+/** Abend und Festlich (auch eigene Anlässe, die sie einschließen): Schuhe und Tasche gehören zum Anlass. */
+function isDressy(occasion: OccasionId, customs: readonly CustomOccasion[] | undefined): boolean {
+  const rule = resolveOccasion(occasion, customs);
+  return (ONCE as readonly string[]).includes(rule.id) || rule.includes.some((o) => ONCE.includes(o));
+}
+
+/** Ober- und Unterteile: an höchstens so vielen Tagen (Anteil der Reise), damit es nicht eintönig wird. */
+const MAX_SHARE_PER_PIECE = 0.6;
+const LIMITED: readonly Category[] = ['tops', 'bottoms', 'dresses'];
+
+/** Teile, die nicht an zwei Tagen hintereinander vorkommen sollen. */
+const BASE_TOPS: readonly Category[] = ['tops', 'dresses'];
+
+interface PickContext {
+  pool: Garment[];
+  prefs: StylePrefs;
+  byId: Map<string, Garment>;
+  date: string;
+  occasion: OccasionId;
+  weather?: SuggestOptions['weather'];
+  opts: CapsuleOptions;
+  seed: number;
+  /** Schon verplante Teile (andere Tage). */
+  used: ReadonlySet<string>;
+  usedKeys: ReadonlySet<string>;
+  /** Oberteile/Kleider der Nachbartage. */
+  neighbourTops: ReadonlySet<string>;
+  excludeKeys?: readonly string[];
+  /** Länge der Reise in Tagen. */
+  tripDays: number;
+  /** An wie vielen anderen Tagen ein Teil schon verplant ist. */
+  useCount: ReadonlyMap<string, number>;
+}
+
+/** Tagespool: Kategorien am Deckel nur noch mit verplanten Teilen; bei Regen ohne offene Schuhe. */
+function dayPool(ctx: PickContext, avoidNeighbours: boolean, limitUse: boolean): Garment[] {
+  const maxUse = Math.max(2, Math.ceil(ctx.tripDays * MAX_SHARE_PER_PIECE));
+  const count = new Map<Category, number>();
+  for (const id of ctx.used) {
+    const g = ctx.byId.get(id);
+    if (g) count.set(g.category, (count.get(g.category) ?? 0) + 1);
+  }
+  let pool = ctx.pool.filter((g) => {
+    const cap = CAPSULE_CAPS[g.category];
+    if (cap != null && (count.get(g.category) ?? 0) >= cap && !ctx.used.has(g.id)) return false;
+    if (avoidNeighbours && ctx.neighbourTops.has(g.id)) return false;
+    if (limitUse && LIMITED.includes(g.category) && (ctx.useCount.get(g.id) ?? 0) >= maxUse) return false;
+    return true;
+  });
+  if (ctx.weather?.rain) {
+    const closed = pool.filter((g) => g.category === 'shoes' && !matchesAnyTerm(g, TRIP_RAIN_UNSUITABLE_SHOES));
+    if (closed.length) pool = pool.filter((g) => g.category !== 'shoes' || closed.includes(g));
+    // Regenjacke (zur Jahreszeit passend) statt Strickblazer – am Abend darf es die schönere Jacke sein.
+    if (!isDressy(ctx.occasion, ctx.opts.customOccasions)) {
+      const season = ctx.weather.season;
+      const proof = pool.filter(
+        (g) => g.category === 'outerwear' && matchesAnyTerm(g, RAIN_OUTERWEAR) && (!g.seasons.length || g.seasons.includes(season)),
+      );
+      if (proof.length) pool = pool.filter((g) => g.category !== 'outerwear' || proof.includes(g));
+    }
+  }
+  return pool;
+}
+
+/** Passt ein Vorschlag zum Wetter? (Jacke, wo sie Pflicht ist; keine offenen Schuhe im Regen.) */
+function fitsWeather(items: Garment[], ctx: Pick<PickContext, 'weather' | 'occasion' | 'opts'>, pool: readonly Garment[]): boolean {
+  const w = ctx.weather;
+  if (!w) return true;
+  const rule = resolveOccasion(ctx.occasion, ctx.opts.customOccasions);
+  // Jacke: wo sie Pflicht ist, und bei Regen auch dann, wenn sie nur „optional“ wäre.
+  const needsOuter = (w.outer === 'required' && !rule.relaxed) || (w.rain && w.outer !== 'none');
+  if (needsOuter && pool.some((g) => g.category === 'outerwear')) {
+    if (!items.some((g) => g.category === 'outerwear')) return false;
+  }
+  if (w.rain && items.some((g) => g.category === 'shoes' && matchesAnyTerm(g, TRIP_RAIN_UNSUITABLE_SHOES))) return false;
+  return true;
+}
+
+/** Jahreszeiten gleicher Wärme (Übergang): Frühling und Herbst sind austauschbar. */
+const SAME_WARMTH: Record<Season, readonly Season[]> = { winter: ['winter'], spring: ['spring', 'autumn'], autumn: ['autumn', 'spring'], summer: ['summer'] };
+
+/**
+ * Passt ein schon gewähltes Outfit noch zum (neuen) Wetter? Jacke wo nötig, keine luftigen Schuhe
+ * im Regen und keine Teile, die nur für eine andere Wärmestufe getaggt sind.
+ */
+export function outfitFitsWeather(
+  garmentIds: readonly string[],
+  garments: readonly Garment[],
+  occasion: OccasionId,
+  weather: NonNullable<SuggestOptions['weather']>,
+  customOccasions?: readonly CustomOccasion[],
+): boolean {
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const items = garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g);
+  if (!items.length) return false;
+  const pool = garments.filter((g) => !g.archivedAt);
+  const ok = SAME_WARMTH[weather.season];
+  if (items.some((g) => g.seasons.length && !g.seasons.some((s) => ok.includes(s)))) return false;
+  const ctx = { weather, occasion, opts: { customOccasions } } as Pick<PickContext, 'weather' | 'occasion' | 'opts'>;
+  return fitsWeather(items, ctx, pool);
+}
+
+/**
+ * Abzug für Teile, die neu in den Koffer kämen. Ausnahmen: Am Abend kosten Schuhe und Tasche nichts
+ * (Clutch und Stiefel statt Slipper und Shopper), und ab drei Tagen ist das zweite Paar Schuhe frei.
+ */
+function newPieceCost(ids: readonly string[], ctx: PickContext): number {
+  const keep = new Set(ctx.opts.keep ?? []);
+  const dressy = isDressy(ctx.occasion, ctx.opts.customOccasions);
+  let shoesPacked = 0;
+  for (const id of new Set([...ctx.used, ...keep])) if (ctx.byId.get(id)?.category === 'shoes') shoesPacked++;
+  let p = 0;
+  for (const id of ids) {
+    if (ctx.used.has(id) || keep.has(id)) continue;
+    const g = ctx.byId.get(id);
+    if (!g) continue;
+    if (dressy && (g.category === 'shoes' || g.category === 'bags')) continue;
+    if (g.category === 'shoes' && shoesPacked < 2 && ctx.tripDays >= SECOND_SHOES_FROM_DAYS) continue;
+    p += NEW_PIECE_PENALTY[g.category];
+  }
+  return p;
+}
+
+/**
+ * Bestes Outfit für einen Tag: Engine-Vorschläge, bewertet mit Punktzahl minus Abzug für neue Teile.
+ * Stufen: streng (kein Oberteil vom Vortag, kein Teil an zu vielen Tagen, kein Outfit doppelt) →
+ * Oberteil vom Nachbartag erlaubt → Teile beliebig oft → ein Outfit darf sich wiederholen (nur bei
+ * sehr kleinem Schrank). Ohne Treffer: undefined.
+ */
+function pickOutfit(ctx: PickContext): string[] | undefined {
+  const stages: { avoidNeighbours: boolean; limitUse: boolean; allowRepeat: boolean }[] = [
+    { avoidNeighbours: true, limitUse: true, allowRepeat: false },
+    { avoidNeighbours: false, limitUse: true, allowRepeat: false },
+    { avoidNeighbours: true, limitUse: false, allowRepeat: false },
+    { avoidNeighbours: true, limitUse: false, allowRepeat: true },
+  ];
+  for (const stage of stages) {
+    const pool = dayPool(ctx, stage.avoidNeighbours, stage.limitUse);
+    const exclude = [...(ctx.excludeKeys ?? []), ...(stage.allowRepeat ? [] : ctx.usedKeys)];
+    const list = suggestOutfits(pool, ctx.prefs, {
+      occasion: ctx.occasion,
+      customOccasions: ctx.opts.customOccasions,
+      weather: ctx.weather,
+      today: ctx.date,
+      count: 12,
+      seed: ctx.seed,
+      bagMode: ctx.opts.bagMode,
+      excludeKeys: exclude,
+    });
+    const excluded = new Set(exclude);
+    const candidates = list.filter((s) => !excluded.has(s.key));
+    if (!candidates.length) continue;
+    const items = (s: (typeof candidates)[number]) => s.garmentIds.map((id) => ctx.byId.get(id)).filter((g): g is Garment => !!g);
+    const fitting = candidates.filter((s) => fitsWeather(items(s), ctx, pool));
+    const pickFrom = fitting.length ? fitting : candidates;
+    let best: (typeof candidates)[number] | undefined;
+    let bestVal = -Infinity;
+    for (const s of pickFrom) {
+      const v = s.score - newPieceCost(s.garmentIds, ctx);
+      if (v > bestVal) {
+        bestVal = v;
+        best = s;
+      }
+    }
+    if (best) return best.garmentIds;
+  }
+  return undefined;
+}
+
+function topsOf(ids: readonly string[] | undefined, byId: Map<string, Garment>): string[] {
+  return (ids ?? []).filter((id) => {
+    const g = byId.get(id);
+    return !!g && BASE_TOPS.includes(g.category);
+  });
+}
+
+/** Schwierige Tage zuerst: formelle Anlässe, Jacken-Pflicht, Regen. Von Hand gewählte Tage vorab. */
+function constraint(d: CapsuleInput, customs: readonly CustomOccasion[] | undefined): number {
+  if (d.lockedIds?.length) return 100;
+  const rule = resolveOccasion(d.occasion, customs);
+  return (rule.formal ? 8 : 0) + (rule.formality[0] >= 3 ? 4 : 0) + (d.weather?.outer === 'required' ? 2 : 0) + (d.weather?.rain ? 1 : 0);
+}
+
+/**
+ * Baut die Kapsel für alle Tage (deterministisch je `seed`). Deckel: höchstens 3 Paar Schuhe,
+ * 2 Jacken, 2 Taschen. Dasselbe Oberteil nie an zwei Tagen hintereinander, dasselbe Outfit nie doppelt
+ * (außer der Schrank gibt nichts anderes her). Tage ohne Vorschlag landen in `gaps`.
+ */
+export function buildCapsule(garments: Garment[], prefs: StylePrefs, days: readonly CapsuleInput[], opts: CapsuleOptions = {}): Capsule {
+  const pool = garments.filter((g) => !g.archivedAt);
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const seed = opts.seed ?? 1;
+  const assigned = new Map<string, string[]>();
+  const used = new Set<string>();
+  const usedKeys = new Set<string>();
+  const useCount = new Map<string, number>();
+
+  const order = days.map((d, i) => ({ d, i })).sort((a, b) => constraint(b.d, opts.customOccasions) - constraint(a.d, opts.customOccasions) || a.i - b.i);
+
+  for (const { d, i } of order) {
+    let ids: string[] | undefined;
+    if (d.lockedIds?.length) {
+      ids = d.lockedIds.filter((id) => byId.has(id));
+    } else {
+      const neighbourTops = new Set([...topsOf(assigned.get(addDays(d.date, -1)), byId), ...topsOf(assigned.get(addDays(d.date, 1)), byId)]);
+      ids = pickOutfit({
+        pool,
+        prefs,
+        byId,
+        date: d.date,
+        occasion: d.occasion,
+        weather: d.weather,
+        opts,
+        seed: seed * 101 + i,
+        used,
+        usedKeys,
+        neighbourTops,
+        tripDays: opts.tripDays ?? days.length,
+        useCount,
+      });
+    }
+    if (!ids?.length) continue;
+    assigned.set(d.date, ids);
+    for (const id of ids) {
+      used.add(id);
+      useCount.set(id, (useCount.get(id) ?? 0) + 1);
+    }
+    usedKeys.add(outfitKey(ids));
+  }
+
+  const out = days.map((d) => ({ date: d.date, garmentIds: assigned.get(d.date) ?? [] }));
+  return {
+    days: out,
+    pieces: [...new Set(out.flatMap((d) => d.garmentIds))],
+    gaps: out.filter((d) => !d.garmentIds.length).map((d) => d.date),
+  };
+}
+
+/** Eingaben der Kapsel aus einer Reise (von Hand gewählte Tage bleiben fest). */
+export function capsuleInputs(trip: Pick<Trip, 'days' | 'city'>): CapsuleInput[] {
+  return trip.days.map((d) => ({
+    date: d.date,
+    occasion: d.occasion,
+    weather: tripDayWeather(d, trip.city.lat),
+    lockedIds: d.locked && d.garmentIds.length ? d.garmentIds : undefined,
+  }));
+}
+
+/**
+ * Füllt die Tage einer Reise mit einer neuen Kapsel (gepackte Teile und feste Tage bleiben).
+ * `prefer`: weitere Teile, die nichts kosten sollen (z. B. der bisherige Koffer beim Anpassen).
+ */
+export function fillTrip(
+  trip: Trip,
+  garments: Garment[],
+  prefs: StylePrefs,
+  opts: Omit<CapsuleOptions, 'seed' | 'keep'> = {},
+  prefer: readonly string[] = [],
+): Trip {
+  const capsule = buildCapsule(garments, prefs, capsuleInputs(trip), { ...opts, seed: trip.seed, keep: [...trip.packed, ...prefer] });
+  const days = trip.days.map((d, i) => ({ ...d, garmentIds: capsule.days[i].garmentIds }));
+  return { ...trip, days, extras: refreshExtras(trip.extras, defaultExtras(days, trip.city.lat)) };
+}
+
+/**
+ * „Anderes Outfit“ für einen Tag: nächster Vorschlag, der möglichst Teile nutzt, die ohnehin
+ * mitkommen (andere Tage oder schon gepackt). `excludeKeys`: schon gezeigte Outfits dieses Tages.
+ */
+export function nextOutfitFor(
+  garments: Garment[],
+  prefs: StylePrefs,
+  trip: Pick<Trip, 'days' | 'packed' | 'city'>,
+  date: string,
+  opts: Omit<CapsuleOptions, 'keep'> & { excludeKeys?: readonly string[] } = {},
+): string[] | undefined {
+  const day = trip.days.find((d) => d.date === date);
+  if (!day) return undefined;
+  const pool = garments.filter((g) => !g.archivedAt);
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const others = trip.days.filter((d) => d.date !== date);
+  const used = new Set(others.flatMap((d) => d.garmentIds));
+  const useCount = new Map<string, number>();
+  for (const id of others.flatMap((d) => d.garmentIds)) useCount.set(id, (useCount.get(id) ?? 0) + 1);
+  const usedKeys = new Set(others.filter((d) => d.garmentIds.length).map((d) => outfitKey(d.garmentIds)));
+  const byDate = new Map(others.map((d) => [d.date, d.garmentIds]));
+  const neighbourTops = new Set([...topsOf(byDate.get(addDays(date, -1)), byId), ...topsOf(byDate.get(addDays(date, 1)), byId)]);
+  const exclude = [...(opts.excludeKeys ?? [])];
+  if (day.garmentIds.length) exclude.push(outfitKey(day.garmentIds));
+  return pickOutfit({
+    pool,
+    prefs,
+    byId,
+    date,
+    occasion: day.occasion,
+    weather: tripDayWeather(day, trip.city.lat),
+    opts: { ...opts, keep: trip.packed },
+    seed: (opts.seed ?? 1) * 101 + exclude.length * 7 + 3,
+    used,
+    usedKeys,
+    neighbourTops,
+    excludeKeys: exclude,
+    tripDays: opts.tripDays ?? trip.days.length,
+    useCount,
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PACKLISTE
+// ═══════════════════════════════════════════════════════════════════════════
+
+export interface PackItem {
+  garment: Garment;
+  /** An wie vielen Tagen das Teil getragen wird. */
+  days: number;
+  packed: boolean;
+}
+
+/** Teile der Reise nach Kategorie, je Gruppe die meistgetragenen zuerst. Gelöschte Teile fehlen. */
+export function packGroups(trip: Pick<Trip, 'days' | 'packed'>, garments: readonly Garment[]): { category: Category; items: PackItem[] }[] {
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const counts = new Map<string, number>();
+  for (const d of trip.days) for (const id of new Set(d.garmentIds)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const packed = new Set(trip.packed);
+  const groups: { category: Category; items: PackItem[] }[] = [];
+  for (const category of CATEGORIES) {
+    const items: PackItem[] = [];
+    for (const [id, days] of counts) {
+      const g = byId.get(id);
+      if (g && g.category === category) items.push({ garment: g, days, packed: packed.has(id) });
+    }
+    if (!items.length) continue;
+    items.sort((a, b) => b.days - a.days || a.garment.name.localeCompare(b.garment.name, 'de'));
+    groups.push({ category, items });
+  }
+  return groups;
+}
+
+/** Alle Teile der Reise (Vereinigung über die Tage). */
+export function tripPieces(trip: Pick<Trip, 'days'>): string[] {
+  return [...new Set(trip.days.flatMap((d) => d.garmentIds))];
+}
+
+/** Fortschritt der Packliste: Teile plus „Außerdem“. */
+export function packProgress(trip: Pick<Trip, 'days' | 'packed' | 'extras'>): { done: number; total: number } {
+  const pieces = tripPieces(trip);
+  const packed = new Set(trip.packed);
+  const done = pieces.filter((id) => packed.has(id)).length + trip.extras.filter((e) => e.packed).length;
+  return { done, total: pieces.length + trip.extras.length };
+}
+
+/** Ab dieser gefühlten Höchsttemperatur kommt die Sonnenbrille mit. */
+const SUNGLASSES_FROM = 24;
+
+/**
+ * Vorschläge für „Außerdem“: wenige, sinnvolle Dinge. Über Nacht: Unterwäsche und Socken (je Tag),
+ * Schlafsachen, Kulturbeutel. Dazu Regenschirm bei Regen und Sonnenbrille bei Wärme.
+ */
+export function defaultExtras(days: readonly TripDay[], lat = 50): TripExtra[] {
+  const out: TripExtra[] = [];
+  const n = days.length;
+  if (n >= 2) {
+    out.push({ id: 'x_underwear', label: `Unterwäsche und Socken (${n}×)`, packed: false });
+    out.push({ id: 'x_sleep', label: 'Schlafsachen', packed: false });
+    out.push({ id: 'x_toiletries', label: 'Kulturbeutel', packed: false });
+  }
+  if (days.some((d) => d.weather && isWet(d.weather))) out.push({ id: 'x_umbrella', label: 'Regenschirm', packed: false });
+  const hot = days.some((d) => (d.weather ? feltTemperature(d.weather) >= SUNGLASSES_FROM : seasonalAdvice(d.date, lat).season === 'summer'));
+  if (hot) out.push({ id: 'x_sunglasses', label: 'Sonnenbrille', packed: false });
+  return out;
+}
+
+/**
+ * Gleicht „Außerdem“ mit neuen Vorschlägen ab: Eigenes und Abgehaktes bleibt, nicht mehr passende
+ * Vorschläge ohne Haken fallen weg, neue kommen dazu (Beschriftung wird aktualisiert).
+ */
+export function refreshExtras(current: readonly TripExtra[], defaults: readonly TripExtra[]): TripExtra[] {
+  const fresh = new Map(defaults.map((e) => [e.id, e]));
+  const out: TripExtra[] = [];
+  for (const e of current) {
+    const d = fresh.get(e.id);
+    if (d) {
+      out.push({ ...e, label: d.label });
+      fresh.delete(e.id);
+    } else if (!e.id.startsWith('x_') || e.packed) out.push(e);
+  }
+  return [...out, ...fresh.values()];
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// REISEN VERWALTEN
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Entfernt gelöschte Teile aus allen Reisen (Tage ohne Teile werden zur Lücke). */
+export function dropGarmentsFromTrips(trips: readonly Trip[], removed: ReadonlySet<string>): Trip[] {
+  return trips.map((t) => {
+    const touched = t.packed.some((id) => removed.has(id)) || t.days.some((d) => d.garmentIds.some((id) => removed.has(id)));
+    if (!touched) return t;
+    return {
+      ...t,
+      packed: t.packed.filter((id) => !removed.has(id)),
+      days: t.days.map((d) => (d.garmentIds.some((id) => removed.has(id)) ? { ...d, garmentIds: d.garmentIds.filter((id) => !removed.has(id)) } : d)),
+    };
+  });
+}
+
+/** Nächste Reise, die läuft oder innerhalb von `withinDays` beginnt (die früheste zuerst). */
+export function upcomingTrip(trips: readonly Trip[], today: string, withinDays = 14): Trip | undefined {
+  const limit = addDays(today, withinDays);
+  return [...trips].filter((t) => t.end >= today && t.start <= limit).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))[0];
+}
+
+/** Sortiert: kommende/laufende nach Start, vergangene danach (neueste zuerst). */
+export function sortTrips(trips: readonly Trip[], today: string): { upcoming: Trip[]; past: Trip[] } {
+  const upcoming = trips.filter((t) => t.end >= today).sort((a, b) => (a.start < b.start ? -1 : 1));
+  const past = trips.filter((t) => t.end < today).sort((a, b) => (a.end > b.end ? -1 : 1));
+  return { upcoming, past };
+}
+
+/** Speichert eine Reise (ersetzt gleiche ID) und behält höchstens `TRIP_KEEP`: zuerst fallen die ältesten vergangenen. */
+export function upsertTrip(trips: readonly Trip[], trip: Trip, today: string): Trip[] {
+  const list = [...trips.filter((t) => t.id !== trip.id), trip];
+  if (list.length <= TRIP_KEEP) return list;
+  const removable = list
+    .filter((t) => t.end < today && t.id !== trip.id)
+    .sort((a, b) => (a.end < b.end ? -1 : 1))
+    .slice(0, list.length - TRIP_KEEP)
+    .map((t) => t.id);
+  return list.filter((t) => !removable.includes(t.id));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// NEUE VORHERSAGE
+// ═══════════════════════════════════════════════════════════════════════════
+
+const WARMTH = { winter: 0, autumn: 1, spring: 1, summer: 2 } as const;
+
+/**
+ * true, wenn die neue Vorhersage den Koffer betrifft: anderes Jacken-Bedürfnis, Regen oder eine
+ * andere Wärmestufe (Winter / Übergang / Sommer). Ein Grad hin oder her zählt nicht.
+ */
+export function weatherChanged(days: readonly TripDay[], fresh: readonly DayWeather[], lat: number): boolean {
+  return changedDays(days, fresh, lat).length > 0;
+}
+
+/** Tage, bei denen die neue Vorhersage den Rat ändert. */
+export function changedDays(days: readonly TripDay[], fresh: readonly DayWeather[], lat: number): string[] {
+  const out: string[] = [];
+  for (const d of days) {
+    const w = weatherFor(fresh, d.date);
+    if (!w) continue;
+    const a = tripDayAdvice(d, lat);
+    const b = weatherAdvice(w);
+    if (a.outer !== b.outer || a.rain !== b.rain || WARMTH[a.season] !== WARMTH[b.season]) out.push(d.date);
+  }
+  return out;
+}
+
+/** Übernimmt die Vorhersage in die Tage (Outfits bleiben unverändert). */
+export function applyForecast(days: readonly TripDay[], fresh: readonly DayWeather[]): TripDay[] {
+  return days.map((d) => {
+    const w = weatherFor(fresh, d.date);
+    return w ? { ...d, weather: w, source: 'forecast' as const } : d;
+  });
+}
+
+/**
+ * Was mit einer Vorhersage passiert, die den Rat ändert: Unterwegs wird sie still übernommen (der Koffer
+ * ist gepackt), vorher wird gefragt – höchstens einmal am Tag, sonst wartet sie bis morgen.
+ */
+export function forecastAction(trip: Pick<Trip, 'start' | 'askedOn'>, today: string): 'apply' | 'ask' | 'wait' {
+  if (today >= trip.start) return 'apply';
+  return trip.askedOn === today ? 'wait' : 'ask';
+}
+
+/** „Die Vorhersage ist da“ (erste echte Vorhersage für diese Tage) oder „hat sich geändert“. */
+export function forecastNews(days: readonly TripDay[], changed: readonly string[]): 'first' | 'changed' {
+  const set = new Set(changed);
+  return days.some((d) => set.has(d.date) && d.source === 'forecast') ? 'changed' : 'first';
+}
+
+/**
+ * „Anpassen“: neue Vorhersage übernehmen und nur Tage neu wählen, deren Outfit nicht mehr zum Wetter
+ * passt. Unveränderte und noch passende Tage behalten ihr Outfit; der bisherige Koffer kostet nichts.
+ */
+export function adaptTripToForecast(
+  trip: Trip,
+  fresh: readonly DayWeather[],
+  changed: readonly string[],
+  garments: Garment[],
+  prefs: StylePrefs,
+  opts: Omit<CapsuleOptions, 'seed' | 'keep'> = {},
+): Trip {
+  const days = applyForecast(trip.days, fresh);
+  const set = new Set(changed);
+  const lat = trip.city.lat;
+  const refit = (d: TripDay) =>
+    set.has(d.date) && !d.locked && (!d.garmentIds.length || !outfitFitsWeather(d.garmentIds, garments, d.occasion, tripDayWeather(d, lat), opts.customOccasions));
+  const pinned = days.map((d) => (refit(d) || d.locked || !d.garmentIds.length ? d : { ...d, locked: true }));
+  const filled = fillTrip({ ...trip, days: pinned }, garments, prefs, opts, tripPieces(trip));
+  return { ...filled, days: filled.days.map((d, i) => ({ ...d, locked: days[i].locked })) };
+}
+
+/** Kurzfassung einer Vorhersage für den Hinweis: „um 14°, an 2 Tagen Regen“. */
+export function forecastHeadline(days: readonly DayWeather[]): string {
+  if (!days.length) return '';
+  const max = days.map((d) => d.tempMax);
+  const lo = Math.round(Math.min(...max));
+  const hi = Math.round(Math.max(...max));
+  const temp = lo === hi ? `${hi}°` : `${lo}° bis ${hi}°`;
+  const wet = days.filter((d) => isWet(d)).length;
+  const rain = wet === 0 ? 'trocken' : wet === days.length ? (wet === 1 ? 'Regen' : 'jeden Tag Regen') : wet === 1 ? 'an einem Tag Regen' : `an ${wet} Tagen Regen`;
+  return `${temp}, ${rain}`;
+}
+
+/** Was sich an den Teilen geändert hat (für „Neu dabei / Nicht mehr nötig“). */
+export function piecesDiff(before: readonly string[], after: readonly string[]): { added: string[]; removed: string[] } {
+  const a = new Set(before);
+  const b = new Set(after);
+  return { added: after.filter((id) => !a.has(id)), removed: before.filter((id) => !b.has(id)) };
+}

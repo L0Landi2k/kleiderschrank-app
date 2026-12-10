@@ -1,0 +1,211 @@
+import { isoDate } from '@/domain/catalog';
+import { forWardrobe } from '@/domain/gender';
+import { newId } from '@/domain/id';
+import { outfitKey } from '@/domain/outfitEngine';
+import { planFor } from '@/domain/planning';
+import { activeGarments } from '@/domain/rotation';
+import {
+  adaptTripToForecast,
+  applyForecast,
+  changedDays,
+  fillTrip,
+  forecastAction,
+  forecastNews,
+  nextOutfitFor,
+  forecastReach,
+  piecesDiff,
+  planTripDays,
+  tripDates,
+  tripLength,
+  tripPieces,
+  type CapsuleOptions,
+} from '@/domain/trip';
+import type { Garment, OccasionId, StylePrefs, Trip } from '@/domain/types';
+import type { DayWeather, WeatherCity } from '@/domain/weather';
+import { fetchForecast } from '@/services/weather';
+import { useTrips } from '@/store/trips';
+import { useWardrobe } from '@/store/wardrobe';
+
+/**
+ * Koffer packen: Reise anlegen (Vorhersage holen, Kapsel bauen) und beim Öffnen die Vorhersage
+ * nachladen. Rechnen tut `src/domain/trip.ts`; hier nur Netz und Speicher.
+ */
+
+/** Höchstens so oft wird die Vorhersage einer Reise neu geholt. */
+const REFRESH_MS = 3 * 60 * 60 * 1000;
+
+function context(): { pool: Garment[]; prefs: StylePrefs; opts: Omit<CapsuleOptions, 'seed' | 'keep'> } {
+  const s = useWardrobe.getState();
+  const type = s.profile.wardrobeType;
+  return {
+    pool: forWardrobe(activeGarments(s.garments), type),
+    prefs: s.prefs,
+    // Wie auf „Heute“: Damen und Individuell mit Tasche, Herren nur, wenn sie zum Anlass passt.
+    opts: { customOccasions: s.customOccasions, bagMode: type === 'men' ? 'optional' : 'preferred' },
+  };
+}
+
+/** Vorhersage für die Reisetage, die schon in Reichweite liegen; offline oder zu weit weg: leer. */
+async function forecastFor(city: Pick<WeatherCity, 'lat' | 'lon'>, dates: readonly string[]): Promise<DayWeather[] | null> {
+  const today = isoDate();
+  const reach = forecastReach(today);
+  const inReach = dates.filter((d) => d >= today && d <= reach);
+  if (!inReach.length) return [];
+  const days = tripLength(today, inReach[inReach.length - 1]);
+  return fetchForecast(city, days);
+}
+
+/** Legt eine Reise an und packt den Koffer. Ohne Netz geht es nach Jahreszeit weiter. */
+export async function createTrip(input: { city: WeatherCity; start: string; end: string; occasions: OccasionId[] }): Promise<Trip> {
+  const dates = tripDates(input.start, input.end);
+  const forecast = await forecastFor(input.city, dates);
+  const base: Trip = {
+    id: newId('t_'),
+    createdAt: Date.now(),
+    city: input.city,
+    start: input.start,
+    end: input.end,
+    occasions: input.occasions.length ? input.occasions : ['casual'],
+    days: planTripDays(dates, input.occasions, forecast ?? []),
+    packed: [],
+    extras: [],
+    weatherAt: forecast?.length ? Date.now() : undefined,
+    seed: 1,
+  };
+  const { pool, prefs, opts } = context();
+  const trip = fillTrip(base, pool, prefs, opts);
+  useTrips.getState().saveTrip(trip);
+  return trip;
+}
+
+/**
+ * Wurden die Outfits schon in den Kalender übernommen, ziehen geänderte Tage ihren Plan nach. Ein Plan,
+ * den die Nutzerin im Kalender selbst geändert hat, bleibt stehen. Vergangene Tage bleiben unberührt.
+ */
+function syncAdoptedPlans(before: Trip, after: Trip) {
+  if (!after.adoptedAt) return;
+  const today = isoDate();
+  const { planned, planOutfit, removePlan } = useWardrobe.getState();
+  const old = new Map(before.days.map((d) => [d.date, d]));
+  for (const d of after.days) {
+    if (d.date < today) continue;
+    const prev = old.get(d.date);
+    const prevKey = prev?.garmentIds.length ? outfitKey(prev.garmentIds) : '';
+    const nextKey = d.garmentIds.length ? outfitKey(d.garmentIds) : '';
+    if (prevKey === nextKey && prev?.occasion === d.occasion) continue;
+    const plan = planFor(planned, d.date);
+    // Nur Pläne anfassen, die aus der Reise stammen (oder leere Tage).
+    if (plan && outfitKey(plan.garmentIds) !== prevKey) continue;
+    if (d.garmentIds.length) planOutfit({ date: d.date, garmentIds: d.garmentIds, occasion: d.occasion });
+    else if (plan) removePlan(plan.id);
+  }
+}
+
+/** Speichert eine geänderte Reise und zieht übernommene Kalender-Pläne nach. */
+function commit(before: Trip, after: Trip) {
+  useTrips.getState().saveTrip(after);
+  syncAdoptedPlans(before, after);
+}
+
+/** „Neu mischen“: neue Kapsel, gepackte Teile und von Hand gewählte Tage bleiben. */
+export function reshuffleTrip(trip: Trip): Trip {
+  const { pool, prefs, opts } = context();
+  const next = fillTrip({ ...trip, seed: trip.seed + 1 }, pool, prefs, opts);
+  commit(trip, next);
+  return next;
+}
+
+/** Neue Vorhersage, die den Koffer betrifft – die Nutzerin entscheidet, ob angepasst wird. */
+export interface ForecastUpdate {
+  fresh: DayWeather[];
+  /** Tage, an denen sich der Rat ändert. */
+  changed: string[];
+  /** Erste echte Vorhersage für diese Tage oder eine Änderung einer früheren. */
+  news: 'first' | 'changed';
+}
+
+/**
+ * Holt beim Öffnen die Vorhersage nach. Ändert sie nichts am Rat, wird sie still übernommen
+ * (nur Anzeige). Unterwegs ebenso – der Koffer ist gepackt, Nachfragen würden nur nerven.
+ * Vor der Abreise fragt die Oberfläche „Koffer anpassen?“, höchstens einmal am Tag.
+ */
+export async function checkTripForecast(trip: Trip, options?: { force?: boolean }): Promise<ForecastUpdate | null> {
+  const today = isoDate();
+  if (trip.end < today) return null;
+  const reach = forecastReach(today);
+  const needed = trip.days.some((d) => d.date >= today && d.date <= reach && (d.source !== 'forecast' || !trip.weatherAt || Date.now() - trip.weatherAt > REFRESH_MS));
+  if (!needed && !options?.force) return null;
+  const fresh = await forecastFor(
+    trip.city,
+    trip.days.map((d) => d.date),
+  );
+  if (!fresh?.length) return null;
+  const changed = changedDays(trip.days, fresh, trip.city.lat);
+  let action = changed.length ? forecastAction(trip, today) : 'apply';
+  if (action === 'ask') {
+    // Nur fragen, wenn „Anpassen“ wirklich etwas am Koffer ändern würde.
+    const { pool, prefs, opts } = context();
+    const adapted = adaptTripToForecast(trip, fresh, changed, pool, prefs, opts);
+    const same = adapted.days.every((d, i) => d.garmentIds.join('|') === trip.days[i]?.garmentIds.join('|'));
+    if (same) action = 'apply';
+  }
+  if (action === 'apply') {
+    useTrips.getState().updateTripWeather(trip.id, applyForecast(trip.days, fresh), Date.now());
+    return null;
+  }
+  if (action === 'wait') return null;
+  useTrips.getState().markTrip(trip.id, { askedOn: today });
+  return { fresh, changed, news: forecastNews(trip.days, changed) };
+}
+
+/** „So lassen“: Wetter übernehmen, Outfits bleiben. */
+export function keepTripAsIs(trip: Trip, update: ForecastUpdate) {
+  useTrips.getState().updateTripWeather(trip.id, applyForecast(trip.days, update.fresh), Date.now());
+}
+
+/** „Anpassen“: Wetter übernehmen und betroffene Tage neu packen (feste Tage und Abgehaktes bleiben). */
+export function adaptTrip(trip: Trip, update: ForecastUpdate): { added: string[]; removed: string[] } {
+  const { pool, prefs, opts } = context();
+  // Nur Tage, deren Outfit nicht mehr zum Wetter passt, werden neu gewählt.
+  const next: Trip = { ...adaptTripToForecast(trip, update.fresh, update.changed, pool, prefs, opts), weatherAt: Date.now() };
+  commit(trip, next);
+  return piecesDiff(tripPieces(trip), tripPieces(next));
+}
+
+/**
+ * „Anderes Outfit“ (optional mit anderem Anlass) für einen Tag. `shown`: schon gezeigte Outfits
+ * dieses Tages. Liefert die neuen Teile oder undefined, wenn nichts anderes passt.
+ */
+export function swapTripDay(trip: Trip, date: string, shown: readonly string[], occasion?: OccasionId): string[] | undefined {
+  const { pool, prefs, opts } = context();
+  const t = occasion ? { ...trip, days: trip.days.map((d) => (d.date === date ? { ...d, occasion } : d)) } : trip;
+  const ids = nextOutfitFor(pool, prefs, t, date, { ...opts, seed: trip.seed, excludeKeys: shown });
+  if (!ids && !occasion) return undefined;
+  const next: Trip = { ...t, days: t.days.map((d) => (d.date === date ? { ...d, garmentIds: ids ?? [], locked: true } : d)) };
+  commit(trip, next);
+  return ids;
+}
+
+/** Tage, die im Kalender schon einen anderen Plan haben (für die Rückfrage vor dem Ersetzen). */
+export function tripPlanConflicts(trip: Trip): number {
+  const planned = useWardrobe.getState().planned;
+  return trip.days.filter((d) => {
+    if (!d.garmentIds.length) return false;
+    const p = planFor(planned, d.date);
+    return !!p && outfitKey(p.garmentIds) !== outfitKey(d.garmentIds);
+  }).length;
+}
+
+/** Outfits der Reise in den Kalender übernehmen (Lücken bleiben frei). Liefert die Zahl der Tage. */
+export function adoptTripPlans(trip: Trip): number {
+  const { planOutfit } = useWardrobe.getState();
+  let n = 0;
+  for (const d of trip.days) {
+    if (!d.garmentIds.length || d.date < isoDate()) continue;
+    planOutfit({ date: d.date, garmentIds: d.garmentIds, occasion: d.occasion });
+    n++;
+  }
+  // Ab jetzt ziehen Änderungen an der Reise die Pläne nach.
+  if (n) useTrips.getState().markTrip(trip.id, { adoptedAt: Date.now() });
+  return n;
+}

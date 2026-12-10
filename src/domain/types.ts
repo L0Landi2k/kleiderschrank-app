@@ -4,6 +4,7 @@
  */
 
 import type { NewPriceCheck } from './newPrice';
+import type { DayWeather, WeatherCity } from './weather';
 
 export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'bags', 'jewelry', 'accessories'] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -364,4 +365,55 @@ export interface OutfitSuggestion {
   reasons: string[];
   /** Überschrift, z. B. „Ton in Ton“ oder „Klassisch mit Akzent“. */
   title: string;
+}
+
+/**
+ * Woher das Wetter eines Reisetags stammt: echte Vorhersage (bis 16 Tage im Voraus) oder,
+ * weiter weg bzw. offline, nur die Jahreszeit am Ziel.
+ */
+export type TripWeatherSource = 'forecast' | 'season';
+
+/** Ein Tag einer Reise mit seinem Outfit. */
+export interface TripDay {
+  /** YYYY-MM-DD */
+  date: string;
+  occasion: OccasionId;
+  /** Leer = für diesen Tag fand sich nichts Passendes (Lücke). */
+  garmentIds: string[];
+  /** Vorhersage, falls vorhanden (nur bei `source: 'forecast'`). */
+  weather?: DayWeather;
+  source: TripWeatherSource;
+  /** Von Hand gewählt („Anderes Outfit“, anderer Anlass): Neu mischen und Anpassen lassen den Tag stehen. */
+  locked?: boolean;
+}
+
+/** Zusätzliche Dinge auf der Packliste (Unterwäsche, Kulturbeutel, Eigenes). */
+export interface TripExtra {
+  id: string;
+  label: string;
+  packed: boolean;
+}
+
+/** Eine geplante Reise: Ziel, Zeitraum, Outfits je Tag und Packliste. */
+export interface Trip {
+  id: string;
+  createdAt: number;
+  city: WeatherCity;
+  /** Erster und letzter Reisetag (YYYY-MM-DD, eingeschlossen). */
+  start: string;
+  end: string;
+  occasions: OccasionId[];
+  /** Geplante Tage (höchstens `TRIP_MAX_DAYS`). */
+  days: TripDay[];
+  /** Abgehakte Teile (Garment-IDs). */
+  packed: string[];
+  extras: TripExtra[];
+  /** Letzter erfolgreicher Wetterabruf (ms). */
+  weatherAt?: number;
+  /** Startwert der Zusammenstellung („Neu mischen“ zählt hoch). */
+  seed: number;
+  /** Outfits wurden in den Kalender übernommen (ms): spätere Änderungen ziehen die Pläne nach. */
+  adoptedAt?: number;
+  /** Tag (YYYY-MM-DD), an dem zuletzt „Koffer anpassen?“ gefragt wurde – höchstens einmal täglich. */
+  askedOn?: string;
 }

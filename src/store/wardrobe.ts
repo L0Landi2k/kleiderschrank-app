@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import type { WardrobeData } from '@/domain/backup';
 import { isoDate } from '@/domain/catalog';
 import { newId } from '@/domain/id';
 import { applyFeedback, bagSizeOf } from '@/domain/outfitEngine';
@@ -22,23 +23,9 @@ import {
   type WearEntry,
 } from '@/domain/types';
 import { releaseGarmentSlot } from '@/store/account';
+import { useTrips } from '@/store/trips';
 import { deleteImage, rebaseImageUri } from '@/services/storage/images';
 import { kvStorage } from '@/services/storage/kv';
-
-interface WardrobeData {
-  garments: Garment[];
-  outfits: Outfit[];
-  wearLog: WearEntry[];
-  feedback: OutfitFeedback[];
-  prefs: StylePrefs;
-  profile: Profile;
-  /** Selbst angelegte Anlässe. */
-  customOccasions: CustomOccasion[];
-  /** Letzter Tag (YYYY-MM-DD), an dem ein Teil in einem Vorschlag vorkam. */
-  lastSuggested: Record<string, string>;
-  /** Vorausgeplante Outfits (höchstens eines je Tag). */
-  planned: PlannedOutfit[];
-}
 
 /** Arten, die als Tasche gelten (für Teile, die vor der Kategorie „Taschen“ als Accessoire angelegt wurden). */
 const BAG_HINT = /tasche|clutch|shopper|rucksack|\bbag\b|tote|beutel|weekender|pochette/i;
@@ -78,12 +65,17 @@ interface WardrobeState extends WardrobeData {
   planOutfit: (plan: { date: string; garmentIds: string[]; occasion?: OccasionId }) => PlannedOutfit;
   removePlan: (id: string) => void;
 
+  /** Monatsrückblick gesehen (geöffnet oder Hinweis weggeklickt): Hinweis verschwindet. */
+  markRecapSeen: (month: string) => void;
+
   /** Bewertung eines Vorschlags; passt das gelernte Stilprofil an. */
   recordFeedback: (feedback: Omit<OutfitFeedback, 'at'>) => void;
 
   setProfile: (patch: Partial<Profile>) => void;
   removeDemoData: () => void;
   resetAll: () => void;
+  /** Ganzen Schrank ersetzen (Wiederherstellen aus der Cloud-Sicherung). Bilddateien räumt der Aufrufer auf. */
+  replaceAll: (data: WardrobeData) => void;
 }
 
 const EMPTY: WardrobeData = {
@@ -96,6 +88,7 @@ const EMPTY: WardrobeData = {
   customOccasions: [],
   lastSuggested: {},
   planned: [],
+  recapSeen: undefined,
 };
 
 /** Alle Bilddateien eines Teils (ohne Duplikate). */
@@ -115,6 +108,69 @@ function rebaseLayer(l: FittedLayer | undefined): FittedLayer | undefined {
 function imageFiles(g: Garment): string[] {
   const layers = [g.fitted, g.fittedBack].flatMap((l) => (l ? [l.uri, l.source, l.matte] : []));
   return [...new Set([g.imageUri, g.originalUri, g.cutout?.uri, g.studio?.uri, g.back?.uri, g.backOriginalUri, ...layers].filter((u): u is string => !!u))];
+}
+
+/** Gespeicherten Schrank älterer Stände auf den aktuellen bringen (auch für Sicherungen älterer App-Versionen). */
+export function migrateWardrobe(persisted: unknown, version: number): unknown {
+  const state = persisted as { garments?: Garment[] };
+  // v2: Kleine Teile (Taschen, Accessoires, Schmuck) scheiterten beim Anpassen an einer zu
+  // strengen Mindestgröße. Einmalig neu versuchen lassen.
+  if (version < 2 && state?.garments) {
+    state.garments = state.garments.map((g) =>
+      g.fittedError && (g.category === 'accessories' || g.category === 'bags') && !g.fitted ? { ...g, fittedError: undefined } : g,
+    );
+  }
+  return persisted;
+}
+
+/** Der dauerhaft gespeicherte Teil des Zustands (auch Grundlage der Cloud-Sicherung). */
+export function wardrobeData({ garments, outfits, wearLog, feedback, prefs, profile, customOccasions, lastSuggested, planned, recapSeen }: WardrobeData): WardrobeData {
+  return { garments, outfits, wearLog, feedback, prefs, profile, customOccasions, lastSuggested, planned, recapSeen };
+}
+
+/** Geladenen Schrank aufbereiten: fehlende Felder, alte Kategorien, Pfade nach App-Update. */
+function normalizeWardrobe(input: WardrobeData): WardrobeData {
+  const state = { ...input };
+  state.customOccasions ??= [];
+  state.lastSuggested ??= {};
+  state.planned ??= [];
+  state.outfits ??= [];
+  state.wearLog ??= [];
+  state.feedback ??= [];
+  state.prefs ??= EMPTY_PREFS;
+  state.profile ??= {};
+  state.garments = (state.garments ?? []).map((g) => ({
+    ...g,
+    // Taschen lagen früher bei den Accessoires.
+    ...(g.category === 'accessories' && BAG_HINT.test(`${g.subcategory} ${g.name}`)
+      ? { category: 'bags' as const, bagSize: g.bagSize ?? bagSizeOf(g) }
+      : g.category === 'accessories' && JEWELRY_HINT.test(`${g.subcategory} ${g.name}`) && !/gürtel|schal|tuch/i.test(`${g.subcategory} ${g.name}`)
+        ? { category: 'jewelry' as const }
+        : null),
+    // Pfade nach App-Update auf den aktuellen Dokumentenordner umbiegen.
+    imageUri: rebaseImageUri(g.imageUri) ?? g.imageUri,
+    originalUri: rebaseImageUri(g.originalUri),
+    cutout: g.cutout && { ...g.cutout, uri: rebaseImageUri(g.cutout.uri) ?? g.cutout.uri },
+    studio: g.studio && { ...g.studio, uri: rebaseImageUri(g.studio.uri) ?? g.studio.uri },
+    back: g.back && { ...g.back, uri: rebaseImageUri(g.back.uri) ?? g.back.uri },
+    backOriginalUri: rebaseImageUri(g.backOriginalUri),
+    fitted: rebaseLayer(g.fitted),
+    fittedBack: rebaseLayer(g.fittedBack),
+  }));
+  state.profile = {
+    ...state.profile,
+    mannequinUri: rebaseImageUri(state.profile.mannequinUri),
+    avatarUri: rebaseImageUri(state.profile.avatarUri),
+    avatarBackUri: rebaseImageUri(state.profile.avatarBackUri),
+    avatarBackOf: rebaseImageUri(state.profile.avatarBackOf),
+  };
+  return state;
+}
+
+/** Alle Bilddateien des Schranks (z. B. um nach dem Wiederherstellen alte Dateien wegzuräumen). */
+export function wardrobeImageFiles(data: WardrobeData): string[] {
+  const p = data.profile;
+  return [...new Set([...data.garments.flatMap(imageFiles), p.mannequinUri, p.avatarUri, p.avatarBackUri].filter((u): u is string => !!u))];
 }
 
 export const useWardrobe = create<WardrobeState>()(
@@ -143,6 +199,7 @@ export const useWardrobe = create<WardrobeState>()(
             .filter((o) => o.garmentIds.length > 0),
           planned: dropGarmentsFromPlans(s.planned, new Set([id])),
         }));
+        useTrips.getState().dropGarments(new Set([id]));
       },
 
       toggleFavorite: (id) =>
@@ -269,6 +326,12 @@ export const useWardrobe = create<WardrobeState>()(
             .filter((w) => w.garmentIds.length > 0),
           planned: dropGarmentsFromPlans(s.planned, demoIds),
         }));
+        useTrips.getState().dropGarments(demoIds);
+      },
+
+      markRecapSeen: (month) => {
+        const seen = get().recapSeen;
+        if (!seen || seen < month) set({ recapSeen: month });
       },
 
       resetAll: () => {
@@ -277,65 +340,19 @@ export const useWardrobe = create<WardrobeState>()(
         void deleteImage(get().profile.avatarUri);
         void deleteImage(get().profile.avatarBackUri);
         set({ ...EMPTY });
+        useTrips.getState().reset();
       },
+
+      replaceAll: (data) => set({ ...EMPTY, ...normalizeWardrobe(data) }),
     }),
     {
       name: 'wardrobe-v1',
       version: 2,
-      migrate: (persisted, version) => {
-        const state = persisted as { garments?: Garment[] };
-        // v2: Kleine Teile (Taschen, Accessoires, Schmuck) scheiterten beim Anpassen an einer zu
-        // strengen Mindestgröße. Einmalig neu versuchen lassen.
-        if (version < 2 && state?.garments) {
-          state.garments = state.garments.map((g) =>
-            g.fittedError && (g.category === 'accessories' || g.category === 'bags') && !g.fitted ? { ...g, fittedError: undefined } : g,
-          );
-        }
-        return persisted as never;
-      },
+      migrate: (persisted, version) => migrateWardrobe(persisted, version) as never,
       storage: createJSONStorage(() => kvStorage),
-      partialize: ({ garments, outfits, wearLog, feedback, prefs, profile, customOccasions, lastSuggested, planned }) => ({
-        garments,
-        outfits,
-        wearLog,
-        feedback,
-        prefs,
-        profile,
-        customOccasions,
-        lastSuggested,
-        planned,
-      }),
+      partialize: (s) => wardrobeData(s),
       onRehydrateStorage: () => (state) => {
-        if (state) {
-          // Pfade nach App-Update auf den aktuellen Dokumentenordner umbiegen.
-          state.customOccasions ??= [];
-          state.lastSuggested ??= {};
-          state.planned ??= [];
-          state.garments = state.garments.map((g) => ({
-            ...g,
-            // Taschen lagen früher bei den Accessoires.
-            ...(g.category === 'accessories' && BAG_HINT.test(`${g.subcategory} ${g.name}`)
-              ? { category: 'bags' as const, bagSize: g.bagSize ?? bagSizeOf(g) }
-              : g.category === 'accessories' && JEWELRY_HINT.test(`${g.subcategory} ${g.name}`) && !/gürtel|schal|tuch/i.test(`${g.subcategory} ${g.name}`)
-                ? { category: 'jewelry' as const }
-                : null),
-            imageUri: rebaseImageUri(g.imageUri) ?? g.imageUri,
-            originalUri: rebaseImageUri(g.originalUri),
-            cutout: g.cutout && { ...g.cutout, uri: rebaseImageUri(g.cutout.uri) ?? g.cutout.uri },
-            studio: g.studio && { ...g.studio, uri: rebaseImageUri(g.studio.uri) ?? g.studio.uri },
-            back: g.back && { ...g.back, uri: rebaseImageUri(g.back.uri) ?? g.back.uri },
-            backOriginalUri: rebaseImageUri(g.backOriginalUri),
-            fitted: rebaseLayer(g.fitted),
-            fittedBack: rebaseLayer(g.fittedBack),
-          }));
-          state.profile = {
-            ...state.profile,
-            mannequinUri: rebaseImageUri(state.profile.mannequinUri),
-            avatarUri: rebaseImageUri(state.profile.avatarUri),
-            avatarBackUri: rebaseImageUri(state.profile.avatarBackUri),
-            avatarBackOf: rebaseImageUri(state.profile.avatarBackOf),
-          };
-        }
+        if (state) Object.assign(state, normalizeWardrobe(state));
         useWardrobe.setState({ hydrated: true });
       },
     },

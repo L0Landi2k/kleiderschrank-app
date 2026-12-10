@@ -1,0 +1,482 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { router } from 'expo-router';
+
+import { PlannedCard } from '@/components/outfit/PlannedCard';
+import { confirmAction } from '@/components/wardrobe/confirm';
+import { Button, Chip, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
+import { isoDate } from '@/domain/catalog';
+import { outfitKey } from '@/domain/outfitEngine';
+import { occasionLabel } from '@/domain/occasions';
+import { addDays } from '@/domain/rotation';
+import { FORECAST_DAYS, forecastHeadline, forecastReach, tripDayAdvice, tripLength, TRIP_MAX_DAYS } from '@/domain/trip';
+import type { Garment, OccasionId, Trip, TripDay } from '@/domain/types';
+import { seasonName, weatherIcon, weatherSummary, type DayWeather } from '@/domain/weather';
+import {
+  adaptTrip,
+  adoptTripPlans,
+  checkTripForecast,
+  keepTripAsIs,
+  reshuffleTrip,
+  swapTripDay,
+  tripPlanConflicts,
+  type ForecastUpdate,
+} from '@/services/trip';
+import { useTrip, useTrips } from '@/store/trips';
+import { useOccasions, useWardrobe } from '@/store/wardrobe';
+import { colors, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
+
+import { countdown, dayMonth, daysLabel, formatRange, shortDate, weekdayShort } from './format';
+import { PackList } from './PackList';
+import { TripTopBar } from './TripTopBar';
+
+const SEASON_ICON = { winter: 'thermometer-outline', autumn: 'leaf-outline', spring: 'flower-outline', summer: 'sunny-outline' } as const;
+
+/** Herkunft des Wetters in einem ehrlichen Satz. */
+function sourceLabel(trip: Trip, today: string): string {
+  if (trip.end < today) return 'Wetter während der Reise';
+  const forecast = trip.days.filter((d) => d.source === 'forecast');
+  if (forecast.length === trip.days.length) return `Vorhersage für ${trip.city.name}`;
+  const season = seasonName(tripDayAdvice(trip.days[trip.days.length - 1], trip.city.lat).season);
+  if (forecast.length) return `Vorhersage bis ${dayMonth(forecast[forecast.length - 1].date)}, danach nach Jahreszeit (${season})`;
+  // Noch zu weit weg: ab wann es die echte Vorhersage gibt.
+  if (trip.start > forecastReach(today)) {
+    return `Geplant nach Jahreszeit (${season}). Die echte Vorhersage folgt ab dem ${dayMonth(addDays(trip.start, -(FORECAST_DAYS - 1)))}.`;
+  }
+  return `Wetter folgt, geplant nach Jahreszeit (${season})`;
+}
+
+/** Wetterzeile in einer Tageskarte. */
+function dayWeatherLine(day: TripDay, lat: number): { icon: string; text: string } {
+  if (day.weather) return { icon: weatherIcon(day.weather.code), text: weatherSummary(day.weather) };
+  const season = tripDayAdvice(day, lat).season;
+  return { icon: SEASON_ICON[season], text: `Nach Jahreszeit: ${seasonName(season)}` };
+}
+
+function WeatherStrip({ trip }: { trip: Trip }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} testID="trip-weather">
+      {trip.days.map((d) => {
+        const w: DayWeather | undefined = d.weather;
+        const season = tripDayAdvice(d, trip.city.lat).season;
+        return (
+          <View
+            key={d.date}
+            style={styles.stripDay}
+            accessible
+            accessibilityLabel={`${shortDate(d.date)}: ${w ? weatherSummary(w) : `nach Jahreszeit ${seasonName(season)}`}`}>
+            <Txt variant="caption" style={styles.stripLabel}>
+              {weekdayShort(d.date)} {Number(d.date.slice(8))}.
+            </Txt>
+            <Ionicons name={(w ? weatherIcon(w.code) : SEASON_ICON[season]) as IconName} size={20} color={w ? colors.text : colors.textFaint} />
+            <Txt variant={w ? 'small' : 'caption'} style={w ? styles.stripTemp : styles.stripSeason}>
+              {w ? `${Math.round(w.tempMax)}°` : seasonName(season)}
+            </Txt>
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** Eine Reise: Kopf mit Wetter, dann Packliste oder Outfits je Tag. */
+/** So lange zeigt „Übernehmen“ seine Bestätigung. */
+const CONFIRM_MS = 3000;
+
+export function TripScreen({ id }: { id: string }) {
+  const trip = useTrip(id);
+  const hydrated = useTrips((s) => s.hydrated);
+  const garments = useWardrobe((s) => s.garments);
+  const customOccasions = useWardrobe((s) => s.customOccasions);
+  const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
+  const occasions = useOccasions();
+  const togglePacked = useTrips((s) => s.togglePacked);
+  const toggleExtra = useTrips((s) => s.toggleExtra);
+  const addExtra = useTrips((s) => s.addExtra);
+  const removeExtra = useTrips((s) => s.removeExtra);
+  const removeTrip = useTrips((s) => s.removeTrip);
+  const today = isoDate();
+
+  const [segment, setSegment] = useState<'pack' | 'outfits'>('pack');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [update, setUpdate] = useState<ForecastUpdate | null>(null);
+  const [message, setMessage] = useState<{ tone: 'success' | 'info'; text: string } | null>(null);
+  const [shown, setShown] = useState<Record<string, string[]>>({});
+  const [occasionFor, setOccasionFor] = useState<string | null>(null);
+  /** Tag, für den „Anderes Outfit“ nichts Neues mehr fand (Hinweis direkt in der Karte). */
+  const [exhausted, setExhausted] = useState<string | null>(null);
+  const [adoptedNow, setAdoptedNow] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  // Beim Öffnen (sobald die Reisen geladen sind) die Vorhersage nachladen.
+  // Vor der Abreise ändert sich der Koffer nie ohne Rückfrage.
+  useEffect(() => {
+    if (!hydrated) return;
+    const t = useTrips.getState().trips.find((x) => x.id === id);
+    if (!t) return;
+    let alive = true;
+    void checkTripForecast(t).then((u) => {
+      if (alive) setUpdate(u);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id, hydrated]);
+
+  // Bestätigung am Knopf „Übernehmen“ nach ein paar Sekunden zurücksetzen.
+  useEffect(() => {
+    if (!adoptedNow) return;
+    const timer = setTimeout(() => setAdoptedNow(false), CONFIRM_MS);
+    return () => clearTimeout(timer);
+  }, [adoptedNow]);
+
+  if (!hydrated) {
+    return (
+      <Screen>
+        <TripTopBar title="Koffer" fallback="/trip" />
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.text} />
+        </View>
+      </Screen>
+    );
+  }
+
+  if (!trip) {
+    return (
+      <Screen>
+        <TripTopBar title="Koffer" fallback="/trip" />
+        <EmptyState
+          icon="briefcase-outline"
+          title="Reise nicht gefunden"
+          text="Vielleicht wurde sie gelöscht."
+          action={<Button testID="trip-missing-list" label="Alle Reisen" onPress={() => router.replace('/trip' as never)} />}
+        />
+      </Screen>
+    );
+  }
+
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const resolve = (ids: string[]) => ids.map((x) => byId.get(x)).filter((g): g is Garment => !!g);
+  const gaps = trip.days.filter((d) => !d.garmentIds.length);
+  const fullLength = tripLength(trip.start, trip.end);
+  /** Höchstens zwei Namen, dann „und 3 weitere“. */
+  const names = (ids: string[]) => {
+    const list = ids.map((x) => byId.get(x)?.name).filter((n): n is string => !!n);
+    return list.length <= 2 ? list.join(' und ') : `${list.slice(0, 2).join(', ')} und ${list.length - 2} weitere`;
+  };
+
+  const adapt = () => {
+    if (!update) return;
+    const diff = adaptTrip(trip, update);
+    setUpdate(null);
+    const parts = [diff.added.length ? `Neu dabei: ${names(diff.added)}` : '', diff.removed.length ? `Bleibt zu Hause: ${names(diff.removed)}` : ''].filter(Boolean);
+    announce({ tone: 'success', text: parts.length ? `Koffer angepasst. ${parts.join('. ')}.` : 'Koffer angepasst. Die Teile bleiben dieselben.' });
+  };
+
+  const keep = () => {
+    if (!update) return;
+    keepTripAsIs(trip, update);
+    setUpdate(null);
+  };
+
+  /** Hinweis oben zeigen und dorthin scrollen, damit er auch nach Aktionen weiter unten sichtbar ist. */
+  const announce = (m: { tone: 'success' | 'info'; text: string }) => {
+    setMessage(m);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  const reshuffle = () => {
+    setMenuOpen(false);
+    reshuffleTrip(trip);
+    setShown({});
+    setExhausted(null);
+    announce({
+      tone: 'info',
+      text: trip.adoptedAt
+        ? 'Neu gemischt, auch im Kalender. Abgehaktes und von dir gewählte Tage bleiben.'
+        : 'Neu gemischt. Abgehaktes und von dir gewählte Tage bleiben.',
+    });
+  };
+
+  const remove = async () => {
+    setMenuOpen(false);
+    const ok = await confirmAction('Reise löschen?', `Packliste und Outfits für ${trip.city.name} werden gelöscht. Pläne im Kalender bleiben.`, 'Löschen');
+    if (!ok) return;
+    removeTrip(trip.id);
+    if (router.canGoBack()) router.back();
+    else router.replace('/trip' as never);
+  };
+
+  const swap = (day: TripDay, occasion?: OccasionId) => {
+    const before = day.garmentIds.length ? outfitKey(day.garmentIds) : '';
+    const list = [...(shown[day.date] ?? []), ...(before ? [before] : [])];
+    const ids = swapTripDay(trip, day.date, list, occasion);
+    if (!ids && !occasion) {
+      // Alles gezeigt: wieder von vorn beginnen. Der Hinweis steht in der Karte, wo getippt wurde.
+      setShown((s) => ({ ...s, [day.date]: [] }));
+      setExhausted(day.date);
+      return;
+    }
+    setExhausted(null);
+    setShown((s) => ({ ...s, [day.date]: list }));
+  };
+
+  const adopt = async () => {
+    const conflicts = tripPlanConflicts(trip);
+    if (conflicts > 0) {
+      const ok = await confirmAction(
+        conflicts === 1 ? '1 Tag hat schon einen Plan' : `${conflicts} Tage haben schon einen Plan`,
+        'Ersetzen? Die Reise-Outfits kommen an ihre Stelle.',
+        'Ersetzen',
+      );
+      if (!ok) return;
+    }
+    if (adoptTripPlans(trip) > 0) setAdoptedNow(true);
+  };
+
+  const changed = update ? update.fresh.filter((d) => update.changed.includes(d.date)) : [];
+
+  return (
+    <Screen>
+      <TripTopBar
+        title="Koffer"
+        fallback="/trip"
+        right={<IconButton testID="trip-menu" icon="ellipsis-horizontal" label="Weitere Aktionen" onPress={() => setMenuOpen((o) => !o)} />}
+      />
+      {menuOpen ? (
+        <>
+          <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} accessibilityLabel="Menü schließen" testID="trip-menu-close" />
+          <View style={styles.menu} testID="trip-menu-sheet">
+            <Pressable testID="trip-reshuffle" accessibilityRole="button" accessibilityLabel="Neu mischen" onPress={reshuffle} style={({ pressed }) => [styles.menuItem, pressed && styles.menuPressed]}>
+              <Ionicons name="shuffle" size={18} color={colors.text} />
+              <Txt>Neu mischen</Txt>
+            </Pressable>
+            <Pressable testID="trip-delete" accessibilityRole="button" accessibilityLabel="Reise löschen" onPress={() => void remove()} style={({ pressed }) => [styles.menuItem, pressed && styles.menuPressed]}>
+              <Ionicons name="trash-outline" size={18} color={colors.dislike} />
+              <Txt style={{ color: colors.dislike }}>Reise löschen</Txt>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
+
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} testID="trip-scroll">
+        <View style={styles.head}>
+          <Txt variant="label" style={{ color: colors.highlight }}>
+            {countdown(trip.start, trip.end, today)}
+          </Txt>
+          <Txt variant="display" numberOfLines={1} testID="trip-title">
+            {trip.city.name}
+          </Txt>
+          <Txt variant="small" muted>
+            {formatRange(trip.start, trip.end)} · {daysLabel(fullLength)}
+          </Txt>
+        </View>
+
+        <View style={styles.weather}>
+          <WeatherStrip trip={trip} />
+          <Txt variant="caption" style={styles.source} testID="trip-weather-source">
+            {sourceLabel(trip, today)}
+          </Txt>
+        </View>
+
+        {fullLength > TRIP_MAX_DAYS ? (
+          <Notice tone="info" text={`Wir planen die ersten ${TRIP_MAX_DAYS} Tage, danach kombinierst du aus dem Koffer neu.`} style={styles.block} />
+        ) : null}
+
+        {update ? (
+          <Notice
+            tone="warning"
+            icon="partly-sunny-outline"
+            text={`${update.news === 'changed' ? 'Die Vorhersage hat sich geändert' : 'Die Vorhersage ist da'}: ${forecastHeadline(changed)}. Koffer anpassen?`}
+            style={styles.block}
+            action={
+              <View style={styles.noticeActions}>
+                <TextLink testID="trip-adapt" label="Anpassen" onPress={adapt} />
+                <TextLink testID="trip-keep" label="So lassen" onPress={keep} color={colors.textMuted} />
+              </View>
+            }
+          />
+        ) : null}
+        {message ? (
+          <Notice
+            tone={message.tone}
+            icon={message.tone === 'success' ? 'checkmark-circle-outline' : 'information-circle-outline'}
+            text={message.text}
+            style={styles.block}
+            action={<IconButton testID="trip-message-close" icon="close" size={16} label="Hinweis schließen" onPress={() => setMessage(null)} />}
+          />
+        ) : null}
+
+        <View style={styles.segments} accessibilityRole="tablist">
+          {(
+            [
+              ['pack', 'Packliste'],
+              ['outfits', 'Outfits'],
+            ] as const
+          ).map(([key, label]) => (
+            <Pressable
+              key={key}
+              testID={`trip-tab-${key}`}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: segment === key }}
+              onPress={() => setSegment(key)}
+              style={[styles.segment, segment === key && styles.segmentOn]}>
+              <Txt variant="button" style={segment === key ? undefined : { color: colors.textMuted }}>
+                {label}
+              </Txt>
+            </Pressable>
+          ))}
+        </View>
+
+        {gaps.length ? (
+          <Notice
+            tone="info"
+            icon="shirt-outline"
+            text={gaps.length === 1 ? `Für ${shortDate(gaps[0].date)} fehlt noch etwas Passendes.` : `Für ${gaps.length} Tage fehlt noch etwas Passendes.`}
+            style={styles.block}
+            action={<TextLink testID="trip-gap-wardrobe" label="Zum Schrank" onPress={() => router.navigate('/' as never)} />}
+          />
+        ) : null}
+
+        {segment === 'pack' ? (
+          <View style={styles.block}>
+            <PackList
+              trip={trip}
+              garments={garments}
+              wardrobeType={wardrobeType}
+              onTogglePiece={(g) => togglePacked(trip.id, g)}
+              onToggleExtra={(e) => toggleExtra(trip.id, e)}
+              onAddExtra={(l) => addExtra(trip.id, l)}
+              onRemoveExtra={(e) => removeExtra(trip.id, e)}
+            />
+          </View>
+        ) : (
+          <View style={styles.days}>
+            {trip.days.map((d, i) => {
+              const line = dayWeatherLine(d, trip.city.lat);
+              return (
+                <PlannedCard
+                  key={d.date}
+                  testID={`trip-day-${d.date}`}
+                  tone="neutral"
+                  icon="calendar-outline"
+                  title={`Tag ${i + 1} · ${shortDate(d.date)}`}
+                  subtitle={occasionLabel(d.occasion, customOccasions) || 'Casual'}
+                  note={
+                    <View style={styles.dayWeather}>
+                      <Ionicons name={line.icon as IconName} size={14} color={colors.textMuted} />
+                      <Txt variant="caption">{line.text}</Txt>
+                    </View>
+                  }
+                  garments={resolve(d.garmentIds)}
+                  onPressGarment={(g) => router.push(`/garment/${g.id}` as never)}
+                  emptyText="Für diesen Tag fehlt noch etwas Passendes. Mit einem anderen Anlass klappt es vielleicht."
+                  style={styles.dayCard}>
+                  <View style={styles.dayActions}>
+                    <TextLink testID={`trip-swap-${d.date}`} label="Anderes Outfit" onPress={() => swap(d)} />
+                    <TextLink
+                      testID={`trip-occasion-${d.date}`}
+                      label={occasionFor === d.date ? 'Fertig' : 'Anlass ändern'}
+                      color={colors.textMuted}
+                      onPress={() => setOccasionFor((x) => (x === d.date ? null : d.date))}
+                    />
+                  </View>
+                  {exhausted === d.date ? (
+                    <Txt variant="caption" testID={`trip-exhausted-${d.date}`}>
+                      Keine weiteren Outfits für diesen Tag. Nochmal tippen beginnt von vorn.
+                    </Txt>
+                  ) : null}
+                  {occasionFor === d.date ? (
+                    <View style={styles.occasionChips}>
+                      {occasions.map((o) => (
+                        <Chip
+                          key={o.id}
+                          testID={`trip-day-occasion-${d.date}-${o.id}`}
+                          label={o.label}
+                          icon={o.icon as IconName}
+                          selected={o.id === d.occasion}
+                          style={o.id === d.occasion ? undefined : styles.chipOnCard}
+                          onPress={() => {
+                            if (o.id !== d.occasion) swap(d, o.id);
+                            setOccasionFor(null);
+                          }}
+                        />
+                      ))}
+                    </View>
+                  ) : null}
+                </PlannedCard>
+              );
+            })}
+            <Button
+              testID="trip-adopt"
+              label={adoptedNow || trip.adoptedAt ? 'Im Kalender' : 'Outfits in den Kalender übernehmen'}
+              icon={adoptedNow || trip.adoptedAt ? 'checkmark-circle-outline' : 'calendar-outline'}
+              variant="secondary"
+              onPress={() => void adopt()}
+            />
+            <Txt variant="caption" center testID="trip-adopt-hint">
+              {trip.adoptedAt
+                ? 'Steht im Tagebuch und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.'
+                : 'Dann stehen sie im Tagebuch und morgens unter „Heute“.'}
+            </Txt>
+          </View>
+        )}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingBottom: spacing.xxl * 2, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  head: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.xs },
+  weather: { marginTop: spacing.lg, gap: spacing.sm },
+  strip: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  stripDay: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    minWidth: 56,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  stripLabel: { color: colors.textMuted },
+  stripTemp: { fontWeight: '600' },
+  stripSeason: { color: colors.textMuted },
+  source: { paddingHorizontal: spacing.lg },
+  block: { marginHorizontal: spacing.lg, marginTop: spacing.lg },
+  noticeActions: { gap: spacing.sm, alignItems: 'flex-end' },
+  segments: {
+    flexDirection: 'row',
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.xl,
+    padding: spacing.xxs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  segmentOn: { backgroundColor: colors.bg, ...shadow.sm },
+  days: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.md },
+  dayCard: {},
+  dayWeather: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  dayActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  occasionChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chipOnCard: { backgroundColor: colors.bg },
+  menuBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10 },
+  menu: {
+    position: 'absolute',
+    top: 52,
+    right: spacing.md,
+    zIndex: 11,
+    minWidth: 200,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.md,
+    backgroundColor: colors.bg,
+    ...shadow.md,
+  },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.lg },
+  menuPressed: { backgroundColor: colors.surface },
+});
