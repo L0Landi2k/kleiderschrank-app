@@ -540,6 +540,7 @@ export async function pollVote(request: Request, env: Env, id: string): Promise<
   let result: VoteResult;
   const existing = await env.DB.prepare('SELECT option FROM poll_votes WHERE poll_id = ? AND voter_hash = ?').bind(poll.id, vHash).first<{ option: number }>();
   if (existing && existing.option === option) result = 'already';
+  else if (existing && !(await voteBrake(request, env))) result = 'limit';
   else if (existing) {
     // Meinung geändert: dieselbe Stimme, andere Option (zählt nicht doppelt, keine neue Netz-Stimme).
     await env.DB.prepare('UPDATE poll_votes SET option = ?, at = ? WHERE poll_id = ? AND voter_hash = ?').bind(option, Date.now(), poll.id, vHash).run();
@@ -597,7 +598,7 @@ const REFERRAL_CREDITS = 'referralCredits';
  * Eingeladenen verschwinden). Läuft beim Abruf von /v1/me und /v1/referral, also auch Tage später.
  */
 export async function settleReferral(env: Env, user: User): Promise<void> {
-  if (!pollsEnabledFor(env, user.id)) return;
+  if (!pollsEnabledFor(env, user.id) || !legalReady(env)) return;
   const row = await env.DB.prepare('SELECT inviter_id, credited_at FROM referrals WHERE invitee_id = ?').bind(user.id).first<{ inviter_id: string; credited_at: number | null }>();
   if (!row || row.credited_at) return;
   if (!referralDue({ garments: await activeItems(env, user.id), credited: false, inviteeCreatedAt: user.createdAt })) return;

@@ -126,7 +126,7 @@ function pendingText(redeemed: { garments: number; readyAt?: number }): string {
     return `Einladung eingelöst. Der Bonus kommt, sobald du ${REFERRAL.minGarments} Teile mit der App aufgenommen hast (noch ${REFERRAL.minGarments - redeemed.garments}).`;
   }
   return redeemed.readyAt && redeemed.readyAt > Date.now()
-    ? 'Fast geschafft: Deine Anproben extra kommen spätestens morgen.'
+    ? 'Fast geschafft: Deine Anproben extra kommen ab morgen.'
     : 'Fast geschafft: Deine Anproben extra werden gleich gutgeschrieben.';
 }
 
