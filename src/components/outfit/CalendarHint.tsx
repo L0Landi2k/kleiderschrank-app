@@ -54,7 +54,7 @@ export function useCalendarToday(): DayPick | null {
   return events ? pickDayOccasion(events, new Date(), customs) : null;
 }
 
-/** Eine schmale Zeile unter den Anlass-Chips: „Heute im Kalender: Dinner 19:30 · Ausgehen übernehmen“. */
+/** Eine schmale Zeile unter den Anlass-Chips: „Im Kalender: Dinner 19:30 · Ausgehen übernehmen“. */
 export function CalendarLine({
   pick,
   current,
@@ -79,8 +79,8 @@ export function CalendarLine({
       onPress={() => onApply(pick.occasion)}
       style={({ pressed }) => [styles.line, pressed && { opacity: 0.6 }, style]}>
       <Ionicons name="calendar-outline" size={15} color={colors.highlight} />
-      <Txt variant="small" numberOfLines={1} style={styles.text}>
-        Heute im Kalender: {what}
+      <Txt variant="small" numberOfLines={2} style={styles.text}>
+        Im Kalender: {what}
         <Txt variant="small" style={styles.action}>
           {' · '}
           {label} übernehmen
@@ -120,10 +120,11 @@ export function CalendarOffer({ style }: { style?: StyleProp<ViewStyle> }) {
     <View style={[styles.offer, style]} testID="calendar-offer">
       <Ionicons name="calendar-outline" size={16} color={colors.highlight} style={styles.offerIcon} />
       <View style={styles.offerText}>
-        <Txt variant="small">Anlass aus deinem Kalender vorschlagen?</Txt>
-        <Txt variant="caption">Termine bleiben auf deinem Handy.</Txt>
+        <Txt variant="small">
+          Anlass aus deinem Kalender vorschlagen? <Txt variant="small" muted>Termine bleiben auf deinem Handy.</Txt>
+        </Txt>
+        <TextLink testID="calendar-offer-connect" label="Verbinden" disabled={busy} onPress={() => void connect()} color={colors.highlight} />
       </View>
-      <TextLink testID="calendar-offer-connect" label="Verbinden" disabled={busy} onPress={() => void connect()} color={colors.highlight} />
       <IconButton testID="calendar-offer-dismiss" icon="close" size={18} label="Nicht jetzt" onPress={() => void setCalendarHints(false)} />
     </View>
   );
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   text: { flex: 1, color: colors.text },
   action: { color: colors.highlight, fontWeight: '600' },
-  offer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  offer: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   offerIcon: { marginTop: spacing.xxs },
-  offerText: { flex: 1, minWidth: 0 },
+  offerText: { flex: 1, minWidth: 0, gap: spacing.xs, alignItems: 'flex-start' },
 });
