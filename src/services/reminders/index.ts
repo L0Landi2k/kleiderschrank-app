@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { openTab } from '@/components/nav';
 import { isoDate } from '@/domain/catalog';
+import { EVENING_REMINDER_DAYS, eveningReminderTimes } from '@/domain/planning';
 import { activeGarments } from '@/domain/rotation';
 import { t } from '@/i18n';
 import { useReminders } from '@/store/reminders';
@@ -25,6 +26,8 @@ type Lib = typeof import('expo-notifications');
 
 const STALE_ID = 'stale-reminder';
 const DAILY_ID = 'daily-outfit';
+/** Abend-Erinnerungen als Einzeltermine (evening-0 …), damit Abende mit fertigem Plan ausgelassen werden. */
+const EVENING_PREFIX = 'evening-';
 const STALE_CATEGORY = 'stale';
 const CHANNEL_ROTATION = 'rotation';
 const CHANNEL_DAILY = 'daily';
@@ -58,7 +61,7 @@ function handleResponse(n: Lib, response: ResponseLike): void {
   const data = response.notification.request.content.data ?? {};
   const garmentId = typeof data.garmentId === 'string' ? data.garmentId : undefined;
   const go = () => {
-    if (data.type === 'daily') {
+    if (data.type === 'daily' || data.type === 'evening') {
       openTab('/(tabs)/today');
       return;
     }
@@ -147,11 +150,12 @@ export async function syncReminders(): Promise<void> {
   if (!n) return;
   try {
     const settings = useReminders.getState();
-    const wanted = settings.staleNotify || settings.dailyNotify;
+    const wanted = settings.staleNotify || settings.dailyNotify || settings.eveningNotify;
     const granted = wanted ? (await n.getPermissionsAsync()).granted : false;
 
     await n.cancelScheduledNotificationAsync(STALE_ID).catch(() => undefined);
     await n.cancelScheduledNotificationAsync(DAILY_ID).catch(() => undefined);
+    for (let i = 0; i < EVENING_REMINDER_DAYS; i++) await n.cancelScheduledNotificationAsync(`${EVENING_PREFIX}${i}`).catch(() => undefined);
     if (!granted) return;
 
     const now = new Date();
@@ -199,6 +203,23 @@ export async function syncReminders(): Promise<void> {
         },
         trigger: { type: n.SchedulableTriggerInputTypes.DAILY, hour: settings.dailyHour, minute: 15, channelId: CHANNEL_DAILY },
       });
+    }
+
+    if (settings.eveningNotify) {
+      const { planned, garments } = useWardrobe.getState();
+      const times = eveningReminderTimes(now, settings.eveningHour, planned, garments);
+      for (const [i, date] of times.entries()) {
+        await n.scheduleNotificationAsync({
+          identifier: `${EVENING_PREFIX}${i}`,
+          content: {
+            title: t('Outfit für morgen festlegen?'),
+            body: t('Such dir jetzt in Ruhe dein Outfit für morgen aus. Dann ist der Morgen entspannt.'),
+            data: { type: 'evening' },
+            color: colors.highlight,
+          },
+          trigger: { type: n.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL_DAILY },
+        });
+      }
     }
   } catch {
     // Siehe oben: nie den eigentlichen Ablauf stören.

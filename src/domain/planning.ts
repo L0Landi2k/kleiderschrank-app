@@ -62,3 +62,31 @@ export function dropGarmentsFromPlans(planned: readonly PlannedOutfit[], removed
     .map((p) => (p.garmentIds.some((id) => removed.has(id)) ? { ...p, garmentIds: p.garmentIds.filter((id) => !removed.has(id)) } : p))
     .filter((p) => p.garmentIds.length > 0);
 }
+
+/** So viele Abende plant die Erinnerung „Outfit für morgen“ im Voraus (wird bei jedem App-Start erneuert). */
+export const EVENING_REMINDER_DAYS = 7;
+
+/**
+ * Zeitpunkte der Abend-Erinnerung „Outfit für morgen festlegen“: an den nächsten `days` Abenden um `hour` Uhr,
+ * aber nur, wenn für den Folgetag noch kein gültiger Plan steht. Wer schon geplant hat, wird nicht gestört.
+ */
+export function eveningReminderTimes(
+  now: Date,
+  hour: number,
+  planned: readonly PlannedOutfit[],
+  garments: readonly Pick<Garment, 'id' | 'archivedAt'>[],
+  days: number = EVENING_REMINDER_DAYS,
+): Date[] {
+  const times: Date[] = [];
+  let evenings = 0;
+  for (let i = 0; i <= days && evenings < days; i++) {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hour, 0, 0, 0);
+    if (at.getTime() <= now.getTime()) continue;
+    evenings++;
+    const nextDay = new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1);
+    const date = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
+    if (validPlanFor(planned, date, garments)) continue;
+    times.push(at);
+  }
+  return times;
+}

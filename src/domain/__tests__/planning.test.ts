@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { dropGarmentsFromPlans, isPlanValid, nextPlan, planFor, upsertPlan, validPlanFor } from '../planning';
+import { dropGarmentsFromPlans, eveningReminderTimes, isPlanValid, nextPlan, planFor, upsertPlan, validPlanFor } from '../planning';
 import type { PlannedOutfit } from '../types';
 
 const TODAY = '2026-12-01';
@@ -40,5 +40,32 @@ describe('planning', () => {
     expect(next).toEqual([plan('2026-12-02', ['a'])]);
     // Unveränderte Pläne bleiben dieselben Objekte.
     expect(dropGarmentsFromPlans(planned, new Set(['x']))[0]).toBe(planned[0]);
+  });
+
+  describe('Abend-Erinnerung', () => {
+    const at = (y: number, m: number, d: number, h: number) => new Date(y, m - 1, d, h, 0, 0, 0);
+
+    it('plant die nächsten Abende ab heute, wenn es noch vor der Uhrzeit ist', () => {
+      const times = eveningReminderTimes(at(2026, 12, 1, 9), 20, [], garments, 3);
+      expect(times).toEqual([at(2026, 12, 1, 20), at(2026, 12, 2, 20), at(2026, 12, 3, 20)]);
+    });
+
+    it('beginnt morgen, wenn die Uhrzeit heute vorbei ist', () => {
+      const times = eveningReminderTimes(at(2026, 12, 1, 21), 20, [], garments, 2);
+      expect(times).toEqual([at(2026, 12, 2, 20), at(2026, 12, 3, 20)]);
+    });
+
+    it('überspringt Abende, deren Folgetag schon gültig geplant ist', () => {
+      const planned = [plan('2026-12-02', ['a']), plan('2026-12-03', ['c'])];
+      const times = eveningReminderTimes(at(2026, 12, 1, 9), 20, planned, garments, 3);
+      // 1.12. fällt weg (2.12. geplant), 2.12. bleibt (Plan für 3.12. ist ungültig: Teil aussortiert)
+      expect(times[0]).toEqual(at(2026, 12, 2, 20));
+      expect(times).toHaveLength(2);
+    });
+
+    it('funktioniert über den Monatswechsel', () => {
+      const times = eveningReminderTimes(at(2026, 12, 31, 8), 21, [plan('2027-01-01', ['a'])], garments, 2);
+      expect(times).toEqual([at(2027, 1, 1, 21)]);
+    });
   });
 });

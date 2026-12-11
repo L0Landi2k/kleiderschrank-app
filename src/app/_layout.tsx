@@ -81,7 +81,8 @@ export default function RootLayout() {
     resumePriceLookups();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = useWardrobe.subscribe((state, prev) => {
-      if (state.garments === prev.garments) return;
+      // Pläne ändern die Abend-Erinnerung (geplante Abende fallen weg).
+      if (state.garments === prev.garments && state.planned === prev.planned) return;
       clearTimeout(timer);
       timer = setTimeout(resumePriceLookups, 4000);
     });
