@@ -7,6 +7,7 @@ import { TextField } from '@/components/wardrobe/fields';
 import { IconButton, Notice, Txt } from '@/components/ui';
 import { categoryLabel } from '@/domain/catalog';
 import { packGroups, packProgress } from '@/domain/trip';
+import { extraGroupLabel, groupExtras, travelDayPieces } from '@/domain/packing';
 import type { Garment, Trip, WardrobeType } from '@/domain/types';
 import { t, tp } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
@@ -22,7 +23,10 @@ function Check({ on }: { on: boolean }) {
 function packSummary(pieces: number, extras: number): string {
   const p = tp(pieces, '1 Teil', '{count} Teile');
   if (!extras) return p;
-  return t('{p} + {extras}', { p, extras: tp(extras, '1 Extra', '{count} Extras') });
+  return t('{p} + {extras}', {
+    p,
+    extras: tp(extras, '1 Extra', '{count} Extras'),
+  });
 }
 
 /**
@@ -51,6 +55,9 @@ export function PackList({
   const progress = packProgress(trip);
   const all = progress.total > 0 && progress.done === progress.total;
   const n = trip.days.length;
+  // Mit Gepäckangabe: sperrigste Jacke und Schuhe am Reisetag anziehen (siehe Füllstand).
+  const worn = new Set(trip.luggage ? travelDayPieces(groups.flatMap((g) => g.items.map((i) => i.garment))).map((g) => g.id) : []);
+  const extraGroups = groupExtras(trip.extras);
 
   const add = () => {
     if (!draft.trim()) return;
@@ -63,14 +70,27 @@ export function PackList({
       <View style={styles.progress}>
         <View style={styles.progressHead}>
           <Txt variant="title" testID="pack-progress">
-            {t('{done} von {total} gepackt', { done: progress.done, total: progress.total })}
+            {t('{done} von {total} gepackt', {
+              done: progress.done,
+              total: progress.total,
+            })}
           </Txt>
           <Txt variant="caption" testID="pack-summary">
-            {packSummary(groups.reduce((a, g) => a + g.items.length, 0), trip.extras.length)}
+            {packSummary(
+              groups.reduce((a, g) => a + g.items.length, 0),
+              trip.extras.length,
+            )}
           </Txt>
         </View>
         <View style={styles.bar}>
-          <View style={[styles.barFill, { width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }]} />
+          <View
+            style={[
+              styles.barFill,
+              {
+                width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%`,
+              },
+            ]}
+          />
         </View>
       </View>
       {all ? (
@@ -84,14 +104,24 @@ export function PackList({
           <Txt variant="label" style={styles.groupTitle}>
             {categoryLabel(group.category, wardrobeType)}
           </Txt>
-          {group.items.map(({ garment, days, packed }) => {
-            const note = garment.archivedAt ? t('Aussortiert') : days === n && n > 1 ? tp(n, 'Alle {count} Tage', 'Alle {count} Tage') : daysLabel(days);
+          {group.items.map(({ garment, days, packed, layer }) => {
+            const base = garment.archivedAt
+              ? t('Aussortiert')
+              : layer
+                ? t('Zum Drüberziehen, passt über deine Oberteile')
+                : days === n && n > 1
+                  ? tp(n, 'Alle {count} Tage', 'Alle {count} Tage')
+                  : daysLabel(days);
+            const note = worn.has(garment.id) ? t('{note} · am Reisetag anziehen', { note: base }) : base;
             return (
               <Pressable
                 key={garment.id}
                 testID={`pack-item-${garment.id}`}
                 accessibilityRole="checkbox"
-                accessibilityLabel={t('{name}, {note}', { name: garment.name, note })}
+                accessibilityLabel={t('{name}, {note}', {
+                  name: garment.name,
+                  note,
+                })}
                 accessibilityState={{ checked: packed }}
                 onPress={() => onTogglePiece(garment.id)}
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
@@ -115,30 +145,37 @@ export function PackList({
 
       <View style={styles.group}>
         <Txt variant="label" style={styles.groupTitle}>
-          {t('Außerdem')}
+          {t('Nichts vergessen')}
         </Txt>
-        {trip.extras.map((e) => (
-          <View key={e.id} style={styles.extraRow}>
-            <Pressable
-              testID={`pack-extra-${e.id}`}
-              accessibilityRole="checkbox"
-              accessibilityLabel={e.label}
-              accessibilityState={{ checked: e.packed }}
-              onPress={() => onToggleExtra(e.id)}
-              style={({ pressed }) => [styles.extraMain, pressed && styles.rowPressed]}>
-              <Check on={e.packed} />
-              <Txt style={[{ flex: 1 }, e.packed && styles.doneText]} numberOfLines={2}>
-                {e.label}
-              </Txt>
-            </Pressable>
-            <IconButton
-              testID={`pack-extra-remove-${e.id}`}
-              icon="close"
-              size={16}
-              color={colors.textFaint}
-              label={t('{label} entfernen', { label: e.label })}
-              onPress={() => onRemoveExtra(e.id)}
-            />
+        {extraGroups.map(({ group, items }) => (
+          <View key={group ?? 'own'} style={styles.extraGroup} testID={`pack-extras-${group ?? 'own'}`}>
+            <Txt variant="caption" style={styles.extraGroupTitle}>
+              {extraGroupLabel(group)}
+            </Txt>
+            {items.map((e) => (
+              <View key={e.id} style={styles.extraRow}>
+                <Pressable
+                  testID={`pack-extra-${e.id}`}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={e.label}
+                  accessibilityState={{ checked: e.packed }}
+                  onPress={() => onToggleExtra(e.id)}
+                  style={({ pressed }) => [styles.extraMain, pressed && styles.rowPressed]}>
+                  <Check on={e.packed} />
+                  <Txt style={[{ flex: 1 }, e.packed && styles.doneText]} numberOfLines={2}>
+                    {e.label}
+                  </Txt>
+                </Pressable>
+                <IconButton
+                  testID={`pack-extra-remove-${e.id}`}
+                  icon="close"
+                  size={16}
+                  color={colors.textFaint}
+                  label={t('{label} entfernen', { label: e.label })}
+                  onPress={() => onRemoveExtra(e.id)}
+                />
+              </View>
+            ))}
           </View>
         ))}
         <TextField
@@ -161,12 +198,33 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.lg },
   flush: { marginHorizontal: 0 },
   progress: { gap: spacing.sm },
-  progressHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md },
-  bar: { height: 4, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden' },
-  barFill: { height: 4, borderRadius: radius.pill, backgroundColor: colors.highlight },
+  progressHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  bar: {
+    height: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.highlight,
+  },
   group: { gap: spacing.xxs },
   groupTitle: { paddingBottom: spacing.xs, color: colors.textMuted },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.xs, borderRadius: radius.sm },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 64,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
   rowPressed: { opacity: 0.6 },
   thumb: { width: 52, height: 52, borderRadius: radius.sm, overflow: 'hidden' },
   rowText: { flex: 1, minWidth: 0, gap: spacing.xxs },
@@ -184,6 +242,14 @@ const styles = StyleSheet.create({
   },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   extraRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  extraMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 },
+  extraMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 48,
+  },
   addField: { marginTop: spacing.sm },
+  extraGroup: { gap: spacing.xxs, paddingBottom: spacing.sm },
+  extraGroupTitle: { fontWeight: '600', color: colors.text },
 });

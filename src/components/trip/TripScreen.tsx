@@ -10,8 +10,8 @@ import { isoDate } from '@/domain/catalog';
 import { outfitKey } from '@/domain/outfitEngine';
 import { occasionLabel } from '@/domain/occasions';
 import { addDays } from '@/domain/rotation';
-import { FORECAST_DAYS, forecastHeadline, forecastReach, tripDayAdvice, tripLength, TRIP_MAX_DAYS } from '@/domain/trip';
-import type { Garment, OccasionId, Trip, TripDay } from '@/domain/types';
+import { capsuleCombos, FORECAST_DAYS, forecastHeadline, forecastReach, tripDayAdvice, tripLength, TRIP_MAX_DAYS } from '@/domain/trip';
+import type { Garment, OccasionId, StylePrefs, Trip, TripDay } from '@/domain/types';
 import { seasonName, weatherIcon, weatherSummary, type DayWeather } from '@/domain/weather';
 import { t, tp } from '@/i18n';
 import {
@@ -19,6 +19,7 @@ import {
   adoptTripPlans,
   checkTripForecast,
   keepTripAsIs,
+  repackTrip,
   reshuffleTrip,
   swapTripDay,
   tripPlanConflicts,
@@ -29,10 +30,17 @@ import { useOccasions, useWardrobe } from '@/store/wardrobe';
 import { colors, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
 
 import { countdown, dayMonth, daysLabel, formatRange, shortDate, weekdayShort } from './format';
+import { LuggageCard } from './LuggageCard';
 import { PackList } from './PackList';
+import type { TripLuggage } from '@/domain/packing';
 import { TripTopBar } from './TripTopBar';
 
-const SEASON_ICON = { winter: 'thermometer-outline', autumn: 'leaf-outline', spring: 'flower-outline', summer: 'sunny-outline' } as const;
+const SEASON_ICON = {
+  winter: 'thermometer-outline',
+  autumn: 'leaf-outline',
+  spring: 'flower-outline',
+  summer: 'sunny-outline',
+} as const;
 
 /** Herkunft des Wetters in einem ehrlichen Satz. */
 function sourceLabel(trip: Trip, today: string): string {
@@ -40,7 +48,11 @@ function sourceLabel(trip: Trip, today: string): string {
   const forecast = trip.days.filter((d) => d.source === 'forecast');
   if (forecast.length === trip.days.length) return t('Vorhersage für {city}', { city: trip.city.name });
   const season = seasonName(tripDayAdvice(trip.days[trip.days.length - 1], trip.city.lat).season);
-  if (forecast.length) return t('Vorhersage bis {date}, danach nach Jahreszeit ({season})', { date: dayMonth(forecast[forecast.length - 1].date), season });
+  if (forecast.length)
+    return t('Vorhersage bis {date}, danach nach Jahreszeit ({season})', {
+      date: dayMonth(forecast[forecast.length - 1].date),
+      season,
+    });
   // Noch zu weit weg: ab wann es die echte Vorhersage gibt.
   if (trip.start > forecastReach(today)) {
     return t('Geplant nach Jahreszeit ({season}). Die echte Vorhersage folgt ab dem {date}.', {
@@ -53,9 +65,16 @@ function sourceLabel(trip: Trip, today: string): string {
 
 /** Wetterzeile in einer Tageskarte. */
 function dayWeatherLine(day: TripDay, lat: number): { icon: string; text: string } {
-  if (day.weather) return { icon: weatherIcon(day.weather.code), text: weatherSummary(day.weather) };
+  if (day.weather)
+    return {
+      icon: weatherIcon(day.weather.code),
+      text: weatherSummary(day.weather),
+    };
   const season = tripDayAdvice(day, lat).season;
-  return { icon: SEASON_ICON[season], text: t('Nach Jahreszeit: {season}', { season: seasonName(season) }) };
+  return {
+    icon: SEASON_ICON[season],
+    text: t('Nach Jahreszeit: {season}', { season: seasonName(season) }),
+  };
 }
 
 function WeatherStrip({ trip }: { trip: Trip }) {
@@ -84,6 +103,68 @@ function WeatherStrip({ trip }: { trip: Trip }) {
   );
 }
 
+/** „Aus 9 Teilen werden 14 Outfits“, Zwiebellook-Hinweis und Kombis für spontane Tage. */
+function CombosSection({
+  trip,
+  garments,
+  prefs,
+  bagMode,
+}: {
+  trip: Trip;
+  garments: Garment[];
+  prefs: StylePrefs;
+  bagMode: 'optional' | 'preferred';
+}) {
+  const customOccasions = useWardrobe((s) => s.customOccasions);
+  const combos = capsuleCombos(trip, garments, prefs, {
+    customOccasions,
+    bagMode,
+  });
+  if (!combos.pieces) return null;
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  return (
+    <View style={styles.combos} testID="trip-combos">
+      <View style={styles.combosHead}>
+        <Ionicons name="git-merge-outline" size={18} color={colors.highlight} />
+        <Txt variant="title" style={{ flex: 1 }} testID="trip-combos-count">
+          {tp(combos.combos, 'Aus {pieces} Teilen wird 1 Outfit', 'Aus {pieces} Teilen werden {count} Outfits', { pieces: combos.pieces })}
+        </Txt>
+      </View>
+      {combos.layers.map((l) => (
+        <Txt key={l.garment.id} variant="small" muted testID={`trip-layer-${l.garment.id}`}>
+          {tp(
+            l.over,
+            'Zwiebellook: {name} passt über dein Oberteil, für kühle Abende oder den Flieger.',
+            'Zwiebellook: {name} passt über {count} Oberteile, für kühle Abende oder den Flieger.',
+            {
+              name: l.garment.name,
+            },
+          )}
+        </Txt>
+      ))}
+      {combos.bonus.length ? (
+        <>
+          <Txt variant="small" muted>
+            {t('Geht auch, ohne ein Teil mehr einzupacken:')}
+          </Txt>
+          {combos.bonus.map((b, i) => (
+            <PlannedCard
+              key={b.garmentIds.join('|')}
+              testID={`trip-bonus-${i}`}
+              tone="neutral"
+              icon="sparkles-outline"
+              title={t('Extra-Kombi {n}', { n: i + 1 })}
+              subtitle={occasionLabel(b.occasion, customOccasions) || t('Casual')}
+              garments={b.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g)}
+              onPressGarment={(g) => router.push(`/garment/${g.id}` as never)}
+            />
+          ))}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 /** Eine Reise: Kopf mit Wetter, dann Packliste oder Outfits je Tag. */
 /** So lange zeigt „Übernehmen“ seine Bestätigung. */
 const CONFIRM_MS = 3000;
@@ -94,6 +175,7 @@ export function TripScreen({ id }: { id: string }) {
   const garments = useWardrobe((s) => s.garments);
   const customOccasions = useWardrobe((s) => s.customOccasions);
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
+  const prefs = useWardrobe((s) => s.prefs);
   const occasions = useOccasions();
   const togglePacked = useTrips((s) => s.togglePacked);
   const toggleExtra = useTrips((s) => s.toggleExtra);
@@ -105,7 +187,10 @@ export function TripScreen({ id }: { id: string }) {
   const [segment, setSegment] = useState<'pack' | 'outfits'>('pack');
   const [menuOpen, setMenuOpen] = useState(false);
   const [update, setUpdate] = useState<ForecastUpdate | null>(null);
-  const [message, setMessage] = useState<{ tone: 'success' | 'info'; text: string } | null>(null);
+  const [message, setMessage] = useState<{
+    tone: 'success' | 'info';
+    text: string;
+  } | null>(null);
   const [shown, setShown] = useState<Record<string, string[]>>({});
   const [occasionFor, setOccasionFor] = useState<string | null>(null);
   /** Tag, für den „Anderes Outfit“ nichts Neues mehr fand (Hinweis direkt in der Karte). */
@@ -169,7 +254,10 @@ export function TripScreen({ id }: { id: string }) {
     const list = ids.map((x) => byId.get(x)?.name).filter((n): n is string => !!n);
     return list.length <= 2
       ? list.join(t(' und '))
-      : t('{names} und {count} weitere', { names: list.slice(0, 2).join(', '), count: list.length - 2 });
+      : t('{names} und {count} weitere', {
+          names: list.slice(0, 2).join(', '),
+          count: list.length - 2,
+        });
   };
 
   const adapt = () => {
@@ -184,6 +272,19 @@ export function TripScreen({ id }: { id: string }) {
       tone: 'success',
       text: parts.length ? t('Koffer angepasst. {changes}.', { changes: parts.join('. ') }) : t('Koffer angepasst. Die Teile bleiben dieselben.'),
     });
+  };
+
+  const repack = (luggage: TripLuggage) => {
+    const diff = repackTrip(trip, luggage);
+    const parts = [
+      diff.added.length ? t('Neu dabei: {names}', { names: names(diff.added) }) : '',
+      diff.removed.length ? t('Bleibt zu Hause: {names}', { names: names(diff.removed) }) : '',
+    ].filter(Boolean);
+    if (parts.length)
+      setMessage({
+        tone: 'success',
+        text: t('Neu gepackt. {changes}.', { changes: parts.join('. ') }),
+      });
   };
 
   const keep = () => {
@@ -262,13 +363,28 @@ export function TripScreen({ id }: { id: string }) {
       />
       {menuOpen ? (
         <>
-          <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} accessibilityLabel={t('Menü schließen')} testID="trip-menu-close" />
+          <Pressable
+            style={styles.menuBackdrop}
+            onPress={() => setMenuOpen(false)}
+            accessibilityLabel={t('Menü schließen')}
+            testID="trip-menu-close"
+          />
           <View style={styles.menu} testID="trip-menu-sheet">
-            <Pressable testID="trip-reshuffle" accessibilityRole="button" accessibilityLabel={t('Neu mischen')} onPress={reshuffle} style={({ pressed }) => [styles.menuItem, pressed && styles.menuPressed]}>
+            <Pressable
+              testID="trip-reshuffle"
+              accessibilityRole="button"
+              accessibilityLabel={t('Neu mischen')}
+              onPress={reshuffle}
+              style={({ pressed }) => [styles.menuItem, pressed && styles.menuPressed]}>
               <Ionicons name="shuffle" size={18} color={colors.text} />
               <Txt>{t('Neu mischen')}</Txt>
             </Pressable>
-            <Pressable testID="trip-delete" accessibilityRole="button" accessibilityLabel={t('Reise löschen')} onPress={() => void remove()} style={({ pressed }) => [styles.menuItem, pressed && styles.menuPressed]}>
+            <Pressable
+              testID="trip-delete"
+              accessibilityRole="button"
+              accessibilityLabel={t('Reise löschen')}
+              onPress={() => void remove()}
+              style={({ pressed }) => [styles.menuItem, pressed && styles.menuPressed]}>
               <Ionicons name="trash-outline" size={18} color={colors.dislike} />
               <Txt style={{ color: colors.dislike }}>{t('Reise löschen')}</Txt>
             </Pressable>
@@ -296,8 +412,16 @@ export function TripScreen({ id }: { id: string }) {
           </Txt>
         </View>
 
+        <View style={styles.block}>
+          <LuggageCard trip={trip} garments={garments} onChange={repack} />
+        </View>
+
         {fullLength > TRIP_MAX_DAYS ? (
-          <Notice tone="info" text={t('Wir planen die ersten {days} Tage, danach kombinierst du aus dem Koffer neu.', { days: TRIP_MAX_DAYS })} style={styles.block} />
+          <Notice
+            tone="info"
+            text={t('Wir planen die ersten {days} Tage, danach kombinierst du aus dem Koffer neu.', { days: TRIP_MAX_DAYS })}
+            style={styles.block}
+          />
         ) : null}
 
         {update ? (
@@ -355,8 +479,12 @@ export function TripScreen({ id }: { id: string }) {
             icon="shirt-outline"
             text={
               gaps.length === 1
-                ? t('Für {date} fehlt noch etwas Passendes.', { date: shortDate(gaps[0].date) })
-                : t('Für {count} Tage fehlt noch etwas Passendes.', { count: gaps.length })
+                ? t('Für {date} fehlt noch etwas Passendes.', {
+                    date: shortDate(gaps[0].date),
+                  })
+                : t('Für {count} Tage fehlt noch etwas Passendes.', {
+                    count: gaps.length,
+                  })
             }
             style={styles.block}
             action={<TextLink testID="trip-gap-wardrobe" label={t('Zum Schrank')} onPress={() => router.navigate('/' as never)} />}
@@ -385,7 +513,10 @@ export function TripScreen({ id }: { id: string }) {
                   testID={`trip-day-${d.date}`}
                   tone="neutral"
                   icon="calendar-outline"
-                  title={t('Tag {day} · {date}', { day: i + 1, date: shortDate(d.date) })}
+                  title={t('Tag {day} · {date}', {
+                    day: i + 1,
+                    date: shortDate(d.date),
+                  })}
                   subtitle={occasionLabel(d.occasion, customOccasions) || t('Casual')}
                   note={
                     <View style={styles.dayWeather}>
@@ -432,6 +563,7 @@ export function TripScreen({ id }: { id: string }) {
                 </PlannedCard>
               );
             })}
+            <CombosSection trip={trip} garments={garments} prefs={prefs} bagMode={wardrobeType === 'men' ? 'optional' : 'preferred'} />
             <Button
               testID="trip-adopt"
               label={adoptedNow || trip.adoptedAt ? t('Im Kalender') : t('Outfits in den Kalender übernehmen')}
@@ -453,8 +585,17 @@ export function TripScreen({ id }: { id: string }) {
 
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingBottom: spacing.xxl * 2, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
-  head: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.xs },
+  content: {
+    paddingBottom: spacing.xxl * 2,
+    width: '100%',
+    maxWidth: MAX_CONTENT_WIDTH,
+    alignSelf: 'center',
+  },
+  head: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    gap: spacing.xs,
+  },
   weather: { marginTop: spacing.lg, gap: spacing.sm },
   strip: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   stripDay: {
@@ -480,15 +621,38 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
-  segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  segment: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+  },
   segmentOn: { backgroundColor: colors.bg, ...shadow.sm },
-  days: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.md },
+  days: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    gap: spacing.md,
+  },
+  combos: { gap: spacing.sm, paddingTop: spacing.md },
+  combosHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dayCard: {},
   dayWeather: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dayActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  dayActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   occasionChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chipOnCard: { backgroundColor: colors.bg },
-  menuBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10 },
+  menuBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 10,
+  },
   menu: {
     position: 'absolute',
     top: 52,
@@ -500,6 +664,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     ...shadow.md,
   },
-  menuItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.lg },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 48,
+    paddingHorizontal: spacing.lg,
+  },
   menuPressed: { backgroundColor: colors.surface },
 });
