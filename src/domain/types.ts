@@ -4,6 +4,7 @@
  */
 
 import type { NewPriceCheck } from './newPrice';
+import type { ExtraGroup, TripKind, TripLuggage } from './packing';
 import type { DayWeather, WeatherCity } from './weather';
 
 export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'bags', 'jewelry', 'accessories'] as const;
@@ -394,6 +395,10 @@ export interface TripExtra {
   id: string;
   label: string;
   packed: boolean;
+  /** Abschnitt der Checkliste (fehlt = eigener Eintrag). */
+  group?: ExtraGroup;
+  /** Geschätzter Platz im Gepäck (Liter); fehlt bei eigenen Einträgen. */
+  liters?: number;
 }
 
 /** Eine geplante Reise: Ziel, Zeitraum, Outfits je Tag und Packliste. */
@@ -410,6 +415,12 @@ export interface Trip {
   /** Abgehakte Teile (Garment-IDs). */
   packed: string[];
   extras: TripExtra[];
+  /** Gepäck und Platz für Kosmetik & Co.; fehlt bei älteren Reisen (dann ohne Packmaß). */
+  luggage?: TripLuggage;
+  /** Reiseart (Strand, Wellness, Berge …): steuert Anlässe und Checkliste. */
+  kinds?: TripKind[];
+  /** Extra-Schicht zum Drüberziehen (Strick), ohne festen Tag – gehört zum Koffer. */
+  layerIds?: string[];
   /** Letzter erfolgreicher Wetterabruf (ms). */
   weatherAt?: number;
   /** Startwert der Zusammenstellung („Neu mischen“ zählt hoch). */

@@ -22,6 +22,7 @@ import {
 } from '@/domain/trip';
 import type { Garment, OccasionId, StylePrefs, Trip } from '@/domain/types';
 import type { DayWeather, WeatherCity } from '@/domain/weather';
+import { LUGGAGE_LITERS, luggageCaps, OTHER_SHARE_VALUE, type TripKind, type TripLuggage } from '@/domain/packing';
 import { fetchForecast } from '@/services/weather';
 import { useTrips } from '@/store/trips';
 import { useWardrobe } from '@/store/wardrobe';
@@ -34,16 +35,28 @@ import { useWardrobe } from '@/store/wardrobe';
 /** Höchstens so oft wird die Vorhersage einer Reise neu geholt. */
 const REFRESH_MS = 3 * 60 * 60 * 1000;
 
-function context(): { pool: Garment[]; prefs: StylePrefs; opts: Omit<CapsuleOptions, 'seed' | 'keep'> } {
+function context(trip?: Pick<Trip, 'luggage'>): {
+  pool: Garment[];
+  prefs: StylePrefs;
+  opts: Omit<CapsuleOptions, 'seed' | 'keep'>;
+} {
   const s = useWardrobe.getState();
   const type = s.profile.wardrobeType;
   return {
     pool: forWardrobe(activeGarments(s.garments), type),
     prefs: s.prefs,
     // Wie auf „Heute“: Damen und Individuell mit Tasche, Herren nur, wenn sie zum Anlass passt.
-    opts: { customOccasions: s.customOccasions, bagMode: type === 'men' ? 'optional' : 'preferred' },
+    opts: {
+      customOccasions: s.customOccasions,
+      bagMode: type === 'men' ? 'optional' : 'preferred',
+      // Einzelner Tag („Anderes Outfit“): Gepäckdeckel und ein leiser Platz-Abzug, damit nichts Sperriges dazukommt.
+      ...(trip?.luggage ? { caps: luggageCaps(trip.luggage.size), volumeWeight: 1 } : {}),
+    },
   };
 }
+
+/** „Ausgehen & Feiern“: Abende dürfen öfter vorkommen. */
+const repeatFor = (kinds: readonly TripKind[] | undefined): OccasionId[] => (kinds?.includes('party') ? ['evening'] : []);
 
 /** Vorhersage für die Reisetage, die schon in Reichweite liegen; offline oder zu weit weg: leer. */
 async function forecastFor(city: Pick<WeatherCity, 'lat' | 'lon'>, dates: readonly string[]): Promise<DayWeather[] | null> {
@@ -63,6 +76,8 @@ export async function createTrip(input: {
   occasions: OccasionId[];
   /** Feste Anlässe je Datum (aus dem Kalender), z. B. Festlich am Tag der Hochzeit. */
   fixedOccasions?: Record<string, OccasionId>;
+  luggage?: TripLuggage;
+  kinds?: TripKind[];
 }): Promise<Trip> {
   const dates = tripDates(input.start, input.end);
   const forecast = await forecastFor(input.city, dates);
@@ -73,11 +88,13 @@ export async function createTrip(input: {
     start: input.start,
     end: input.end,
     occasions: input.occasions.length ? input.occasions : ['casual'],
-    days: planTripDays(dates, input.occasions, forecast ?? [], input.fixedOccasions),
+    days: planTripDays(dates, input.occasions, forecast ?? [], input.fixedOccasions, repeatFor(input.kinds)),
     packed: [],
     extras: [],
     weatherAt: forecast?.length ? Date.now() : undefined,
     seed: 1,
+    luggage: input.luggage,
+    kinds: input.kinds?.length ? input.kinds : undefined,
   };
   const { pool, prefs, opts } = context();
   const trip = fillTrip(base, pool, prefs, opts);
@@ -103,7 +120,12 @@ function syncAdoptedPlans(before: Trip, after: Trip) {
     const plan = planFor(planned, d.date);
     // Nur Pläne anfassen, die aus der Reise stammen (oder leere Tage).
     if (plan && outfitKey(plan.garmentIds) !== prevKey) continue;
-    if (d.garmentIds.length) planOutfit({ date: d.date, garmentIds: d.garmentIds, occasion: d.occasion });
+    if (d.garmentIds.length)
+      planOutfit({
+        date: d.date,
+        garmentIds: d.garmentIds,
+        occasion: d.occasion,
+      });
     else if (plan) removePlan(plan.id);
   }
 }
@@ -120,6 +142,24 @@ export function reshuffleTrip(trip: Trip): Trip {
   const next = fillTrip({ ...trip, seed: trip.seed + 1 }, pool, prefs, opts);
   commit(trip, next);
   return next;
+}
+
+/**
+ * Gepäck geändert (Größe, Platz für Kosmetik & Co., Flug): Koffer neu packen. Von Hand gewählte Tage
+ * und Abgehaktes bleiben; der bisherige Koffer kostet nichts, damit sich nur ändert, was muss.
+ */
+export function repackTrip(trip: Trip, luggage: TripLuggage): { added: string[]; removed: string[] } {
+  const { pool, prefs, opts } = context();
+  const smaller = !!trip.luggage && luggageRank(luggage) < luggageRank(trip.luggage);
+  // Kleiner geworden: neu ausdenken (sonst hält der alte Koffer fest). Größer: Bestehendes behalten.
+  const next = fillTrip({ ...trip, luggage }, pool, prefs, opts, smaller ? [] : tripPieces(trip));
+  commit(trip, next);
+  return piecesDiff(tripPieces(trip), tripPieces(next));
+}
+
+/** Grobe Rangfolge „mehr Platz für Kleidung“. */
+function luggageRank(l: TripLuggage): number {
+  return LUGGAGE_LITERS[l.size] * (1 - OTHER_SHARE_VALUE[l.other]);
 }
 
 /** Neue Vorhersage, die den Koffer betrifft – die Nutzerin entscheidet, ob angepasst wird. */
@@ -140,7 +180,9 @@ export async function checkTripForecast(trip: Trip, options?: { force?: boolean 
   const today = isoDate();
   if (trip.end < today) return null;
   const reach = forecastReach(today);
-  const needed = trip.days.some((d) => d.date >= today && d.date <= reach && (d.source !== 'forecast' || !trip.weatherAt || Date.now() - trip.weatherAt > REFRESH_MS));
+  const needed = trip.days.some(
+    (d) => d.date >= today && d.date <= reach && (d.source !== 'forecast' || !trip.weatherAt || Date.now() - trip.weatherAt > REFRESH_MS),
+  );
   if (!needed && !options?.force) return null;
   const fresh = await forecastFor(
     trip.city,
@@ -174,7 +216,10 @@ export function keepTripAsIs(trip: Trip, update: ForecastUpdate) {
 export function adaptTrip(trip: Trip, update: ForecastUpdate): { added: string[]; removed: string[] } {
   const { pool, prefs, opts } = context();
   // Nur Tage, deren Outfit nicht mehr zum Wetter passt, werden neu gewählt.
-  const next: Trip = { ...adaptTripToForecast(trip, update.fresh, update.changed, pool, prefs, opts), weatherAt: Date.now() };
+  const next: Trip = {
+    ...adaptTripToForecast(trip, update.fresh, update.changed, pool, prefs, opts),
+    weatherAt: Date.now(),
+  };
   commit(trip, next);
   return piecesDiff(tripPieces(trip), tripPieces(next));
 }
@@ -184,11 +229,23 @@ export function adaptTrip(trip: Trip, update: ForecastUpdate): { added: string[]
  * dieses Tages. Liefert die neuen Teile oder undefined, wenn nichts anderes passt.
  */
 export function swapTripDay(trip: Trip, date: string, shown: readonly string[], occasion?: OccasionId): string[] | undefined {
-  const { pool, prefs, opts } = context();
-  const t = occasion ? { ...trip, days: trip.days.map((d) => (d.date === date ? { ...d, occasion } : d)) } : trip;
-  const ids = nextOutfitFor(pool, prefs, t, date, { ...opts, seed: trip.seed, excludeKeys: shown });
+  const { pool, prefs, opts } = context(trip);
+  const t = occasion
+    ? {
+        ...trip,
+        days: trip.days.map((d) => (d.date === date ? { ...d, occasion } : d)),
+      }
+    : trip;
+  const ids = nextOutfitFor(pool, prefs, t, date, {
+    ...opts,
+    seed: trip.seed,
+    excludeKeys: shown,
+  });
   if (!ids && !occasion) return undefined;
-  const next: Trip = { ...t, days: t.days.map((d) => (d.date === date ? { ...d, garmentIds: ids ?? [], locked: true } : d)) };
+  const next: Trip = {
+    ...t,
+    days: t.days.map((d) => (d.date === date ? { ...d, garmentIds: ids ?? [], locked: true } : d)),
+  };
   commit(trip, next);
   return ids;
 }
@@ -209,7 +266,11 @@ export function adoptTripPlans(trip: Trip): number {
   let n = 0;
   for (const d of trip.days) {
     if (!d.garmentIds.length || d.date < isoDate()) continue;
-    planOutfit({ date: d.date, garmentIds: d.garmentIds, occasion: d.occasion });
+    planOutfit({
+      date: d.date,
+      garmentIds: d.garmentIds,
+      occasion: d.occasion,
+    });
     n++;
   }
   // Ab jetzt ziehen Änderungen an der Reise die Pläne nach.

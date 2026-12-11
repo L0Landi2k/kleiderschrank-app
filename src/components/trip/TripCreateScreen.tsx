@@ -12,6 +12,7 @@ import { tripCalendarDays, type TripCalendarDay } from '@/domain/calendarOccasio
 import { occasionLabel } from '@/domain/occasions';
 import { addDays } from '@/domain/rotation';
 import { TRIP_MAX_DAYS, tripDates, tripLength } from '@/domain/trip';
+import { DEFAULT_LUGGAGE, TRIP_KIND_ICON, TRIP_KIND_OCCASIONS, TRIP_KINDS, tripKindLabel, type TripKind, type TripLuggage } from '@/domain/packing';
 import type { OccasionId } from '@/domain/types';
 import { cityRegion, type WeatherCity } from '@/domain/weather';
 import { t } from '@/i18n';
@@ -22,6 +23,7 @@ import { useActiveGarments, useOccasions, useWardrobe } from '@/store/wardrobe';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
 import { daysLabel, formatRange, weekdayShort } from './format';
+import { LuggagePicker } from './LuggagePicker';
 import { RangeCalendar, type DateRange } from './RangeCalendar';
 import { TripTopBar } from './TripTopBar';
 
@@ -35,6 +37,8 @@ export function TripCreateScreen() {
   const [range, setRange] = useState<DateRange>({});
   const [chosen, setChosen] = useState<OccasionId[]>(['casual']);
   const [busy, setBusy] = useState(false);
+  const [kinds, setKinds] = useState<TripKind[]>([]);
+  const [luggage, setLuggage] = useState<TripLuggage>(DEFAULT_LUGGAGE);
 
   const customOccasions = useWardrobe((s) => s.customOccasions);
   const calendarOn = useSettings((s) => s.calendarHints);
@@ -75,7 +79,9 @@ export function TripCreateScreen() {
           icon="briefcase-outline"
           title={t('Erst ein paar Teile')}
           text={t('Für einen Koffer brauchen wir Kleidung aus deinem Schrank. {missing}', { missing })}
-          action={<Button testID="trip-go-wardrobe" label={t('Zum Kleiderschrank')} icon="arrow-forward" onPress={() => router.navigate('/' as never)} />}
+          action={
+            <Button testID="trip-go-wardrobe" label={t('Zum Kleiderschrank')} icon="arrow-forward" onPress={() => router.navigate('/' as never)} />
+          }
         />
       </Screen>
     );
@@ -83,6 +89,19 @@ export function TripCreateScreen() {
 
   const toggle = (id: OccasionId) =>
     setChosen((list) => (list.includes(id) ? (list.length > 1 ? list.filter((x) => x !== id) : list) : [...list, id]));
+
+  /** Reiseart an/aus: ihre Anlässe kommen dazu bzw. gehen wieder, wenn keine andere Reiseart sie braucht. */
+  const toggleKind = (kind: TripKind) => {
+    const on = !kinds.includes(kind);
+    const next = on ? [...kinds, kind] : kinds.filter((k) => k !== kind);
+    setKinds(next);
+    setChosen((list) => {
+      if (on) return [...new Set([...list, ...TRIP_KIND_OCCASIONS[kind]])];
+      const still = new Set(next.flatMap((k) => TRIP_KIND_OCCASIONS[k]));
+      const rest = list.filter((o) => still.has(o as never) || !TRIP_KIND_OCCASIONS[kind].includes(o as never));
+      return rest.length ? rest : ['casual'];
+    });
+  };
 
   const length = range.start ? tripLength(range.start, range.end ?? range.start) : 0;
   const ready = !!city && !!range.start && !busy;
@@ -93,7 +112,15 @@ export function TripCreateScreen() {
     try {
       // Nur Kalender-Tage, deren Anlass noch gewählt ist (abgewählt = verteilen wie sonst).
       const fixedOccasions = Object.fromEntries(calendarDays.filter((d) => chosen.includes(d.occasion)).map((d) => [d.date, d.occasion]));
-      const trip = await createTrip({ city, start: range.start, end: range.end ?? range.start, occasions: chosen, fixedOccasions });
+      const trip = await createTrip({
+        city,
+        start: range.start,
+        end: range.end ?? range.start,
+        occasions: chosen,
+        fixedOccasions,
+        kinds,
+        luggage,
+      });
       router.replace(`/trip/${trip.id}` as never);
     } finally {
       setBusy(false);
@@ -147,6 +174,21 @@ export function TripCreateScreen() {
           />
         ) : null}
 
+        <SectionTitle style={styles.section}>{t('Was für eine Reise?')}</SectionTitle>
+        <View style={styles.chips}>
+          {TRIP_KINDS.map((k) => (
+            <Chip
+              key={k}
+              testID={`trip-kind-${k}`}
+              label={tripKindLabel(k)}
+              icon={TRIP_KIND_ICON[k] as IconName}
+              selected={kinds.includes(k)}
+              onPress={() => toggleKind(k)}
+            />
+          ))}
+        </View>
+        <Txt variant="caption">{t('Optional. Bringt passende Anlässe und Dinge wie Badesachen oder Wanderschuhe auf die Checkliste.')}</Txt>
+
         <SectionTitle style={styles.section}>{t('Wofür packst du?')}</SectionTitle>
         {calendarDays.length ? (
           <View style={styles.rangeLine} testID="trip-calendar-line">
@@ -157,7 +199,12 @@ export function TripCreateScreen() {
                 .slice(0, 3)
                 .map((d) => `${d.keyword} (${weekdayShort(d.date)})`)
                 .join(', ')}
-              {calendarDays.length > 3 ? ' …' : ''}. {calendarDays.length === 1 ? t('{occasion} planen wir für diesen Tag ein.', { occasion: occasionLabel(calendarDays[0].occasion, customOccasions) }) : t('Wir planen die Anlässe für diese Tage ein.')}
+              {calendarDays.length > 3 ? ' …' : ''}.{' '}
+              {calendarDays.length === 1
+                ? t('{occasion} planen wir für diesen Tag ein.', {
+                    occasion: occasionLabel(calendarDays[0].occasion, customOccasions),
+                  })
+                : t('Wir planen die Anlässe für diese Tage ein.')}
             </Txt>
           </View>
         ) : null}
@@ -173,7 +220,17 @@ export function TripCreateScreen() {
             />
           ))}
         </View>
-        <Txt variant="caption">{t('Mehrere möglich. Ausgehen und Festlich planen wir je einmal ein, den Rest verteilen wir auf die Tage.')}</Txt>
+        <Txt variant="caption">
+          {kinds.includes('party')
+            ? t('Mehrere möglich. Ausgehen planen wir an mehreren Abenden ein, Festlich einmal.')
+            : t('Mehrere möglich. Ausgehen und Festlich planen wir je einmal ein, den Rest verteilen wir auf die Tage.')}
+        </Txt>
+
+        <SectionTitle style={styles.section}>{t('Womit reist du?')}</SectionTitle>
+        <LuggagePicker value={luggage} onChange={setLuggage} testPrefix="trip-new-luggage" />
+        <Txt variant="caption">
+          {t('Wenig Platz? Dann kombinieren wir mehr: eine Hose zu mehreren Oberteilen, Strick zum Drüberziehen statt einer zweiten Jacke.')}
+        </Txt>
 
         <Button
           testID="trip-create"
@@ -204,8 +261,22 @@ const styles = StyleSheet.create({
     maxWidth: MAX_CONTENT_WIDTH,
     alignSelf: 'center',
   },
-  city: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
-  cityIcon: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  city: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
+  cityIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.bg,
+  },
   section: { paddingHorizontal: 0, paddingTop: spacing.lg, paddingBottom: 0 },
   rangeLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

@@ -335,7 +335,8 @@ describe('Packliste', () => {
     expect(defaultExtras(wet).map((e) => e.id)).toContain('x_umbrella');
     expect(defaultExtras(days).map((e) => e.id)).not.toContain('x_umbrella');
     const hot: TripDay[] = [{ ...days[0], weather: mild('2026-12-14', { tempMax: 29 }), source: 'forecast' }];
-    expect(defaultExtras(hot).map((e) => e.id)).toEqual(['x_sunglasses']);
+    expect(defaultExtras(hot).map((e) => e.id)).toContain('x_sunglasses');
+    expect(defaultExtras(hot).map((e) => e.id)).not.toContain('x_underwear');
     expect(defaultExtras(days).map((e) => e.label)).toContain('Unterwäsche und Socken (2×)');
   });
 
