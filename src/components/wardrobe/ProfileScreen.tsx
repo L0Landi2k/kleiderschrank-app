@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, ColorDot, Notice, RadioRow, Screen, StatusLine, ToggleRow, Txt } from '@/components/ui';
-import { COLOR_INFO, formatPrice } from '@/domain/catalog';
+import { COLOR_INFO, formatPrice, WARDROBE_TYPE_INFO } from '@/domain/catalog';
 import type { ColorName } from '@/domain/types';
 import { describeAiError, getAiClient } from '@/services/ai/client';
 import { needsStudio } from '@/services/studio';
@@ -37,7 +37,7 @@ import { KeyboardScroll } from './KeyboardScroll';
 import { LanguageSection } from './LanguageSection';
 import { currentUpdate } from '@/services/updates';
 
-import { LinkRow, OccasionsSection, RotationSection, ValueSection } from './RotationSection';
+import { LinkRow, OccasionsSection, RemindersSection, RotationSection, ValueSection } from './RotationSection';
 import { useDemoLoader } from './useDemoLoader';
 import { WardrobeTypeChooser } from './WardrobeTypeChooser';
 
@@ -47,7 +47,10 @@ export function ProfileScreen() {
   const backend = isBackendMode();
   const aiConfigured = isAiConfigured({ apiKey: useSettings((s) => s.apiKey) });
   const settingsLoaded = useSettings((s) => s.loaded);
+  const devTools = useSettings((s) => s.devTools);
   const needsKey = !backend && settingsLoaded && !aiConfigured;
+  // Kundinnen (Backend-Modus) sehen den Entwickler-Bereich nur nach Freischalten (7× auf die Version tippen).
+  const showDev = !backend || devTools || __DEV__;
   return (
     <Screen background={colors.canvas}>
       <KeyboardScroll contentContainerStyle={styles.content} testID="profile-scroll">
@@ -59,10 +62,7 @@ export function ProfileScreen() {
         </View>
         {needsKey ? (
           <View style={styles.notice}>
-            <Notice
-              icon="key-outline"
-              text={t('Für die Foto-Erkennung fehlt noch ein API-Schlüssel. Du trägst ihn ganz unten unter „Prototyp und Technik“ ein.')}
-            />
+            <Notice icon="key-outline" text={t('Für die Foto-Erkennung fehlt noch ein API-Schlüssel. Du trägst ihn ganz unten unter „Entwicklung“ ein.')} />
           </View>
         ) : null}
         <View style={styles.section}>
@@ -79,45 +79,58 @@ export function ProfileScreen() {
             <BackupSection />
           </Section>
         ) : null}
-        <WardrobeTypeSection />
-        <Section title={t('Sprache')}>
-          <LanguageSection />
+        <Section title={t('Schrank pflegen')}>
+          <RotationSection />
+          <WardrobeTypeRow />
+          {backend ? <ShopPhotosRow /> : null}
         </Section>
-        <Section title={t('Eigene Anlässe')}>
+        <Section title={t('Stil und Anlässe')}>
+          <StyleSummary />
+          <View style={styles.divider} />
           <OccasionsSection />
         </Section>
-        <Section title={t('Rotation')}>
-          <RotationSection />
+        <Section title={t('Erinnerungen')}>
+          <RemindersSection />
         </Section>
         <WeatherSection />
-        <StyleSection />
         {backend ? (
           <>
-            <StudioSection />
+            <ShopSourcesSection />
             <MarketSection />
             <InviteBlock />
-            <ShopSourcesSection />
-            <Section title={t('Konto')}>
-              <AccountSection />
-            </Section>
           </>
         ) : null}
-        <TechGroup autoOpen={needsKey}>
-          {backend ? null : (
-            <>
-              <AiSection />
-              <StudioSection />
-            </>
-          )}
-          <Section title={t('Kosten')}>
-            <CostSection />
-          </Section>
-          <Section title={t('Diagnose')}>
-            <DiagnosticsSection />
-          </Section>
-          <DataSection />
-        </TechGroup>
+        <Section title={t('App und Daten')}>
+          <LanguageSection />
+          {backend ? (
+            <ExpandRow testID="profile-account" icon="person-circle-outline" label={t('Konto')} divider>
+              <AccountSection />
+            </ExpandRow>
+          ) : null}
+          <ExpandRow testID="profile-device-data" icon="phone-portrait-outline" label={t('Daten auf diesem Gerät')} divider>
+            <DeviceDataSection />
+          </ExpandRow>
+        </Section>
         <AboutSection />
+        {showDev ? (
+          <DevGroup autoOpen={needsKey}>
+            {backend ? null : (
+              <>
+                <AiSection />
+                <Section title={t('Shop-Fotos')}>
+                  <StudioBody />
+                </Section>
+              </>
+            )}
+            <Section title={t('Kosten')}>
+              <CostSection />
+            </Section>
+            <Section title={t('Diagnose')}>
+              <DiagnosticsSection />
+            </Section>
+            <DemoSection />
+          </DevGroup>
+        ) : null}
       </KeyboardScroll>
     </Screen>
   );
@@ -160,7 +173,7 @@ function WeatherSection() {
         value={city ? city.name : t('festlegen')}
         onPress={() => router.push('/weather' as never)}
       />
-      <LinkRow testID="profile-trips" icon="briefcase-outline" label={t('Koffer packen')} value={t('Outfits und Packliste')} onPress={openTripPlanner} />
+      <LinkRow testID="profile-trips" icon="briefcase-outline" label={t('Koffer packen')} value={t('Outfits und Packliste')} onPress={openTripPlanner} divider />
     </Section>
   );
 }
@@ -179,13 +192,14 @@ function ShopSourcesSection() {
 }
 
 /**
- * Alles Technische (Schlüssel, Kosten, Diagnose, Daten) in einer zugeklappten Gruppe.
- * Fehlt im Prototyp der KI-Schlüssel, ist sie offen – der Hinweis im Schrank führt hierher.
+ * Entwickler-Bereich (Schlüssel, Kosten, Diagnose, Demo) in einer zugeklappten Gruppe. Kundinnen sehen ihn nicht.
+ * Fehlt im Prototyp der KI-Schlüssel, ist sie offen – der Hinweis oben führt hierher.
  * Einmal automatisch geöffnet, bleibt sie offen (sonst klappt sie nach dem Speichern weg).
  */
-function TechGroup({ autoOpen, children }: { autoOpen: boolean; children: ReactNode }) {
+function DevGroup({ autoOpen, children }: { autoOpen: boolean; children: ReactNode }) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const [wasAutoOpen, setWasAutoOpen] = useState(autoOpen);
+  const unlocked = useSettings((s) => s.devTools);
   if (autoOpen && !wasAutoOpen) setWasAutoOpen(true);
   const open = chosen ?? (autoOpen || wasAutoOpen);
   return (
@@ -194,19 +208,31 @@ function TechGroup({ autoOpen, children }: { autoOpen: boolean; children: ReactN
         <Pressable
           testID="tech-toggle"
           accessibilityRole="button"
-          accessibilityLabel={open ? t('Prototyp und Technik zuklappen') : t('Prototyp und Technik aufklappen')}
+          accessibilityLabel={open ? t('Entwicklung zuklappen') : t('Entwicklung aufklappen')}
           accessibilityState={{ expanded: open }}
           onPress={() => setChosen(!open)}
           style={({ pressed }) => [styles.techToggle, pressed && { backgroundColor: colors.surfacePressed }]}>
           <Ionicons name="construct-outline" size={20} color={colors.textMuted} />
           <View style={{ flex: 1 }}>
-            <Txt variant="title">{t('Prototyp und Technik')}</Txt>
-            <Txt variant="caption">{t('Schlüssel, Kosten, Diagnose und Daten')}</Txt>
+            <Txt variant="title">{t('Entwicklung')}</Txt>
+            <Txt variant="caption">{t('Nur für Tests: Schlüssel, Kosten, Diagnose und Demo')}</Txt>
           </View>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
         </Pressable>
       </View>
       {open ? children : null}
+      {open && unlocked ? (
+        <View style={styles.section}>
+          <Button
+            testID="dev-hide"
+            small
+            variant="ghost"
+            icon="eye-off-outline"
+            label={t('Entwicklung ausblenden')}
+            onPress={() => void useSettings.getState().setDevTools(false)}
+          />
+        </View>
+      ) : null}
     </>
   );
 }
@@ -223,16 +249,32 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function WardrobeTypeSection() {
+/** Shop-Fotos (Backend): Automatik und „alle umwandeln“ als aufklappbare Zeile. */
+function ShopPhotosRow() {
+  const auto = useSettings((s) => s.studioAuto);
+  return (
+    <ExpandRow testID="profile-shop-photos" icon="sparkles-outline" label={t('Shop-Fotos')} value={auto ? t('automatisch') : t('aus')} divider>
+      <StudioBody />
+    </ExpandRow>
+  );
+}
+
+/** Schranktyp als aufklappbare Zeile in „Schrank pflegen“. */
+function WardrobeTypeRow() {
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const setProfile = useWardrobe((s) => s.setProfile);
   return (
-    <Section title={t('Schranktyp')}>
+    <ExpandRow
+      testID="profile-wardrobe-type-row"
+      icon="body-outline"
+      label={t('Schranktyp')}
+      value={wardrobeType ? WARDROBE_TYPE_INFO[wardrobeType].label : t('festlegen')}
+      divider>
       <Txt variant="small" muted>
         {t('Bestimmt, welche Teile in Outfit-Vorschlägen vorkommen. Im Schrank selbst darf alles liegen.')}
       </Txt>
       <WardrobeTypeChooser testIDPrefix="profile-wardrobe-type" value={wardrobeType} onChange={(type) => setProfile({ wardrobeType: type })} />
-    </Section>
+    </ExpandRow>
   );
 }
 
@@ -365,7 +407,8 @@ function AiSection() {
   );
 }
 
-function StudioSection() {
+/** Shop-Fotos: im Prototyp mit eigenem Google-Schlüssel und Qualitätswahl, im Backend nur Automatik und Umwandeln. */
+function StudioBody() {
   const geminiKey = useSettings((s) => s.geminiKey);
   const quality = useSettings((s) => s.studioQuality);
   const auto = useSettings((s) => s.studioAuto);
@@ -389,7 +432,7 @@ function StudioSection() {
   };
 
   return (
-    <Section title={t('Shop-Fotos')}>
+    <>
       {backend ? (
         <Txt variant="small" muted>
           {t('Macht aus deinen Fotos einheitliche Katalogbilder: gebügelt, wie auf einer unsichtbaren Puppe, im gleichen Stil.')}
@@ -473,24 +516,30 @@ function StudioSection() {
               small
               icon="sparkles-outline"
               label={
-                outdated.length
-                  ? t('{count} Teile in verbesserter Qualität erzeugen (ca. {price})', {
-                      count: open.length,
-                      price: formatPrice(Math.max(0.01, open.length * perImage)),
-                    })
-                  : t('Alle {count} Teile umwandeln (ca. {price})', {
-                      count: open.length,
-                      price: formatPrice(Math.max(0.01, open.length * perImage)),
-                    })
+                backend
+                  ? outdated.length
+                    ? t('{count} Teile in verbesserter Qualität erzeugen', { count: open.length })
+                    : t('Alle {count} Teile umwandeln', { count: open.length })
+                  : outdated.length
+                    ? t('{count} Teile in verbesserter Qualität erzeugen (ca. {price})', {
+                        count: open.length,
+                        price: formatPrice(Math.max(0.01, open.length * perImage)),
+                      })
+                    : t('Alle {count} Teile umwandeln (ca. {price})', {
+                        count: open.length,
+                        price: formatPrice(Math.max(0.01, open.length * perImage)),
+                      })
               }
               onPress={async () => {
                 if (
                   await confirmAction(
                     t('Ganzen Schrank umwandeln?'),
-                    t('{count} Teile werden nacheinander an Google geschickt. Kosten ca. {price} von deinem Google-Guthaben.', {
-                      count: open.length,
-                      price: formatPrice(open.length * perImage),
-                    }),
+                    backend
+                      ? t('{count} Teile werden nacheinander umgewandelt. Das zählt zu den Shop-Fotos deines Abos.', { count: open.length })
+                      : t('{count} Teile werden nacheinander an Google geschickt. Kosten ca. {price} von deinem Google-Guthaben.', {
+                          count: open.length,
+                          price: formatPrice(open.length * perImage),
+                        }),
                     t('Umwandeln'),
                   )
                 ) {
@@ -525,11 +574,12 @@ function StudioSection() {
         ))}
       </View>
       )}
-    </Section>
+    </>
   );
 }
 
-function StyleSection() {
+/** Stilprofil: wie viele Bewertungen und die liebsten Farbkombinationen. */
+function StyleSummary() {
   const prefs = useWardrobe((s) => s.prefs);
   const liked = Object.entries(prefs.colorPair)
     .filter(([, w]) => w > 0)
@@ -539,7 +589,10 @@ function StyleSection() {
     .filter(([a, b]) => COLOR_INFO[a] && COLOR_INFO[b]);
 
   return (
-    <Section title={t('Mein Stilprofil')}>
+    <>
+      <Txt variant="label" muted>
+        {t('Mein Stilprofil')}
+      </Txt>
       <Txt variant="small" testID="style-feedback-count">
         {prefs.feedbackCount === 0
           ? t('Noch keine Bewertungen. Bewerte Outfit-Vorschläge unter „Heute“, damit die Vorschläge zu dir passen.')
@@ -565,17 +618,18 @@ function StyleSection() {
           ))}
         </View>
       ) : null}
-    </Section>
+    </>
   );
 }
 
-function DataSection() {
+/** Demo-Schrank laden und wieder entfernen (nur Entwicklung). */
+function DemoSection() {
   const demoCount = useWardrobe((s) => s.garments.filter((g) => g.demo).length);
   const total = useWardrobe((s) => s.garments.length);
   const demo = useDemoLoader();
 
   return (
-    <Section title={t('Daten')}>
+    <Section title={t('Demo')}>
       <Txt variant="small" muted>
         {demoCount
           ? tp(total, '{count} Teil im Kleiderschrank, davon {demoCount} aus der Demo.', '{count} Teile im Kleiderschrank, davon {demoCount} aus der Demo.', { demoCount })
@@ -599,6 +653,17 @@ function DataSection() {
           }
         }}
       />
+    </Section>
+  );
+}
+
+/** Alles auf diesem Gerät löschen (für alle sichtbar, aufgeklappt unter „App und Daten“). */
+function DeviceDataSection() {
+  return (
+    <>
+      <Txt variant="small" muted>
+        {t('Alle Teile, Outfits, das Tagebuch und dein Stilprofil werden unwiderruflich von diesem Gerät gelöscht.')}
+      </Txt>
       <Button
         testID="reset-all"
         variant="danger"
@@ -617,24 +682,36 @@ function DataSection() {
           }
         }}
       />
-    </Section>
+    </>
   );
 }
+
+/** Taps auf die Version, bis der Entwickler-Bereich erscheint. */
+const DEV_TAPS = 7;
 
 function AboutSection() {
   const version = Constants.expoConfig?.version ?? '–';
   const { createdAt } = currentUpdate();
+  const [taps, setTaps] = useState(0);
   const stand = createdAt
     ? createdAt.toLocaleString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     : null;
+  // Verborgener Einstieg für Tests: 7× auf die Version tippen schaltet „Entwicklung“ frei.
+  const tap = () => {
+    const next = taps + 1;
+    setTaps(next);
+    if (next >= DEV_TAPS && !useSettings.getState().devTools) void useSettings.getState().setDevTools(true);
+  };
   return (
     <Section title={t('Über')}>
-      <Txt variant="small">{t('Kleiderschrank · Version {version}', { version })}</Txt>
-      {stand ? (
-        <Txt variant="small" muted testID="update-stand">
-          {t('Stand: {stand}', { stand })}
-        </Txt>
-      ) : null}
+      <Pressable testID="about-version" accessibilityLabel={t('Kleiderschrank · Version {version}', { version })} onPress={tap}>
+        <Txt variant="small">{t('Kleiderschrank · Version {version}', { version })}</Txt>
+        {stand ? (
+          <Txt variant="small" muted testID="update-stand">
+            {t('Stand: {stand}', { stand })}
+          </Txt>
+        ) : null}
+      </Pressable>
       <Txt variant="small" muted>
         {t('Deine Fotos bleiben auf deinem Gerät. Für die Erkennung wird nur eine verkleinerte Kopie des Fotos an die KI gesendet; das Freistellen passiert direkt auf dem Gerät.')}
       </Txt>
@@ -648,6 +725,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.sm },
   sectionTitle: { paddingHorizontal: spacing.xs, color: colors.textMuted },
   notice: { paddingTop: spacing.sm },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xs },
   techToggle: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -29,6 +29,7 @@ const KEY_GEMINI = 'gemini_api_key';
 const KEY_STUDIO_QUALITY = 'studio_quality';
 const KEY_STUDIO_AUTO = 'studio_auto';
 const KEY_CALENDAR = 'calendar_hints';
+const KEY_DEV_TOOLS = 'dev_tools';
 
 /**
  * Shop-Fotos: Google-Bildmodell. „auto“ = Nano Banana 2.1, Claude prüft das
@@ -56,6 +57,8 @@ interface SettingsState {
   calendarHints: boolean;
   /** Das Kalender-Angebot auf „Heute“ wurde beantwortet oder weggeklickt. */
   calendarAsked: boolean;
+  /** Entwickler-Bereich im Profil (Kosten, Diagnose, Demo). Für Kundinnen verborgen, freischalten per 7× Tippen auf die Version. */
+  devTools: boolean;
   load: () => Promise<void>;
   setApiKey: (key: string) => Promise<void>;
   setModel: (model: AiModelId) => Promise<void>;
@@ -64,6 +67,7 @@ interface SettingsState {
   setStudioAuto: (on: boolean) => Promise<void>;
   /** Kalender-Vorschläge an/aus; jede Antwort (auch „Nicht jetzt“ = aus) zählt als gefragt. */
   setCalendarHints: (on: boolean) => Promise<void>;
+  setDevTools: (on: boolean) => Promise<void>;
 }
 
 export const useSettings = create<SettingsState>((set) => ({
@@ -75,15 +79,17 @@ export const useSettings = create<SettingsState>((set) => ({
   studioAuto: true,
   calendarHints: false,
   calendarAsked: false,
+  devTools: false,
   load: async () => {
-    const [key, model, gemini, quality, auto, calendar] = await Promise.all([
+    const [key, model, gemini, quality, auto, calendar, devTools] = await Promise.all([
       getSecret(KEY_API),
       getSecret(KEY_MODEL),
       getSecret(KEY_GEMINI),
       getSecret(KEY_STUDIO_QUALITY),
       getSecret(KEY_STUDIO_AUTO),
       getSecret(KEY_CALENDAR),
-    ]).catch(() => [null, null, null, null, null, null]);
+      getSecret(KEY_DEV_TOOLS),
+    ]).catch(() => [null, null, null, null, null, null, null]);
     set({
       loaded: true,
       apiKey: key || DEV_KEY,
@@ -95,6 +101,7 @@ export const useSettings = create<SettingsState>((set) => ({
       // „on“ / „off“ = beantwortet; leer = noch nie gefragt.
       calendarHints: calendar === 'on',
       calendarAsked: calendar === 'on' || calendar === 'off',
+      devTools: devTools === 'on',
     });
   },
   setApiKey: async (key) => {
@@ -122,6 +129,10 @@ export const useSettings = create<SettingsState>((set) => ({
   setCalendarHints: async (calendarHints) => {
     await setSecret(KEY_CALENDAR, calendarHints ? 'on' : 'off');
     set({ calendarHints, calendarAsked: true });
+  },
+  setDevTools: async (devTools) => {
+    await setSecret(KEY_DEV_TOOLS, devTools ? 'on' : 'off');
+    set({ devTools });
   },
 }));
 
