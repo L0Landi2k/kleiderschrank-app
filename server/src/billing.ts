@@ -1,5 +1,6 @@
 import { PLANS, productToPlan } from '../../src/domain/plans';
 
+import { addCredit } from './guard';
 import { HttpError, json, readJson, safeEqual, type Env } from './http';
 
 /**
@@ -13,7 +14,13 @@ import { HttpError, json, readJson, safeEqual, type Env } from './http';
  */
 
 interface RevenueCatEvent {
+  id?: string;
   type?: string;
+  /** Preis in USD (negativ bei Erstattung, 0 bei Gratis-Testzeitraum). */
+  price?: number | null;
+  /** Anteile (0–1) von Steuer und Store-Provision am Preis (von RevenueCat geschätzt). */
+  tax_percentage?: number | null;
+  commission_percentage?: number | null;
   app_user_id?: string;
   original_app_user_id?: string;
   aliases?: string[];
@@ -25,6 +32,16 @@ interface RevenueCatEvent {
 
 /** Ereignisse, nach denen das Abo aktiv ist (Stufe und Ablaufdatum übernehmen). */
 const ACTIVE_EVENTS = new Set(['INITIAL_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION', 'NON_RENEWING_PURCHASE', 'SUBSCRIPTION_EXTENDED', 'TEMPORARY_ENTITLEMENT_GRANT']);
+
+/** Nettoerlös eines Ereignisses in USD (nach Steuer und Store-Provision); 0 = kein Geldfluss. */
+export function eventNetUsd(event: RevenueCatEvent): number {
+  const price = event.price;
+  if (typeof price !== 'number' || !Number.isFinite(price) || price === 0) return 0;
+  const share = (v: number | null | undefined, fallback: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1 ? v : fallback);
+  // Fehlen die Anteile, vorsichtig rechnen: 19 % MwSt. (vom Bruttopreis ca. 16 %) und 30 % Provision.
+  const keep = Math.max(0, 1 - share(event.tax_percentage, 0.16) - share(event.commission_percentage, 0.3));
+  return price * keep;
+}
 
 export async function revenueCatWebhook(request: Request, env: Env): Promise<Response> {
   const expected = env.REVENUECAT_WEBHOOK_AUTH;
@@ -38,6 +55,10 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
   if (!ids.length) return json(200, { ignored: 'unknown user' });
   const userId = ids[0];
   const at = event.event_timestamp_ms ?? Date.now();
+
+  // Kostenkonto: Jeder Geldfluss (Kauf, Verlängerung, Erstattung) bucht den Nettoerlös, unabhängig vom Ereignistyp.
+  const net = eventNetUsd(event);
+  if (net !== 0) await addCredit(env, userId, net, event.id ?? `${event.type}:${userId}:${at}:${event.price}`);
 
   if (ACTIVE_EVENTS.has(event.type)) {
     // Bei einem Stufenwechsel gilt das neue Produkt.
@@ -62,13 +83,13 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
 }
 
 /**
- * POST /v1/admin/plan {userId, plan, period?, expiresAt?, trialStartedAt?} – Stufe von Hand setzen
+ * POST /v1/admin/plan {userId, plan, period?, expiresAt?, trialStartedAt?, creditUsd?} – Stufe von Hand setzen
  * (Tester, Kulanz); `trialStartedAt` (ms) verschiebt den Beginn der Testphase, z. B. `Date.now()` für einen Neustart. Geschützt durch das Secret ADMIN_TOKEN.
  */
 export async function adminSetPlan(request: Request, env: Env): Promise<Response> {
   const given = request.headers.get('authorization') ?? '';
   if (!env.ADMIN_TOKEN || !safeEqual(given, `Bearer ${env.ADMIN_TOKEN}`)) throw new HttpError(401, 'authentication_error', 'Nicht erlaubt.');
-  const { body } = await readJson<{ userId?: string; plan?: string; period?: string; expiresAt?: number | null; trialStartedAt?: number }>(request, 2000);
+  const { body } = await readJson<{ userId?: string; plan?: string; period?: string; expiresAt?: number | null; trialStartedAt?: number; creditUsd?: number }>(request, 2000);
   if (!body.userId || !body.plan || !(body.plan in PLANS)) throw new HttpError(400, 'invalid_request_error', 'userId und plan nötig.');
   const period = body.plan === 'free' ? null : body.period === 'month' ? 'month' : 'year';
   const res = await env.DB.prepare('UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ? WHERE id = ?')
@@ -78,5 +99,7 @@ export async function adminSetPlan(request: Request, env: Env): Promise<Response
   if (typeof body.trialStartedAt === 'number') {
     await env.DB.prepare('UPDATE users SET trial_started_at = ? WHERE id = ?').bind(body.trialStartedAt, body.userId).run();
   }
+  // Kostenkonto von Hand aufstocken (z. B. Kulanz, Zahlung außerhalb des Stores), Nettobetrag in USD.
+  if (typeof body.creditUsd === 'number') await addCredit(env, body.userId, body.creditUsd);
   return json(200, { ok: true });
 }
