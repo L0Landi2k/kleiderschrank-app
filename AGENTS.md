@@ -109,6 +109,13 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Kostenkonto: Über die Lebenszeit darf ein Konto höchstens `trialLifetimeUsd` + `creditShare` × Nettoerlös kosten (Nettoerlös aus dem
   RevenueCat-Webhook: `price` × (1 − Steuer − Provision), Erstattungen negativ, je Ereignis-ID einmal; Mindestwert = ein Zeitraum des
   aktuellen Abos; von Hand über `/v1/admin/plan` mit `creditUsd`). Stand eines Kontos: `GET /v1/admin/guard?user=u_…`.
+- Tragweise (`src/domain/styling.ts`, ohne KI): Hemd rein/raus nach Förmlichkeit (Anlass-Mitte, sonst Mittel der Teile) und Machart
+  (`Garment.tuck` aus der Erkennung), Sakko zu nur förmlich, Leinenhemd locker gekrempelt, Gürtel nur gesteckt zu Hose mit Schlaufen.
+  Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (gesteckt = eigenes Bild). Studio: Oberteil-Ebene endet an der Bundlinie
+  (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Kombination.
+- Marken (`src/domain/brands.ts`): Erkennung sucht Etikett/Pflegeetikett/Logo/Knöpfe und bekommt die Schrankmarken als Hinweis; unsichere
+  Marke landet als `brandGuess` (Vorschlag), nicht als `brand`. Etikett-Foto (`src/services/labelScan.ts`) nur auf Wunsch, Art
+  `garment-analysis` am selben Teil. Der feste Erkennungs-Prompt ist per `cache_control` zwischengespeichert.
 - Modell-Wechsel (`avatars`) zählen bei Abos je Kalenderjahr (`quotaPeriod`). Nach einem Wechsel passt `resumeFits` nur neue und die
   meistgetragenen Teile sofort neu an (`src/domain/refitPlan.ts`), den Rest beim ersten Gebrauch im Studio. Gleiche Qualität, nur später.
 

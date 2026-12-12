@@ -129,7 +129,7 @@ export function ReviewStep({
       ) : null}
 
       <View style={styles.divider} />
-      <GarmentForm value={fields} onChange={onChange} />
+      <GarmentForm value={fields} onChange={onChange} garmentId={draft.id} />
     </KeyboardScroll>
   );
 }

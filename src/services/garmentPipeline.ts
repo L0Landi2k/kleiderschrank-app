@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { nearestColorName } from '@/domain/color';
+import { brandHintLine, canonicalBrand, wardrobeBrands } from '@/domain/brands';
 import { bagSizeOf } from '@/domain/outfitEngine';
 import { newId } from '@/domain/id';
 import { seasonOf } from '@/domain/catalog';
@@ -12,6 +13,7 @@ import { removeBackground, type CutoutResult } from '@/services/background/remov
 import { saveImage } from '@/services/storage/images';
 import { getStudioProvider, isStudioAvailable } from '@/services/studio';
 import { isAiConfigured } from '@/store/settings';
+import { useWardrobe } from '@/store/wardrobe';
 
 /**
  * Verarbeitung eines Fotos zum Kleiderschrank-Eintrag:
@@ -54,9 +56,11 @@ export type GarmentFields = Pick<
   | 'subcategory'
   | 'name'
   | 'brand'
+  | 'brandGuess'
   | 'colors'
   | 'pattern'
   | 'fit'
+  | 'tuck'
   | 'gender'
   | 'material'
   | 'seasons'
@@ -104,10 +108,11 @@ export function fieldsFromAnalysis(a: GarmentAnalysis, cutout: CutoutResult | nu
     category: a.category,
     subcategory: a.subcategory.trim(),
     name: a.name.trim() || a.subcategory.trim(),
-    brand: a.brand_confidence === 'none' || a.brand_confidence === 'low' ? undefined : a.brand.trim() || undefined,
+    ...brandFields(a),
     colors,
     pattern: a.pattern,
     fit: a.fit,
+    tuck: TUCKABLE.includes(a.category) && a.tuck !== 'na' ? a.tuck : undefined,
     gender: a.gender,
     material: a.material.trim() || undefined,
     seasons: a.seasons.length ? a.seasons : [seasonOf()],
@@ -121,6 +126,21 @@ export function fieldsFromAnalysis(a: GarmentAnalysis, cutout: CutoutResult | nu
     estNewPrice: a.est_new_price_eur && a.est_new_price_eur > 0 ? Math.round(a.est_new_price_eur) : undefined,
     bagSize: a.category === 'bags' ? (a.bag_size ?? bagSizeOf({ subcategory: a.subcategory, name: a.name })) : undefined,
   };
+}
+
+/** Nur bei Oberteilen und Kleidern sinnvoll (Kleider: Gürtel/Rock-Optik bleibt bei der KI). */
+const TUCKABLE: Category[] = ['tops'];
+
+/**
+ * Sichere Marke (medium/high) wird übernommen, eine Vermutung (low) nur als Vorschlag, den die Nutzerin
+ * mit einem Tipp übernimmt. Schreibweise wie im eigenen Schrank bzw. wie die Marke sich schreibt.
+ */
+function brandFields(a: Pick<GarmentAnalysis, 'brand' | 'brand_confidence'>): Pick<Garment, 'brand' | 'brandGuess'> {
+  const name = a.brand.trim();
+  if (!name || a.brand_confidence === 'none') return {};
+  const own = wardrobeBrands(useWardrobe.getState().garments);
+  const brand = canonicalBrand(name, own).slice(0, 60);
+  return a.brand_confidence === 'low' ? { brandGuess: brand } : { brand };
 }
 
 function colorsFromCutout(cutout: CutoutResult | null): GarmentColor[] {
@@ -176,7 +196,7 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
     }
   }
   const [aiResult, cutResult] = await Promise.allSettled([
-    aiConfigured ? analyzeGarment({ base64: work.base64, mediaType: work.mediaType, ref: id }) : Promise.reject(new Error('KI nicht eingerichtet')),
+    aiConfigured ? analyzeGarment({ base64: work.base64, mediaType: work.mediaType, ref: id, knownBrands: brandHintLine(useWardrobe.getState().garments) || undefined }) : Promise.reject(new Error('KI nicht eingerichtet')),
     removeBackground(work.dataUri),
   ]);
 

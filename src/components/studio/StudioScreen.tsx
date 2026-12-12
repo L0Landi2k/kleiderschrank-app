@@ -46,6 +46,7 @@ import {
   shuffleFill,
 } from './layout';
 import { TryOnPanel } from '@/components/outfit/TryOnPanel';
+import { stylingPlan } from '@/domain/styling';
 
 import { FittedCanvas } from './FittedCanvas';
 import { MannequinCanvas } from './MannequinCanvas';
@@ -240,6 +241,12 @@ export function StudioScreen() {
   const neighbors = { next: neighbor(1), prev: activeList.length > 2 ? neighbor(-1) : undefined };
 
   const wornGarments = Object.values(onMannequin);
+  // Tragweise: Hemd rein oder raus nach Förmlichkeit; eigene Wahl gilt für genau diese Kombination.
+  const tuckChoice = useStudio((s) => s.tuck);
+  const tuckOverride =
+    tuckChoice && tuckChoice.top === onMannequin.tops?.id && tuckChoice.bottom === onMannequin.bottoms?.id ? tuckChoice.value : undefined;
+  const styling = { tuck: tuckOverride };
+  const tuck = stylingPlan(wornGarments, styling).tuck;
   // Von hinten: Schmuck bleibt weg.
   const onCanvas: Partial<Record<Category, Garment>> =
     side === 'back' ? Object.fromEntries(Object.entries(onMannequin).filter(([, g]) => showsFromBehind(g))) : onMannequin;
@@ -396,6 +403,7 @@ export function StudioScreen() {
               layerOf={(g) => (hasFit(g, base.key, side) ? layerFor(g, side) : undefined)}
               onSwipe={swapActive}
               neighbors={neighbors}
+              tuck={tuck}
             />
           ) : fittedMode ? (
             <View style={styles.center}>
@@ -415,7 +423,7 @@ export function StudioScreen() {
           ) : null}
 
           {/* Anprobe: fotorealistische Anprobe des ganzen Outfits über den Ebenen. */}
-          {dressed ? <TryOnPanel garments={wornGarments} testID="studio-tryon" overlay autoStart /> : null}
+          {dressed ? <TryOnPanel garments={wornGarments} styling={styling} testID="studio-tryon" overlay autoStart /> : null}
 
           {!dressed && unfitted.length ? (
             <FitStatus
@@ -481,6 +489,19 @@ export function StudioScreen() {
                 setPhotoMenu(false);
                 setPhotoLook(false);
                 useStudio.getState().setView(side === 'back' ? 'front' : 'back');
+                tick('light');
+              }}
+            />
+          ) : null}
+
+          {tuck && side === 'front' && onMannequin.tops && onMannequin.bottoms ? (
+            <Pill
+              icon="swap-vertical-outline"
+              label={tuck === 'in' ? t('Reingesteckt') : t('Drüber getragen')}
+              testID="studio-tuck-toggle"
+              style={fittedMode ? styles.secondRight : styles.topRight}
+              onPress={() => {
+                useStudio.getState().setTuck({ value: tuck === 'in' ? 'out' : 'in', top: onMannequin.tops!.id, bottom: onMannequin.bottoms!.id });
                 tick('light');
               }}
             />
@@ -797,6 +818,7 @@ const styles = StyleSheet.create({
   chevron: { position: 'absolute', top: '50%', marginTop: -20, width: 40, height: 40, marginHorizontal: 2 },
   topLeft: { position: 'absolute', top: spacing.md, left: spacing.md },
   topRight: { position: 'absolute', top: spacing.md, right: spacing.md },
+  secondRight: { position: 'absolute', top: spacing.md + sizes.controlSmall, right: spacing.md },
   pill: {
     minHeight: 36,
     paddingHorizontal: spacing.md,

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Category, Garment } from '@/domain/types';
+import { fitPhrase, stylingKey, stylingPlan, stylingPrompt, type StylingOptions, type StylingPlan } from '@/domain/styling';
 import { t } from '@/i18n';
 import { deleteImage, saveImage } from '@/services/storage/images';
 import { kvStorage } from '@/services/storage/kv';
@@ -33,12 +34,22 @@ const CATEGORY_EN: Record<Category, string> = {
 const ORDER: Category[] = ['outerwear', 'dresses', 'tops', 'bottoms', 'shoes', 'bags', 'jewelry', 'accessories'];
 
 /** Kurze englische Beschreibung eines Teils für Bild-Prompts. */
-export function garmentLabel(g: Pick<Garment, 'category' | 'subcategory' | 'name' | 'colors'>): string {
-  return `${CATEGORY_EN[g.category]}: ${g.subcategory || g.name} (${g.colors.map((c) => c.name).join(', ')})`;
+export function garmentLabel(g: Pick<Garment, 'category' | 'subcategory' | 'name' | 'colors'> & Partial<Pick<Garment, 'fit'>>): string {
+  // Schnitt nur bei Kleidung (bei Schuhen, Taschen, Schmuck sagt er nichts).
+  const fit = g.fit && WEARABLE.includes(g.category) ? `, ${fitPhrase(g.fit)}` : '';
+  return `${CATEGORY_EN[g.category]}: ${g.subcategory || g.name} (${g.colors.map((c) => c.name).join(', ')})${fit}`;
 }
 
-export function tryOnKey(garmentIds: string[], bodyUri?: string): string {
-  return `${[...garmentIds].sort().join('+')}|${bodyUri ?? 'model'}`;
+const WEARABLE: Category[] = ['tops', 'bottoms', 'dresses', 'outerwear'];
+
+/** `style`: aus `stylingKey` (z. B. Hemd gesteckt); leer = Standard, damit ältere Bilder gültig bleiben. */
+export function tryOnKey(garmentIds: string[], bodyUri?: string, style = ''): string {
+  return `${[...garmentIds].sort().join('+')}|${bodyUri ?? 'model'}${style ? `|${style}` : ''}`;
+}
+
+/** Tragweise der Anprobe (Hemd rein/raus …) für diese Teile. */
+export function tryOnStyling(garments: Garment[], options: StylingOptions = {}): StylingPlan {
+  return stylingPlan(garments, options);
 }
 
 interface TryOnEntry {
@@ -67,11 +78,13 @@ const ITEM_SIDE = 512;
 const PERSON_SIDE = 768;
 
 /** Erzeugt (oder erneuert) die Anprobe für diese Teile; liefert die Bild-URI. */
-export async function createTryOn(garments: Garment[], options: { force?: boolean } = {}): Promise<string> {
+export async function createTryOn(garments: Garment[], options: { force?: boolean } & StylingOptions = {}): Promise<string> {
   const bodyUri = useWardrobe.getState().profile.mannequinUri;
+  const plan = stylingPlan(garments, options);
   const key = tryOnKey(
     garments.map((g) => g.id),
     bodyUri,
+    stylingKey(plan),
   );
   const cached = useTryOn.getState().results[key];
   if (cached && !options.force) return cached.uri;
@@ -96,6 +109,7 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
       items,
       wardrobeType: useWardrobe.getState().profile.wardrobeType,
       quality,
+      notes: stylingPrompt(plan) ?? undefined,
     });
     const uri = await saveImage(`tryon_${Date.now().toString(36)}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);
     const old = useTryOn.getState().results[key];

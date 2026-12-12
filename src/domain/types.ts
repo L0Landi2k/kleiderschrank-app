@@ -45,6 +45,10 @@ export type Pattern = (typeof PATTERNS)[number];
 export const FITS = ['slim', 'regular', 'loose', 'oversized'] as const;
 export type Fit = (typeof FITS)[number];
 
+/** Oberteile: für Reinstecken gemacht (in), zum Drüber-Tragen (out), beides (either); na = trifft nicht zu. */
+export const TUCK_STYLES = ['in', 'out', 'either', 'na'] as const;
+export type TuckStyle = (typeof TUCK_STYLES)[number];
+
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 export type Season = (typeof SEASONS)[number];
 
@@ -194,9 +198,13 @@ export interface Garment {
   /** Anzeigename, z. B. „Beige Chinohose“. */
   name: string;
   brand?: string;
+  /** Vermutete Marke, wenn die KI unsicher war (Vorschlag zum Übernehmen, zählt nicht als Marke). */
+  brandGuess?: string;
   colors: GarmentColor[];
   pattern: Pattern;
   fit: Fit;
+  /** Nur Oberteile: Saum fürs Reinstecken oder Drüber-Tragen gemacht (KI); fehlt = nach Art geschätzt. */
+  tuck?: Exclude<TuckStyle, 'na'>;
   /** Damen-, Herrenteil oder Unisex. Fehlt bei älteren Teilen, dann greift `garmentGender`. */
   gender?: GarmentGender;
   material?: string;

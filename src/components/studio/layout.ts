@@ -286,6 +286,22 @@ export function layerOrderFor(garments: Partial<Record<Category, Pick<Garment, '
   return order;
 }
 
+/**
+ * Reingesteckt: Das Oberteil endet knapp unter der Oberkante der Hose (Bund liegt darüber und verdeckt die
+ * Kante). Alle Ebenen sind deckungsgleich zum Basisbild, die Oberkante der Hosen-Ebene ist also der Bund.
+ */
+export function tuckLine(bottomsBox: readonly [number, number, number, number]): number {
+  const [, y0, , y1] = bottomsBox;
+  return y0 + Math.min(0.02, (y1 - y0) * 0.035);
+}
+
+/** Oberteil direkt unter die Hose legen (Stiefel über enger Hose bleiben, wo sie sind). */
+export function tuckedOrder(order: Category[]): Category[] {
+  const next: Category[] = order.filter((c) => c !== 'tops');
+  next.splice(next.indexOf('bottoms'), 0, 'tops');
+  return next;
+}
+
 /** Seitenverhältnis der Canvas für ein eigenes Foto (extreme Formate werden begrenzt). */
 export function canvasAspectFor(photoAspect: number | undefined): number {
   if (!photoAspect || !(photoAspect > 0)) return DEFAULT_CANVAS_ASPECT;

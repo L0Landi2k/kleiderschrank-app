@@ -45,8 +45,8 @@ function seasonText(seasons: Garment['seasons']): string {
 }
 
 function fieldsOf(g: Garment): GarmentFields {
-  const { category, subcategory, name, brand, colors: c, pattern, fit, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, notes } = g;
-  return { category, subcategory, name, brand, colors: c, pattern, fit, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, notes };
+  const { category, subcategory, name, brand, brandGuess, colors: c, pattern, fit, tuck, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, notes } = g;
+  return { category, subcategory, name, brand, brandGuess, colors: c, pattern, fit, tuck, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, notes };
 }
 
 export function GarmentDetail({ id }: { id: string | undefined }) {
@@ -121,7 +121,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           <View style={styles.editThumb}>
             <GarmentImage garment={garment} />
           </View>
-          <GarmentForm value={editing} onChange={setEditing} />
+          <GarmentForm value={editing} onChange={setEditing} garmentId={garment.demo ? undefined : garment.id} />
         </KeyboardScroll>
       </Screen>
     );
@@ -283,6 +283,26 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
                   {shopHost}
                 </Txt>
               ) : null}
+            </View>
+          ) : null}
+          {!garment.brand && !garment.demo ? (
+            <View style={styles.shopLink}>
+              {garment.brandGuess ? (
+                <TextLink
+                  testID="garment-brand-guess"
+                  label={t('Ist es {brand}? Übernehmen', { brand: garment.brandGuess })}
+                  accessibilityLabel={t('Marke {brand} übernehmen', { brand: garment.brandGuess })}
+                  onPress={() => useWardrobe.getState().updateGarment(garment.id, { brand: garment.brandGuess, brandGuess: undefined })}
+                />
+              ) : (
+                <TextLink
+                  testID="garment-brand-add"
+                  label={t('Marke ergänzen')}
+                  accessibilityLabel={t('Marke ergänzen, zählt für den Wiederverkaufswert')}
+                  color={colors.textMuted}
+                  onPress={() => setEditing(fieldsOf(garment))}
+                />
+              )}
             </View>
           ) : null}
         </View>
