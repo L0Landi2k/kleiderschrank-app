@@ -144,6 +144,8 @@ export default function RootLayout() {
           <Stack.Screen name="chat" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="mail-import" />
           <Stack.Screen name="week" />
+          <Stack.Screen name="style" />
+          <Stack.Screen name="style-quiz" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="share" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
         <BackgroundRemoverHost />

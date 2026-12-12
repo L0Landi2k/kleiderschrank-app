@@ -221,8 +221,11 @@ export function Chip({
   testID,
   style,
   leading,
+  accessibilityLabel,
 }: {
   label: string;
+  /** Vorlesetext, falls der Chip-Text allein zu knapp ist. */
+  accessibilityLabel?: string;
   selected?: boolean;
   onPress?: () => void;
   icon?: IconName;
@@ -236,7 +239,7 @@ export function Chip({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && !selected && { backgroundColor: colors.surfacePressed }, style]}>

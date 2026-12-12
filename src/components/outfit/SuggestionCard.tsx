@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Badge, Button, Chip, IconButton, Txt } from '@/components/ui';
+import { lessTargets, type LessTarget } from '@/domain/outfitEngine';
 import type { DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
 import { t } from '@/i18n';
 import { dailyLookIncluded } from '@/store/account';
@@ -29,11 +31,14 @@ export function SuggestionCard({
   planned,
   mode = 'today',
   dislikeOpen,
+  whyOpen,
   tryOnHint,
   onPressGarment,
   onLike,
   onToggleDislike,
   onDislike,
+  onToggleWhy,
+  onLess,
   onWorn,
   onSave,
   onPlan,
@@ -52,12 +57,17 @@ export function SuggestionCard({
   /** „plan“: Ansicht „Morgen“ – Hauptaktion legt das Outfit für morgen fest statt „Heute getragen“. */
   mode?: 'today' | 'plan';
   dislikeOpen: boolean;
+  /** „Warum dieser Vorschlag?“ aufgeklappt. */
+  whyOpen?: boolean;
   /** Ohne eingerichtete Anprobe: Hinweis klein unter der Collage (nur bei einer Karte). */
   tryOnHint?: boolean;
   onPressGarment: (g: Garment) => void;
   onLike: () => void;
   onToggleDislike: () => void;
   onDislike: (reason: DislikeReason) => void;
+  onToggleWhy?: () => void;
+  /** „Weniger davon“: Teil, Farbkombi oder Stil im Stilprofil abwerten. */
+  onLess?: (target: LessTarget) => void;
   onWorn: () => void;
   onSave: () => void;
   /** Für morgen planen bzw. den Plan wieder entfernen. */
@@ -120,10 +130,28 @@ export function SuggestionCard({
           <Badge tone="highlight" icon="sparkles" label={t('{score} % Match', { score: suggestion.score })} />
         </View>
         {reasons ? (
-          <Txt variant="small" muted numberOfLines={2} style={styles.reasons}>
-            {reasons}
-          </Txt>
+          onToggleWhy ? (
+            // Begründungen antippen = „Warum dieser Vorschlag?“ aufklappen.
+            <Pressable
+              testID={`why-${index}`}
+              accessibilityRole="button"
+              accessibilityLabel={t('Warum dieser Vorschlag?')}
+              accessibilityState={{ expanded: !!whyOpen }}
+              hitSlop={12}
+              onPress={onToggleWhy}
+              style={({ pressed }) => [styles.reasonsRow, pressed && { opacity: 0.6 }]}>
+              <Txt variant="small" muted numberOfLines={2} style={{ flex: 1 }}>
+                {reasons}
+              </Txt>
+              <Ionicons name={whyOpen ? 'chevron-up' : 'information-circle-outline'} size={16} color={colors.textMuted} />
+            </Pressable>
+          ) : (
+            <Txt variant="small" muted numberOfLines={2} style={styles.reasons}>
+              {reasons}
+            </Txt>
+          )
         ) : null}
+        {whyOpen && onLess ? <WhyPanel suggestion={suggestion} garments={garments} index={index} onLess={onLess} /> : null}
 
         <PieceStrip garments={garments} onPressGarment={onPressGarment} testIDFor={(g) => `piece-${index}-${g.id}`} style={styles.pieces} />
 
@@ -231,6 +259,12 @@ const styles = StyleSheet.create({
   body: { paddingTop: spacing.md, gap: spacing.md },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   reasons: { marginTop: -spacing.sm },
+  reasonsRow: { marginTop: -spacing.sm, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, minHeight: 24 },
+  whyBox: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong },
+  whyLabel: { marginTop: spacing.xs },
+  whyList: { gap: spacing.xs },
+  whyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  whyIcon: { marginTop: 2 },
   pieces: { marginTop: spacing.xxs },
   // Hauptaktion füllt die Zeile, die vier Icon-Knöpfe sind gleich groß.
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
@@ -239,5 +273,94 @@ const styles = StyleSheet.create({
   dislikeBox: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong },
   reasonChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });
+
+/**
+ * „Warum dieser Vorschlag?“: alle Gründe, was die App dafür von ihr gelernt hat, und „Weniger davon“.
+ * Aufgeklappt in der Karte (kein eigener Bildschirm), damit der Zusammenhang bleibt.
+ */
+function WhyPanel({
+  suggestion,
+  garments,
+  index,
+  onLess,
+}: {
+  suggestion: OutfitSuggestion;
+  garments: Garment[];
+  index: number;
+  onLess: (target: LessTarget) => void;
+}) {
+  const why = (suggestion.why ?? suggestion.reasons).slice(0, 6);
+  const learned = suggestion.learned ?? [];
+  const less = lessTargets(garments);
+  // Schon abgewertete Ziele bleiben sichtbar markiert (ein zweites Tippen zählt nicht doppelt).
+  const [done, setDone] = useState<string[]>([]);
+  return (
+    <View style={styles.whyBox} testID={`why-panel-${index}`}>
+      <Txt variant="label">{t('Warum dieser Vorschlag?')}</Txt>
+      <View style={styles.whyList}>
+        {why.map((r) => (
+          <View key={r} style={styles.whyRow}>
+            <Ionicons name="checkmark" size={14} color={colors.textMuted} style={styles.whyIcon} />
+            <Txt variant="small" style={{ flex: 1 }}>
+              {r}
+            </Txt>
+          </View>
+        ))}
+      </View>
+      <Txt variant="label" style={styles.whyLabel}>
+        {t('Von dir gelernt')}
+      </Txt>
+      {learned.length ? (
+        <View style={styles.whyList} testID={`why-learned-${index}`}>
+          {learned.map((r) => (
+            <View key={r} style={styles.whyRow}>
+              <Ionicons name="sparkles" size={13} color={colors.highlight} style={styles.whyIcon} />
+              <Txt variant="small" style={{ flex: 1 }}>
+                {r}
+              </Txt>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Txt variant="small" muted>
+          {t('Noch nichts Bestimmtes. Je öfter du „Heute getragen“, Daumen oder Speichern nutzt, desto persönlicher werden die Vorschläge.')}
+        </Txt>
+      )}
+      {less.length ? (
+        <>
+          <Txt variant="label" style={styles.whyLabel}>
+            {t('Weniger davon')}
+          </Txt>
+          <View style={styles.reasonChips}>
+            {less.map((x) => {
+              const id = `${x.kind}:${x.key}`;
+              const isDone = done.includes(id);
+              return (
+                <Chip
+                  key={id}
+                  testID={`less-${index}-${x.kind}-${x.key}`}
+                  label={x.label}
+                  accessibilityLabel={x.a11y}
+                  icon={isDone ? 'checkmark' : 'remove'}
+                  selected={isDone}
+                  onPress={() => {
+                    if (isDone) return;
+                    onLess(x);
+                    setDone((d) => [...d, id]);
+                  }}
+                />
+              );
+            })}
+          </View>
+          {done.length ? (
+            <Txt variant="caption" testID={`less-done-${index}`}>
+              {t('Verstanden. Ab den nächsten Vorschlägen siehst du davon weniger.')}
+            </Txt>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
 
 /** Die obersten Vorschläge werden sofort angezogen, der Rest auf Tippen (jede Anprobe kostet). */

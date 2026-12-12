@@ -13,6 +13,7 @@ import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { ReminderOffer, useReminderOfferDue } from '@/components/outfit/ReminderOffer';
 import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
+import { StyleQuizTeaser, useStyleQuizDue } from '@/components/style/StyleQuizTeaser';
 import { openPollCreator } from '@/components/poll/PollCreateScreen';
 import { OutfitShareSheet } from '@/components/share/OutfitShareSheet';
 import { WeatherRow } from '@/components/outfit/WeatherRow';
@@ -25,7 +26,7 @@ import { missingForOutfits, outfitKey, suggestOutfits } from '@/domain/outfitEng
 import { occasionLabel, resolveOccasion } from '@/domain/occasions';
 import { planFor, validPlanFor } from '@/domain/planning';
 import { addDays, staleGarments } from '@/domain/rotation';
-import { weatherAdvice } from '@/domain/weather';
+import { feltTemperature, weatherAdvice } from '@/domain/weather';
 import type { DislikeReason, Garment, OccasionId, OutfitSuggestion } from '@/domain/types';
 import { t, tp } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
@@ -59,6 +60,7 @@ export default function TodayScreen() {
   const wearLog = useWardrobe((s) => s.wearLog);
   const outfits = useWardrobe((s) => s.outfits);
   const recordFeedback = useWardrobe((s) => s.recordFeedback);
+  const lessOf = useWardrobe((s) => s.lessOf);
   const logWear = useWardrobe((s) => s.logWear);
   const saveOutfit = useWardrobe((s) => s.saveOutfit);
   const removeOutfit = useWardrobe((s) => s.removeOutfit);
@@ -66,6 +68,7 @@ export default function TodayScreen() {
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const removePlan = useWardrobe((s) => s.removePlan);
   const recapMonth = useRecapOffer();
+  const quizDue = useStyleQuizDue();
   // Erinnerungs-Angebot (einmalig, nach dem ersten Eintrag) steht an der Stelle der Serie.
   const reminderDue = useReminderOfferDue(wearLog.length > 0);
   const signedOut = useBackup((s) => s.signedOut) && isBackendMode();
@@ -104,6 +107,7 @@ export default function TodayScreen() {
   const weatherPrompt = !weatherCity && !setupDismissed;
   const calendarOfferDue = useCalendarOfferDue(reminderDue || weatherPrompt);
   const advice = todayWeather ? weatherAdvice(todayWeather) : undefined;
+  const feltTemp = todayWeather ? feltTemperature(todayWeather) : undefined;
   const cityKey = city ? `${city.lat},${city.lon}` : '';
   const runningTripId = teaserTrip && teaserTrip.start <= today ? teaserTrip.id : '';
   useFocusEffect(() => {
@@ -126,6 +130,7 @@ export default function TodayScreen() {
   const [disliked, setDisliked] = useState<string[]>([]);
   const [liked, setLiked] = useState<string[]>([]);
   const [dislikeOpen, setDislikeOpen] = useState<string | null>(null);
+  const [whyOpen, setWhyOpen] = useState<string | null>(null);
   const [batch, setBatch] = useState<Batch>({ sig: '', list: [] });
   const [shareFor, setShareFor] = useState<OutfitSuggestion | null>(null);
 
@@ -149,7 +154,7 @@ export default function TodayScreen() {
       bagMode: wardrobeType === 'men' ? ('optional' as const) : ('preferred' as const),
       lastSuggested,
       rescueIds: anchor ? [] : stale.slice(0, 12).map((s) => s.garment.id),
-      weather: advice && { season: advice.season, outer: advice.outer, rain: advice.rain },
+      weather: advice && { season: advice.season, outer: advice.outer, rain: advice.rain, temp: feltTemp },
     };
     let list = suggestOutfits(pool, prefs, { ...base, excludeKeys: [...shownBefore, ...disliked] });
     if (list.length < 3 && shownBefore.length) {
@@ -217,15 +222,13 @@ export default function TodayScreen() {
 
   const wear = (s: OutfitSuggestion) => {
     if (wornToday.has(s.key)) return;
-    logWear({ garmentIds: s.garmentIds, occasion });
-    recordFeedback({ garmentIds: s.garmentIds, verdict: 'worn', occasion });
+    logWear({ garmentIds: s.garmentIds, occasion, temp: planning ? undefined : feltTemp });
   };
 
   const wearPlan = () => {
     if (!todayPlan) return;
     if (!wornToday.has(outfitKey(todayPlan.garmentIds))) {
-      logWear({ garmentIds: todayPlan.garmentIds, occasion: todayPlan.occasion });
-      recordFeedback({ garmentIds: todayPlan.garmentIds, verdict: 'worn', occasion: todayPlan.occasion });
+      logWear({ garmentIds: todayPlan.garmentIds, occasion: todayPlan.occasion, temp: planning ? undefined : feltTemp });
     }
     removePlan(todayPlan.id);
   };
@@ -308,7 +311,8 @@ export default function TodayScreen() {
             onOpen={() => router.push((travelling ? `/trip/${travelling.id}` : '/weather') as never)}
             onDismiss={dismissSetup}
           />
-          {/* Neben dem Wetter genau eine Karte, damit der erste Vorschlag oben bleibt: Reise vor Rückblick vor Serie.
+          {/* Neben dem Wetter genau eine Karte, damit der erste Vorschlag oben bleibt: Reise vor Rückblick vor Serie
+              (bei neuen Nutzerinnen steht statt der Serie der Hinweis aufs Stil-Quiz).
               Das einmalige Erinnerungs-Angebot nimmt den Platz der Serie ein, bis es beantwortet ist;
               ein abgemeldetes Handy (Konto umgezogen) geht allem vor. */}
           {planning ? null : signedOut ? (
@@ -319,7 +323,9 @@ export default function TodayScreen() {
             <RecapTeaser month={recapMonth} testID="recap-teaser-today" />
           ) : reminderDue ? (
             <ReminderOffer show />
-          ) : calendarOfferDue ? null : (
+          ) : calendarOfferDue ? null : quizDue ? (
+            <StyleQuizTeaser />
+          ) : (
             <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
           )}
         </View>
@@ -402,6 +408,9 @@ export default function TodayScreen() {
               planned={tomorrowKey === s.key}
               mode={planning ? 'plan' : 'today'}
               dislikeOpen={dislikeOpen === s.key}
+              whyOpen={whyOpen === s.key}
+              onToggleWhy={() => setWhyOpen((k) => (k === s.key ? null : s.key))}
+              onLess={(x) => lessOf(x)}
               tryOnHint={i === 0}
               onPressGarment={openGarment}
               onLike={() => like(s)}

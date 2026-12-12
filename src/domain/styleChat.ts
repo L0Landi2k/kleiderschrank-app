@@ -1,4 +1,4 @@
-import { CATEGORIES, type Category, type Garment, type PlannedOutfit, type WardrobeType, type WearEntry } from './types';
+import { CATEGORIES, type Category, type Garment, type PlannedOutfit, type StylePrefs, type WardrobeType, type WearEntry } from './types';
 import { seasonOf, WARDROBE_TYPE_INFO } from './catalog';
 import { addDays, idleDays } from './rotation';
 import { wardrobeDigest } from './shopCheck';
@@ -171,7 +171,7 @@ function recentWears(wearLog: readonly Pick<WearEntry, 'date' | 'garmentIds'>[],
  * dazu Lieblingsteile und lange nicht Getragenes (mit IDs). Gleiche Eingabe = gleicher Text
  * (Grundlage für den Prompt-Cache).
  */
-export function chatDigest(garments: readonly Garment[], wearLog: readonly WearEntry[], today: string): string {
+export function chatDigest(garments: readonly Garment[], wearLog: readonly WearEntry[], today: string, prefs?: StylePrefs): string {
   const active = stableOrder(garments.filter((g) => !g.archivedAt));
   const base = wardrobeDigest(active, DIGEST_LIMIT);
   if (!active.length) return base;
@@ -197,6 +197,7 @@ export function chatDigest(garments: readonly Garment[], wearLog: readonly WearE
     base,
     favorites.length ? `Lieblingsteile: ${favorites.map(name).join(', ')}.` : 'Lieblingsteile: noch keine erkennbar.',
     idle.length ? `Lange nicht getragen: ${idle.map((x) => `${name(x.g)}, ${x.days} Tage`).join('; ')}.` : 'Lange nicht getragen: nichts Auffälliges.',
+    ...(prefs ? styleProfileLines(prefs, active) : []),
   ].join('\n');
 }
 
@@ -326,4 +327,44 @@ export function conversationTitle(first: string): string {
 export function remainingIds(ids: readonly string[], garments: readonly ChatGarment[]): string[] {
   const active = new Set(garments.filter((g) => !g.archivedAt).map((g) => g.id));
   return ids.filter((id) => active.has(id));
+}
+
+/** Nur deutliche Neigungen zählen (Gewichte liegen zwischen −3 und +3). */
+const PROFILE_MIN = 0.5;
+
+function strongest(map: Record<string, number>, positive: boolean, n: number): string[] {
+  return Object.entries(map)
+    .filter(([, w]) => (positive ? w >= PROFILE_MIN : w <= -PROFILE_MIN))
+    .sort((a, b) => (positive ? b[1] - a[1] : a[1] - b[1]) || a[0].localeCompare(b[0]))
+    .slice(0, n)
+    .map(([k]) => k);
+}
+
+/**
+ * Gelerntes Stilprofil als Prompt-Zeilen (aus Bewertungen, Getragenem und gespeicherten Outfits).
+ * Leer, solange nichts gelernt ist. Nicht übersetzen: geht nur an die KI.
+ */
+export function styleProfileLines(prefs: StylePrefs, garments: readonly Garment[]): string[] {
+  const byId = new Map(garments.map((g) => [g.id, g]));
+  const pair = (k: string) => k.split('|').join(' + ');
+  const likedTags = strongest(prefs.styleTag, true, 5);
+  const dislikedTags = strongest(prefs.styleTag, false, 4);
+  const likedPairs = strongest(prefs.colorPair, true, 4).map(pair);
+  const dislikedPairs = strongest(prefs.colorPair, false, 4).map(pair);
+  const likedItems = strongest(prefs.garment, true, 12)
+    .map((id) => byId.get(id))
+    .filter((g): g is Garment => !!g)
+    .slice(0, 5)
+    .map((g) => `${g.name} (${g.id})`);
+  const lines = [
+    likedTags.length ? `mag Stil: ${likedTags.join(', ')}` : '',
+    dislikedTags.length ? `meidet Stil: ${dislikedTags.join(', ')}` : '',
+    strongest(prefs.color ?? {}, true, 4).length ? `mag Farben: ${strongest(prefs.color ?? {}, true, 4).join(', ')}` : '',
+    strongest(prefs.color ?? {}, false, 3).length ? `meidet Farben: ${strongest(prefs.color ?? {}, false, 3).join(', ')}` : '',
+    likedPairs.length ? `mag Farbkombis: ${likedPairs.join(', ')}` : '',
+    dislikedPairs.length ? `meidet Farbkombis: ${dislikedPairs.join(', ')}` : '',
+    likedItems.length ? `oft gewählt: ${likedItems.join(', ')}` : '',
+  ].filter(Boolean);
+  if (!lines.length) return [];
+  return [`Gelerntes Stilprofil (${prefs.feedbackCount} Signale, dazu ggf. Stil-Quiz): ${lines.join('; ')}.`];
 }

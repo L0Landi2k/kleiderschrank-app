@@ -3,9 +3,15 @@ import { describe, expect, it } from '@jest/globals';
 import { DEMO_ITEMS } from '@/services/demo/demoData';
 
 import { pairKey } from '../color';
+import { resolveOccasion } from '../occasions';
 import {
   applyFeedback,
   colorPairScore,
+  decayPrefs,
+  learnedHints,
+  lessOf,
+  lessTargets,
+  PREF_HALF_LIFE_DAYS,
   missingForOutfits,
   outfitKey,
   scoreOutfit,
@@ -362,6 +368,74 @@ describe('applyFeedback', () => {
     expect(JSON.stringify(prefs)).toBe(frozen);
     expect(next).not.toBe(prefs);
     expect(next.garment.d05).toBeGreaterThan(1);
+    expect(next.feedbackCount).toBe(1);
+  });
+
+  it('nimmt eine Bewertung mit sign −1 wieder zurück', () => {
+    const fb = { at: 0, garmentIds: ['d05', 'd12'], verdict: 'worn' as const };
+    const start: StylePrefs = { ...EMPTY_PREFS, garment: { d05: 0.5 }, feedbackCount: 3 };
+    const back = applyFeedback(applyFeedback(start, { ...fb, occasion: 'casual', temp: 12 }, wardrobe), { ...fb, occasion: 'casual', temp: 12 }, wardrobe, [], -1);
+    expect(back.garment).toEqual(start.garment);
+    expect(back.colorPair).toEqual({});
+    expect(back.styleTag).toEqual({});
+    expect(back.color).toEqual({});
+    expect(back.occasionGarment?.casual).toEqual({});
+    expect(back.tempWorn).toEqual({});
+    expect(back.feedbackCount).toBe(3);
+  });
+
+  it('lernt je Anlass, Lieblingsfarben und Temperatur', () => {
+    let p = EMPTY_PREFS;
+    for (let i = 0; i < 3; i++)
+      p = applyFeedback(p, { at: i, garmentIds: ['d05', 'd12'], verdict: 'worn', occasion: 'business', temp: 8 + i * 2 }, wardrobe);
+    expect(p.occasionGarment?.business?.d05).toBeCloseTo(1.8);
+    expect(p.occasionGarment?.casual).toBeUndefined();
+    expect(p.color?.[byId.get('d05')!.colors[0].name]).toBeGreaterThan(0);
+    expect(p.tempWorn?.d05).toEqual({ n: 3, mean: 10 });
+  });
+
+  it('bevorzugt Teile, die sie zum Anlass und bei diesem Wetter trägt', () => {
+    let p = EMPTY_PREFS;
+    for (let i = 0; i < 4; i++)
+      p = applyFeedback(p, { at: i, garmentIds: ['d05', 'd12'], verdict: 'worn', occasion: 'business', temp: 10 }, wardrobe);
+    const items = ['d05', 'd12'].map((id) => byId.get(id)!);
+    const plain = scoreOutfit(items, 'business', { ...p, occasionGarment: {}, tempWorn: {} }).score;
+    const learned = scoreOutfit(items, 'business', p, undefined, { temp: 11 });
+    expect(learned.score).toBeGreaterThan(plain);
+    expect(learned.why.join(' ')).toMatch(/Business/);
+    // Bei 28 °C passt der Mantel-/Winterlook nicht mehr.
+    expect(scoreOutfit(items, 'business', p, undefined, { temp: 28 }).score).toBeLessThan(learned.score);
+    const hints = learnedHints(items, resolveOccasion('business'), p, 11);
+    expect(hints.length).toBeGreaterThan(0);
+    expect(hints.length).toBeLessThanOrEqual(4);
+  });
+
+  it('vergisst langsam: nach einer Halbwertszeit zählt Gelerntes halb', () => {
+    const day = 86_400_000;
+    const p: StylePrefs = { ...EMPTY_PREFS, garment: { d05: 2 }, styleTag: { klassisch: 1 }, updatedAt: 0, feedbackCount: 1 };
+    const later = decayPrefs(p, PREF_HALF_LIFE_DAYS * day);
+    expect(later.garment.d05).toBeCloseTo(1);
+    expect(later.styleTag.klassisch).toBeCloseTo(0.5);
+    // Innerhalb eines Tages bleibt alles, wie es ist (Rundung frisst sonst das Vergessen).
+    expect(decayPrefs(p, day / 2)).toBe(p);
+  });
+
+  it('merkt sich etwa monatlich einen Stand für „Was sich verändert hat“', () => {
+    const day = 86_400_000;
+    let p: StylePrefs = { ...EMPTY_PREFS, feedbackCount: 1, updatedAt: 0 };
+    for (let d = 0; d <= 100; d += 10) p = applyFeedback(p, { at: d * day, garmentIds: ['d05'], verdict: 'like' }, wardrobe);
+    expect(p.history?.length).toBe(3);
+    const ats = p.history!.map((h) => h.at / day);
+    expect(ats[1] - ats[0]).toBeGreaterThanOrEqual(30);
+  });
+
+  it('„Weniger davon“ zieht gezielt ab und bietet passende Ziele an', () => {
+    const items = ['d05', 'd12'].map((id) => byId.get(id)!);
+    const targets = lessTargets(items);
+    expect(targets.filter((x) => x.kind === 'garment')).toHaveLength(2);
+    expect(targets.every((x) => x.label && x.a11y.length > x.label.length)).toBe(true);
+    const next = lessOf(EMPTY_PREFS, { kind: 'garment', key: 'd05' }, 0);
+    expect(next.garment.d05).toBe(-1);
     expect(next.feedbackCount).toBe(1);
   });
 
