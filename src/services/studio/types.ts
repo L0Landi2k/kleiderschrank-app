@@ -25,6 +25,20 @@ export interface StudioProvider {
   fit: (input: FitInput) => Promise<{ dataUri: string; model: string }>;
   /** Maskenbild zu einem angezogenen Bild: alles außer dem Teil reines Grün. */
   matte: (input: MatteInput) => Promise<{ dataUri: string; model: string }>;
+  /** Ein Teil aus dem Ausschnitt eines Gruppenfotos lösen (nur dieses Teil auf hellgrauem Grund). */
+  extract: (input: ExtractInput) => Promise<{ dataUri: string; model: string }>;
+}
+
+export interface ExtractInput {
+  /** Ausschnitt um das Teil (JPEG). */
+  crop: { base64: string; mime: string };
+  /** Seitenverhältnis des Ausschnitts (Breite/Höhe). */
+  aspect: number;
+  category: Category;
+  /** Name laut Gruppenfoto-Erkennung, z. B. „Schwarzer Blazer“. */
+  label: string;
+  /** ID des künftigen Teils (Kontingent, Kosten-Protokoll). */
+  ref: string;
 }
 
 export interface MatteInput {

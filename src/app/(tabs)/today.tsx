@@ -6,7 +6,8 @@ import { TrialEnded, TrialNotice } from '@/components/account/Trial';
 import { SignedOutNotice } from '@/components/backup/SignedOutNotice';
 import { ChatEntry } from '@/components/chat/ChatEntry';
 import { CalendarLine, CalendarOffer, useCalendarOfferDue, useCalendarToday } from '@/components/outfit/CalendarHint';
-import { defaultOccasion, formatLongDate } from '@/components/outfit/dates';
+import { DaySwitch, type DayView } from '@/components/outfit/DaySwitch';
+import { defaultOccasion, formatLongDate, parseIsoDate } from '@/components/outfit/dates';
 import { HabitCard } from '@/components/outfit/HabitCard';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { ReminderOffer, useReminderOfferDue } from '@/components/outfit/ReminderOffer';
@@ -67,7 +68,6 @@ export default function TodayScreen() {
   const recapMonth = useRecapOffer();
   // Erinnerungs-Angebot (einmalig, nach dem ersten Eintrag) steht an der Stelle der Serie.
   const reminderDue = useReminderOfferDue(wearLog.length > 0);
-  const calendarPick = useCalendarToday();
   const signedOut = useBackup((s) => s.signedOut) && isBackendMode();
   // Testphase vorbei: Vorschläge gibt es nur mit Abo, der Schrank bleibt sichtbar.
   const trialOver = !!useTrial()?.expired;
@@ -76,15 +76,26 @@ export default function TodayScreen() {
   const today = isoDate(now);
   const tomorrow = addDays(today, 1);
 
+  // Abends (ab 17 Uhr) oder aus der Abend-Erinnerung: Umschalter „Heute | Morgen“ zum Planen des nächsten Tages.
+  const params = useLocalSearchParams<{ anchor?: string; day?: string }>();
+  const [view, setView] = useState<DayView>(() => (params.day === 'tomorrow' ? 'tomorrow' : 'today'));
+  useEffect(() => {
+    if (params.day === 'tomorrow') setView('tomorrow');
+  }, [params.day]);
+  const evening = now.getHours() >= 17;
+  const planning = view === 'tomorrow';
+  const target = planning ? tomorrow : today;
+  const calendarPick = useCalendarToday(planning ? 1 : 0);
+
   // Wetter: nur mit festgelegtem Ort; Abruf höchstens alle drei Stunden, nie blockierend.
   const city = useWeather((s) => s.city);
   const weatherStatus = useWeather((s) => s.status);
   const setupDismissed = useWeather((s) => s.setupDismissed);
   const dismissSetup = useWeather((s) => s.dismissSetup);
-  const homeWeather = useDayWeather(today);
+  const homeWeather = useDayWeather(today, view);
   // Unterwegs: Wetter und Vorschläge für den Reiseort (aus der Reise-Vorhersage), sonst für zu Hause.
   const teaserTrip = useTeaserTrip();
-  const tripDay = teaserTrip && teaserTrip.start <= today ? teaserTrip.days.find((d) => d.date === today && d.weather) : undefined;
+  const tripDay = teaserTrip && teaserTrip.start <= target ? teaserTrip.days.find((d) => d.date === target && d.weather) : undefined;
   const travelling = tripDay && teaserTrip ? teaserTrip : undefined;
   const todayWeather = tripDay?.weather ?? homeWeather;
   const weatherCity = travelling ? travelling.city : city;
@@ -107,7 +118,6 @@ export default function TodayScreen() {
   const rule = resolveOccasion(occasion, customOccasions);
 
   // „Outfit mit diesem Teil“: aus dem Teil-Detail, der Ladenhüter-Liste oder einer Benachrichtigung.
-  const params = useLocalSearchParams<{ anchor?: string }>();
   const anchor = typeof params.anchor === 'string' ? garments.find((g) => g.id === params.anchor) : undefined;
   const clearAnchor = () => router.setParams({ anchor: undefined });
   const [seed, setSeed] = useState(1);
@@ -120,19 +130,20 @@ export default function TodayScreen() {
   const [shareFor, setShareFor] = useState<OutfitSuggestion | null>(null);
 
   // Vorschläge bleiben im gewählten Schranktyp; im Schrank selbst liegt weiterhin alles.
-  const pool = forWardrobe(garments, wardrobeType);
+  // Eingelagertes (Saisonwechsel) bleibt draußen, außer es wurde ausdrücklich als Anker gewählt.
+  const pool = forWardrobe(garments, wardrobeType).filter((g) => !g.storedAt || g.id === anchor?.id);
   const missing = missingForOutfits(pool);
   // Neu berechnen nur bei Anlass-/Seed-Wechsel oder geändertem Bestand – nicht nach
   // jeder Bewertung, damit Karten nicht unter dem Finger umsortiert werden.
   const stale = staleGarments(pool, { today, staleDays, lastSuggested });
   const ruleSig = rule.custom ? JSON.stringify(rule) : rule.id;
   const weatherSig = advice ? `${advice.season}/${advice.outer}/${advice.rain ? 1 : 0}` : '';
-  const sig = `${ruleSig}|${seed}|${wardrobeType ?? ''}|${anchor?.id ?? ''}|${weatherSig}|${pool.map((g) => g.id).join(',')}`;
+  const sig = `${view}|${ruleSig}|${seed}|${wardrobeType ?? ''}|${anchor?.id ?? ''}|${weatherSig}|${pool.map((g) => g.id).join(',')}`;
   if (hydrated && !missing && batch.sig !== sig) {
     const base = {
       occasion: rule,
       seed,
-      today,
+      today: target,
       anchorGarmentId: anchor?.id,
       // Damen und Individuell: Tasche gehört zum Outfit. Herren: nur, wenn sie zum Anlass getaggt ist.
       bagMode: wardrobeType === 'men' ? ('optional' as const) : ('preferred' as const),
@@ -164,6 +175,17 @@ export default function TodayScreen() {
   const todayPlanItems = todayPlan ? todayPlan.garmentIds.map((id) => byId.get(id)!) : [];
   const tomorrowPlan = planFor(planned, tomorrow);
   const tomorrowKey = tomorrowPlan ? outfitKey(tomorrowPlan.garmentIds) : '';
+
+  const switchView = (v: DayView) => {
+    if (v === view) return;
+    setView(v);
+    if (params.day) router.setParams({ day: undefined });
+    // Anlass passend zum Wochentag des gezeigten Tages; schon Gezeigtes gilt für den neuen Tag nicht.
+    setOccasion(defaultOccasion(parseIsoDate(v === 'tomorrow' ? tomorrow : today)));
+    setShownBefore([]);
+    setDislikeOpen(null);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
 
   const chooseOccasion = (o: OccasionId) => {
     setOccasion(o);
@@ -289,7 +311,7 @@ export default function TodayScreen() {
           {/* Neben dem Wetter genau eine Karte, damit der erste Vorschlag oben bleibt: Reise vor Rückblick vor Serie.
               Das einmalige Erinnerungs-Angebot nimmt den Platz der Serie ein, bis es beantwortet ist;
               ein abgemeldetes Handy (Konto umgezogen) geht allem vor. */}
-          {signedOut ? (
+          {planning ? null : signedOut ? (
             <SignedOutNotice flat />
           ) : teaserTrip ? (
             <TripTeaser trip={teaserTrip} />
@@ -301,8 +323,24 @@ export default function TodayScreen() {
             <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
           )}
         </View>
-        <ChatEntry style={styles.chatEntry} />
-        {todayPlan ? (
+        {planning ? null : <ChatEntry style={styles.chatEntry} />}
+        {planning && tomorrowPlan ? (
+          <PlannedCard
+            testID="planned-tomorrow"
+            title={t('Für morgen geplant')}
+            subtitle={occasionLabel(tomorrowPlan.occasion, customOccasions) || undefined}
+            garments={tomorrowPlan.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g)}
+            onPressGarment={openGarment}
+            secondary={{ testID: 'planned-tomorrow-drop', label: t('Doch etwas anderes'), onPress: () => removePlan(tomorrowPlan.id) }}
+            style={styles.planned}
+          />
+        ) : null}
+        {planning ? (
+          <View style={styles.weekLink}>
+            <TextLink testID="open-week" label={t('Ganze Woche planen')} onPress={() => router.push('/week' as never)} />
+          </View>
+        ) : null}
+        {!planning && todayPlan ? (
           <PlannedCard
             testID="planned-today"
             title={t('Für heute geplant')}
@@ -362,6 +400,7 @@ export default function TodayScreen() {
               worn={wornToday.has(s.key)}
               saved={savedByKey.has(s.key)}
               planned={tomorrowKey === s.key}
+              mode={planning ? 'plan' : 'today'}
               dislikeOpen={dislikeOpen === s.key}
               tryOnHint={i === 0}
               onPressGarment={openGarment}
@@ -386,11 +425,15 @@ export default function TodayScreen() {
   return (
     <Screen>
       <Header
-        title={t('Heute')}
-        subtitle={formatLongDate(now)}
+        title={planning ? t('Morgen') : t('Heute')}
+        subtitle={formatLongDate(parseIsoDate(target))}
         right={
           hydrated && !missing && !trialOver ? (
-            <Button testID="reshuffle-top" label={t('Neu')} icon="shuffle" variant="secondary" small onPress={reshuffle} />
+            evening || planning ? (
+              <DaySwitch value={view} onChange={switchView} />
+            ) : (
+              <Button testID="reshuffle-top" label={t('Neu')} icon="shuffle" variant="secondary" small onPress={reshuffle} />
+            )
           ) : undefined
         }
       />
@@ -440,5 +483,6 @@ const styles = StyleSheet.create({
   status: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   planned: { marginHorizontal: spacing.lg, marginTop: spacing.lg },
   chatEntry: { marginHorizontal: spacing.lg, marginTop: spacing.md },
+  weekLink: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, alignItems: 'flex-start' },
   notice: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
 });

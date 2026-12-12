@@ -20,6 +20,7 @@ export function PhotoSourceStep({
   messageAction,
   busy,
   onOrderMail,
+  onGroup,
 }: {
   onCamera: () => void;
   onLibrary: () => void;
@@ -28,6 +29,8 @@ export function PhotoSourceStep({
   busy?: boolean;
   /** Nur gesetzt, wenn „Bestellungen per Mail“ eingeschaltet ist. */
   onOrderMail?: () => void;
+  /** Mehrere Teile auf einem Foto (nur mit KI-Erkennung). */
+  onGroup?: () => void;
 }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -62,6 +65,23 @@ export function PhotoSourceStep({
           disabled={busy}
         />
       </View>
+
+      {onGroup ? (
+        <Pressable
+          testID="pick-group"
+          accessibilityRole="button"
+          accessibilityLabel={t('Mehrere Teile auf einem Foto')}
+          disabled={busy}
+          onPress={onGroup}
+          style={({ pressed }) => [styles.mailOption, (pressed || busy) && { opacity: 0.6 }]}>
+          <Ionicons name="grid-outline" size={22} color={colors.text} />
+          <View style={styles.optionText}>
+            <Txt variant="button">{t('Mehrere Teile auf einem Foto')}</Txt>
+            <Txt variant="caption">{t('Alles nebeneinander aufs Bett legen, ein Foto, die App trennt die Teile.')}</Txt>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
 
       {onOrderMail ? (
         <Pressable

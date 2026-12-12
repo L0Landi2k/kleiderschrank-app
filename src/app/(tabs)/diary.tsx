@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 
 import { GarmentImage } from '@/components/GarmentImage';
 import { HabitCard } from '@/components/outfit/HabitCard';
+import { GapsSection } from '@/components/wardrobe/GapsSection';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { AskFriendsLink, PollsRow } from '@/components/poll/PollEntry';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
@@ -151,7 +152,12 @@ export default function DiaryScreen() {
       <Header
         title={t('Tagebuch')}
         subtitle={t('Was du getragen hast')}
-        right={<IconButton testID="diary-trips" icon="briefcase-outline" label={t('Koffer packen')} onPress={openTripPlanner} />}
+        right={
+          <View style={styles.headerActions}>
+            <IconButton testID="diary-week" icon="calendar-outline" label={t('Woche planen')} onPress={() => router.push('/week' as never)} />
+            <IconButton testID="diary-trips" icon="briefcase-outline" label={t('Koffer packen')} onPress={openTripPlanner} />
+          </View>
+        }
       />
       <ScrollView contentContainerStyle={styles.scroll} testID="diary-scroll">
         {recapMonth ? (
@@ -447,6 +453,9 @@ export default function DiaryScreen() {
           </>
         )}
 
+        {/* Was dir fehlt: ruhig unter den Zahlen, erscheint erst ab genug Teilen */}
+        <GapsSection garments={garments} />
+
         <Divider style={styles.divider} />
 
         {/* Gespeicherte Outfits */}
@@ -591,6 +600,7 @@ function TileRow({
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingBottom: spacing.xxl * 2 },
+  headerActions: { flexDirection: 'row', gap: spacing.xs },
   pad: { paddingHorizontal: spacing.lg },
   hint: { paddingHorizontal: spacing.lg },
   pickHint: { paddingTop: spacing.md, paddingBottom: spacing.sm },

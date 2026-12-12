@@ -84,6 +84,31 @@ export function buildStudioPrompt(category: Category, subcategory: string, facts
     .join('\n\n');
 }
 
+const CATEGORY_WORD: Record<Category, string> = {
+  tops: 'top',
+  bottoms: 'bottoms',
+  dresses: 'dress',
+  outerwear: 'outerwear',
+  shoes: 'pair of shoes',
+  bags: 'bag',
+  jewelry: 'piece of jewellery',
+  accessories: 'accessory',
+};
+
+/**
+ * Ein Teil aus einem Ausschnitt eines Gruppenfotos herauslösen (mehrere Teile liegen neben- und
+ * übereinander). Ergebnis: nur dieses Teil, flach von oben wie im Foto, auf hellgrauem Grund –
+ * danach läuft es wie ein Einzelfoto weiter (Erkennung, Freisteller, ggf. Shop-Foto).
+ */
+export function buildExtractPrompt(category: Category, label: string): string {
+  const name = label.trim().replace(/["\n]/g, ' ').slice(0, 80);
+  return [
+    `This photo crop shows several clothing items lying next to and on top of each other. Isolate ONLY the ${CATEGORY_WORD[category]} described as "${name}" – the item in the centre of the crop.`,
+    'Output it alone as a flat-lay product photo, same viewpoint and orientation as in the photo, on a plain seamless very light grey background (#F3F3F3) with soft even light. It must remain exactly the same item: keep its exact colors, print, fabric texture, buttons, logos, proportions and length.',
+    'Where other items cover parts of it, continue it plausibly and consistently with the visible parts. Remove every other item, the bed, floor, hangers and shadows completely. Centered with even margins. No text, no props, no other objects.',
+  ].join('\n\n');
+}
+
 /** Prompt für die virtuelle Anprobe. */
 export function buildTryOnPrompt(itemLabels: string[], hasPerson: boolean, wardrobeType?: WardrobeType, notes?: string): string {
   const items = itemLabels.map((l, i) => `image ${i + (hasPerson ? 2 : 1)}: ${l}`).join('; ');

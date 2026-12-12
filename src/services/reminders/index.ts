@@ -62,7 +62,7 @@ function handleResponse(n: Lib, response: ResponseLike): void {
   const garmentId = typeof data.garmentId === 'string' ? data.garmentId : undefined;
   const go = () => {
     if (data.type === 'daily' || data.type === 'evening') {
-      openTab('/(tabs)/today');
+      openTab('/(tabs)/today', data.type === 'evening' ? { day: 'tomorrow' } : undefined);
       return;
     }
     const garment = garmentId ? useWardrobe.getState().garments.find((g) => g.id === garmentId) : undefined;

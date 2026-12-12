@@ -1,0 +1,152 @@
+import { COLOR_INFO } from './catalog';
+import { fitsWardrobe } from './gender';
+import { colorPairScore } from './outfitEngine';
+import type { Category, ColorName, Garment, Season, WardrobeType } from './types';
+import { t } from '../i18n';
+
+/**
+ * „Was dir fehlt“: welche Basics die meisten neuen Kombinationen mit dem vorhandenen Schrank ergäben.
+ *
+ * Bewusst ohne KI und ohne Kaufempfehlung einzelner Shops: eine kleine Liste klassischer Basics,
+ * je Basic wird gezählt, mit wie vielen eigenen Teilen es farblich und vom Stil her zusammenpasst.
+ * Was es (in ähnlicher Farbe und Art) schon gibt, fällt heraus.
+ */
+
+/** Ab so vielen Teilen lohnt der Hinweis; davor zeigt der Schrank eigene Aufbau-Tipps. */
+export const GAPS_MIN_GARMENTS = 8;
+/** Ein Basic muss zu mindestens so vielen eigenen Teilen passen. */
+const MIN_PARTNERS = 3;
+/** Ab diesem Farbwert gilt ein Paar als stimmig (neutral + Akzent = 0,4). */
+const MIN_COLOR = 0.4;
+/** Höchster Abstand der Formalität (1–5). */
+const MAX_FORMALITY_GAP = 1.5;
+
+interface Candidate {
+  id: string;
+  category: Category;
+  /** Hauptfarbe für den Farbabgleich. */
+  color: ColorName;
+  /** Farben, bei denen ein vorhandenes Teil als „hast du schon“ zählt. */
+  sameColors: ColorName[];
+  /** Art laut Name/Unterkategorie, die als „hast du schon“ zählt (leer = jede Art der Kategorie). */
+  kind?: RegExp;
+  formality: number;
+  seasons?: Season[];
+  /** Nur für diesen Schranktyp (fehlt = alle). */
+  only?: Exclude<WardrobeType, 'individual'>;
+  label: () => string;
+}
+
+const WHITE: ColorName[] = ['white', 'cream'];
+const BLACK: ColorName[] = ['black'];
+const BLUE_DENIM: ColorName[] = ['denim', 'blue', 'lightblue', 'navy'];
+const BEIGE: ColorName[] = ['beige', 'camel', 'khaki', 'cream'];
+const GREY: ColorName[] = ['grey', 'silver'];
+
+const CANDIDATES: Candidate[] = [
+  { id: 'white-tee', category: 'tops', color: 'white', sameColors: WHITE, kind: /t-?shirt|\btee\b|top/i, formality: 1, label: () => t('Weißes T-Shirt') },
+  { id: 'white-blouse', category: 'tops', color: 'white', sameColors: WHITE, kind: /bluse|hemd|shirt/i, formality: 3, only: 'women', label: () => t('Weiße Bluse') },
+  { id: 'white-shirt', category: 'tops', color: 'white', sameColors: WHITE, kind: /hemd|shirt/i, formality: 3, only: 'men', label: () => t('Weißes Hemd') },
+  { id: 'grey-knit', category: 'tops', color: 'grey', sameColors: GREY, kind: /pull|strick|sweat|cardigan|knit/i, formality: 2, seasons: ['autumn', 'winter', 'spring'], label: () => t('Grauer Strickpullover') },
+  { id: 'jeans', category: 'bottoms', color: 'denim', sameColors: BLUE_DENIM, kind: /jeans|denim/i, formality: 2, label: () => t('Blaue Jeans') },
+  { id: 'black-trousers', category: 'bottoms', color: 'black', sameColors: BLACK, kind: /hose|chino|pants|trousers|culotte/i, formality: 3, label: () => t('Schwarze Stoffhose') },
+  { id: 'beige-chino', category: 'bottoms', color: 'beige', sameColors: BEIGE, kind: /chino|hose/i, formality: 2, only: 'men', label: () => t('Beige Chino') },
+  { id: 'black-dress', category: 'dresses', color: 'black', sameColors: BLACK, formality: 3, only: 'women', label: () => t('Schlichtes schwarzes Kleid') },
+  { id: 'trench', category: 'outerwear', color: 'beige', sameColors: BEIGE, kind: /trench|mantel|coat/i, formality: 3, seasons: ['spring', 'autumn'], label: () => t('Beiger Trenchcoat') },
+  { id: 'blazer', category: 'outerwear', color: 'black', sameColors: [...BLACK, 'navy'], kind: /blazer|sakko/i, formality: 4, label: () => t('Dunkler Blazer') },
+  { id: 'white-sneakers', category: 'shoes', color: 'white', sameColors: WHITE, kind: /sneaker|turnschuh/i, formality: 1, label: () => t('Weiße Sneaker') },
+  { id: 'black-boots', category: 'shoes', color: 'black', sameColors: [...BLACK, 'brown'], kind: /stiefel|boot/i, formality: 3, seasons: ['autumn', 'winter'], label: () => t('Schwarze Stiefeletten') },
+  { id: 'black-bag', category: 'bags', color: 'black', sameColors: BLACK, formality: 3, only: 'women', label: () => t('Schwarze Handtasche') },
+];
+
+/** Zu welchen Kategorien ein Basic als Partner zählt. */
+const PARTNERS: Record<Category, Category[]> = {
+  tops: ['bottoms', 'outerwear', 'shoes'],
+  bottoms: ['tops', 'outerwear', 'shoes'],
+  dresses: ['outerwear', 'shoes', 'bags'],
+  outerwear: ['tops', 'bottoms', 'dresses'],
+  shoes: ['bottoms', 'dresses'],
+  bags: ['tops', 'bottoms', 'dresses'],
+  jewelry: [],
+  accessories: [],
+};
+
+export interface WardrobeGap {
+  id: string;
+  label: string;
+  category: Category;
+  hex: string;
+  /** Mit so vielen eigenen Teilen passt das Basic zusammen. */
+  partners: number;
+}
+
+type GapFields = Pick<Garment, 'category' | 'subcategory' | 'name' | 'colors' | 'formality' | 'seasons' | 'gender' | 'archivedAt'>;
+
+function mainColor(g: GapFields): ColorName | undefined {
+  const c = g.colors[0]?.name as ColorName | undefined;
+  return c && COLOR_INFO[c] ? c : undefined;
+}
+
+function seasonsOverlap(a: Season[] | undefined, b: readonly Season[]): boolean {
+  if (!a?.length || !b.length) return true;
+  return a.some((s) => b.includes(s));
+}
+
+function alreadyOwned(c: Candidate, pool: GapFields[]): boolean {
+  return pool.some((g) => {
+    if (g.category !== c.category) return false;
+    const color = mainColor(g);
+    if (!color || !c.sameColors.includes(color)) return false;
+    return !c.kind || c.kind.test(`${g.subcategory} ${g.name}`);
+  });
+}
+
+/**
+ * Bis zu `limit` Basics, die den Schrank am meisten erweitern – höchstens eines je Kategorie.
+ * Leere Kategorien wiegen schwerer (ohne Schuhe hilft das erste Paar Schuhe am meisten).
+ */
+export function wardrobeGaps(garments: readonly GapFields[], type: WardrobeType | undefined, limit = 3): WardrobeGap[] {
+  const pool = garments.filter((g) => !g.archivedAt && fitsWardrobe(g, type));
+  if (pool.length < GAPS_MIN_GARMENTS) return [];
+  const perCategory = new Map<Category, number>();
+  for (const g of pool) perCategory.set(g.category, (perCategory.get(g.category) ?? 0) + 1);
+
+  const scored: (WardrobeGap & { score: number })[] = [];
+  for (const c of CANDIDATES) {
+    if (c.only && type && type !== 'individual' && c.only !== type) continue;
+    // Damen-Basics im Herrenschrank (und umgekehrt) nur bei „Individuell“ oder ohne Typ – dort reicht Unisex.
+    if (c.only && (!type || type === 'individual')) continue;
+    if (alreadyOwned(c, pool)) continue;
+    const partnerCats = PARTNERS[c.category];
+    let partners = 0;
+    for (const g of pool) {
+      if (!partnerCats.includes(g.category)) continue;
+      const color = mainColor(g);
+      if (!color || colorPairScore(c.color, color) < MIN_COLOR) continue;
+      if (Math.abs((g.formality ?? 3) - c.formality) > MAX_FORMALITY_GAP) continue;
+      if (!seasonsOverlap(c.seasons, g.seasons)) continue;
+      partners++;
+    }
+    if (partners < MIN_PARTNERS) continue;
+    const owned = perCategory.get(c.category) ?? 0;
+    scored.push({
+      id: c.id,
+      label: c.label(),
+      category: c.category,
+      hex: COLOR_INFO[c.color].hex,
+      partners,
+      score: partners / Math.sqrt(1 + owned),
+    });
+  }
+  scored.sort((a, b) => b.score - a.score || b.partners - a.partners);
+  const result: WardrobeGap[] = [];
+  const used = new Set<Category>();
+  for (const { score: _score, ...gap } of scored) {
+    if (used.has(gap.category)) continue;
+    used.add(gap.category);
+    result.push(gap);
+    if (result.length >= limit) break;
+  }
+  // Auswahl nach Gewicht, Anzeige nach „passt zu …“, damit die Zahlen absteigend wirken.
+  return result.sort((a, b) => b.partners - a.partners);
+}

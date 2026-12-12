@@ -104,7 +104,7 @@ async function ensureGarment(env: Env, user: User, ref: string | null): Promise<
   return { id: ref, deleted_at: null, shop: 0 };
 }
 
-type ItemColumn = 'analyses' | 'photos' | 'checks' | 'fits';
+type ItemColumn = 'analyses' | 'photos' | 'checks' | 'fits' | 'extracts';
 
 async function bumpItem(env: Env, user: User, ref: string, column: ItemColumn, cap: number): Promise<() => Promise<void>> {
   const res = await env.DB.prepare(`UPDATE garments SET ${column} = ${column} + 1 WHERE user_id = ? AND id = ? AND ${column} < ?`).bind(user.id, ref, cap).run();
@@ -173,6 +173,14 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       await ensureGarment(env, user, ref);
       return bumpItem(env, user, ref!, 'fits', PER_ITEM_CAPS.fits);
     }
+    case 'garment-extract': {
+      // Teil aus einem Gruppenfoto lösen: gehört zum Teil (wie die Erkennung), kein eigenes Kontingent.
+      await ensureGarment(env, user, ref);
+      return bumpItem(env, user, ref!, 'extracts', PER_ITEM_CAPS.extracts);
+    }
+    case 'photo-detect':
+      // Teile auf einem Gruppenfoto finden: höchstens so oft wie neue Teile erlaubt sind.
+      return bumpCounter(env, user, 'photoDetects', 'newItems', limits.newItems.count, limits.newItems.lifetime);
     case 'try-on':
       return reserveTryOn(env, user);
     case 'shop-check':

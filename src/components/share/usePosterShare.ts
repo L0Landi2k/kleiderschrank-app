@@ -17,12 +17,12 @@ export function usePosterShare(aspect: number) {
   const [state, setState] = useState<PosterShareState>('idle');
   const available = shareImageAvailable();
 
-  const share = async (title: string) => {
+  const share = async (title: string, aspectOverride?: number) => {
     if (state === 'busy') return;
     setState('busy');
     try {
       await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-      const ok = await shareView(ref, { title, aspect });
+      const ok = await shareView(ref, { title, aspect: aspectOverride ?? aspect });
       setState(ok ? 'done' : 'error');
     } catch {
       setState('error');
