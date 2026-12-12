@@ -14,13 +14,17 @@ interface RemindersState {
   dailyNotify: boolean;
   /** Uhrzeit der täglichen Erinnerung (Stunde, 0–23). */
   dailyHour: number;
+  /** Abends daran erinnern, das Outfit für morgen festzulegen (nur, wenn noch nichts geplant ist). */
+  eveningNotify: boolean;
+  /** Uhrzeit der Abend-Erinnerung (Stunde, 0–23). */
+  eveningHour: number;
   /** Die Frage nach Benachrichtigungen wurde schon einmal gezeigt. */
   asked: boolean;
   /** Wann welches Teil zuletzt gemeldet wurde (YYYY-MM-DD), damit die Meldungen reihum gehen. */
   notified: Record<string, string>;
   /** Aktuell geplante Ladenhüter-Meldung. */
   pending: { garmentId: string; at: number } | null;
-  set: (patch: Partial<Pick<RemindersState, 'staleDays' | 'staleNotify' | 'dailyNotify' | 'dailyHour' | 'asked' | 'notified' | 'pending'>>) => void;
+  set: (patch: Partial<Pick<RemindersState, 'staleDays' | 'staleNotify' | 'dailyNotify' | 'dailyHour' | 'eveningNotify' | 'eveningHour' | 'asked' | 'notified' | 'pending'>>) => void;
 }
 
 export const useReminders = create<RemindersState>()(
@@ -30,6 +34,8 @@ export const useReminders = create<RemindersState>()(
       staleNotify: false,
       dailyNotify: false,
       dailyHour: 7,
+      eveningNotify: false,
+      eveningHour: 20,
       asked: false,
       notified: {},
       pending: null,

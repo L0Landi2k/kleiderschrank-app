@@ -17,6 +17,7 @@ import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
 const DAILY_HOURS = [6, 7, 8, 9] as const;
+const EVENING_HOURS = [19, 20, 21, 22] as const;
 
 /** Profil: Schrankwert aus den Wertschätzungen aller Teile. */
 export function ValueSection() {
@@ -78,7 +79,7 @@ export function RotationSection() {
   const router = useRouter();
   const garments = useWardrobe((s) => s.garments);
   const lastSuggested = useWardrobe((s) => s.lastSuggested);
-  const { staleDays, staleNotify, dailyNotify, dailyHour, set } = useReminders();
+  const { staleDays, staleNotify, dailyNotify, dailyHour, eveningNotify, eveningHour, set } = useReminders();
   const available = remindersAvailable();
   const stale = staleGarments(garments, { staleDays, lastSuggested }).length;
   const archived = archivedGarments(garments).length;
@@ -89,7 +90,7 @@ export function RotationSection() {
   };
 
   /** Einschalten fragt bei Bedarf die Erlaubnis ab; ohne Erlaubnis bleibt der Schalter aus. */
-  const toggle = async (key: 'staleNotify' | 'dailyNotify', on: boolean) => {
+  const toggle = async (key: 'staleNotify' | 'dailyNotify' | 'eveningNotify', on: boolean) => {
     if (on && !(await requestReminderPermission())) {
       set({ asked: true, [key]: false });
       return;
@@ -117,7 +118,7 @@ export function RotationSection() {
         icon="options-outline"
         label={t('Einstellungen')}
         value={
-          staleNotify || dailyNotify
+          staleNotify || dailyNotify || eveningNotify
             ? t('ab {months} Monaten · Hinweise an', { months: staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6' })
             : t('ab {months} Monaten', { months: staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6' })
         }
@@ -167,6 +168,31 @@ export function RotationSection() {
                     style={[styles.hour, dailyHour === h && styles.hourActive]}>
                     <Txt variant="small" style={{ color: dailyHour === h ? colors.onAccent : colors.text, fontWeight: '600' }}>
                       {h}:15
+                    </Txt>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <ToggleRow
+              testID="notify-evening"
+              label={t('Outfit für morgen')}
+              hint={t('Abends um {hour}:00 Uhr, nur wenn für morgen noch nichts geplant ist', { hour: eveningHour })}
+              value={eveningNotify}
+              onChange={(on) => void toggle('eveningNotify', on)}
+            />
+            {eveningNotify ? (
+              <View style={styles.hours}>
+                {EVENING_HOURS.map((h) => (
+                  <Pressable
+                    key={h}
+                    testID={`notify-evening-hour-${h}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('{hour}:00 Uhr', { hour: h })}
+                    accessibilityState={{ selected: eveningHour === h }}
+                    onPress={() => update({ eveningHour: h })}
+                    style={[styles.hour, eveningHour === h && styles.hourActive]}>
+                    <Txt variant="small" style={{ color: eveningHour === h ? colors.onAccent : colors.text, fontWeight: '600' }}>
+                      {h}:00
                     </Txt>
                   </Pressable>
                 ))}
