@@ -1,9 +1,9 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Kleiderschrank",
-    "NSCameraUsageDescription": "Kleiderschrank gebruikt de camera zodat je foto’s van je kledingstukken kunt maken.",
-    "NSPhotoLibraryUsageDescription": "Kleiderschrank heeft toegang tot je foto’s zodat je kledingstukken kunt toevoegen.",
-    "NSCalendarsUsageDescription": "Kleiderschrank leest je afspraken om de passende gelegenheid voor te stellen.",
-    "NSCalendarsFullAccessUsageDescription": "Kleiderschrank leest je afspraken om de passende gelegenheid voor te stellen."
+    "CFBundleDisplayName": "Tuckly",
+    "NSCameraUsageDescription": "Tuckly gebruikt de camera zodat je foto’s van je kledingstukken kunt maken.",
+    "NSPhotoLibraryUsageDescription": "Tuckly heeft toegang tot je foto’s zodat je kledingstukken kunt toevoegen.",
+    "NSCalendarsUsageDescription": "Tuckly leest je afspraken om de passende gelegenheid voor te stellen.",
+    "NSCalendarsFullAccessUsageDescription": "Tuckly leest je afspraken om de passende gelegenheid voor te stellen."
   }
 }

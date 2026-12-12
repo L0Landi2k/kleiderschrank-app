@@ -704,8 +704,8 @@ function AboutSection() {
   };
   return (
     <Section title={t('Über')}>
-      <Pressable testID="about-version" accessibilityLabel={t('Kleiderschrank · Version {version}', { version })} onPress={tap}>
-        <Txt variant="small">{t('Kleiderschrank · Version {version}', { version })}</Txt>
+      <Pressable testID="about-version" accessibilityLabel={t('Tuckly · Version {version}', { version })} onPress={tap}>
+        <Txt variant="small">{t('Tuckly · Version {version}', { version })}</Txt>
         {stand ? (
           <Txt variant="small" muted testID="update-stand">
             {t('Stand: {stand}', { stand })}

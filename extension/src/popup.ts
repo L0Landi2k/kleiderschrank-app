@@ -1,6 +1,6 @@
 import { clearToken, errorMessage, loadSettings, saveSettings } from './config';
 
-/** Kopplung mit dem Kleiderschrank-Konto: Code aus der App eingeben. */
+/** Kopplung mit dem Tuckly-Konto: Code aus der App eingeben. */
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -31,7 +31,7 @@ $('pair').addEventListener('click', async () => {
     if (!res.ok) return status(await errorMessage(res), true);
     const { token } = (await res.json()) as { token: string };
     await saveSettings({ apiUrl, token });
-    status('Gekoppelt. Rechtsklick auf ein Produktbild → „An Kleiderschrank-Anprobe senden“.');
+    status('Gekoppelt. Rechtsklick auf ein Produktbild → „An Tuckly-Anprobe senden“.');
     await render();
   } catch {
     status('Keine Verbindung zum Server.', true);

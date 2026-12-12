@@ -22,7 +22,7 @@ async function translate(lang) {
     body: JSON.stringify({
       model: 'claude-opus-5-5',
       max_tokens: 8000,
-      system: `You localize app store listings (Google Play and App Store) for a premium wardrobe/outfit app, mainly for women. Translate from German into ${LANGS[lang]} as a native ASO copywriter: natural, persuasive, informal address, no word-for-word translation. Keep the app name unchanged. Hard character limits: ${JSON.stringify(LIMITS)}. "keywords" is a comma-separated list without spaces of search terms people in that market really use (not a translation of the German list). Answer only with the JSON object with the same keys.`,
+      system: `You localize app store listings (Google Play and App Store) for a premium wardrobe/outfit app, mainly for women. Translate from German into ${LANGS[lang]} as a native ASO copywriter: natural, persuasive, informal address, no word-for-word translation. The brand name is "Tuckly": never translate or change it. In "name" keep "Tuckly: " and localize only the descriptor after the colon (e.g. "Tuckly: Smart Wardrobe"). Hard character limits: ${JSON.stringify(LIMITS)}. "keywords" is a comma-separated list without spaces of search terms people in that market really use (not a translation of the German list). Answer only with the JSON object with the same keys.`,
       messages: [{ role: 'user', content: JSON.stringify(base, null, 1) }],
     }),
   });

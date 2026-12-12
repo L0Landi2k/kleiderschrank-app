@@ -9,7 +9,7 @@ import { isShopTryOnAvailable, startShopTryOn } from './tryOn';
 
 /**
  * Eingang der Browser-Erweiterung: Teile, die im Shop per Rechtsklick
- * „An Kleiderschrank-Anprobe senden“ geschickt wurden, abholen und an die
+ * „An Tuckly-Anprobe senden“ geschickt wurden, abholen und an die
  * Shop-Anprobe übergeben. Läuft beim Start und immer, wenn die App wieder in
  * den Vordergrund kommt (nur mit Backend; ohne Konto gibt es keinen Eingang).
  * Neue Teile öffnen danach direkt das Ergebnis, so wie „An Anprobe senden“ es verspricht.
