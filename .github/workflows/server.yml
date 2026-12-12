@@ -102,12 +102,13 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           REVENUECAT_WEBHOOK_AUTH: ${{ secrets.REVENUECAT_WEBHOOK_AUTH }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
         run: |
           # Admin-Token wird aus dem Cloudflare-Token abgeleitet und nirgends gespeichert.
           ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
           node -e '
             const s = { ADMIN_TOKEN: process.argv[1] };
-            for (const k of ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "REVENUECAT_WEBHOOK_AUTH"]) if (process.env[k]) s[k] = process.env[k];
+            for (const k of ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "REVENUECAT_WEBHOOK_AUTH", "ALERT_WEBHOOK_URL"]) if (process.env[k]) s[k] = process.env[k];
             require("fs").writeFileSync("secrets.json", JSON.stringify(s));
           ' "$ADMIN_TOKEN"
           npx wrangler secret bulk secrets.json

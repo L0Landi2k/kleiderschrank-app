@@ -2,6 +2,7 @@ import PostalMime from 'postal-mime';
 
 import { claudeCostUsd, type ClaudeUsage } from '../../src/domain/costs';
 import {
+  MAIL_IMPORT_MAX_TOKENS,
   MAIL_IMPORT_MODEL,
   MAIL_IMPORTS_PER_DAY,
   MAIL_IMPORTS_PER_MONTH,
@@ -20,6 +21,7 @@ import { answerText } from '../../src/domain/newPrice';
 import { periodKey } from '../../src/domain/plans';
 
 import { getUser, type User } from './auth';
+import { guardBegin, type Spend } from './guard';
 import { HttpError, json, randomToken, safeEqual, sha256, type Env } from './http';
 import { fetchImage, IMAGE_TYPES, MAX_IMAGE_BYTES } from './inbox';
 import { gmailVerification, orderFromJsonLd, prepareMail } from './mailText';
@@ -223,6 +225,15 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
     }
   } else {
     if (!prepared.text.trim()) return log({ status: 'no_order', items: 0, skipped: 0 });
+    // Kostenschutz (Not-Aus, Deckel): Mails kommen von außen, deshalb wie jeder andere KI-Aufruf begrenzt.
+    const estimate = claudeCostUsd(MAIL_IMPORT_MODEL, { input_tokens: Math.ceil(prepared.text.length / 2.5) + 2000, output_tokens: MAIL_IMPORT_MAX_TOKENS });
+    let spend: Spend;
+    try {
+      spend = await guardBegin(env, user, null, 'mail-import', estimate);
+    } catch {
+      await giveBack();
+      return log({ status: 'limit', items: 0, skipped: 0 });
+    }
     let msg: { model?: string; content?: { type: string; text?: string }[]; usage?: ClaudeUsage };
     try {
       const res = await fetch(`${env.ANTHROPIC_BASE_URL}/v1/messages`, {
@@ -235,16 +246,20 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
       if (!res.ok) {
         console.error('Bestellmail: KI-Fehler', res.status, (await res.text()).slice(0, 300));
         await giveBack();
+        await spend.finish(0);
         return log({ status: 'failed', items: 0, skipped: 0 });
       }
       msg = (await res.json()) as typeof msg;
     } catch {
       await giveBack();
+      await spend.finish(0);
       return log({ status: 'failed', items: 0, skipped: 0 });
     }
     const model = msg.model ?? MAIL_IMPORT_MODEL;
+    const cost = msg.usage ? claudeCostUsd(model, msg.usage) : estimate;
+    await spend.finish(cost);
     await env.DB.prepare('INSERT INTO usage (user_id, at, kind, model, cost_usd, ref) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(userId, Date.now(), 'mail-import', model, claudeCostUsd(model, msg.usage ?? {}), batch)
+      .bind(userId, Date.now(), 'mail-import', model, cost, batch)
       .run();
     const extraction = parseMailAnswer(answerText(msg.content));
     if (!extraction.isOrder) return log({ status: 'no_order', items: 0, skipped: 0 });

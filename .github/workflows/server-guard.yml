@@ -1,0 +1,56 @@
+name: 'Server: Kostenschutz'
+
+# Kostenschutz des Backends ohne Code-Änderung bedienen (siehe server/src/guard.ts):
+# Stand ansehen, Grenzwerte ändern, Not-Aus. Ergebnis steht in der Zusammenfassung des Laufs.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'status = ansehen, set = Werte ändern (JSON unten), pause = Not-Aus, resume = Not-Aus aufheben, reset = alles auf Standard'
+        required: true
+        default: status
+        type: choice
+        options: [status, set, pause, resume, reset]
+      config:
+        description: 'Nur bei set: JSON, z. B. {"globalDayUsd": 100} oder {"devAccounts": ["u_…"]}; null entfernt einen Wert'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kostenschutz
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          URL: ${{ vars.API_URL || 'https://kleiderschrank-api.andreasesser13.workers.dev' }}
+          ACTION: ${{ github.event.inputs.action }}
+          CONFIG: ${{ github.event.inputs.config }}
+        run: |
+          set -euo pipefail
+          ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          api() { curl -fsS -X "$1" "$URL/v1/admin/guard" -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' ${2:+--data "$2"}; }
+          case "$ACTION" in
+            set)
+              echo "$CONFIG" | jq -e 'type == "object"' > /dev/null || { echo "config ist kein JSON-Objekt"; exit 1; }
+              api POST "$CONFIG" > /dev/null ;;
+            pause) api POST '{"paused": true}' > /dev/null ;;
+            resume) api POST '{"paused": null}' > /dev/null ;;
+            reset) api DELETE > /dev/null ;;
+          esac
+          api GET > status.json
+          {
+            echo "## Kostenschutz ($ACTION)"
+            jq -r '"Heute (UTC \(.today.day)): \(.today.globalUsd*100|round/100) von \(.today.globalLimitUsd) USD gesamt, Testkonten \(.today.trialUsd*100|round/100) von \(.today.trialLimitUsd) USD. Monat \(.month.month): \(.month.globalUsd*100|round/100) USD."' status.json
+            echo
+            echo '### Wirksame Grenzwerte'
+            echo '```json'; jq '.config' status.json; echo '```'
+            echo '### Teuerste Konten heute'
+            jq -r '.topUsersToday[] | "- \(.userId): \(.usd*100|round/100) USD"' status.json
+            echo '### Letzte Auffälligkeiten'
+            jq -r '.events[:30][] | "- \(.at/1000|strftime("%Y-%m-%d %H:%M")) \(.type) \(.user_id // "") \(.detail // "")"' status.json
+          } >> "$GITHUB_STEP_SUMMARY"

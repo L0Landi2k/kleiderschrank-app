@@ -3,6 +3,7 @@
 # Geheimnisse (nie hier eintragen): ANTHROPIC_API_KEY, GEMINI_API_KEY, REVENUECAT_WEBHOOK_AUTH,
 #   später für den Marktplatz: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 #   für die Abstimmungen (empfohlen): POLL_IP_SECRET (Zusatz für IP-Hashes; ohne ihn dient ANTHROPIC_API_KEY dazu)
+#   Kostenschutz-Warnungen (empfohlen): ALERT_WEBHOOK_URL, z. B. https://ntfy.sh/<geheimes-thema>
 #   npx wrangler secret put ANTHROPIC_API_KEY
 name = "kleiderschrank-api"
 main = "src/index.ts"
@@ -28,6 +29,11 @@ APP_URL = ""
 # Impressum/Datenschutz auf öffentlichen Seiten. Pflicht: Fehlt eines, bleiben Abstimmungen aus (Status „aus“, /p/* = 503 „noch nicht verfügbar“).
 LEGAL_IMPRINT_URL = ""
 LEGAL_PRIVACY_URL = ""
+# Kostenschutz (src/guard.ts): Standardwerte stehen im Code; hier als JSON überschreibbar, zur Laufzeit ohne Deploy
+# über POST /v1/admin/guard bzw. den Workflow „Server: Kostenschutz“. Beispiel: '{"globalDayUsd": 100}'
+GUARD_CONFIG = ""
+# Entwickler-/Test-Konten (Konto-IDs, kommagetrennt): hohe eigene Deckel, keine Anfragebremse, laufen auch bei Not-Aus.
+GUARD_DEV_ACCOUNTS = "u_VO1nQM_-4LLYtIim"
 # Bestellmails: Domain der persönlichen Adressen (schrank-xxxxxxxx@MAIL_DOMAIN). Leer = Funktion aus, die App zeigt nichts.
 MAIL_DOMAIN = ""
 

@@ -34,6 +34,12 @@ export interface Env {
   LEGAL_PRIVACY_URL?: string;
   /** Geheimer Zusatz für die IP-Hashes der Abstimmungen (Secret; fehlt er, dient ANTHROPIC_API_KEY als Zusatz). */
   POLL_IP_SECRET?: string;
+  /** Kostenschutz (guard.ts): Grenzwerte als JSON, überschreibt die Standardwerte (Laufzeit-Änderung über /v1/admin/guard). */
+  GUARD_CONFIG?: string;
+  /** Entwickler-/Test-Konten (Konto-IDs, kommagetrennt): hohe eigene Kostendeckel, keine Anfragebremse. */
+  GUARD_DEV_ACCOUNTS?: string;
+  /** Warnungen (Notbremse, Tagesausgaben, auffällige Konten) per POST hierhin, z. B. https://ntfy.sh/<geheimes-thema> (Secret). */
+  ALERT_WEBHOOK_URL?: string;
   /** Nur Tests: Bilder von lokalen Testservern über http laden. */
   ALLOW_INSECURE_FETCH?: string;
 }
@@ -56,13 +62,20 @@ export class HttpError extends Error {
     public type: string,
     message: string,
     public extra: Record<string, unknown> = {},
+    public headers: Record<string, string> = {},
   ) {
     super(message);
   }
 }
 
 export function errorResponse(e: HttpError): Response {
-  return json(e.status, { type: 'error', error: { type: e.type, message: e.message, ...e.extra } });
+  return json(e.status, { type: 'error', error: { type: e.type, message: e.message, ...e.extra } }, e.headers);
+}
+
+/** Verwaltungs-Endpunkte: nur mit dem Secret ADMIN_TOKEN. */
+export function requireAdmin(request: Request, env: Env): void {
+  const given = request.headers.get('authorization') ?? '';
+  if (!env.ADMIN_TOKEN || !safeEqual(given, `Bearer ${env.ADMIN_TOKEN}`)) throw new HttpError(401, 'authentication_error', 'Nicht erlaubt.');
 }
 
 export async function readJson<T>(request: Request, maxBytes: number): Promise<{ raw: string; body: T }> {

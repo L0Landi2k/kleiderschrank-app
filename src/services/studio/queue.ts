@@ -70,9 +70,9 @@ async function run(): Promise<void> {
       } catch (e) {
         const message = describeStudioError(e);
         useStudioQueue.setState((s) => ({ failed: s.failed + 1, lastError: message }));
-        // Bei Schlüssel- oder Guthabenproblemen nicht weiter Anfragen verschwenden;
-        // die Aufträge bleiben vermerkt und laufen beim nächsten Start weiter.
-        if (/Schlüssel|Guthaben/.test(message) || (e instanceof StudioError && e.status === 402)) {
+        // Bei Schlüssel- oder Guthabenproblemen und beim Kostenschutz des Servers (429) nicht weiter Anfragen
+        // verschwenden; die Aufträge bleiben vermerkt und laufen beim nächsten Start weiter.
+        if (/Schlüssel|Guthaben/.test(message) || (e instanceof StudioError && (e.status === 402 || e.status === 429))) {
           useStudioQueue.setState({ pending: [] });
         } else {
           useWardrobe.getState().updateGarment(next, { studioPending: undefined, studioError: message });

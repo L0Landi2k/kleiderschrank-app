@@ -2,6 +2,7 @@ import { STYLE_CHAT_MAX_TOKENS, STYLE_CHAT_MODEL } from '../../src/domain/styleC
 import { USAGE_KINDS, claudeCostUsd, imageCost, type ClaudeUsage, type GeminiUsage, type UsageKind } from '../../src/domain/costs';
 
 import type { User } from './auth';
+import { allowRefund, guardBegin, validateClaude, validateGemini, type Spend } from './guard';
 import { CORS, HttpError, readJson, type Env } from './http';
 import { reserve } from './quota';
 
@@ -21,6 +22,21 @@ function kindOf(request: Request): { kind: UsageKind; ref: string | null } {
   const kind = request.headers.get('x-ks-kind') as UsageKind | null;
   if (!kind || !USAGE_KINDS.includes(kind)) throw new HttpError(400, 'invalid_request_error', 'Art des KI-Aufrufs fehlt.');
   return { kind, ref: request.headers.get('x-ks-ref') };
+}
+
+/** Arten, die die App über Claude bzw. die Bildmodelle abruft (Neupreis und Bestellmails laufen nur im Server). */
+const CLAUDE_KINDS: readonly UsageKind[] = ['garment-analysis', 'studio-check', 'shop-check', 'body-anchors', 'style-chat', 'photo-detect'];
+const GEMINI_KINDS: readonly UsageKind[] = ['shop-photo', 'try-on', 'avatar', 'avatar-back', 'garment-fit', 'garment-extract'];
+
+/** Kostenschutz zuerst (Bremse, Deckel), dann das Kontingent; scheitert das Kontingent, Reservierung zurück. */
+async function begin(request: Request, env: Env, user: User, kind: UsageKind, ref: string | null, estimate: number, ctx: ExecutionContext): Promise<{ spend: Spend; release: () => Promise<void> }> {
+  const spend = await guardBegin(env, user, request, kind, estimate, ctx);
+  try {
+    return { spend, release: await reserve(env, user, kind, ref) };
+  } catch (e) {
+    await spend.finish(0);
+    throw e;
+  }
 }
 
 async function logUsage(env: Env, user: User, kind: UsageKind, model: string, costUsd: number, ref: string | null): Promise<void> {
@@ -55,43 +71,51 @@ function passThrough(status: number, text: string, contentType: string | null): 
 /** POST /v1/anthropic/v1/messages – kompatibel zum Anthropic-SDK (baseURL = …/v1/anthropic). */
 export async function proxyClaude(request: Request, env: Env, user: User, ctx: ExecutionContext): Promise<Response> {
   const { kind, ref } = kindOf(request);
+  if (!CLAUDE_KINDS.includes(kind)) throw new HttpError(400, 'invalid_request_error', 'Art passt nicht zum Modell.');
   const chat = kind === 'style-chat';
   const { raw, body } = await readJson<{ model?: string; stream?: boolean; max_tokens?: number }>(request, chat ? STYLE_CHAT_MAX_BODY_BYTES : MAX_BODY_BYTES);
-  if (!body.model || !CLAUDE_MODELS.has(body.model) || body.stream || (body.max_tokens ?? 0) > 8000) {
+  if (!body || typeof body !== 'object' || !body.model || !CLAUDE_MODELS.has(body.model)) {
     throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
   }
+  // Felder, Ausgabelänge, Bild- und Textmenge; liefert die Obergrenze der Kosten.
+  const estimate = await validateClaude(env, user, body as Record<string, unknown>);
   // Stil-Chat: festes Modell und begrenzte Antwortlänge (Kosten je Frage sind so kalkuliert).
   if (chat && (body.model !== STYLE_CHAT_MODEL || (body.max_tokens ?? 0) > STYLE_CHAT_MAX_TOKENS)) {
     throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
   }
-  const release = await reserve(env, user, kind, ref);
+  const { spend, release } = await begin(request, env, user, kind, ref, estimate, ctx);
   let upstream: Response;
   try {
+    // Beta-Funktionen werden nicht weitergereicht (könnten teurere Abrechnung freischalten).
     upstream = await fetch(`${env.ANTHROPIC_BASE_URL}/v1/messages`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         'x-api-key': env.ANTHROPIC_API_KEY,
-        'anthropic-version': request.headers.get('anthropic-version') ?? '2023-06-01',
-        ...(request.headers.get('anthropic-beta') ? { 'anthropic-beta': request.headers.get('anthropic-beta')! } : {}),
+        'anthropic-version': '2023-06-01',
       },
       body: raw,
     });
   } catch {
     await release();
+    await spend.finish(0);
     throw new HttpError(502, 'api_error', 'KI-Dienst nicht erreichbar.');
   }
   const text = await upstream.text();
   if (!upstream.ok) {
     await release();
+    await spend.finish(0);
     return upstreamError(upstream.status, text, upstream.headers.get('content-type'));
   }
+  // Ohne verwertbaren Verbrauch bleibt die Reservierung (Obergrenze) stehen.
+  let cost = estimate;
   try {
-    const usage = (JSON.parse(text) as { usage?: ClaudeUsage }).usage ?? {};
-    ctx.waitUntil(logUsage(env, user, kind, body.model, claudeCostUsd(body.model, usage), ref));
+    const usage = (JSON.parse(text) as { usage?: ClaudeUsage }).usage;
+    if (usage) cost = claudeCostUsd(body.model, usage);
   } catch {
     // Antwort ohne verwertbaren Verbrauch
   }
+  ctx.waitUntil(Promise.all([spend.finish(cost), logUsage(env, user, kind, body.model, cost, ref)]));
   return passThrough(200, text, upstream.headers.get('content-type'));
 }
 
@@ -112,9 +136,11 @@ export async function proxyGemini(request: Request, env: Env, user: User, model:
   if (!/^gemini-[\w.-]+$/.test(model) || /imagen/i.test(model)) throw new HttpError(400, 'invalid_request_error', 'Modell nicht erlaubt.');
   // Das teure Pro-Modell nur für Shop-Fotos (Nachbesserung bei Mängeln).
   if (/pro/i.test(model) && kind !== 'shop-photo') throw new HttpError(400, 'invalid_request_error', 'Modell nicht erlaubt.');
-  if (!['shop-photo', 'try-on', 'avatar', 'avatar-back', 'garment-fit', 'garment-extract'].includes(kind)) throw new HttpError(400, 'invalid_request_error', 'Art passt nicht zum Modell.');
+  if (!GEMINI_KINDS.includes(kind)) throw new HttpError(400, 'invalid_request_error', 'Art passt nicht zum Modell.');
   const { raw, body } = await readJson<{ contents?: { parts?: object[] }[] }>(request, MAX_BODY_BYTES);
-  const release = await reserve(env, user, kind, ref);
+  if (!body || typeof body !== 'object') throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
+  const estimate = await validateGemini(env, user, model, body as Record<string, unknown>);
+  const { spend, release } = await begin(request, env, user, kind, ref, estimate, ctx);
   let upstream: Response;
   try {
     upstream = await fetch(`${env.GEMINI_BASE_URL}/v1beta/models/${model}:generateContent`, {
@@ -124,23 +150,28 @@ export async function proxyGemini(request: Request, env: Env, user: User, model:
     });
   } catch {
     await release();
+    await spend.finish(0);
     throw new HttpError(502, 'api_error', 'Bilddienst nicht erreichbar.');
   }
   const text = await upstream.text();
   if (!upstream.ok) {
     await release();
+    await spend.finish(0);
     return upstreamError(upstream.status, text, upstream.headers.get('content-type'));
   }
+  let cost = estimate;
   try {
     type Part = { inlineData?: unknown; inline_data?: unknown };
     const json = JSON.parse(text) as { candidates?: { content?: { parts?: Part[] } }[]; usageMetadata?: GeminiUsage };
     const images = (json.candidates?.[0]?.content?.parts ?? []).filter((p) => p.inlineData || p.inline_data).length;
     const inputImages = (body.contents?.[0]?.parts ?? []).filter((p) => 'inline_data' in p || 'inlineData' in p).length;
-    // Kein Bild (z. B. Inhaltsfilter): Kontingent zurückgeben, die Nutzerin bekam ja nichts.
-    if (!images) await release();
-    ctx.waitUntil(logUsage(env, user, kind, model, imageCost(model, json.usageMetadata, images, inputImages).costUsd, ref));
+    // Kein Bild (z. B. Inhaltsfilter): Kontingent zurückgeben, die Nutzerin bekam ja nichts – aber nicht beliebig oft
+    // (sonst ließen sich endlos Aufrufe ohne Kontingent auslösen, die trotzdem kosten).
+    if (!images && (await allowRefund(env, user))) await release();
+    cost = imageCost(model, json.usageMetadata, images, inputImages).costUsd;
   } catch {
-    // Antwort ohne verwertbaren Verbrauch
+    // Antwort ohne verwertbaren Verbrauch: Reservierung (Obergrenze) bleibt stehen.
   }
+  ctx.waitUntil(Promise.all([spend.finish(cost), logUsage(env, user, kind, model, cost, ref)]));
   return passThrough(200, text, upstream.headers.get('content-type'));
 }
