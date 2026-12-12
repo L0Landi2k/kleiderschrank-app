@@ -1,5 +1,5 @@
 import { claudeCostUsd, imageCost, type UsageKind } from '../../src/domain/costs';
-import { PLAN_IDS, periodKey, type PlanId } from '../../src/domain/plans';
+import { PLAN_IDS, PLANS, periodKey, planEconomics, type PlanId } from '../../src/domain/plans';
 
 import type { User } from './auth';
 import { HttpError, json, readJson, requireAdmin, sha256, type Env } from './http';
@@ -14,7 +14,10 @@ import { HttpError, json, readJson, requireAdmin, sha256, type Env } from './htt
  * 3. Ausgabendeckel in US-Dollar je Konto (Tag/Monat), für alle Testkonten zusammen (Tag) und global (Tag = Notbremse).
  *    Vor dem Aufruf wird die Obergrenze der möglichen Kosten reserviert (parallel abgeschickte Anfragen können den
  *    Deckel so nicht überholen), danach auf die echten Kosten korrigiert.
- * 4. Auffälligkeiten in guard_events, Warnungen an ALERT_WEBHOOK_URL (ntfy, Discord, Slack oder beliebiger Empfänger).
+ * 4. Kostenkonto: Über die ganze Lebenszeit eines Kontos darf die KI höchstens `trialLifetimeUsd` (Testphase, unser
+ *    Einsatz für eine neue Kundin) plus `creditShare` × Nettoerlös (was nach MwSt. und Store-Gebühr bei uns ankommt)
+ *    kosten. So zahlen wir bei keinem Abo drauf, egal wie viel jemand nutzt. Nicht verbrauchtes Budget spart sich an.
+ * 5. Auffälligkeiten in guard_events, Warnungen an ALERT_WEBHOOK_URL (ntfy, Discord, Slack oder beliebiger Empfänger).
  *
  * Für die Entwicklung: Alle Grenzwerte haben Standardwerte hier, lassen sich per Variable GUARD_CONFIG (JSON) und zur
  * Laufzeit ohne Deploy über POST /v1/admin/guard ändern. Entwickler-Konten (devAccounts bzw. GUARD_DEV_ACCOUNTS) haben
@@ -57,6 +60,10 @@ export interface GuardConfig {
   imageSizes: string[];
   /** Bild-KI ohne Bild (z. B. Inhaltsfilter) gibt das Kontingent zurück – höchstens so oft je Konto und Tag. */
   refundsPerDay: number;
+  /** Kostenkonto: Anteil des Nettoerlöses, den die KI je Konto höchstens kosten darf (0,5 = 50 %). */
+  creditShare: number;
+  /** Kostenkonto: Startguthaben jedes Kontos (Testphase); gilt auch nach dem Kauf weiter, wird nicht doppelt gewährt. */
+  trialLifetimeUsd: number;
   /** Warnung, wenn die globalen Tagesausgaben diese Anteile von globalDayUsd erreichen. */
   alertThresholds: number[];
 }
@@ -86,6 +93,8 @@ export const GUARD_DEFAULTS: GuardConfig = {
   maxTextChars: 200_000,
   imageSizes: ['1K'],
   refundsPerDay: 15,
+  creditShare: 0.5,
+  trialLifetimeUsd: 3.5,
   alertThresholds: [0.5, 0.8, 1],
 };
 
@@ -242,6 +251,8 @@ const MSG = {
   trial: 'Die KI ist heute für Testkonten ausgelastet. Bitte versuche es morgen noch einmal – mit Plus oder Premium geht es sofort weiter.',
   userDay: 'Du hast heute schon sehr viel erzeugt. Morgen geht es weiter.',
   userMonth: 'Du hast diesen Monat außergewöhnlich viel erzeugt. Ab dem Monatsersten geht es weiter.',
+  creditTrial: 'Dein Testkontingent für KI-Bilder ist aufgebraucht. Mit Plus oder Premium geht es sofort weiter.',
+  credit: 'Dein KI-Kontingent für diesen Abrechnungszeitraum ist aufgebraucht. Mit der nächsten Verlängerung geht es weiter.',
   rate: 'Zu viele Anfragen in kurzer Zeit. Bitte kurz warten und erneut versuchen.',
 };
 
@@ -259,6 +270,43 @@ async function ipHashOf(request: Request | null, now: number): Promise<string | 
 }
 
 export const isDev = (config: GuardConfig, userId: string) => config.devAccounts.includes(userId);
+
+// ---------------------------------------------------------------------------
+// Kostenkonto
+
+const LIFE = 'life';
+const FOREVER = 100 * 365 * 86400_000;
+
+/** Nettoerlös des aktuellen Abos für einen Abrechnungszeitraum (Mindestwert, falls noch keine Kaufmeldung da ist). */
+function planNetUsd(user: User): number {
+  if (user.plan === 'free') return 0;
+  const e = planEconomics(PLANS[user.plan]);
+  return user.billingPeriod === 'month' ? e.netMonthUsd : e.netYearUsd;
+}
+
+/** Nettoerlös gutschreiben (negativ = Erstattung). `eventId` verhindert doppelte Buchung bei wiederholten Meldungen. */
+export async function addCredit(env: Env, userId: string, usd: number, eventId?: string): Promise<boolean> {
+  if (!Number.isFinite(usd) || usd === 0) return false;
+  const now = Date.now();
+  if (eventId && !(await firstTime(env, `credit:evt:${eventId}`, LIFE, now + FOREVER))) return false;
+  await addStatement(env, `credit:u:${userId}`, LIFE, usd, now + FOREVER).run();
+  return true;
+}
+
+export interface CreditStatus {
+  /** Gebuchter Nettoerlös (USD). */
+  earnedUsd: number;
+  /** Erlaubte KI-Kosten über die Lebenszeit. */
+  limitUsd: number;
+  /** Bisherige KI-Kosten über die Lebenszeit. */
+  spentUsd: number;
+}
+
+export async function creditStatus(env: Env, config: GuardConfig, user: User): Promise<CreditStatus> {
+  const [earned, spent] = await Promise.all([read(env, `credit:u:${user.id}`, LIFE), read(env, `usd:u:${user.id}`, LIFE)]);
+  const base = Math.max(earned, planNetUsd(user));
+  return { earnedUsd: earned, limitUsd: config.trialLifetimeUsd + config.creditShare * Math.max(0, base), spentUsd: spent };
+}
 
 /**
  * Vor jedem KI-Aufruf: Not-Aus, Anfragebremse, Ausgabendeckel. Reserviert `estimateUsd` (Obergrenze der Kosten)
@@ -296,9 +344,11 @@ export async function guardBegin(env: Env, user: User, request: Request | null, 
   const est = Math.max(0, estimateUsd);
   const day = dayWin(now);
   const month = monthWin(now);
+  const credit = dev ? null : await creditStatus(env, config, user);
   const pots: { key: string; win: string; limit: number; expires: number; reason: keyof typeof MSG }[] = [
     { key: `usd:u:${user.id}`, win: day, limit: dev ? config.devDayUsd : config.userDayUsd[user.plan], expires: now + 3 * DAY, reason: 'userDay' },
     { key: `usd:u:${user.id}`, win: month, limit: dev ? config.devMonthUsd : config.userMonthUsd[user.plan], expires: now + 40 * DAY, reason: 'userMonth' },
+    ...(credit ? [{ key: `usd:u:${user.id}`, win: LIFE, limit: credit.limitUsd, expires: now + FOREVER, reason: (user.plan === 'free' ? 'creditTrial' : 'credit') as keyof typeof MSG }] : []),
     ...(trial ? [{ key: 'usd:trial', win: day, limit: config.trialDayUsd, expires: now + 40 * DAY, reason: 'trial' as const }] : []),
     { key: 'usd:global', win: day, limit: config.globalDayUsd, expires: now + 400 * DAY, reason: 'global' },
   ];
@@ -317,11 +367,14 @@ export async function guardBegin(env: Env, user: User, request: Request | null, 
         background(alert(env, pot.reason === 'global' ? 'Notbremse: KI-Aufrufe gestoppt' : 'Testkonten-Deckel erreicht', `Tagesausgaben ${spent.toFixed(2)} USD, Grenze ${pot.limit} USD. Ab 0 Uhr UTC läuft es wieder; erhöhen per /v1/admin/guard.`));
       }
       await logEvent(env, `cap_${pot.reason}`, user.id, ipHash, detail, `${user.id}:${pot.reason}`);
+    } else if (pot.reason === 'credit' || pot.reason === 'creditTrial') {
+      // Erwartetes Verhalten (Kostenkonto leer), keine Warnung.
+      await logEvent(env, `cap_${pot.reason}`, user.id, ipHash, detail, `${user.id}:${pot.reason}`);
     } else if (await logEvent(env, `cap_${pot.reason}`, user.id, ipHash, detail, `${user.id}:${pot.reason}`)) {
       // Ein einzelnes Konto am Deckel ist ungewöhnlich: einmal je Stunde melden.
       background(alert(env, 'Konto am Kostendeckel', `${user.id} (${user.plan}) ${detail}`));
     }
-    throw guardError(MSG[pot.reason], pot.reason === 'userMonth' ? 86400 : 3600, { reason: pot.reason });
+    throw guardError(MSG[pot.reason], pot.reason === 'userMonth' || pot.reason === 'credit' || pot.reason === 'creditTrial' ? 86400 : 3600, { reason: pot.reason });
   }
 
   let done = false;
@@ -519,7 +572,19 @@ export async function adminGuardStatus(request: Request, env: Env): Promise<Resp
     env.DB.prepare('SELECT at, type, user_id, detail FROM guard_events ORDER BY at DESC LIMIT 50').all(),
     storedOverrides(env),
   ]);
+  // ?user=u_… zeigt zusätzlich das Kostenkonto eines Kontos.
+  const userId = new URL(request.url).searchParams.get('user');
+  let account: Record<string, unknown> | undefined;
+  if (userId) {
+    const row = await env.DB.prepare('SELECT plan, billing_period FROM users WHERE id = ?').bind(userId).first<{ plan: string; billing_period: string | null }>();
+    if (row) {
+      const plan = (row.plan in PLANS ? row.plan : 'free') as PlanId;
+      const u = { id: userId, plan, billingPeriod: row.billing_period === 'month' ? 'month' : row.billing_period ? 'year' : null } as User;
+      account = { userId, plan, dev: isDev(config, userId), ...(await creditStatus(env, config, u)) };
+    }
+  }
   return json(200, {
+    ...(account ? { account } : {}),
     config,
     overrides: stored,
     today: { day, globalUsd: global, trialUsd: trial, globalLimitUsd: config.globalDayUsd, trialLimitUsd: config.trialDayUsd },

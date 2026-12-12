@@ -2428,5 +2428,6 @@
  "„{name}“ liegt {idle} im Schrank und wurde noch nie getragen. Outfit damit oder aussortieren?": "“{name}” has been in your wardrobe {idle} and has never been worn. Style an outfit with it or declutter it?",
  "„{name}“ wird aus deinem Kleiderschrank und aus allen Outfits entfernt.": "“{name}” will be removed from your wardrobe and from all outfits.",
  "„{name}“ wird mit allen Daten entfernt.": "“{name}” will be removed along with all its data.",
- "„{title}“ wird aus der Liste entfernt.": "“{title}” will be removed from the list."
+ "„{title}“ wird aus der Liste entfernt.": "“{title}” will be removed from the list.",
+ "{used} von {limit} im Jahr": "{used} of {limit} per year"
 }

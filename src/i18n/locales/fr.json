@@ -2428,5 +2428,6 @@
  "„{name}“ liegt {idle} im Schrank und wurde noch nie getragen. Outfit damit oder aussortieren?": "« {name} » est dans ton dressing {idle} et n'a encore jamais servi. Crée une tenue avec ou retire cette pièce ?",
  "„{name}“ wird aus deinem Kleiderschrank und aus allen Outfits entfernt.": "« {name} » sera supprimée de ton dressing et de toutes tes tenues.",
  "„{name}“ wird mit allen Daten entfernt.": "« {name} » et toutes ses données seront supprimés.",
- "„{title}“ wird aus der Liste entfernt.": "« {title} » va disparaître de la liste."
+ "„{title}“ wird aus der Liste entfernt.": "« {title} » va disparaître de la liste.",
+ "{used} von {limit} im Jahr": "{used} sur {limit} par an"
 }

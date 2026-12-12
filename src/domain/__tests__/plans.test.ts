@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   DEFAULT_ECONOMICS,
   PLANS,
+  quotaPeriod,
   limitState,
   nextResetAt,
   periodKey,
@@ -68,8 +69,8 @@ describe('Abo-Stufen', () => {
   });
 
   it('Preisangaben und Leistungen', () => {
-    expect(yearlyPerMonth(PLANS.plus)).toBe('4,16 €');
-    expect(yearlySavingPercent(PLANS.plus)).toBe(30);
+    expect(yearlyPerMonth(PLANS.plus)).toBe('4,99 €');
+    expect(yearlySavingPercent(PLANS.plus)).toBe(28);
     expect(yearlyPerMonth(PLANS.free)).toBeNull();
     expect(planFeatures(PLANS.free)[0]).toBe('14 Tage alles kostenlos ausprobieren');
     expect(planFeatures(PLANS.free)).toContain('Platz für 25 Teile');
@@ -82,6 +83,15 @@ describe('Abo-Stufen', () => {
     expect(PLANS.free.limits.styleChat).toEqual({ count: 15, lifetime: true });
     expect(PLANS.plus.limits.styleChat).toEqual({ count: 40, lifetime: false });
     expect(PLANS.premium.limits.styleChat).toEqual({ count: 120, lifetime: false });
+  });
+
+  it('Modell-Wechsel zählen bei Abos je Kalenderjahr', () => {
+    const at = Date.UTC(2026, 11, 31, 23, 0);
+    expect(quotaPeriod(PLANS.plus.limits.avatars, at)).toBe('Y2026');
+    expect(quotaPeriod(PLANS.free.limits.avatars, at)).toBe('lifetime');
+    expect(quotaPeriod(PLANS.plus.limits.tryOns, at)).toBe('2026-12');
+    expect(PLANS.plus.limits.avatars.count).toBe(1);
+    expect(PLANS.premium.limits.avatars.count).toBe(2);
   });
 
   it('Monatszeitraum und nächster Monatserster (UTC)', () => {

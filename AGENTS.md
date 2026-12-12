@@ -101,6 +101,11 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   geprüft (`validateClaude`/`validateGemini`: erlaubte Felder, keine Server-Werkzeuge/Betas, `max_tokens`, Bild-/Textmenge);
   neue Felder in App-Anfragen dort freischalten. Grenzwerte: Standard im Code ← `GUARD_CONFIG` ← zur Laufzeit `/v1/admin/guard`
   (Workflow „Server: Kostenschutz“); Entwickler-Konten `GUARD_DEV_ACCOUNTS`/`devAccounts`; Not-Aus `paused`, Override `enabled: false`.
+  Kostenkonto: Über die Lebenszeit darf ein Konto höchstens `trialLifetimeUsd` + `creditShare` × Nettoerlös kosten (Nettoerlös aus dem
+  RevenueCat-Webhook: `price` × (1 − Steuer − Provision), Erstattungen negativ, je Ereignis-ID einmal; Mindestwert = ein Zeitraum des
+  aktuellen Abos; von Hand über `/v1/admin/plan` mit `creditUsd`). Stand eines Kontos: `GET /v1/admin/guard?user=u_…`.
+- Modell-Wechsel (`avatars`) zählen bei Abos je Kalenderjahr (`quotaPeriod`). Nach einem Wechsel passt `resumeFits` nur neue und die
+  meistgetragenen Teile sofort neu an (`src/domain/refitPlan.ts`), den Rest beim ersten Gebrauch im Studio. Gleiche Qualität, nur später.
 
 ## Mehrsprachigkeit
 

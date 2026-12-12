@@ -2590,5 +2590,6 @@
  "„{name}“ liegt {idle} im Schrank und wurde noch nie getragen. Outfit damit oder aussortieren?": "Rzecz „{name}” leży w szafie {idle} i nie była jeszcze noszona. Stylizacja z nią czy odłożyć?",
  "„{name}“ wird aus deinem Kleiderschrank und aus allen Outfits entfernt.": "Usuniemy „{name}” z twojej szafy i ze wszystkich stylizacji.",
  "„{name}“ wird mit allen Daten entfernt.": "Rzecz „{name}” zostanie usunięta wraz ze wszystkimi danymi.",
- "„{title}“ wird aus der Liste entfernt.": "Pozycja „{title}” zostanie usunięta z listy."
+ "„{title}“ wird aus der Liste entfernt.": "Pozycja „{title}” zostanie usunięta z listy.",
+ "{used} von {limit} im Jahr": "{used} z {limit} rocznie"
 }

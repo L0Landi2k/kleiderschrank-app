@@ -96,7 +96,7 @@ before(async () => {
       POLL_IP_SECRET: 'poll-secret-test',
       ALLOW_INSECURE_FETCH: '1',
       // Kostenschutz: In den übrigen Tests sollen nur die Kontingente greifen; eigene Tests setzen ihn zur Laufzeit scharf.
-      GUARD_CONFIG: JSON.stringify({ globalDayUsd: 100000, trialDayUsd: 100000, userPerMinute: 100000, userPerHour: 100000, ipPerMinute: 100000 }),
+      GUARD_CONFIG: JSON.stringify({ globalDayUsd: 100000, trialDayUsd: 100000, trialLifetimeUsd: 100000, userPerMinute: 100000, userPerHour: 100000, ipPerMinute: 100000 }),
       GUARD_DEV_ACCOUNTS: 'u_dev_from_env',
     },
   });
@@ -353,10 +353,10 @@ test('Testphase: 5 Shop-Fotos, Pro-Modell nur für Shop-Fotos, Anproben einmalig
   assert.equal((await gemini(token, 'try-on')).status, 402);
   // KI-Prüfung nur für Teile mit Shop-Foto
   assert.equal((await claude(token, 'studio-check', 'g_s1')).status, 200);
-  // Shop-Anprobe: Screenshot prüfen, höchstens 2 je Anprobe im Kontingent, kein Teil im Schrank
+  // Shop-Anprobe: Screenshot prüfen, höchstens 1 je Anprobe im Kontingent, kein Teil im Schrank
   const itemsBefore = (await quota(token, 'items')).used;
-  for (let i = 0; i < 10; i++) assert.equal((await claude(token, 'shop-check', `s_${i}`)).status, 200);
-  const seventh = await claude(token, 'shop-check', 's_10');
+  for (let i = 0; i < 5; i++) assert.equal((await claude(token, 'shop-check', `s_${i}`)).status, 200);
+  const seventh = await claude(token, 'shop-check', 's_5');
   assert.equal(seventh.status, 402);
   assert.equal(seventh.json.error.quota, 'tryOns');
   assert.equal((await quota(token, 'items')).used, itemsBefore);
@@ -675,6 +675,41 @@ test('Kostenschutz: Tagesdeckel je Konto, Entwickler-Konten ausgenommen, Overrid
     const status = await guardAdmin('GET');
     assert.ok(status.json.topUsersToday.some((u) => u.userId === userId && u.usd > 0.02));
     assert.ok(status.json.events.some((e) => e.type === 'cap_userDay' && e.user_id === userId));
+  } finally {
+    await guardAdmin('DELETE');
+  }
+});
+
+test('Kostenschutz: Kostenkonto = Startguthaben + Anteil am Nettoerlös, Kaufmeldungen nur einmal gebucht', async () => {
+  mockMode = 'ok';
+  try {
+    assert.equal((await guardAdmin('POST', { trialLifetimeUsd: 0.05, creditShare: 0.5 })).status, 200);
+    const { token, userId } = await newAccount();
+    let blocked;
+    for (let i = 0; i < 15 && !blocked; i++) {
+      const res = await claude(token, 'garment-analysis', `g_cr${i}`);
+      if (res.status !== 200) blocked = res;
+    }
+    assert.ok(blocked, 'Kostenkonto greift');
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.json.error.reason, 'creditTrial');
+    // Kauf: 10 $ − 16 % Steuer − 15 % Provision = 6,90 $ netto, davon 50 % fürs Kostenkonto
+    const event = { id: 'evt_credit_1', type: 'INITIAL_PURCHASE', app_user_id: userId, product_id: 'plus_monthly', price: 10, tax_percentage: 0.16, commission_percentage: 0.15, expiration_at_ms: Date.now() + 30 * 86400_000, event_timestamp_ms: Date.now() };
+    const hook = () => call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event } });
+    assert.equal((await hook()).status, 200);
+    assert.equal((await hook()).status, 200); // doppelt zugestellt
+    assert.equal((await claude(token, 'garment-analysis', 'g_crP')).status, 200);
+    let st = await call(`/v1/admin/guard?user=${userId}`, { headers: ADMIN });
+    assert.ok(Math.abs(st.json.account.earnedUsd - 6.9) < 1e-9, JSON.stringify(st.json.account));
+    assert.ok(Math.abs(st.json.account.limitUsd - 3.5) < 1e-9);
+    assert.ok(st.json.account.spentUsd > 0);
+    // Erstattung bucht zurück; von Hand aufstocken geht über /v1/admin/plan
+    await call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event: { ...event, id: 'evt_credit_2', type: 'CANCELLATION', price: -10 } } });
+    assert.equal((await call('/v1/admin/plan', { method: 'POST', headers: ADMIN, body: { userId, plan: 'plus', period: 'month', creditUsd: 1 } })).status, 200);
+    st = await call(`/v1/admin/guard?user=${userId}`, { headers: ADMIN });
+    assert.ok(Math.abs(st.json.account.earnedUsd - 1) < 1e-9, JSON.stringify(st.json.account));
+    // Mindestwert: ein Abrechnungszeitraum des aktuellen Abos (falls die Kaufmeldung fehlt)
+    assert.ok(st.json.account.limitUsd > 0.05 + 0.5 * 4);
   } finally {
     await guardAdmin('DELETE');
   }
@@ -1417,3 +1452,16 @@ async function withWorker(vars, fn) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+test('Abo: Modell-Wechsel je Kalenderjahr (Plus 1), Anzeige „im Jahr“', async () => {
+  mockMode = 'ok';
+  const { token, userId } = await newAccount();
+  await grant(userId, 'plus');
+  assert.equal((await gemini(token, 'avatar')).status, 200);
+  const second = await gemini(token, 'avatar');
+  assert.equal(second.status, 402);
+  assert.equal(second.json.error.quota, 'avatars');
+  const q = await quota(token, 'avatars');
+  assert.equal(q.limit, 1);
+  assert.equal(q.yearly, true);
+});

@@ -29,8 +29,8 @@ export interface PlanLimits {
   /** Shop-Fotos: `all` = für jedes Teil, sonst so viele Teile einmalig zum Ausprobieren. */
   shopPhotos: 'all' | number;
   tryOns: { count: number; lifetime: boolean };
-  /** Persönliches Modell neu erzeugen. */
-  avatars: { count: number; lifetime: boolean };
+  /** Persönliches Modell neu erzeugen (jeder Wechsel passt die Teile neu an, darum je Kalenderjahr bei Abos). */
+  avatars: { count: number; lifetime: boolean; yearly?: boolean };
   /** Fragen an die Stylistin (Stil-Chat). */
   styleChat: { count: number; lifetime: boolean };
 }
@@ -69,15 +69,17 @@ export const PLANS: Record<PlanId, Plan> = {
     id: 'plus',
     label: 'Plus',
     tagline: tr('Dein ganzer Kleiderschrank im Shop-Look'),
-    priceMonthEur: 5.99,
-    priceYearEur: 49.99,
+    priceMonthEur: 6.99,
+    priceYearEur: 59.99,
     limits: {
       maxItems: 120,
-      newItems: { count: 75, lifetime: false },
+      // Monatsabo: Das Budget je Monat trägt ca. 10 neue Teile in voller Qualität (Kostenkonto 50 %);
+      // im Jahresabo ist das Budget sofort da, dort begrenzt nur die Schrankgröße (und das Kostenkonto).
+      newItems: { count: 10, lifetime: false },
       newItemsYearly: 300,
       shopPhotos: 'all',
       tryOns: { count: 40, lifetime: false },
-      avatars: { count: 3, lifetime: false },
+      avatars: { count: 1, lifetime: false, yearly: true },
       styleChat: { count: 40, lifetime: false },
     },
   },
@@ -85,15 +87,15 @@ export const PLANS: Record<PlanId, Plan> = {
     id: 'premium',
     label: 'Premium',
     tagline: tr('Für große Kleiderschränke und tägliche Anproben'),
-    priceMonthEur: 9.99,
-    priceYearEur: 89.99,
+    priceMonthEur: 10.99,
+    priceYearEur: 99.99,
     limits: {
       maxItems: 250,
-      newItems: { count: 150, lifetime: false },
+      newItems: { count: 20, lifetime: false },
       newItemsYearly: 600,
       shopPhotos: 'all',
       tryOns: { count: 60, lifetime: false },
-      avatars: { count: 5, lifetime: false },
+      avatars: { count: 2, lifetime: false, yearly: true },
       styleChat: { count: 120, lifetime: false },
     },
   },
@@ -150,7 +152,7 @@ export const PER_ITEM_CAPS = {
 } as const;
 
 /** Shop-Anprobe: Prüfungen von Shop-Screenshots je Anprobe im Kontingent (ohne Anziehen, z. B. nur Urteil). */
-export const SHOP_CHECKS_PER_TRY_ON = 2;
+export const SHOP_CHECKS_PER_TRY_ON = 1;
 
 /**
  * Neupreis-Suchen je Konto und Monat (nur echte Suchen; Treffer aus dem gemeinsamen Zwischenspeicher
@@ -182,6 +184,13 @@ export interface QuotaStatus {
   /** null = unbegrenzt. */
   limit: number | null;
   lifetime: boolean;
+  /** Zählt je Kalenderjahr statt je Monat. */
+  yearly?: boolean;
+}
+
+/** Zeitraum-Schlüssel eines Kontingents: „lifetime“, Jahr („Y2026“) oder Monat („2026-11“). */
+export function quotaPeriod(limit: { lifetime: boolean; yearly?: boolean }, at: number = Date.now()): string {
+  return limit.lifetime ? 'lifetime' : limit.yearly ? `Y${new Date(at).getUTCFullYear()}` : periodKey(at);
 }
 
 /** Monatsschlüssel (UTC) für Monatskontingente, z. B. „2026-11“. */

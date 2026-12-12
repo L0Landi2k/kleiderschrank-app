@@ -92,7 +92,7 @@ export function PlansScreen() {
               {quotas.map((q) => (
                 <QuotaBar key={q.key} quota={q} />
               ))}
-              {status && quotas.some((q) => !q.lifetime && q.key !== 'items') ? (
+              {status && quotas.some((q) => !q.lifetime && !q.yearly && q.key !== 'items') ? (
                 <Txt variant="caption">{t('Anproben und Stil-Fragen füllen sich am {date} wieder auf.', { date: new Date(status.resetAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}</Txt>
               ) : null}
               {error ? <OfflineLine /> : null}
