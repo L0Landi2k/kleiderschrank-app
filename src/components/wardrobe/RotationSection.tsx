@@ -74,15 +74,51 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Profil: Ladenhüter-Timer und Benachrichtigungen. */
+/** Profil: Ladenhüter, Aussortiertes und ab wann ein Teil als Ladenhüter gilt. Erinnerungen: `RemindersSection`. */
 export function RotationSection() {
   const router = useRouter();
   const garments = useWardrobe((s) => s.garments);
   const lastSuggested = useWardrobe((s) => s.lastSuggested);
-  const { staleDays, staleNotify, dailyNotify, dailyHour, eveningNotify, eveningHour, set } = useReminders();
-  const available = remindersAvailable();
+  const { staleDays, set } = useReminders();
   const stale = staleGarments(garments, { staleDays, lastSuggested }).length;
   const archived = archivedGarments(garments).length;
+  const months = staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6';
+
+  return (
+    <>
+      <LinkRow testID="profile-open-shelf" icon="time-outline" label={t('Ladenhüter')} value={stale ? String(stale) : t('keine')} onPress={() => router.push('/shelf')} />
+      <LinkRow
+        testID="profile-open-archived"
+        icon="archive-outline"
+        label={t('Aussortiert')}
+        value={archived ? String(archived) : t('nichts')}
+        divider
+        onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })}
+      />
+      <ExpandRow testID="profile-stale-days" icon="hourglass-outline" label={t('Ladenhüter ab')} value={t('ab {months} Monaten', { months })} divider>
+        <Txt variant="small" muted>
+          {t('Lange Ungetragenes kommt auf die Ladenhüter-Liste und öfter in die Vorschläge.')}
+        </Txt>
+        {STALE_DAY_OPTIONS.map((d) => (
+          <RadioRow
+            key={d}
+            testID={`stale-days-${d}`}
+            label={d === 60 ? t('2 Monaten ohne Tragen') : d === 90 ? t('3 Monaten ohne Tragen') : t('6 Monaten ohne Tragen')}
+            selected={staleDays === d}
+            onPress={() => {
+              set({ staleDays: d });
+              void syncReminders();
+            }}
+          />
+        ))}
+      </ExpandRow>
+    </>
+  );
+}
+
+/** Profil: Benachrichtigungen (Outfit des Tages, Outfit für morgen, Ladenhüter) mit Uhrzeit. */
+export function RemindersSection() {
+  const { staleNotify, dailyNotify, dailyHour, eveningNotify, eveningHour, set } = useReminders();
 
   const update = (patch: Parameters<typeof set>[0]) => {
     set(patch);
@@ -98,114 +134,89 @@ export function RotationSection() {
     update({ asked: true, [key]: on });
   };
 
+  if (!remindersAvailable()) {
+    return (
+      <Txt variant="small" muted testID="notify-unavailable">
+        {t('Benachrichtigungen brauchen die aktuelle App-Version auf dem Handy. Die Ladenhüter-Liste funktioniert auch ohne.')}
+      </Txt>
+    );
+  }
+
   return (
     <>
-      <Txt variant="small" muted>
-        {t('Lange Ungetragenes kommt auf die Ladenhüter-Liste und öfter in die Vorschläge.')}
-      </Txt>
-      <LinkRow testID="profile-open-shelf" icon="time-outline" label={t('Ladenhüter')} value={stale ? String(stale) : t('keine')} onPress={() => router.push('/shelf')} />
-      <LinkRow
-        testID="profile-open-archived"
-        icon="archive-outline"
-        label={t('Aussortiert')}
-        value={archived ? String(archived) : t('nichts')}
-        onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })}
+      <ToggleRow
+        testID="notify-daily"
+        label={t('Outfit des Tages')}
+        hint={t('Jeden Morgen um {hour}:15 Uhr', { hour: dailyHour })}
+        value={dailyNotify}
+        onChange={(on) => void toggle('dailyNotify', on)}
       />
-
-      {/* Einstellungen zugeklappt, damit das Profil kurz bleibt. */}
-      <ExpandRow
-        testID="profile-rotation-settings"
-        icon="options-outline"
-        label={t('Einstellungen')}
-        value={
-          staleNotify || dailyNotify || eveningNotify
-            ? t('ab {months} Monaten · Hinweise an', { months: staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6' })
-            : t('ab {months} Monaten', { months: staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6' })
-        }
-        divider>
-        <Txt variant="label" style={styles.sub}>
-          {t('Ladenhüter ab')}
-        </Txt>
-        {STALE_DAY_OPTIONS.map((d) => (
-          <RadioRow
-            key={d}
-            testID={`stale-days-${d}`}
-            label={d === 60 ? t('2 Monaten ohne Tragen') : d === 90 ? t('3 Monaten ohne Tragen') : t('6 Monaten ohne Tragen')}
-            selected={staleDays === d}
-            onPress={() => update({ staleDays: d })}
-          />
-        ))}
-
-        <Txt variant="label" style={styles.sub}>
-          {t('Benachrichtigungen')}
-        </Txt>
-        {available ? (
-          <>
-            <ToggleRow
-              testID="notify-stale"
-              label={t('Lange nicht getragen')}
-              hint={t('Höchstens einmal pro Woche, mit „Outfit damit“ und „Aussortieren“')}
-              value={staleNotify}
-              onChange={(on) => void toggle('staleNotify', on)}
-            />
-            <ToggleRow
-              testID="notify-daily"
-              label={t('Outfit des Tages')}
-              hint={t('Jeden Morgen um {hour}:15 Uhr', { hour: dailyHour })}
-              value={dailyNotify}
-              onChange={(on) => void toggle('dailyNotify', on)}
-            />
-            {dailyNotify ? (
-              <View style={styles.hours}>
-                {DAILY_HOURS.map((h) => (
-                  <Pressable
-                    key={h}
-                    testID={`notify-hour-${h}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('{hour}:15 Uhr', { hour: h })}
-                    accessibilityState={{ selected: dailyHour === h }}
-                    onPress={() => update({ dailyHour: h })}
-                    style={[styles.hour, dailyHour === h && styles.hourActive]}>
-                    <Txt variant="small" style={{ color: dailyHour === h ? colors.onAccent : colors.text, fontWeight: '600' }}>
-                      {h}:15
-                    </Txt>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-            <ToggleRow
-              testID="notify-evening"
-              label={t('Outfit für morgen')}
-              hint={t('Abends um {hour}:00 Uhr, nur wenn für morgen noch nichts geplant ist', { hour: eveningHour })}
-              value={eveningNotify}
-              onChange={(on) => void toggle('eveningNotify', on)}
-            />
-            {eveningNotify ? (
-              <View style={styles.hours}>
-                {EVENING_HOURS.map((h) => (
-                  <Pressable
-                    key={h}
-                    testID={`notify-evening-hour-${h}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('{hour}:00 Uhr', { hour: h })}
-                    accessibilityState={{ selected: eveningHour === h }}
-                    onPress={() => update({ eveningHour: h })}
-                    style={[styles.hour, eveningHour === h && styles.hourActive]}>
-                    <Txt variant="small" style={{ color: eveningHour === h ? colors.onAccent : colors.text, fontWeight: '600' }}>
-                      {h}:00
-                    </Txt>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-          </>
-        ) : (
-          <Txt variant="small" muted testID="notify-unavailable">
-            {t('Benachrichtigungen brauchen die aktuelle App-Version auf dem Handy. Die Ladenhüter-Liste funktioniert auch ohne.')}
-          </Txt>
-        )}
-      </ExpandRow>
+      {dailyNotify ? (
+        <HourPicker
+          hours={DAILY_HOURS}
+          value={dailyHour}
+          minutes="15"
+          testIDPrefix="notify-hour"
+          onPick={(h) => update({ dailyHour: h })}
+        />
+      ) : null}
+      <ToggleRow
+        testID="notify-evening"
+        label={t('Outfit für morgen')}
+        hint={t('Abends um {hour}:00 Uhr, nur wenn für morgen noch nichts geplant ist', { hour: eveningHour })}
+        value={eveningNotify}
+        onChange={(on) => void toggle('eveningNotify', on)}
+      />
+      {eveningNotify ? (
+        <HourPicker
+          hours={EVENING_HOURS}
+          value={eveningHour}
+          minutes="00"
+          testIDPrefix="notify-evening-hour"
+          onPick={(h) => update({ eveningHour: h })}
+        />
+      ) : null}
+      <ToggleRow
+        testID="notify-stale"
+        label={t('Lange nicht getragen')}
+        hint={t('Höchstens einmal pro Woche, mit „Outfit damit“ und „Aussortieren“')}
+        value={staleNotify}
+        onChange={(on) => void toggle('staleNotify', on)}
+      />
     </>
+  );
+}
+
+function HourPicker({
+  hours,
+  value,
+  minutes,
+  testIDPrefix,
+  onPick,
+}: {
+  hours: readonly number[];
+  value: number;
+  minutes: '00' | '15';
+  testIDPrefix: string;
+  onPick: (hour: number) => void;
+}) {
+  return (
+    <View style={styles.hours}>
+      {hours.map((h) => (
+        <Pressable
+          key={h}
+          testID={`${testIDPrefix}-${h}`}
+          accessibilityRole="button"
+          accessibilityLabel={minutes === '15' ? t('{hour}:15 Uhr', { hour: h }) : t('{hour}:00 Uhr', { hour: h })}
+          accessibilityState={{ selected: value === h }}
+          onPress={() => onPick(h)}
+          style={[styles.hour, value === h && styles.hourActive]}>
+          <Txt variant="small" style={{ color: value === h ? colors.onAccent : colors.text, fontWeight: '600' }}>
+            {h}:{minutes}
+          </Txt>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -295,14 +306,29 @@ function CalendarToggle() {
   );
 }
 
-export function LinkRow({ icon, label, value, onPress, testID }: { icon: IconName; label: string; value?: string; onPress: () => void; testID: string }) {
+export function LinkRow({
+  icon,
+  label,
+  value,
+  onPress,
+  testID,
+  divider,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  onPress: () => void;
+  testID: string;
+  /** Trennlinie über der Zeile (ab der zweiten Zeile einer Karte), wie bei `ExpandRow`. */
+  divider?: boolean;
+}) {
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={onPress}
-      style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+      style={({ pressed }) => [styles.link, divider && styles.divider, pressed && { opacity: 0.6 }]}>
       <Ionicons name={icon} size={20} color={colors.text} />
       <Txt variant="body" style={{ flexShrink: 0 }}>
         {label}
@@ -318,9 +344,9 @@ export function LinkRow({ icon, label, value, onPress, testID }: { icon: IconNam
 const styles = StyleSheet.create({
   stats: { gap: spacing.sm },
   stat: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md },
-  sub: { marginTop: spacing.sm },
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   linkValue: { flex: 1, textAlign: 'right' },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   flush: { marginHorizontal: 0 },
   hours: { flexDirection: 'row', gap: spacing.sm },
   hour: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.surface },
