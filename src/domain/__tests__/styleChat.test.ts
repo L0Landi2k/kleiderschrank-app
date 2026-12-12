@@ -4,6 +4,7 @@ import {
   CHAT_HISTORY_MESSAGES,
   chatContext,
   chatDigest,
+  styleProfileLines,
   conversationTitle,
   historyForApi,
   planDayLabel,
@@ -13,7 +14,7 @@ import {
   type ChatMessage,
   type RawAnswer,
 } from '../styleChat';
-import type { Garment, WearEntry } from '../types';
+import { EMPTY_PREFS, type Garment, type StylePrefs, type WearEntry } from '../types';
 
 function g(id: string, over: Partial<Garment>): Garment {
   return {
@@ -243,5 +244,35 @@ describe('Kleinigkeiten', () => {
 
   it('gelöschte oder aussortierte Teile fehlen im Outfit', () => {
     expect(remainingIds(['g_top000001', 'g_old000001', 'weg'], wardrobe)).toEqual(['g_top000001']);
+  });
+});
+
+describe('styleProfileLines', () => {
+  it('ist leer ohne gelernte Signale', () => {
+    expect(styleProfileLines(EMPTY_PREFS, wardrobe)).toEqual([]);
+  });
+
+  it('nennt deutliche Vorlieben und Abneigungen, keine schwachen', () => {
+    const prefs: StylePrefs = {
+      ...EMPTY_PREFS,
+      garment: { g_top000001: 1.2, weg: 2 },
+      colorPair: { 'beige|white': 1, 'black|red': -0.9, 'blue|white': 0.2 },
+      styleTag: { klassisch: 1.5, sportlich: -1 },
+      feedbackCount: 7,
+    };
+    const [line] = styleProfileLines(prefs, wardrobe);
+    expect(line).toContain('7 Signale');
+    expect(line).toContain('mag Stil: klassisch');
+    expect(line).toContain('meidet Stil: sportlich');
+    expect(line).toContain('mag Farbkombis: beige + white');
+    expect(line).toContain('meidet Farbkombis: black + red');
+    expect(line).not.toContain('blue');
+    expect(line).toContain('oft gewählt: Weiße Bluse (g_top000001)');
+    expect(line).not.toContain('weg');
+  });
+
+  it('landet im Chat-Digest', () => {
+    const prefs: StylePrefs = { ...EMPTY_PREFS, styleTag: { klassisch: 1 }, feedbackCount: 2 };
+    expect(chatDigest(wardrobe, [], '2026-12-09', prefs)).toContain('Gelerntes Stilprofil (2 Signale): mag Stil: klassisch.');
   });
 });

@@ -365,6 +365,13 @@ describe('applyFeedback', () => {
     expect(next.feedbackCount).toBe(1);
   });
 
+  it('nimmt eine Bewertung mit sign −1 wieder zurück', () => {
+    const fb = { at: 0, garmentIds: ['d05', 'd12'], verdict: 'worn' as const };
+    const start: StylePrefs = { ...EMPTY_PREFS, garment: { d05: 0.5 }, feedbackCount: 3 };
+    const back = applyFeedback(applyFeedback(start, fb, wardrobe), fb, wardrobe, [], -1);
+    expect(back).toEqual(start);
+  });
+
   it('gewichtet „getragen“ stärker als „gefällt mir“', () => {
     const fb = { at: 0, garmentIds: ['d05', 'd12'] };
     const liked = applyFeedback(EMPTY_PREFS, { ...fb, verdict: 'like' }, wardrobe);

@@ -170,6 +170,27 @@ function normalizeWardrobe(input: WardrobeData): WardrobeData {
 }
 
 /** Alle Bilddateien des Schranks (z. B. um nach dem Wiederherstellen alte Dateien wegzuräumen). */
+type LearnState = Pick<WardrobeData, 'feedback' | 'prefs' | 'garments' | 'customOccasions'>;
+
+/** Bewertung merken und ins Stilprofil einrechnen. */
+function learn(s: LearnState, input: Omit<OutfitFeedback, 'at'>): Pick<WardrobeData, 'feedback' | 'prefs'> {
+  const feedback: OutfitFeedback = { ...input, at: Date.now() };
+  return {
+    feedback: [feedback, ...s.feedback].slice(0, 500),
+    prefs: applyFeedback(s.prefs, feedback, s.garments, s.customOccasions),
+  };
+}
+
+/** Bewertung zu einer gelöschten Quelle (Trage-Eintrag, Outfit) zurücknehmen. */
+function unlearn(s: LearnState, ref: string): Partial<Pick<WardrobeData, 'feedback' | 'prefs'>> {
+  const old = s.feedback.find((f) => f.ref === ref);
+  if (!old) return {};
+  return {
+    feedback: s.feedback.filter((f) => f !== old),
+    prefs: applyFeedback(s.prefs, old, s.garments, s.customOccasions, -1),
+  };
+}
+
 export function wardrobeImageFiles(data: WardrobeData): string[] {
   const p = data.profile;
   return [...new Set([...data.garments.flatMap(imageFiles), p.mannequinUri, p.avatarUri, p.avatarBackUri].filter((u): u is string => !!u))];
@@ -255,16 +276,20 @@ export const useWardrobe = create<WardrobeState>()(
           : { ...input, id: newId('o_'), createdAt: Date.now() };
         set((s) => ({
           outfits: existing ? s.outfits.map((o) => (o.id === outfit.id ? outfit : o)) : [outfit, ...s.outfits],
+          // Ein neu gespeichertes Outfit ist ein „Gefällt mir“ für das Stilprofil.
+          ...(existing ? {} : learn(s, { garmentIds: outfit.garmentIds, verdict: 'like', occasion: outfit.occasion, ref: outfit.id })),
         }));
         return outfit;
       },
 
-      removeOutfit: (id) => set((s) => ({ outfits: s.outfits.filter((o) => o.id !== id) })),
+      removeOutfit: (id) => set((s) => ({ outfits: s.outfits.filter((o) => o.id !== id), ...unlearn(s, id) })),
 
       logWear: ({ garmentIds, outfitId, occasion, date }) => {
         const day = date ?? isoDate();
         const entry: WearEntry = { id: newId('w_'), date: day, garmentIds, outfitId, occasion };
         set((s) => ({
+          // Jeder Trage-Weg (Heute, Tagebuch, Studio, Abstimmung) lernt mit; Löschen nimmt es zurück.
+          ...learn(s, { garmentIds, verdict: 'worn', occasion, ref: entry.id }),
           wearLog: [entry, ...s.wearLog],
           garments: s.garments.map((g) =>
             garmentIds.includes(g.id)
@@ -284,6 +309,7 @@ export const useWardrobe = create<WardrobeState>()(
         set((s) => {
           const wearLog = s.wearLog.filter((w) => w.id !== id);
           return {
+            ...unlearn(s, id),
             wearLog,
             garments: s.garments.map((g) => {
               if (!entry.garmentIds.includes(g.id)) return g;
@@ -304,13 +330,7 @@ export const useWardrobe = create<WardrobeState>()(
 
       removePlan: (id) => set((s) => ({ planned: s.planned.filter((p) => p.id !== id) })),
 
-      recordFeedback: (input) => {
-        const feedback: OutfitFeedback = { ...input, at: Date.now() };
-        set((s) => ({
-          feedback: [feedback, ...s.feedback].slice(0, 500),
-          prefs: applyFeedback(s.prefs, feedback, s.garments, s.customOccasions),
-        }));
-      },
+      recordFeedback: (input) => set((s) => learn(s, input)),
 
       setProfile: (patch) => set((s) => ({ profile: { ...s.profile, ...patch } })),
 

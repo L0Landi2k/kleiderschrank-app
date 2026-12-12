@@ -301,6 +301,8 @@ export interface OutfitFeedback {
   verdict: FeedbackVerdict;
   reason?: DislikeReason;
   occasion?: OccasionId;
+  /** Herkunft (Trage-Eintrag oder gespeichertes Outfit): Wird sie gelöscht, wird das Gelernte zurückgenommen. */
+  ref?: string;
 }
 
 /**

@@ -36,7 +36,6 @@ export default function DiaryScreen() {
   const removeWear = useWardrobe((s) => s.removeWear);
   const removeOutfit = useWardrobe((s) => s.removeOutfit);
   const logWear = useWardrobe((s) => s.logWear);
-  const recordFeedback = useWardrobe((s) => s.recordFeedback);
   const planned = useWardrobe((s) => s.planned);
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const removePlan = useWardrobe((s) => s.removePlan);
@@ -111,7 +110,6 @@ export default function DiaryScreen() {
 
   const wearPlan = (p: PlannedOutfit) => {
     logWear({ garmentIds: p.garmentIds, occasion: p.occasion, date: p.date });
-    recordFeedback({ garmentIds: p.garmentIds, verdict: 'worn', occasion: p.occasion });
     removePlan(p.id);
   };
 

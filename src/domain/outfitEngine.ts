@@ -1047,17 +1047,22 @@ function bump(map: Record<string, number>, keys: Iterable<string>, delta: number
   return out;
 }
 
-/** Wendet eine Bewertung auf das Stilprofil an und liefert ein NEUES Profil. */
+/**
+ * Wendet eine Bewertung auf das Stilprofil an und liefert ein NEUES Profil.
+ * `sign = -1` nimmt eine frühere Bewertung zurück (z. B. gelöschter Tagebuch-Eintrag).
+ */
 export function applyFeedback(
   prefs: StylePrefs,
   feedback: OutfitFeedback,
   garments: Garment[],
   customOccasions: readonly CustomOccasion[] = [],
+  sign: 1 | -1 = 1,
 ): StylePrefs {
   const byId = new Map(garments.map((g) => [g.id, g]));
   const items = feedback.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g);
-  const delta =
+  const base =
     feedback.verdict === 'dislike' ? FEEDBACK_DELTA.dislike[feedback.reason ?? 'other'] : FEEDBACK_DELTA[feedback.verdict];
+  const delta = { garment: base.garment * sign, pair: base.pair * sign, tag: base.tag * sign };
 
   const tags = new Set(items.flatMap((g) => g.styleTags));
   let formalityBias = prefs.formalityBias;
@@ -1068,7 +1073,7 @@ export function applyFeedback(
     const [lo, hi] = resolveOccasion(occ, customOccasions).formality;
     const mid = (lo + hi) / 2;
     // Zu schick → lässiger wünschen, zu lässig → schicker wünschen.
-    const step = mean >= hi ? -BIAS_STEP : mean <= lo ? BIAS_STEP : mean > mid ? -BIAS_STEP / 2 : BIAS_STEP / 2;
+    const step = sign * (mean >= hi ? -BIAS_STEP : mean <= lo ? BIAS_STEP : mean > mid ? -BIAS_STEP / 2 : BIAS_STEP / 2);
     const next = clamp((prefs.formalityBias[occ] ?? 0) + step, -BIAS_LIMIT, BIAS_LIMIT);
     formalityBias = { ...prefs.formalityBias, [occ]: Math.round(next * 1000) / 1000 };
   }
@@ -1078,7 +1083,7 @@ export function applyFeedback(
     colorPair: bump(prefs.colorPair, mainColorPairs(items), delta.pair),
     styleTag: bump(prefs.styleTag, tags, delta.tag),
     formalityBias,
-    feedbackCount: prefs.feedbackCount + 1,
+    feedbackCount: Math.max(0, prefs.feedbackCount + sign),
   };
 }
 

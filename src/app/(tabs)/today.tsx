@@ -218,14 +218,12 @@ export default function TodayScreen() {
   const wear = (s: OutfitSuggestion) => {
     if (wornToday.has(s.key)) return;
     logWear({ garmentIds: s.garmentIds, occasion });
-    recordFeedback({ garmentIds: s.garmentIds, verdict: 'worn', occasion });
   };
 
   const wearPlan = () => {
     if (!todayPlan) return;
     if (!wornToday.has(outfitKey(todayPlan.garmentIds))) {
       logWear({ garmentIds: todayPlan.garmentIds, occasion: todayPlan.occasion });
-      recordFeedback({ garmentIds: todayPlan.garmentIds, verdict: 'worn', occasion: todayPlan.occasion });
     }
     removePlan(todayPlan.id);
   };

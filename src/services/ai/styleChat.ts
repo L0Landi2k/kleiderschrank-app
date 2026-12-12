@@ -217,7 +217,8 @@ export async function sendToStylist(input: {
     const garments = stylistGarments();
     let digest = digests.get(conversationId);
     if (!digest) {
-      digest = chatDigest(garments, useWardrobe.getState().wearLog, today);
+      const { wearLog, prefs } = useWardrobe.getState();
+      digest = chatDigest(garments, wearLog, today, prefs);
       digests.set(conversationId, digest);
     }
     const messages = useChat.getState().conversations.find((c) => c.id === conversationId)?.messages ?? [];
