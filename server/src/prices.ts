@@ -1,9 +1,10 @@
 import { claudeCostUsd, type ClaudeUsage } from '../../src/domain/costs';
-import { PRICE_LOOKUP_MODEL, answerText, parsePriceAnswer, priceLookupInput, priceLookupKey, priceLookupRequest, type PriceLookupResult } from '../../src/domain/newPrice';
+import { PRICE_LOOKUP_MAX_SEARCHES, PRICE_LOOKUP_MODEL, answerText, parsePriceAnswer, priceLookupInput, priceLookupKey, priceLookupRequest, type PriceLookupResult } from '../../src/domain/newPrice';
 import { PLANS, periodKey, priceLookupsPerMonth } from '../../src/domain/plans';
 import { CATEGORIES, GARMENT_GENDERS, type Category, type GarmentGender } from '../../src/domain/types';
 
 import type { User } from './auth';
+import { guardBegin } from './guard';
 import { HttpError, json, readJson, type Env } from './http';
 import { decrement, increment } from './quota';
 
@@ -53,8 +54,12 @@ export async function lookupPrice(request: Request, env: Env, user: User, ctx: E
   const cached = await env.DB.prepare('SELECT price, low, high, source, found_at FROM price_cache WHERE key = ?').bind(key).first<CacheRow>();
   if (cached && Date.now() - cached.found_at < MAX_AGE_MS) return json(200, { ...fromRow(cached), cached: true });
 
+  // Obergrenze: Haiku mit Websuche (Suchergebnisse landen in der Eingabe) + höchstens PRICE_LOOKUP_MAX_SEARCHES Suchen.
+  const estimate = claudeCostUsd(PRICE_LOOKUP_MODEL, { input_tokens: 40_000, output_tokens: 2000, server_tool_use: { web_search_requests: PRICE_LOOKUP_MAX_SEARCHES } });
+  const spend = await guardBegin(env, user, request, 'price-lookup', estimate, ctx);
   const period = periodKey();
   if (!(await increment(env, user.id, 'priceLookups', period, priceLookupsPerMonth(PLANS[user.plan])))) {
+    await spend.finish(0);
     throw new HttpError(429, 'rate_limit_error', 'Diesen Monat wurden schon sehr viele Neupreise gesucht.');
   }
   let upstream: Response;
@@ -66,15 +71,19 @@ export async function lookupPrice(request: Request, env: Env, user: User, ctx: E
     });
   } catch {
     await decrement(env, user.id, 'priceLookups', period);
+    await spend.finish(0);
     throw new HttpError(502, 'api_error', 'KI-Dienst nicht erreichbar.');
   }
   if (!upstream.ok) {
     await decrement(env, user.id, 'priceLookups', period);
+    await spend.finish(0);
     console.error('Neupreis-Suche fehlgeschlagen', upstream.status, (await upstream.text()).slice(0, 300));
     throw new HttpError(502, 'api_error', 'Neupreis-Suche gerade nicht möglich.');
   }
   const msg = (await upstream.json()) as { model?: string; content?: { type: string; text?: string }[]; usage?: ClaudeUsage };
   const result = parsePriceAnswer(answerText(msg.content), category);
+  const cost = msg.usage ? claudeCostUsd(msg.model ?? PRICE_LOOKUP_MODEL, msg.usage) : estimate;
+  ctx.waitUntil(spend.finish(cost));
   ctx.waitUntil(
     (async () => {
       try {
@@ -92,7 +101,7 @@ export async function lookupPrice(request: Request, env: Env, user: User, ctx: E
             Date.now(),
             'price-lookup',
             msg.model ?? PRICE_LOOKUP_MODEL,
-            claudeCostUsd(msg.model ?? PRICE_LOOKUP_MODEL, msg.usage ?? {}),
+            cost,
             str(body.ref, 64) || null,
           ),
         ]);

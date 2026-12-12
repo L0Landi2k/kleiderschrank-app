@@ -344,9 +344,9 @@ async function work(): Promise<void> {
         await createFit(garment, side);
       } catch (e) {
         const message = describeStudioError(e);
-        // Schlüssel, Guthaben oder Kontingent: nicht weiter Anfragen verschwenden; vermerkte
-        // Aufträge laufen beim nächsten Start weiter.
-        if (/Schlüssel|Guthaben|Kontingent|Abo/.test(message) || (e instanceof StudioError && (e.status === 402 || e.status === 401 || e.status === 403))) {
+        // Schlüssel, Guthaben, Kontingent oder Kostenschutz des Servers (429): nicht weiter Anfragen verschwenden;
+        // vermerkte Aufträge laufen beim nächsten Start weiter.
+        if (/Schlüssel|Guthaben|Kontingent|Abo/.test(message) || (e instanceof StudioError && (e.status === 402 || e.status === 401 || e.status === 403 || e.status === 429))) {
           useFitQueue.setState({ pending: [], stopped: message });
           return;
         }

@@ -4,6 +4,7 @@ import { authenticate, createAnonymous, createRecoveryCode, deleteAccount, linkD
 import { backupInfo, deleteBackup, deleteBackupFile, getBackup, listBackupFiles, peekBackup, putBackupFile, putBackupState } from './backup';
 import { adminSetPlan, revenueCatWebhook } from './billing';
 import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listInbox, pairExtension, postInbox, unpairExtensions } from './inbox';
+import { adminGuardReset, adminGuardStatus, adminGuardUpdate, runGuardJobs } from './guard';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
 import {
   adminBan,
@@ -42,7 +43,7 @@ import { deleteGarment, quotaStatus, syncGarments } from './quota';
  * Backend der Kleiderschrank-App (Cloudflare Worker).
  *
  * - Konten: anonym pro Gerät, Wiederherstellungscode für Gerätewechsel
- * - KI-Proxy: Claude und Gemini, Schlüssel nur hier, Kontingente je Abo-Stufe
+ * - KI-Proxy: Claude und Gemini, Schlüssel nur hier, Kontingente je Abo-Stufe, Kostenschutz (guard.ts)
  * - Neupreis-Suche: je Marke + Art einmal für alle (Wertschätzung)
  * - Abos: Status per RevenueCat-Webhook
  * - Cloud-Sicherung: Schrank und Bilder in R2
@@ -64,6 +65,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'POST' && path === '/v1/backup/peek') return peekBackup(request, env);
   if (method === 'POST' && path === '/v1/webhooks/revenuecat') return revenueCatWebhook(request, env);
   if (method === 'POST' && path === '/v1/admin/plan') return adminSetPlan(request, env);
+  // Kostenschutz: Stand, Grenzwerte zur Laufzeit, Not-Aus (siehe guard.ts)
+  if (path === '/v1/admin/guard') {
+    if (method === 'GET') return adminGuardStatus(request, env);
+    if (method === 'POST') return adminGuardUpdate(request, env);
+    if (method === 'DELETE') return adminGuardReset(request, env);
+  }
   // Browser-Erweiterung: koppeln und senden (eigenes Token, siehe inbox.ts)
   if (method === 'POST' && path === '/v1/extension/pair') return pairExtension(request, env);
   if (method === 'POST' && path === '/v1/inbox') return postInbox(request, env);
@@ -196,6 +203,7 @@ export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(runMarketJobs(env));
     ctx.waitUntil(runPollJobs(env));
+    ctx.waitUntil(runGuardJobs(env));
   },
   // Bestellmails über Cloudflare Email Routing (Adressen siehe wrangler.toml, `addresses`).
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {

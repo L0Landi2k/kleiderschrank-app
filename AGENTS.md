@@ -93,6 +93,12 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Cloud-Sicherung. Tests: `cd server && npm test`. Deploy über `.github/workflows/server.yml`.
   Die App nutzt es, sobald `EXPO_PUBLIC_API_URL` gesetzt ist (`src/services/backend`, `src/store/account.ts`);
   neue KI-Aufrufe brauchen eine Art (`x-ks-kind`) und ggf. die Teil-ID (`x-ks-ref`), sonst lehnt der Server ab.
+- Kostenschutz (`server/src/guard.ts`, Migration 0011): jeder KI-Aufruf (auch Neupreis, Bestellmails) läuft über `guardBegin` →
+  Anfragebremse je Konto/IP, Ausgabendeckel in USD je Konto (Tag/Monat), für alle Testkonten (Tag) und global (Tag = Notbremse,
+  Warnung an `ALERT_WEBHOOK_URL`). Vorab wird die Kosten-Obergrenze reserviert, danach auf echte Kosten korrigiert. Anfragen werden
+  geprüft (`validateClaude`/`validateGemini`: erlaubte Felder, keine Server-Werkzeuge/Betas, `max_tokens`, Bild-/Textmenge);
+  neue Felder in App-Anfragen dort freischalten. Grenzwerte: Standard im Code ← `GUARD_CONFIG` ← zur Laufzeit `/v1/admin/guard`
+  (Workflow „Server: Kostenschutz“); Entwickler-Konten `GUARD_DEV_ACCOUNTS`/`devAccounts`; Not-Aus `paused`, Override `enabled: false`.
 
 ## Mehrsprachigkeit
 

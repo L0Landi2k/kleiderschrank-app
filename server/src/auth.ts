@@ -1,5 +1,6 @@
 import { PLANS, trialStatus, type BillingPeriod, type PlanId } from '../../src/domain/plans';
 
+import { guardConfig, logEvent } from './guard';
 import { HttpError, json, randomToken, readJson, sha256, type Env } from './http';
 import { deleteAccountStatements as pollStatements } from './polls';
 
@@ -148,7 +149,14 @@ export async function createAnonymous(request: Request, env: Env): Promise<Respo
     )
       .bind(ipHash, day)
       .first<{ count: number }>();
-    if ((row?.count ?? 0) > SIGNUPS_PER_IP_DAY) trialStart = 0;
+    const count = row?.count ?? 0;
+    // Massenhaftes Anlegen von einer Adresse: ganz ablehnen (Grenze im Kostenschutz einstellbar).
+    const { enabled, signupsPerIpDay } = await guardConfig(env);
+    if (enabled && count > signupsPerIpDay) {
+      await logEvent(env, 'signup_limit', null, ipHash, `${count} neue Konten heute`, ipHash);
+      throw new HttpError(429, 'rate_limit_error', 'Von dieser Internetverbindung wurden heute zu viele Konten angelegt. Bitte morgen erneut versuchen.');
+    }
+    if (count > SIGNUPS_PER_IP_DAY) trialStart = 0;
   }
 
   const hash = await deviceHash(device);

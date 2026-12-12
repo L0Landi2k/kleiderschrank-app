@@ -95,6 +95,9 @@ before(async () => {
       LEGAL_PRIVACY_URL: 'https://example.test/datenschutz',
       POLL_IP_SECRET: 'poll-secret-test',
       ALLOW_INSECURE_FETCH: '1',
+      // Kostenschutz: In den übrigen Tests sollen nur die Kontingente greifen; eigene Tests setzen ihn zur Laufzeit scharf.
+      GUARD_CONFIG: JSON.stringify({ globalDayUsd: 100000, trialDayUsd: 100000, userPerMinute: 100000, userPerHour: 100000, ipPerMinute: 100000 }),
+      GUARD_DEV_ACCOUNTS: 'u_dev_from_env',
     },
   });
 });
@@ -573,6 +576,186 @@ test('Browser-Erweiterung: koppeln, senden, abholen, entkoppeln', async () => {
   assert.equal((await call('/v1/extension', { token })).json.paired, 1);
   assert.equal((await call('/v1/extension', { token, method: 'DELETE' })).status, 200);
   assert.equal((await call('/v1/inbox', { token: ext, method: 'POST', body: { imageBase64: 'AAAA' } })).status, 401);
+});
+
+// ---------------------------------------------------------------------------
+// Kostenschutz (guard.ts)
+
+const guardAdmin = (method, body) => call('/v1/admin/guard', { method, headers: { authorization: 'Bearer admin-test' }, body });
+const claudeBody = (token, kind, ref, body, headers = {}) =>
+  call('/v1/anthropic/v1/messages', { token, method: 'POST', headers: { 'x-ks-kind': kind, ...(ref ? { 'x-ks-ref': ref } : {}), ...headers }, body });
+const geminiBody = (token, kind, ref, body, model = 'gemini-nano-banana-2.1-image') =>
+  call(`/v1/gemini/v1beta/models/${model}:generateContent`, { token, method: 'POST', headers: { 'x-ks-kind': kind, ...(ref ? { 'x-ks-ref': ref } : {}) }, body });
+const img = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } };
+const inline = { inline_data: { mime_type: 'image/jpeg', data: 'AAAA' } };
+
+test('Kostenschutz: nur erlaubte Anfragen (keine Server-Werkzeuge, Ausgabe begrenzt, keine Fremd-URLs, passende Art)', async () => {
+  mockMode = 'ok';
+  const { token } = await newAccount();
+  const base = { model: 'claude-opus-5-5', max_tokens: 1000, messages: [{ role: 'user', content: 'x' }] };
+  const bad = [
+    { ...base, tools: [{ type: 'web_search_20250305', name: 'web_search' }] },
+    { ...base, max_tokens: 9000 },
+    { ...base, service_tier: 'priority' },
+    { ...base, mcp_servers: [{ type: 'url', url: 'https://x.test' }] },
+    { ...base, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'url', url: 'https://x.test/a.jpg' } }] }] },
+    { ...base, messages: [{ role: 'user', content: [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'AAAA' } }] }] },
+    { ...base, messages: [{ role: 'user', content: Array(13).fill(img) }] },
+    { ...base, messages: [{ role: 'user', content: 'x'.repeat(200_001) }] },
+    { ...base, output_config: { effort: 'low', task_budget: 1 } },
+  ];
+  for (const body of bad) {
+    const res = await claudeBody(token, 'garment-analysis', 'g_val1', body);
+    assert.equal(res.status, 400, JSON.stringify(res.json));
+  }
+  // Eigene Werkzeuge und erlaubte Felder gehen durch
+  const ok = await claudeBody(token, 'garment-analysis', 'g_val1', { ...base, output_config: { effort: 'low' }, tools: [{ name: 'x', input_schema: { type: 'object' } }], messages: [{ role: 'user', content: [img, { type: 'text', text: 'x' }] }] });
+  assert.equal(ok.status, 200);
+  // Bild-Arten nicht über Claude und umgekehrt
+  assert.equal((await claude(token, 'garment-fit', 'g_val1')).status, 400);
+  assert.equal((await gemini(token, 'garment-analysis', 'g_val1')).status, 400);
+
+  const gBase = { contents: [{ parts: [inline, { text: 'x' }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:4' } } };
+  const gBad = [
+    { ...gBase, tools: [{ google_search: {} }] },
+    { ...gBase, generationConfig: { ...gBase.generationConfig, candidateCount: 4 } },
+    { ...gBase, generationConfig: { ...gBase.generationConfig, imageConfig: { imageSize: '4K' } } },
+    { ...gBase, generationConfig: { ...gBase.generationConfig, maxOutputTokens: 60000 } },
+    { ...gBase, cachedContent: 'cachedContents/x' },
+    { contents: [{ parts: [{ fileData: { fileUri: 'https://x.test/a.jpg' } }] }] },
+    { contents: [{ parts: Array(13).fill(inline) }] },
+  ];
+  for (const body of gBad) {
+    const res = await geminiBody(token, 'garment-fit', 'g_val1', body);
+    assert.equal(res.status, 400, JSON.stringify(res.json));
+  }
+  assert.equal((await geminiBody(token, 'garment-fit', 'g_val1', gBase)).status, 200);
+  // Abgelehnte Anfragen landen als Auffälligkeit im Protokoll
+  const status = await guardAdmin('GET');
+  assert.ok(status.json.events.some((e) => e.type === 'rejected' && /server_tool/.test(e.detail)));
+});
+
+test('Kostenschutz: Verwaltung nur mit Admin-Token, unbekannte Werte abgelehnt', async () => {
+  assert.equal((await call('/v1/admin/guard')).status, 401);
+  assert.equal((await call('/v1/admin/guard', { headers: { authorization: 'Bearer falsch' } })).status, 401);
+  assert.equal((await guardAdmin('POST', { gibtsNicht: 1 })).status, 400);
+  const res = await guardAdmin('GET');
+  assert.equal(res.status, 200);
+  assert.ok(res.json.config.devAccounts.includes('u_dev_from_env'));
+  assert.equal(typeof res.json.today.globalUsd, 'number');
+  assert.ok(res.json.today.globalUsd > 0);
+});
+
+test('Kostenschutz: Tagesdeckel je Konto, Entwickler-Konten ausgenommen, Override „enabled: false“', async () => {
+  mockMode = 'ok';
+  try {
+    assert.equal((await guardAdmin('POST', { userDayUsd: { free: 0.05 } })).status, 200);
+    const { token, userId } = await newAccount();
+    let blocked;
+    for (let i = 0; i < 15 && !blocked; i++) {
+      const res = await claude(token, 'garment-analysis', `g_cap${i}`);
+      if (res.status !== 200) blocked = res;
+    }
+    assert.ok(blocked, 'Deckel greift');
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.json.error.reason, 'userDay');
+    assert.equal(blocked.json.error.guard, true);
+    // Ein abgelehnter Aufruf verbraucht kein Kontingent
+    const used = (await quota(token, 'newItems')).used;
+    assert.equal((await claude(token, 'garment-analysis', 'g_capX')).status, 429);
+    assert.equal((await quota(token, 'newItems')).used, used);
+    // Entwickler-Konto (zur Laufzeit eingetragen): eigener, hoher Deckel
+    assert.equal((await guardAdmin('POST', { devAccounts: [userId] })).status, 200);
+    assert.equal((await claude(token, 'garment-analysis', 'g_capX')).status, 200);
+    assert.equal((await guardAdmin('POST', { devAccounts: null })).status, 200);
+    assert.equal((await claude(token, 'garment-analysis', 'g_capY')).status, 429);
+    // Notfall-Override: Deckel aus
+    assert.equal((await guardAdmin('POST', { enabled: false })).status, 200);
+    assert.equal((await claude(token, 'garment-analysis', 'g_capY')).status, 200);
+    const status = await guardAdmin('GET');
+    assert.ok(status.json.topUsersToday.some((u) => u.userId === userId && u.usd > 0.02));
+    assert.ok(status.json.events.some((e) => e.type === 'cap_userDay' && e.user_id === userId));
+  } finally {
+    await guardAdmin('DELETE');
+  }
+});
+
+test('Kostenschutz: Anfragebremse je Konto und je IP-Adresse', async () => {
+  mockMode = 'ok';
+  try {
+    await guardAdmin('POST', { userPerMinute: 3 });
+    const { token } = await newAccount();
+    for (let i = 0; i < 3; i++) {
+      const r = await claude(token, 'garment-analysis', 'g_rate1');
+      assert.equal(r.status, 200, JSON.stringify(r.json));
+    }
+    const res = await claude(token, 'garment-analysis', 'g_rate1');
+    assert.equal(res.status, 429);
+    assert.equal(res.json.error.reason, 'user_minute');
+    // Zwei Konten hinter derselben Adresse teilen sich die IP-Grenze
+    await guardAdmin('POST', { userPerMinute: null, ipPerMinute: 4 });
+    const a = await newAccount();
+    const b = await newAccount();
+    const viaIp = (t, ref) => claudeBody(t, 'garment-analysis', ref, { model: 'claude-opus-5-5', max_tokens: 100, messages: [{ role: 'user', content: 'x' }] }, { 'cf-connecting-ip': '203.0.113.9' });
+    for (const [t, ref] of [[a.token, 'g_ip1'], [a.token, 'g_ip1'], [b.token, 'g_ip2'], [b.token, 'g_ip2']]) assert.equal((await viaIp(t, ref)).status, 200);
+    const ip = await viaIp(b.token, 'g_ip2');
+    assert.equal(ip.status, 429);
+    assert.equal(ip.json.error.reason, 'ip_minute');
+  } finally {
+    await guardAdmin('DELETE');
+  }
+});
+
+test('Kostenschutz: Notbremse (globaler Tagesdeckel) mit Warnung, Not-Aus mit Ausnahme für Entwickler', async () => {
+  mockMode = 'ok';
+  const { token, userId } = await newAccount();
+  try {
+    const before = (await guardAdmin('GET')).json.today.globalUsd;
+    await guardAdmin('POST', { globalDayUsd: before + 0.001 });
+    const res = await claude(token, 'garment-analysis', 'g_glob1');
+    assert.equal(res.status, 429);
+    assert.equal(res.json.error.reason, 'global');
+    const events = (await guardAdmin('GET')).json.events;
+    assert.ok(events.some((e) => e.type === 'alert' && /Notbremse/.test(e.detail)));
+    // Not-Aus: alle stehen, Entwickler-Konten laufen weiter
+    await guardAdmin('POST', { globalDayUsd: null, paused: true, devAccounts: [userId] });
+    const other = await newAccount();
+    const paused = await claude(other.token, 'garment-analysis', 'g_glob2');
+    assert.equal(paused.status, 429);
+    assert.equal(paused.json.error.reason, 'paused');
+    assert.equal((await claude(token, 'garment-analysis', 'g_glob1')).status, 200);
+  } finally {
+    await guardAdmin('DELETE');
+  }
+  assert.equal((await claude(token, 'garment-analysis', 'g_glob3')).status, 200);
+});
+
+test('Kostenschutz: Bild-KI ohne Bild gibt das Kontingent nur begrenzt oft zurück', async () => {
+  const { token } = await newAccount();
+  try {
+    await guardAdmin('POST', { refundsPerDay: 1 });
+    mockMode = 'noimage';
+    assert.equal((await gemini(token, 'try-on')).status, 200);
+    assert.equal((await quota(token, 'tryOns')).used, 0);
+    assert.equal((await gemini(token, 'try-on')).status, 200);
+    assert.equal((await quota(token, 'tryOns')).used, 1);
+  } finally {
+    mockMode = 'ok';
+    await guardAdmin('DELETE');
+  }
+});
+
+test('Kostenschutz: massenhaft neue Konten von einer Adresse werden abgelehnt', async () => {
+  try {
+    await guardAdmin('POST', { signupsPerIpDay: 2 });
+    const ip = '198.51.100.77';
+    await newAccount({ ip });
+    await newAccount({ ip });
+    const res = await call('/v1/auth/anonymous', { method: 'POST', headers: { 'cf-connecting-ip': ip } });
+    assert.equal(res.status, 429);
+  } finally {
+    await guardAdmin('DELETE');
+  }
 });
 
 test('Neupreis-Suche: einmal je Marke + Art für alle Konten, ohne Marke abgelehnt', async () => {
