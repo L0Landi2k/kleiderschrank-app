@@ -345,7 +345,6 @@ function strongest(map: Record<string, number>, positive: boolean, n: number): s
  * Leer, solange nichts gelernt ist. Nicht übersetzen: geht nur an die KI.
  */
 export function styleProfileLines(prefs: StylePrefs, garments: readonly Garment[]): string[] {
-  if (!prefs.feedbackCount) return [];
   const byId = new Map(garments.map((g) => [g.id, g]));
   const pair = (k: string) => k.split('|').join(' + ');
   const likedTags = strongest(prefs.styleTag, true, 5);
@@ -360,10 +359,12 @@ export function styleProfileLines(prefs: StylePrefs, garments: readonly Garment[
   const lines = [
     likedTags.length ? `mag Stil: ${likedTags.join(', ')}` : '',
     dislikedTags.length ? `meidet Stil: ${dislikedTags.join(', ')}` : '',
+    strongest(prefs.color ?? {}, true, 4).length ? `mag Farben: ${strongest(prefs.color ?? {}, true, 4).join(', ')}` : '',
+    strongest(prefs.color ?? {}, false, 3).length ? `meidet Farben: ${strongest(prefs.color ?? {}, false, 3).join(', ')}` : '',
     likedPairs.length ? `mag Farbkombis: ${likedPairs.join(', ')}` : '',
     dislikedPairs.length ? `meidet Farbkombis: ${dislikedPairs.join(', ')}` : '',
     likedItems.length ? `oft gewählt: ${likedItems.join(', ')}` : '',
   ].filter(Boolean);
   if (!lines.length) return [];
-  return [`Gelerntes Stilprofil (${prefs.feedbackCount} Signale): ${lines.join('; ')}.`];
+  return [`Gelerntes Stilprofil (${prefs.feedbackCount} Signale, dazu ggf. Stil-Quiz): ${lines.join('; ')}.`];
 }

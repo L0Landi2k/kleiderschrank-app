@@ -47,7 +47,12 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Stufen leer/dünn/voll, keine Geldbeträge im teilbaren Teil. Hinweis in der ersten Monatswoche (`recapSeen` im Schrank-Store).
 - Koffer packen (`src/domain/trip.ts`, `src/services/trip`, Store `src/store/trips.ts` = eigener Schlüssel `trips-v1`, Routen `/trip`):
   Kapsel aus der Outfit-Engine je Reisetag, Wetter am Ziel (Open-Meteo, bis 16 Tage, sonst Jahreszeit), Packliste mit Extras.
-- „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie), damit das erste Outfit sichtbar bleibt.
+- „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit sichtbar bleibt.
+- Stil-Lernen (`StylePrefs`, `applyFeedback` in `outfitEngine.ts`): Signale = Daumen, Getragen (jeder Weg über `logWear`, mit Temperatur),
+  gespeicherte Outfits, „Weniger davon“ (`lessOf`), Stil-Quiz (`src/domain/styleProfile.ts`, ersetzt beim Wiederholen seine Startwerte).
+  Gelernt: Teil, Farbpaar, Einzelfarbe, Stil-Tag, je Anlass Teil + Formalität, je Teil Wohlfühl-Temperatur; Halbwertszeit 120 Tage.
+  Löschen eines Trage-Eintrags/Outfits nimmt das Gelernte zurück (`ref`). Stil-Wörter in `styleWords.ts` (= bevorzugte KI-Tags).
+  Anzeige: „Warum dieser Vorschlag?“ in `SuggestionCard`, Seite „Mein Stil“ (`/style`), Quiz `/style-quiz`; Stil-Chat bekommt `styleProfileLines`.
 - Cloud-Sicherung (`src/domain/backup.ts`, `src/services/backup`, `src/store/backup.ts`, Server `server/src/backup.ts`): nur im Backend-Modus,
   freiwillig; Zustand + Bilder (ohne Originale/Masken) inkrementell, Schutz vor Überschreiben mit leerem/kleinerem Schrank,
   Handywechsel über Wiederherstellungscode (Vorschau per `/v1/backup/peek`). Nach Einlösen ist das alte Handy „abgemeldet“

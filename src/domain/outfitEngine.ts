@@ -1,6 +1,7 @@
 import { COLOR_INFO, isoDate, seasonOf } from './catalog';
 import { hexToHsl, pairKey } from './color';
 import { isExcluded, matchesAnyTerm, matchesOccasion, resolveOccasion, type OccasionRule } from './occasions';
+import { styleLabel } from './styleWords';
 import { t } from '../i18n';
 import type {
   BagSize,
@@ -14,6 +15,7 @@ import type {
   Pattern,
   Season,
   StylePrefs,
+  TempStat,
 } from './types';
 
 /**
@@ -63,13 +65,21 @@ export interface SuggestOptions {
    * Bei Regen rutschen offene Schuhe nach hinten. Reicht der Bestand für das Wetter nicht,
    * füllen Vorschläge ohne Wetter auf.
    */
-  weather?: { season: Season; outer: OuterMode; rain?: boolean };
+  weather?: { season: Season; outer: OuterMode; rain?: boolean; /** Gefühlte Temperatur in °C. */ temp?: number };
 }
 
 export interface OutfitScore {
   score: number;
   reasons: string[];
   title: string;
+  /** Alle Begründungen (wichtigste zuerst, ohne Doppelte), für „Warum dieser Vorschlag?“. */
+  why: string[];
+}
+
+/** Zusatz-Kontext für die Bewertung. */
+export interface ScoreContext {
+  /** Gefühlte Temperatur des Tages in °C (gelernte Wetter-Vorlieben). */
+  temp?: number;
 }
 
 export function outfitKey(garmentIds: string[]): string {
@@ -332,7 +342,13 @@ interface Reason {
  * Bewertet ein konkretes Outfit (0..100) und liefert Titel und Begründungen.
  * `today` (YYYY-MM-DD) steuert die Frische-Logik; Standard: heute.
  */
-export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRule, prefs: StylePrefs, today?: string): OutfitScore {
+export function scoreOutfit(
+  items: Garment[],
+  occasion: OccasionId | OccasionRule,
+  prefs: StylePrefs,
+  today?: string,
+  ctx: ScoreContext = {},
+): OutfitScore {
   const day = today ?? isoDate();
   const rule = toRule(occasion);
   const formal = rule.formal;
@@ -340,7 +356,7 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
   const reasons: Reason[] = [];
   let pts = 74;
 
-  if (!items.length) return { score: 0, reasons: [], title: t('Outfit') };
+  if (!items.length) return { score: 0, reasons: [], title: t('Outfit'), why: [] };
 
   // ── 1. Farbharmonie über alle Teil-Paare ───────────────────────────────
   let harmonySum = 0;
@@ -534,8 +550,13 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
 
   // ── 9. Gelerntes Stilprofil ───────────────────────────────────────────
   const prefPts = preferencePoints(items, prefs);
-  pts += prefPts;
-  if (prefPts >= 2.5) reasons.push({ text: t('Passt zu deinem Stil'), priority: 8.5 });
+  const occPts = occasionPoints(items, rule.id, prefs);
+  const colPts = colorPoints(coreItems.length ? coreItems : items, prefs);
+  const tmpPts = ctx.temp == null ? 0 : tempPoints(items, ctx.temp, prefs);
+  pts += prefPts + occPts + colPts + tmpPts;
+  if (prefPts + colPts >= 2.5) reasons.push({ text: t('Passt zu deinem Stil'), priority: 8.5 });
+  if (occPts >= 2) reasons.push({ text: t('Trägst du gern zu {occasion}', { occasion: occLabel }), priority: 8.2 });
+  if (tmpPts >= 1.5) reasons.push({ text: t('So ziehst du dich bei diesem Wetter gern an'), priority: 7.8 });
 
   // ── Fallback-Begründungen ─────────────────────────────────────────────
   if (accents.size === 0) reasons.push({ text: t('Neutrale Basis, leicht kombinierbar'), priority: 4.5 });
@@ -544,12 +565,11 @@ export function scoreOutfit(items: Garment[], occasion: OccasionId | OccasionRul
 
   const score = Math.round(clamp(pts, 0, 100));
   const title = outfitTitle(items, accents, tonal, patterned.length, bestClassic);
-  const top = reasons
+  const why = reasons
     .sort((a, b) => b.priority - a.priority)
     .map((r) => r.text)
-    .filter((t, i, arr) => arr.indexOf(t) === i)
-    .slice(0, 3);
-  return { score, reasons: top, title };
+    .filter((t, i, arr) => arr.indexOf(t) === i);
+  return { score, reasons: why.slice(0, 3), title, why };
 }
 
 function outfitTitle(
@@ -596,6 +616,84 @@ function preferencePoints(items: Garment[], prefs: StylePrefs): number {
     }
   }
   return clamp(gSum * 3, -10, 8) + clamp(cSum * 4, -15, 8) + clamp(tN ? (tSum / tN) * 6 : 0, -8, 6);
+}
+
+/** Gelernt je Anlass: Teile, die sie für diesen Anlass gern wählt. */
+function occasionPoints(items: Garment[], occasion: OccasionId, prefs: StylePrefs): number {
+  const map = prefs.occasionGarment?.[occasion];
+  if (!map) return 0;
+  let sum = 0;
+  for (const g of items) sum += map[g.id] ?? 0;
+  return clamp(sum * 2.5, -8, 6);
+}
+
+/** Gelernte Einzelfarben (Hauptfarbe der Kernteile), u. a. aus dem Stil-Quiz. */
+function colorPoints(core: Garment[], prefs: StylePrefs): number {
+  const map = prefs.color;
+  if (!map || !core.length) return 0;
+  let sum = 0;
+  for (const g of core) {
+    const c = mainColor(g);
+    if (c) sum += map[c] ?? 0;
+  }
+  return clamp((sum / core.length) * 4, -6, 4);
+}
+
+/** Ab so vielen getragenen Tagen mit bekanntem Wetter zählt die Temperatur eines Teils. */
+const TEMP_MIN_N = 3;
+
+/** Gelernte Wetter-Vorlieben: Teile, die sie bei ähnlicher Temperatur oft trägt (bzw. nie bei so einer). */
+function tempPoints(items: Garment[], temp: number, prefs: StylePrefs): number {
+  const map = prefs.tempWorn;
+  if (!map) return 0;
+  let plus = 0;
+  let minus = 0;
+  for (const g of items) {
+    if (isExtra(g)) continue;
+    const st = map[g.id];
+    if (!st || st.n < TEMP_MIN_N) continue;
+    const d = Math.abs(temp - st.mean);
+    if (d <= 4) plus += 1;
+    else if (d >= 10) minus += 3;
+  }
+  return Math.min(3, plus) - Math.min(9, minus);
+}
+
+/**
+ * Was die App für dieses Outfit von ihr gelernt hat, als kurze Sätze (stärkstes zuerst, höchstens vier).
+ * Nur für „Warum dieser Vorschlag?“, daher außerhalb der heißen Bewertungsschleife.
+ */
+export function learnedHints(items: Garment[], occasion: OccasionRule, prefs: StylePrefs, temp?: number): string[] {
+  const out: { text: string; w: number }[] = [];
+  const occMap = prefs.occasionGarment?.[occasion.id];
+  for (const g of items) {
+    const occ = occMap?.[g.id] ?? 0;
+    const own = prefs.garment[g.id] ?? 0;
+    if (occ >= 0.8) out.push({ text: t('{name} trägst du gern zu {occasion}', { name: g.name, occasion: occasion.label }), w: occ + 0.3 });
+    else if (own >= 1) out.push({ text: t('{name} wählst du oft', { name: g.name }), w: own });
+    const st = temp == null ? undefined : prefs.tempWorn?.[g.id];
+    if (st && st.n >= TEMP_MIN_N && Math.abs(temp! - st.mean) <= 4 && !isExtra(g))
+      out.push({ text: t('{name} trägst du oft bei etwa {temp} °C', { name: g.name, temp: Math.round(st.mean) }), w: 1.2 + st.n / 10 });
+  }
+  for (const k of mainColorPairs(items)) {
+    const w = prefs.colorPair[k] ?? 0;
+    if (w < 0.8) continue;
+    const [a, b] = k.split('|') as [ColorName, ColorName];
+    if (COLOR_INFO[a] && COLOR_INFO[b]) out.push({ text: t('{a} mit {b} gefällt dir', { a: COLOR_INFO[a].label, b: COLOR_INFO[b].label }), w });
+  }
+  const colors = new Set(items.filter((g) => !isExtra(g)).map(mainColor).filter((c): c is ColorName => !!c));
+  for (const c of colors) {
+    const w = prefs.color?.[c] ?? 0;
+    if (w >= 0.8 && COLOR_INFO[c]) out.push({ text: t('{color} gehört zu deinen Lieblingsfarben', { color: COLOR_INFO[c].label }), w: w * 0.9 });
+  }
+  const tags = new Map<string, number>();
+  for (const g of items) for (const tag of g.styleTags) tags.set(styleLabel(tag), Math.max(tags.get(styleLabel(tag)) ?? 0, prefs.styleTag[tag] ?? 0));
+  for (const [label, w] of tags) if (w >= 0.8) out.push({ text: t('Dein Stil: {style}', { style: label }), w: w * 0.8 });
+  return out
+    .sort((a, b) => b.w - a.w)
+    .map((x) => x.text)
+    .filter((x, i, arr) => arr.indexOf(x) === i)
+    .slice(0, 4);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -687,6 +785,9 @@ function garmentPreScore(
   }
   if (g.favorite) s += 1;
   s += (prefs.garment[g.id] ?? 0) * 1.2;
+  s += (prefs.occasionGarment?.[rule.id]?.[g.id] ?? 0) * 1.5;
+  const mc = mainColor(g);
+  if (mc && !isExtra(g)) s += (prefs.color?.[mc] ?? 0) * 0.8;
   if (g.styleTags.length) {
     s += (g.styleTags.reduce((a, t) => a + (prefs.styleTag[t] ?? 0), 0) / g.styleTags.length) * 1.5;
   }
@@ -742,6 +843,7 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
   const today = opts.today ?? isoDate();
   const season = opts.weather?.season ?? opts.season ?? seasonOf(parseIso(today));
   const rainy = !!opts.weather?.rain;
+  const ctx: ScoreContext = { temp: opts.weather?.temp };
   const exclude = new Set(opts.excludeKeys ?? []);
   const rand = prng((opts.seed ?? 1) * 2654435761);
   const range = targetRange(occasion, prefs);
@@ -797,7 +899,7 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
   for (const d of pools.dresses) bases.push([d]);
   if (!bases.length) return [];
   const rankedBases = bases
-    .map((items) => ({ items, s: scoreOutfit(items, occasion, prefs, today).score + rand() * 4 }))
+    .map((items) => ({ items, s: scoreOutfit(items, occasion, prefs, today, ctx).score + rand() * 4 }))
     .sort((a, b) => b.s - a.s)
     .slice(0, BASE_POOL);
 
@@ -835,14 +937,14 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
       };
       // Schuhe: Pflicht, wenn vorhanden.
       let best = base;
-      let bestScore = scoreOutfit(base, occasion, prefs, today);
+      let bestScore = scoreOutfit(base, occasion, prefs, today, ctx);
       if (pools.shoes.length) {
         let sBest: Garment[] | undefined;
         let sScore: OutfitScore | undefined;
         let sPenalty = 0;
         for (const s of pools.shoes) {
           const it = [...base, s];
-          const r = scoreOutfit(it, occasion, prefs, today);
+          const r = scoreOutfit(it, occasion, prefs, today, ctx);
           // Regen: offene Schuhe nur, wenn nichts anderes passt (ohne Regen ist der Abzug 0).
           const penalty = rainy && matchesAnyTerm(s, RAIN_UNSUITABLE_SHOES) ? RAIN_SHOE_PENALTY : 0;
           if (!sScore || r.score + (jitter.get(s.id) ?? 0) - penalty > sScore.score - sPenalty) {
@@ -860,7 +962,7 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
         let oScore: OutfitScore | undefined;
         for (const o of pools.outerwear) {
           const it = [...best, o];
-          const r = scoreOutfit(it, occasion, prefs, today);
+          const r = scoreOutfit(it, occasion, prefs, today, ctx);
           if (!oScore || r.score > oScore.score) {
             oBest = it;
             oScore = r;
@@ -878,7 +980,7 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
         let gRank = -Infinity;
         for (const g of pools.bags) {
           const it = [...best, g];
-          const r = scoreOutfit(it, occasion, prefs, today);
+          const r = scoreOutfit(it, occasion, prefs, today, ctx);
           const rank = r.score + (jitter.get(g.id) ?? 0);
           if (rank > gRank) {
             gBest = it;
@@ -901,7 +1003,7 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
         let jScore: OutfitScore | undefined;
         for (const j of pools.jewelry) {
           const it = [...best, j];
-          const r = scoreOutfit(it, occasion, prefs, today);
+          const r = scoreOutfit(it, occasion, prefs, today, ctx);
           if (!jScore || r.score > jScore.score) {
             jBest = it;
             jScore = r;
@@ -918,7 +1020,7 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
         let aScore: OutfitScore | undefined;
         for (const a of pools.accessories) {
           const it = [...best, a];
-          const r = scoreOutfit(it, occasion, prefs, today);
+          const r = scoreOutfit(it, occasion, prefs, today, ctx);
           if (!aScore || r.score > aScore.score) {
             aBest = it;
             aScore = r;
@@ -1005,6 +1107,8 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
       score: c.result.score,
       reasons: rescued.has(c.key) ? [t('Holt einen Ladenhüter zurück'), ...c.result.reasons].slice(0, 3) : c.result.reasons,
       title: c.result.title,
+      why: rescued.has(c.key) ? [t('Holt einen Ladenhüter zurück'), ...c.result.why] : c.result.why,
+      learned: learnedHints(c.items, occasion, prefs, ctx.temp),
     }))
     .sort((a, b) => b.score - a.score);
 }
@@ -1023,18 +1127,30 @@ function parseIso(s: string): Date {
 // LERNEN AUS FEEDBACK
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** Schrittweiten je Bewertung. „Getragen“ zählt stärker als „gefällt mir“. */
+/**
+ * Schrittweiten je Bewertung. „Getragen“ zählt stärker als „gefällt mir“.
+ * `occ` = Gewicht des Teils für den Anlass, `color` = Hauptfarben der Kernteile.
+ */
 const FEEDBACK_DELTA = {
-  worn: { garment: 0.6, pair: 0.4, tag: 0.25 },
-  like: { garment: 0.4, pair: 0.3, tag: 0.18 },
+  worn: { garment: 0.6, pair: 0.4, tag: 0.25, occ: 0.6, color: 0.2 },
+  like: { garment: 0.4, pair: 0.3, tag: 0.18, occ: 0.4, color: 0.15 },
   dislike: {
-    colors: { garment: -0.1, pair: -0.8, tag: 0 },
-    style: { garment: -0.3, pair: -0.1, tag: -0.45 },
-    occasion: { garment: -0.1, pair: 0, tag: 0 },
-    other: { garment: -0.2, pair: -0.15, tag: -0.1 },
+    colors: { garment: -0.1, pair: -0.8, tag: 0, occ: 0, color: -0.35 },
+    style: { garment: -0.3, pair: -0.1, tag: -0.45, occ: -0.1, color: -0.05 },
+    occasion: { garment: -0.1, pair: 0, tag: 0, occ: -0.5, color: 0 },
+    other: { garment: -0.2, pair: -0.15, tag: -0.1, occ: -0.1, color: -0.05 },
   },
 } as const;
 const BIAS_STEP = 0.25;
+/** Halbwertszeit des Gelernten: alter Geschmack verblasst langsam, neuer zählt mehr. */
+export const PREF_HALF_LIFE_DAYS = 120;
+/** Der Temperatur-Mittelwert eines Teils folgt den letzten etwa zehn Trage-Tagen. */
+export const TEMP_MEMORY = 10;
+/** Abstand der Stände für „Was sich verändert hat“. */
+const SNAPSHOT_EVERY_DAYS = 30;
+const SNAPSHOT_KEEP = 3;
+
+const round3 = (v: number) => Math.round(v * 1000) / 1000;
 
 function bump(map: Record<string, number>, keys: Iterable<string>, delta: number): Record<string, number> {
   if (!delta) return map;
@@ -1042,7 +1158,69 @@ function bump(map: Record<string, number>, keys: Iterable<string>, delta: number
   for (const k of keys) {
     const v = clamp((out[k] ?? 0) + delta, -PREF_LIMIT, PREF_LIMIT);
     if (Math.abs(v) < 1e-6) delete out[k];
-    else out[k] = Math.round(v * 1000) / 1000;
+    else out[k] = round3(v);
+  }
+  return out;
+}
+
+function scale<K extends string>(map: Partial<Record<K, number>>, f: number): Partial<Record<K, number>> {
+  const out: Partial<Record<K, number>> = {};
+  for (const [k, v] of Object.entries(map) as [K, number][]) {
+    const next = round3(v * f);
+    if (Math.abs(next) >= 0.01) out[k] = next;
+  }
+  return out;
+}
+
+/**
+ * Langsames Vergessen: alle Gewichte schrumpfen mit der Halbwertszeit seit der letzten Änderung.
+ * Unter einem Tag Abstand passiert nichts (sonst fressen Rundungen das Vergessen auf).
+ */
+export function decayPrefs(prefs: StylePrefs, now: number): StylePrefs {
+  if (prefs.updatedAt == null) return { ...prefs, updatedAt: now };
+  const gap = now - prefs.updatedAt;
+  if (gap < DAY_MS) return prefs;
+  const f = Math.pow(0.5, gap / (PREF_HALF_LIFE_DAYS * DAY_MS));
+  const occasionGarment: StylePrefs['occasionGarment'] = {};
+  for (const [occ, map] of Object.entries(prefs.occasionGarment ?? {})) {
+    const next = scale(map ?? {}, f) as Record<string, number>;
+    if (Object.keys(next).length) occasionGarment[occ as OccasionId] = next;
+  }
+  return {
+    ...prefs,
+    garment: scale(prefs.garment, f) as Record<string, number>,
+    colorPair: scale(prefs.colorPair, f) as Record<string, number>,
+    styleTag: scale(prefs.styleTag, f) as Record<string, number>,
+    color: scale(prefs.color ?? {}, f) as Record<string, number>,
+    formalityBias: scale(prefs.formalityBias, f),
+    occasionGarment,
+    updatedAt: now,
+  };
+}
+
+/** Etwa monatlich den Stand merken (vor der Änderung), höchstens drei Stände. */
+function withSnapshot(prefs: StylePrefs, now: number): StylePrefs {
+  if (!prefs.feedbackCount) return prefs;
+  const history = prefs.history ?? [];
+  const last = history[history.length - 1];
+  if (last && now - last.at < SNAPSHOT_EVERY_DAYS * DAY_MS) return prefs;
+  const snap = { at: now, styleTag: prefs.styleTag, color: prefs.color ?? {} };
+  return { ...prefs, history: [...history, snap].slice(-SNAPSHOT_KEEP) };
+}
+
+function learnTemp(map: Record<string, TempStat>, ids: readonly string[], temp: number, sign: 1 | -1): Record<string, TempStat> {
+  const out = { ...map };
+  for (const id of ids) {
+    const st = out[id];
+    if (sign > 0) {
+      const n = Math.min((st?.n ?? 0) + 1, TEMP_MEMORY);
+      const mean = st ? st.mean + (temp - st.mean) / n : temp;
+      out[id] = { n, mean: Math.round(mean * 10) / 10 };
+    } else if (st) {
+      // Zurücknehmen (gelöschter Eintrag): Mittelwert ohne diese Temperatur.
+      if (st.n <= 1) delete out[id];
+      else out[id] = { n: st.n - 1, mean: Math.round(((st.mean * st.n - temp) / (st.n - 1)) * 10) / 10 };
+    }
   }
   return out;
 }
@@ -1058,33 +1236,114 @@ export function applyFeedback(
   customOccasions: readonly CustomOccasion[] = [],
   sign: 1 | -1 = 1,
 ): StylePrefs {
+  if (sign > 0) prefs = withSnapshot(decayPrefs(prefs, feedback.at), feedback.at);
   const byId = new Map(garments.map((g) => [g.id, g]));
   const items = feedback.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g);
   const base =
     feedback.verdict === 'dislike' ? FEEDBACK_DELTA.dislike[feedback.reason ?? 'other'] : FEEDBACK_DELTA[feedback.verdict];
-  const delta = { garment: base.garment * sign, pair: base.pair * sign, tag: base.tag * sign };
+  const delta = {
+    garment: base.garment * sign,
+    pair: base.pair * sign,
+    tag: base.tag * sign,
+    occ: base.occ * sign,
+    color: base.color * sign,
+  };
 
   const tags = new Set(items.flatMap((g) => g.styleTags));
+  const core = items.filter((g) => !isExtra(g));
   let formalityBias = prefs.formalityBias;
   if (feedback.verdict === 'dislike' && feedback.reason === 'occasion' && feedback.occasion && items.length) {
     const occ = feedback.occasion;
-    const core = items.filter((g) => !isExtra(g));
     const mean = core.reduce((a, g) => a + g.formality, 0) / (core.length || 1);
     const [lo, hi] = resolveOccasion(occ, customOccasions).formality;
     const mid = (lo + hi) / 2;
     // Zu schick → lässiger wünschen, zu lässig → schicker wünschen.
     const step = sign * (mean >= hi ? -BIAS_STEP : mean <= lo ? BIAS_STEP : mean > mid ? -BIAS_STEP / 2 : BIAS_STEP / 2);
     const next = clamp((prefs.formalityBias[occ] ?? 0) + step, -BIAS_LIMIT, BIAS_LIMIT);
-    formalityBias = { ...prefs.formalityBias, [occ]: Math.round(next * 1000) / 1000 };
+    formalityBias = { ...prefs.formalityBias, [occ]: round3(next) };
   }
 
+  let occasionGarment = prefs.occasionGarment;
+  if (feedback.occasion && delta.occ) {
+    const next = bump(prefs.occasionGarment?.[feedback.occasion] ?? {}, feedback.garmentIds, delta.occ);
+    occasionGarment = { ...prefs.occasionGarment, [feedback.occasion]: next };
+  }
+
+  const colors = new Set(core.map(mainColor).filter((c): c is ColorName => !!c));
+  let tempWorn = prefs.tempWorn;
+  if (feedback.verdict === 'worn' && feedback.temp != null && Number.isFinite(feedback.temp))
+    tempWorn = learnTemp(prefs.tempWorn ?? {}, feedback.garmentIds, feedback.temp, sign);
+
   return {
+    ...prefs,
     garment: bump(prefs.garment, feedback.garmentIds, delta.garment),
     colorPair: bump(prefs.colorPair, mainColorPairs(items), delta.pair),
     styleTag: bump(prefs.styleTag, tags, delta.tag),
+    color: bump(prefs.color ?? {}, colors, delta.color),
     formalityBias,
+    occasionGarment,
+    tempWorn,
     feedbackCount: Math.max(0, prefs.feedbackCount + sign),
   };
+}
+
+/** Ziel für „Weniger davon“. */
+export interface LessTarget {
+  kind: 'garment' | 'pair' | 'tag' | 'color';
+  key: string;
+  /** Kurz für den Chip (steht unter „Weniger davon“). */
+  label: string;
+  /** Ganzer Satz für Screenreader. */
+  a11y: string;
+}
+
+const LESS_STEP: Record<LessTarget['kind'], number> = { garment: -1, pair: -0.8, tag: -0.8, color: -0.8 };
+
+/** „Weniger davon“: ein gezielter, deutlicher Abzug im Stilprofil. */
+export function lessOf(prefs: StylePrefs, target: Pick<LessTarget, 'kind' | 'key'>, now: number): StylePrefs {
+  const p = withSnapshot(decayPrefs(prefs, now), now);
+  const d = LESS_STEP[target.kind];
+  const keys = [target.key];
+  return {
+    ...p,
+    garment: target.kind === 'garment' ? bump(p.garment, keys, d) : p.garment,
+    colorPair: target.kind === 'pair' ? bump(p.colorPair, keys, d) : p.colorPair,
+    styleTag: target.kind === 'tag' ? bump(p.styleTag, keys, d) : p.styleTag,
+    color: target.kind === 'color' ? bump(p.color ?? {}, keys, d) : p.color,
+    feedbackCount: p.feedbackCount + 1,
+  };
+}
+
+/** Auswahl für „Weniger davon“ zu einem Outfit: jedes Kernteil, die auffälligste Farbkombi, die Stil-Wörter. */
+export function lessTargets(items: Garment[]): LessTarget[] {
+  const out: LessTarget[] = [];
+  for (const g of sortForDisplay(items)) {
+    if (isExtra(g)) continue;
+    out.push({ kind: 'garment', key: g.id, label: g.name, a11y: t('Weniger mit „{name}“', { name: g.name }) });
+  }
+  const core = items.filter((g) => !isExtra(g));
+  const pairs = mainColorPairs(core).filter((k) => {
+    const [a, b] = k.split('|') as [ColorName, ColorName];
+    return a !== b && COLOR_INFO[a] && COLOR_INFO[b];
+  });
+  // Auffälligste Kombi: möglichst mit einer bunten Farbe.
+  const pair = pairs.find((k) => k.split('|').some((c) => !COLOR_INFO[c as ColorName].neutral)) ?? pairs[0];
+  if (pair) {
+    const [a, b] = pair.split('|') as [ColorName, ColorName];
+    const label = t('{a} mit {b}', { a: COLOR_INFO[a].label, b: COLOR_INFO[b].label });
+    out.push({ kind: 'pair', key: pair, label, a11y: t('Weniger {a} mit {b}', { a: COLOR_INFO[a].label, b: COLOR_INFO[b].label }) });
+  }
+  const tagCount = new Map<string, number>();
+  for (const g of core) for (const tag of g.styleTags) tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1);
+  const seen = new Set<string>();
+  for (const [tag] of [...tagCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
+    const label = styleLabel(tag);
+    if (seen.has(label)) continue;
+    seen.add(label);
+    out.push({ kind: 'tag', key: tag, label, a11y: t('Weniger {style}', { style: label }) });
+    if (seen.size >= 1) break;
+  }
+  return out;
 }
 
 /** Liefert einen deutschen Hinweis, falls für Vorschläge Teile fehlen, sonst null. */

@@ -4,9 +4,9 @@ import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, ColorDot, Notice, RadioRow, Screen, StatusLine, ToggleRow, Txt } from '@/components/ui';
-import { COLOR_INFO, formatPrice, WARDROBE_TYPE_INFO } from '@/domain/catalog';
-import type { ColorName } from '@/domain/types';
+import { Button, Card, Notice, RadioRow, Screen, StatusLine, ToggleRow, Txt } from '@/components/ui';
+import { formatPrice, WARDROBE_TYPE_INFO } from '@/domain/catalog';
+import { styleOverview } from '@/domain/styleProfile';
 import { describeAiError, getAiClient } from '@/services/ai/client';
 import { needsStudio } from '@/services/studio';
 import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
@@ -578,47 +578,22 @@ function StudioBody() {
   );
 }
 
-/** Stilprofil: wie viele Bewertungen und die liebsten Farbkombinationen. */
+/** Stilprofil: Einstieg in „Mein Stil“ mit den gelernten Stil-Wörtern als Stand. */
 function StyleSummary() {
+  const router = useRouter();
   const prefs = useWardrobe((s) => s.prefs);
-  const liked = Object.entries(prefs.colorPair)
-    .filter(([, w]) => w > 0)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([key]) => key.split('|') as [ColorName, ColorName])
-    .filter(([a, b]) => COLOR_INFO[a] && COLOR_INFO[b]);
-
+  const garments = useWardrobe((s) => s.garments);
+  const quizDone = !!useWardrobe((s) => s.profile.styleQuiz);
+  const o = styleOverview(prefs, garments, Date.now());
+  const value = o.words.length ? o.words.slice(0, 2).join(', ') : quizDone ? t('lernt noch') : t('Quiz machen');
   return (
-    <>
-      <Txt variant="label" muted>
-        {t('Mein Stilprofil')}
-      </Txt>
-      <Txt variant="small" testID="style-feedback-count">
-        {prefs.feedbackCount === 0
-          ? t('Noch keine Bewertungen. Bewerte Outfit-Vorschläge unter „Heute“, damit die Vorschläge zu dir passen.')
-          : tp(prefs.feedbackCount, '{count} Bewertung – die Vorschläge lernen mit.', '{count} Bewertungen – die Vorschläge lernen mit.')}
-      </Txt>
-      {liked.length ? (
-        <View style={{ gap: spacing.sm }}>
-          <Txt variant="label" muted>
-            {t('Lieblings-Farbkombinationen')}
-          </Txt>
-          {liked.map(([a, b]) => (
-            <View key={`${a}|${b}`} style={styles.pair}>
-              <View style={styles.pairDots}>
-                <ColorDot hex={COLOR_INFO[a].hex} size={22} />
-                <View style={{ marginLeft: -6 }}>
-                  <ColorDot hex={COLOR_INFO[b].hex} size={22} />
-                </View>
-              </View>
-              <Txt variant="small">
-                {COLOR_INFO[a].label} & {COLOR_INFO[b].label}
-              </Txt>
-            </View>
-          ))}
-        </View>
-      ) : null}
-    </>
+    <LinkRow
+      testID="profile-open-style"
+      icon="sparkles-outline"
+      label={t('Mein Stil')}
+      value={value}
+      onPress={() => router.push((o.words.length || quizDone ? '/style' : '/style-quiz') as never)}
+    />
   );
 }
 
@@ -739,6 +714,4 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
   },
   row: { flexDirection: 'row', gap: spacing.sm },
-  pair: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  pairDots: { flexDirection: 'row', width: 40 },
 });

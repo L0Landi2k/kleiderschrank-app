@@ -273,6 +273,6 @@ describe('styleProfileLines', () => {
 
   it('landet im Chat-Digest', () => {
     const prefs: StylePrefs = { ...EMPTY_PREFS, styleTag: { klassisch: 1 }, feedbackCount: 2 };
-    expect(chatDigest(wardrobe, [], '2026-12-09', prefs)).toContain('Gelerntes Stilprofil (2 Signale): mag Stil: klassisch.');
+    expect(chatDigest(wardrobe, [], '2026-12-09', prefs)).toContain('Gelerntes Stilprofil (2 Signale, dazu ggf. Stil-Quiz): mag Stil: klassisch.');
   });
 });

@@ -29,7 +29,7 @@ export const GarmentAnalysisSchema = z.object({
     .enum(BAG_SIZES)
     .optional()
     .describe('Nur bei Taschen: mini (Clutch, Abendtasche), small (kleine Umhängetasche), medium (Handtasche), large (Shopper, Rucksack, Weekender)'),
-  style_tags: z.array(z.string()).describe('2 bis 5 deutsche Stil-Tags in Kleinbuchstaben, z. B. klassisch, minimalistisch, sportlich'),
+  style_tags: z.array(z.string()).describe('2 bis 5 deutsche Stil-Tags in Kleinbuchstaben, bevorzugt aus: klassisch, minimalistisch, lässig, elegant, sportlich, romantisch, boho, edgy, business, streetwear, vintage, preppy; andere nur, wenn keiner davon passt'),
   condition: z
     .enum(CONDITIONS)
     .optional()

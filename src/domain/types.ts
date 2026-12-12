@@ -303,6 +303,31 @@ export interface OutfitFeedback {
   occasion?: OccasionId;
   /** Herkunft (Trage-Eintrag oder gespeichertes Outfit): Wird sie gelöscht, wird das Gelernte zurückgenommen. */
   ref?: string;
+  /** Gefühlte Temperatur des Tages in °C (nur „getragen“, nur wenn das Wetter bekannt war). */
+  temp?: number;
+}
+
+/** Laufender Mittelwert der Temperaturen, bei denen ein Teil getragen wurde (n höchstens `TEMP_MEMORY`). */
+export interface TempStat {
+  n: number;
+  mean: number;
+}
+
+/** Antworten des Stil-Quiz: Stil-Wörter (IDs aus `styleWords.ts`), Farben, Alltag lässig/schick. */
+export interface StyleQuizAnswers {
+  at: number;
+  likes: string[];
+  dislikes: string[];
+  colors: ColorName[];
+  avoidColors: ColorName[];
+  everyday?: 'casual' | 'mixed' | 'smart';
+}
+
+/** Stand des Stilprofils zu einem Zeitpunkt, für „Was sich verändert hat“. */
+export interface StyleSnapshot {
+  at: number;
+  styleTag: Record<string, number>;
+  color: Record<string, number>;
 }
 
 /**
@@ -317,6 +342,16 @@ export interface StylePrefs {
   /** Je Anlass: Verschiebung der gewünschten Formalität (−1 lässiger … +1 schicker). */
   formalityBias: Partial<Record<OccasionId, number>>;
   feedbackCount: number;
+  /** Einzelne Hauptfarben (ColorName → Gewicht), u. a. aus dem Stil-Quiz. */
+  color?: Record<string, number>;
+  /** Je Anlass: Gewicht je Teil („trägt sie gern ins Büro“). */
+  occasionGarment?: Partial<Record<OccasionId, Record<string, number>>>;
+  /** Je Teil: bei welcher Temperatur es getragen wird. */
+  tempWorn?: Record<string, TempStat>;
+  /** Zeitpunkt der letzten Änderung (Grundlage für das langsame Vergessen). */
+  updatedAt?: number;
+  /** Frühere Stände (höchstens drei, etwa monatlich). */
+  history?: StyleSnapshot[];
 }
 
 export const EMPTY_PREFS: StylePrefs = {
@@ -361,6 +396,10 @@ export interface Profile {
   heightCm?: number;
   /** Übliche Konfektionsgröße, z. B. „M“ oder „38“. */
   usualSize?: string;
+  /** Antworten des Stil-Quiz (beim Wiederholen werden die alten Startwerte ersetzt). */
+  styleQuiz?: StyleQuizAnswers;
+  /** Hinweis auf das Stil-Quiz unter „Heute“ weggeklickt. */
+  styleQuizDismissed?: boolean;
   /** Zuletzt beantwortete Saisonwechsel-Nachfrage (Kennung wie „2026-winter“). */
   seasonPromptDone?: string;
 }
@@ -377,6 +416,10 @@ export interface OutfitSuggestion {
   reasons: string[];
   /** Überschrift, z. B. „Ton in Ton“ oder „Klassisch mit Akzent“. */
   title: string;
+  /** Alle Begründungen für „Warum dieser Vorschlag?“ (wichtigste zuerst). */
+  why?: string[];
+  /** Was die App dafür von der Nutzerin gelernt hat. */
+  learned?: string[];
 }
 
 /**

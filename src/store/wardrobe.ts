@@ -4,7 +4,9 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { WardrobeData } from '@/domain/backup';
 import { isoDate } from '@/domain/catalog';
 import { newId } from '@/domain/id';
-import { applyFeedback, bagSizeOf } from '@/domain/outfitEngine';
+import { applyFeedback, bagSizeOf, lessOf, type LessTarget } from '@/domain/outfitEngine';
+import { seedFromQuiz } from '@/domain/styleProfile';
+import { feltTemperature } from '@/domain/weather';
 import { allOccasions, type OccasionRule } from '@/domain/occasions';
 import { dropGarmentsFromPlans, upsertPlan } from '@/domain/planning';
 import { activeGarments, addDays, KEEP_DAYS } from '@/domain/rotation';
@@ -20,10 +22,12 @@ import {
   type PlannedOutfit,
   type Profile,
   type StylePrefs,
+  type StyleQuizAnswers,
   type WearEntry,
 } from '@/domain/types';
 import { releaseGarmentSlot } from '@/store/account';
 import { useTrips } from '@/store/trips';
+import { selectDay, useWeather } from '@/store/weather';
 import { deleteImage, rebaseImageUri } from '@/services/storage/images';
 import { kvStorage } from '@/services/storage/kv';
 
@@ -60,7 +64,8 @@ interface WardrobeState extends WardrobeData {
   removeOutfit: (id: string) => void;
 
   /** „Heute getragen“: schreibt das Trage-Log und zählt die Teile hoch. */
-  logWear: (entry: { garmentIds: string[]; outfitId?: string; occasion?: OccasionId; date?: string }) => void;
+  /** `temp`: gefühlte Temperatur; ohne Angabe für heute aus dem Wetter am Wohnort (für das Wetter-Lernen). */
+  logWear: (entry: { garmentIds: string[]; outfitId?: string; occasion?: OccasionId; date?: string; temp?: number }) => void;
   removeWear: (id: string) => void;
 
   /** Plant ein Outfit für einen Tag; ein vorhandener Plan für denselben Tag wird ersetzt. */
@@ -72,6 +77,12 @@ interface WardrobeState extends WardrobeData {
 
   /** Bewertung eines Vorschlags; passt das gelernte Stilprofil an. */
   recordFeedback: (feedback: Omit<OutfitFeedback, 'at'>) => void;
+  /** „Weniger davon“ (Teil, Farbkombi, Stil). */
+  lessOf: (target: Pick<LessTarget, 'kind' | 'key'>) => void;
+  /** Stil-Quiz übernehmen (ersetzt die Startwerte eines früheren Quiz). */
+  applyStyleQuiz: (answers: Omit<StyleQuizAnswers, 'at'>) => void;
+  /** Stilprofil komplett zurücksetzen (Bewertungen und Quiz). */
+  resetStyle: () => void;
 
   setProfile: (patch: Partial<Profile>) => void;
   removeDemoData: () => void;
@@ -170,6 +181,13 @@ function normalizeWardrobe(input: WardrobeData): WardrobeData {
 }
 
 /** Alle Bilddateien des Schranks (z. B. um nach dem Wiederherstellen alte Dateien wegzuräumen). */
+/** Gefühlte Temperatur am Wohnort für einen Tag, falls das Wetter geladen ist (nur heute und gestern sinnvoll). */
+function homeTemp(day: string): number | undefined {
+  if (day < addDays(isoDate(), -1)) return undefined;
+  const w = selectDay(useWeather.getState(), day);
+  return w ? feltTemperature(w) : undefined;
+}
+
 type LearnState = Pick<WardrobeData, 'feedback' | 'prefs' | 'garments' | 'customOccasions'>;
 
 /** Bewertung merken und ins Stilprofil einrechnen. */
@@ -284,12 +302,13 @@ export const useWardrobe = create<WardrobeState>()(
 
       removeOutfit: (id) => set((s) => ({ outfits: s.outfits.filter((o) => o.id !== id), ...unlearn(s, id) })),
 
-      logWear: ({ garmentIds, outfitId, occasion, date }) => {
+      logWear: ({ garmentIds, outfitId, occasion, date, temp }) => {
         const day = date ?? isoDate();
+        temp ??= homeTemp(day);
         const entry: WearEntry = { id: newId('w_'), date: day, garmentIds, outfitId, occasion };
         set((s) => ({
           // Jeder Trage-Weg (Heute, Tagebuch, Studio, Abstimmung) lernt mit; Löschen nimmt es zurück.
-          ...learn(s, { garmentIds, verdict: 'worn', occasion, ref: entry.id }),
+          ...learn(s, { garmentIds, verdict: 'worn', occasion, ref: entry.id, temp }),
           wearLog: [entry, ...s.wearLog],
           garments: s.garments.map((g) =>
             garmentIds.includes(g.id)
@@ -331,6 +350,23 @@ export const useWardrobe = create<WardrobeState>()(
       removePlan: (id) => set((s) => ({ planned: s.planned.filter((p) => p.id !== id) })),
 
       recordFeedback: (input) => set((s) => learn(s, input)),
+
+      lessOf: (target) => set((s) => ({ prefs: lessOf(s.prefs, target, Date.now()) })),
+
+      applyStyleQuiz: (input) =>
+        set((s) => {
+          const answers: StyleQuizAnswers = { ...input, at: Date.now() };
+          return {
+            prefs: seedFromQuiz(s.prefs, answers, s.profile.styleQuiz),
+            profile: { ...s.profile, styleQuiz: answers },
+          };
+        }),
+
+      resetStyle: () =>
+        set((s) => {
+          const { styleQuiz: _quiz, ...profile } = s.profile;
+          return { prefs: EMPTY_PREFS, feedback: [], profile };
+        }),
 
       setProfile: (patch) => set((s) => ({ profile: { ...s.profile, ...patch } })),
 
