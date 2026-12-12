@@ -131,12 +131,6 @@ export function ShopScreen() {
           </Txt>
         ) : null}
 
-        <View style={styles.section}>
-          <Txt variant="label">{t('Deine Größe')}</Txt>
-          <Txt variant="caption">{t('Für den Größenhinweis, wenn der Shop Angaben zur Passform macht.')}</Txt>
-          <SizeFields />
-        </View>
-
         {saved.length ? (
           <View style={styles.section}>
             <Txt variant="label">{t('Merkliste')}</Txt>
@@ -155,6 +149,12 @@ export function ShopScreen() {
             ))}
           </View>
         ) : null}
+
+        <View style={styles.section}>
+          <Txt variant="label">{t('Deine Größe')}</Txt>
+          <Txt variant="caption">{t('Für den Größenhinweis, wenn der Shop Angaben zur Passform macht.')}</Txt>
+          <SizeFields />
+        </View>
       </ScrollView>
     </Screen>
   );
