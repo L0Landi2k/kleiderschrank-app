@@ -3,11 +3,12 @@
   "apple": {
     "info": {
       "de-DE": {
-        "title": "Kleiderschrank",
+        "title": "Tuckly: Smarter Kleiderschrank",
         "subtitle": "Dein Schrank. Deine Outfits.",
-        "description": "Dein ganzer Kleiderschrank im Handy – und jeden Morgen das passende Outfit.\n\nFotografiere deine Teile einfach am Bügel, auf dem Bett oder am Boden. Die App erkennt Art, Farbe, Marke und Anlass und macht daraus einheitliche Shop-Fotos. So sieht dein Schrank aus wie ein Onlineshop – nur dass alles schon dir gehört.\n\nOUTFITS FÜR JEDEN TAG\n• Vorschläge aus deinen eigenen Sachen, passend zu Anlass und Wetter\n• Business, Büroalltag, Date, Feier, Freizeit oder eigene Anlässe\n• Die App lernt mit jeder Bewertung deinen Stil\n\nOUTFIT-STUDIO\n• Stell Looks auf dem Modell zusammen und wische dich durch Kombinationen\n• Probiere Outfits fotorealistisch an\n• Teste Teile aus Onlineshops, bevor du sie kaufst – und sieh, was du schon dazu hast\n\nDEINE PERSÖNLICHE STYLISTIN\n• Frag den Stil-Chat, was du morgen anziehen sollst\n• Ehrliche Antworten, die deinen Schrank Teil für Teil kennen\n\nTAGEBUCH UND RÜCKBLICK\n• Trag ein, was du anhast, und halte deine Serie\n• Monatsrückblick mit Lieblingsteilen und Farben\n• Ladenhüter erkennen und Aussortiertes verkaufen – mit geschätztem Wiederverkaufswert\n\nKOFFER PACKEN\n• Outfits für jeden Reisetag mit dem Wetter am Ziel\n• Packliste, die mitdenkt\n\nDeine Daten gehören dir: Freiwillige Cloud-Sicherung, Handywechsel per Wiederherstellungscode, Konto jederzeit löschbar.",
+        "description": "Dein ganzer Kleiderschrank im Handy – und jeden Morgen das passende Outfit.\n\nFotografiere deine Teile einfach am Bügel, auf dem Bett oder am Boden. Tuckly erkennt Art, Farbe, Marke und Anlass und macht daraus einheitliche Shop-Fotos. So sieht dein Schrank aus wie ein Onlineshop – nur dass alles schon dir gehört.\n\nOUTFITS FÜR JEDEN TAG\n• Vorschläge aus deinen eigenen Sachen, passend zu Anlass und Wetter\n• Business, Büroalltag, Date, Feier, Freizeit oder eigene Anlässe\n• Die App lernt mit jeder Bewertung deinen Stil\n\nOUTFIT-STUDIO\n• Stell Looks auf dem Modell zusammen und wische dich durch Kombinationen\n• Probiere Outfits fotorealistisch an\n• Teste Teile aus Onlineshops, bevor du sie kaufst – und sieh, was du schon dazu hast\n\nDEINE PERSÖNLICHE STYLISTIN\n• Frag den Stil-Chat, was du morgen anziehen sollst\n• Ehrliche Antworten, die deinen Schrank Teil für Teil kennen\n\nTAGEBUCH UND RÜCKBLICK\n• Trag ein, was du anhast, und halte deine Serie\n• Monatsrückblick mit Lieblingsteilen und Farben\n• Ladenhüter erkennen und Aussortiertes verkaufen – mit geschätztem Wiederverkaufswert\n\nKOFFER PACKEN\n• Outfits für jeden Reisetag mit dem Wetter am Ziel\n• Packliste, die mitdenkt\n\nDeine Daten gehören dir: Freiwillige Cloud-Sicherung, Handywechsel per Wiederherstellungscode, Konto jederzeit löschbar.",
         "keywords": [
           "kleiderschrank",
+          "tuckly",
           "outfit",
           "stylist",
           "mode",
@@ -20,114 +21,52 @@
         ],
         "promoText": "Neu: Stil-Chat mit deiner persönlichen Stylistin und Koffer packen mit Wetter am Reiseziel."
       },
-      "en-US": {
-        "title": "Kleiderschrank",
-        "subtitle": "Your closet. Your outfits.",
-        "description": "Your entire closet on your phone, and the perfect outfit every morning.\n\nJust snap your pieces on the hanger, on the bed or on the floor. The app recognizes type, color, brand and occasion, then turns everything into clean, matching product shots. Your closet looks like an online store, except everything in it is already yours.\n\nOUTFITS FOR EVERY DAY\n• Outfit ideas from your own clothes, matched to the occasion and the weather\n• Business, everyday office, date night, party, weekend or your own custom occasions\n• Rate your looks and the app learns your style\n\nOUTFIT STUDIO\n• Build looks on a model and swipe through combinations\n• Try on outfits in photorealistic detail\n• Test pieces from online stores before you buy, and see what you already own to go with them\n\nYOUR PERSONAL STYLIST\n• Ask the style chat what to wear tomorrow\n• Honest answers from a stylist who knows your closet piece by piece\n\nDIARY & RECAPS\n• Log what you wear and keep your streak going\n• Monthly recap with your favorite pieces and colors\n• Spot the pieces you never wear and sell what you clear out, with an estimated resale value\n\nPACK YOUR SUITCASE\n• Outfits for every day of your trip, based on the weather at your destination\n• A packing list that thinks ahead\n\nYour data belongs to you: optional cloud backup, easy phone switching with a recovery code, and you can delete your account anytime.",
-        "keywords": [
-          "wardrobe",
-          "closet",
-          "outfit",
-          "planner",
-          "stylist",
-          "fashion",
-          "clothes",
-          "ootd",
-          "capsule",
-          "packing",
-          "style",
-          "organizer",
-          "dress"
-        ],
-        "promoText": "New: Style chat with your personal stylist, plus smart packing with the weather at your destination."
-      },
-      "en-GB": {
-        "title": "Kleiderschrank",
-        "subtitle": "Your closet. Your outfits.",
-        "description": "Your entire closet on your phone, and the perfect outfit every morning.\n\nJust snap your pieces on the hanger, on the bed or on the floor. The app recognizes type, color, brand and occasion, then turns everything into clean, matching product shots. Your closet looks like an online store, except everything in it is already yours.\n\nOUTFITS FOR EVERY DAY\n• Outfit ideas from your own clothes, matched to the occasion and the weather\n• Business, everyday office, date night, party, weekend or your own custom occasions\n• Rate your looks and the app learns your style\n\nOUTFIT STUDIO\n• Build looks on a model and swipe through combinations\n• Try on outfits in photorealistic detail\n• Test pieces from online stores before you buy, and see what you already own to go with them\n\nYOUR PERSONAL STYLIST\n• Ask the style chat what to wear tomorrow\n• Honest answers from a stylist who knows your closet piece by piece\n\nDIARY & RECAPS\n• Log what you wear and keep your streak going\n• Monthly recap with your favorite pieces and colors\n• Spot the pieces you never wear and sell what you clear out, with an estimated resale value\n\nPACK YOUR SUITCASE\n• Outfits for every day of your trip, based on the weather at your destination\n• A packing list that thinks ahead\n\nYour data belongs to you: optional cloud backup, easy phone switching with a recovery code, and you can delete your account anytime.",
-        "keywords": [
-          "wardrobe",
-          "closet",
-          "outfit",
-          "planner",
-          "stylist",
-          "fashion",
-          "clothes",
-          "ootd",
-          "capsule",
-          "packing",
-          "style",
-          "organizer",
-          "dress"
-        ],
-        "promoText": "New: Style chat with your personal stylist, plus smart packing with the weather at your destination."
-      },
-      "it": {
-        "title": "Kleiderschrank",
-        "subtitle": "Il tuo armadio. I tuoi outfit.",
-        "description": "Tutto il tuo armadio nello smartphone, e ogni mattina l'outfit giusto.\n\nFotografa i tuoi capi così come sono: appesi alla gruccia, sul letto o sul pavimento. L'app riconosce tipo, colore, marca e occasione e li trasforma in foto uniformi da e-shop. Il tuo armadio sembrerà un negozio online, con la differenza che è già tutto tuo.\n\nOUTFIT PER OGNI GIORNO\n• Proposte create con i tuoi capi, in base all'occasione e al meteo\n• Business, ufficio, appuntamento, festa, tempo libero o occasioni personalizzate\n• Ogni tua valutazione aiuta l'app a capire meglio il tuo stile\n\nOUTFIT STUDIO\n• Crea look sul modello e scorri tra mille abbinamenti\n• Prova gli outfit in modo fotorealistico\n• Prova i capi dei negozi online prima di comprarli e scopri con cosa abbinarli tra quello che hai già\n\nLA TUA STYLIST PERSONALE\n• Chiedi in chat cosa metterti domani\n• Risposte sincere da chi conosce il tuo armadio capo per capo\n\nDIARIO E RIEPILOGO\n• Segna cosa indossi e mantieni la tua serie\n• Riepilogo mensile con i tuoi capi e colori preferiti\n• Scopri i capi che non metti mai e vendi quello che non ti serve più, con una stima del valore di rivendita\n\nPREPARA LA VALIGIA\n• Outfit per ogni giorno di viaggio, in base al meteo della destinazione\n• Una lista bagagli intelligente che pensa a tutto\n\nI tuoi dati sono tuoi: backup nel cloud facoltativo, cambio di telefono con codice di ripristino e account eliminabile in qualsiasi momento.",
-        "keywords": [
-          "armadio",
-          "outfit",
-          "stylist",
-          "moda",
-          "abbigliamento",
-          "vestiti",
-          "guardaroba",
-          "look",
-          "capsule",
-          "valigia",
-          "abbinamenti",
-          "stile"
-        ],
-        "promoText": "Novità: chatta con la tua stylist personale e prepara la valigia con il meteo della tua destinazione."
-      },
       "pt-PT": {
-        "title": "Kleiderschrank",
-        "subtitle": "Seu guarda-roupa. Seus looks.",
-        "description": "Seu guarda-roupa inteiro no celular e o look certo toda manhã.\n\nFotografe suas peças no cabide, em cima da cama ou no chão. O app identifica tipo, cor, marca e ocasião e transforma tudo em fotos padronizadas, como as de loja. Seu guarda-roupa fica com cara de loja online, só que tudo já é seu.\n\nLOOKS PARA TODO DIA\n• Sugestões com as suas próprias roupas, de acordo com a ocasião e o clima\n• Trabalho, dia a dia no escritório, date, festa, fim de semana ou ocasiões que você mesma cria\n• A cada avaliação, o app aprende mais sobre o seu estilo\n\nESTÚDIO DE LOOKS\n• Monte looks no modelo e deslize para ver novas combinações\n• Experimente looks com aparência realista\n• Teste peças de lojas online antes de comprar e veja o que você já tem para combinar\n\nSUA STYLIST PESSOAL\n• Pergunte no chat de estilo o que vestir amanhã\n• Respostas sinceras de quem conhece cada peça do seu guarda-roupa\n\nDIÁRIO E RETROSPECTIVA\n• Registre o que você está vestindo e mantenha sua sequência\n• Retrospectiva mensal com suas peças e cores favoritas\n• Descubra as peças esquecidas no armário e venda o que não usa mais, com estimativa do valor de revenda\n\nMALA PRONTA\n• Looks para cada dia da viagem, com a previsão do tempo no destino\n• Lista de bagagem inteligente, que pensa em tudo por você\n\nSeus dados são seus: backup na nuvem opcional, troca de celular com código de recuperação e exclusão da conta quando você quiser.",
+        "title": "Tuckly: Closet Inteligente",
+        "subtitle": "Seu closet. Seus looks.",
+        "description": "Seu guarda-roupa inteiro no celular, com o look certo todas as manhãs.\n\nFotografe suas peças no cabide, em cima da cama ou no chão. O Tuckly reconhece o tipo, a cor, a marca e a ocasião e transforma tudo em fotos padronizadas, como as de loja. Seu closet fica com cara de loja on-line, só que tudo já é seu.\n\nLOOKS PARA TODO DIA\n• Sugestões com as suas próprias roupas, de acordo com a ocasião e o clima\n• Reunião, dia a dia no escritório, date, festa, fim de semana ou ocasiões que você mesma cria\n• O app aprende o seu estilo a cada avaliação\n\nESTÚDIO DE LOOKS\n• Monte looks no modelo e deslize para ver novas combinações\n• Prove looks de forma fotorrealista\n• Experimente peças de lojas on-line antes de comprar e veja o que você já tem para combinar\n\nSUA STYLIST PESSOAL\n• Pergunte ao chat de estilo o que vestir amanhã\n• Respostas sinceras de quem conhece seu guarda-roupa peça por peça\n\nDIÁRIO E RETROSPECTIVA\n• Registre o que você está usando e mantenha sua sequência\n• Retrospectiva mensal com suas peças e cores favoritas\n• Descubra as peças esquecidas no fundo do armário e venda o que não usa mais, com estimativa de valor de revenda\n\nMALA PRONTA\n• Looks para cada dia da viagem, com a previsão do tempo no destino\n• Lista de bagagem que pensa junto com você\n\nSeus dados são seus: backup na nuvem opcional, troca de celular com código de recuperação e exclusão da conta quando quiser.",
         "keywords": [
           "guarda-roupa",
-          "look",
+          "closet",
+          "looks",
           "roupas",
           "moda",
-          "closet",
           "estilo",
-          "combinar",
-          "armario",
-          "mala",
-          "provador",
           "stylist",
+          "combinar",
+          "provador",
           "capsula",
-          "ootd"
+          "mala",
+          "viagem",
+          "outfit"
         ],
         "promoText": "Novidade: chat de estilo com sua stylist pessoal e mala pronta com a previsão do tempo no seu destino."
       },
       "pt-BR": {
-        "title": "Kleiderschrank",
-        "subtitle": "Seu guarda-roupa. Seus looks.",
-        "description": "Seu guarda-roupa inteiro no celular e o look certo toda manhã.\n\nFotografe suas peças no cabide, em cima da cama ou no chão. O app identifica tipo, cor, marca e ocasião e transforma tudo em fotos padronizadas, como as de loja. Seu guarda-roupa fica com cara de loja online, só que tudo já é seu.\n\nLOOKS PARA TODO DIA\n• Sugestões com as suas próprias roupas, de acordo com a ocasião e o clima\n• Trabalho, dia a dia no escritório, date, festa, fim de semana ou ocasiões que você mesma cria\n• A cada avaliação, o app aprende mais sobre o seu estilo\n\nESTÚDIO DE LOOKS\n• Monte looks no modelo e deslize para ver novas combinações\n• Experimente looks com aparência realista\n• Teste peças de lojas online antes de comprar e veja o que você já tem para combinar\n\nSUA STYLIST PESSOAL\n• Pergunte no chat de estilo o que vestir amanhã\n• Respostas sinceras de quem conhece cada peça do seu guarda-roupa\n\nDIÁRIO E RETROSPECTIVA\n• Registre o que você está vestindo e mantenha sua sequência\n• Retrospectiva mensal com suas peças e cores favoritas\n• Descubra as peças esquecidas no armário e venda o que não usa mais, com estimativa do valor de revenda\n\nMALA PRONTA\n• Looks para cada dia da viagem, com a previsão do tempo no destino\n• Lista de bagagem inteligente, que pensa em tudo por você\n\nSeus dados são seus: backup na nuvem opcional, troca de celular com código de recuperação e exclusão da conta quando você quiser.",
+        "title": "Tuckly: Closet Inteligente",
+        "subtitle": "Seu closet. Seus looks.",
+        "description": "Seu guarda-roupa inteiro no celular, com o look certo todas as manhãs.\n\nFotografe suas peças no cabide, em cima da cama ou no chão. O Tuckly reconhece o tipo, a cor, a marca e a ocasião e transforma tudo em fotos padronizadas, como as de loja. Seu closet fica com cara de loja on-line, só que tudo já é seu.\n\nLOOKS PARA TODO DIA\n• Sugestões com as suas próprias roupas, de acordo com a ocasião e o clima\n• Reunião, dia a dia no escritório, date, festa, fim de semana ou ocasiões que você mesma cria\n• O app aprende o seu estilo a cada avaliação\n\nESTÚDIO DE LOOKS\n• Monte looks no modelo e deslize para ver novas combinações\n• Prove looks de forma fotorrealista\n• Experimente peças de lojas on-line antes de comprar e veja o que você já tem para combinar\n\nSUA STYLIST PESSOAL\n• Pergunte ao chat de estilo o que vestir amanhã\n• Respostas sinceras de quem conhece seu guarda-roupa peça por peça\n\nDIÁRIO E RETROSPECTIVA\n• Registre o que você está usando e mantenha sua sequência\n• Retrospectiva mensal com suas peças e cores favoritas\n• Descubra as peças esquecidas no fundo do armário e venda o que não usa mais, com estimativa de valor de revenda\n\nMALA PRONTA\n• Looks para cada dia da viagem, com a previsão do tempo no destino\n• Lista de bagagem que pensa junto com você\n\nSeus dados são seus: backup na nuvem opcional, troca de celular com código de recuperação e exclusão da conta quando quiser.",
         "keywords": [
           "guarda-roupa",
-          "look",
+          "closet",
+          "looks",
           "roupas",
           "moda",
-          "closet",
           "estilo",
-          "combinar",
-          "armario",
-          "mala",
-          "provador",
           "stylist",
+          "combinar",
+          "provador",
           "capsula",
-          "ootd"
+          "mala",
+          "viagem",
+          "outfit"
         ],
         "promoText": "Novidade: chat de estilo com sua stylist pessoal e mala pronta com a previsão do tempo no seu destino."
       },
       "es-ES": {
-        "title": "Kleiderschrank",
+        "title": "Tuckly: Armario inteligente",
         "subtitle": "Tu armario. Tus outfits.",
-        "description": "Todo tu armario en el móvil y, cada mañana, el outfit perfecto.\n\nHaz fotos de tus prendas en la percha, sobre la cama o en el suelo. La app reconoce el tipo de prenda, el color, la marca y la ocasión, y las convierte en fotos uniformes de estilo tienda. Tu armario se verá como una tienda online, solo que todo ya es tuyo.\n\nOUTFITS PARA CADA DÍA\n• Propuestas con tu propia ropa, pensadas para la ocasión y el tiempo que hace\n• Reuniones de trabajo, oficina, citas, fiestas, planes informales o tus propias ocasiones\n• Con cada valoración, la app aprende tu estilo\n\nESTUDIO DE OUTFITS\n• Crea looks sobre el modelo y desliza para descubrir nuevas combinaciones\n• Pruébate outfits de forma fotorrealista\n• Prueba prendas de tiendas online antes de comprarlas y descubre con qué las puedes combinar de tu armario\n\nTU ESTILISTA PERSONAL\n• Pregúntale al chat de estilo qué ponerte mañana\n• Respuestas sinceras de alguien que conoce tu armario prenda a prenda\n\nDIARIO Y RESUMEN\n• Apunta lo que llevas cada día y mantén tu racha\n• Resumen mensual con tus prendas y colores favoritos\n• Descubre la ropa que nunca te pones y vende lo que ya no quieres, con una estimación de su valor de reventa\n\nHAZ LA MALETA\n• Outfits para cada día del viaje según el tiempo en tu destino\n• Una lista de equipaje que piensa por ti\n\nTus datos son tuyos: copia de seguridad en la nube opcional, cambio de móvil con código de recuperación y posibilidad de eliminar tu cuenta en cualquier momento.",
+        "description": "Todo tu armario en el móvil y, cada mañana, el outfit perfecto.\n\nFotografía tus prendas en la percha, sobre la cama o en el suelo. Tuckly reconoce el tipo de prenda, el color, la marca y la ocasión, y las convierte en fotos de producto uniformes, como las de una tienda. Tu armario parecerá una tienda online, solo que todo ya es tuyo.\n\nOUTFITS PARA CADA DÍA\n• Propuestas con tu propia ropa, pensadas para la ocasión y el tiempo que hace\n• Trabajo, oficina, cita, fiesta, tiempo libre o las ocasiones que tú crees\n• Cada vez que valoras un look, la app conoce mejor tu estilo\n\nESTUDIO DE OUTFITS\n• Crea looks sobre el modelo y desliza para descubrir nuevas combinaciones\n• Pruébate outfits con un realismo fotográfico\n• Prueba prendas de tiendas online antes de comprarlas y descubre con qué puedes combinarlas de tu armario\n\nTU ESTILISTA PERSONAL\n• Pregúntale al chat de estilo qué ponerte mañana\n• Respuestas sinceras de alguien que conoce tu armario prenda a prenda\n\nDIARIO Y RESUMEN\n• Apunta lo que llevas cada día y mantén tu racha\n• Resumen mensual con tus prendas y colores favoritos\n• Detecta lo que nunca te pones y vende lo que ya no quieres, con una estimación de su precio de reventa\n\nHAZ LA MALETA\n• Outfits para cada día del viaje según el tiempo en tu destino\n• Una lista de equipaje que piensa por ti\n\nTus datos son tuyos: copia de seguridad en la nube opcional, cambio de móvil con código de recuperación y posibilidad de eliminar tu cuenta en cualquier momento.",
         "keywords": [
           "armario",
           "outfits",
@@ -136,18 +75,19 @@
           "moda",
           "looks",
           "conjuntos",
-          "vestidor",
-          "capsula",
+          "vestir",
+          "estilo",
           "maleta",
-          "quemepongo",
-          "estilo"
+          "combinar",
+          "closet",
+          "probador"
         ],
-        "promoText": "Novedad: chatea con tu estilista personal y haz la maleta según el tiempo que hará en tu destino."
+        "promoText": "Novedad: chatea con tu estilista personal y haz la maleta con el tiempo que hará en tu destino."
       },
       "es-MX": {
-        "title": "Kleiderschrank",
+        "title": "Tuckly: Armario inteligente",
         "subtitle": "Tu armario. Tus outfits.",
-        "description": "Todo tu armario en el móvil y, cada mañana, el outfit perfecto.\n\nHaz fotos de tus prendas en la percha, sobre la cama o en el suelo. La app reconoce el tipo de prenda, el color, la marca y la ocasión, y las convierte en fotos uniformes de estilo tienda. Tu armario se verá como una tienda online, solo que todo ya es tuyo.\n\nOUTFITS PARA CADA DÍA\n• Propuestas con tu propia ropa, pensadas para la ocasión y el tiempo que hace\n• Reuniones de trabajo, oficina, citas, fiestas, planes informales o tus propias ocasiones\n• Con cada valoración, la app aprende tu estilo\n\nESTUDIO DE OUTFITS\n• Crea looks sobre el modelo y desliza para descubrir nuevas combinaciones\n• Pruébate outfits de forma fotorrealista\n• Prueba prendas de tiendas online antes de comprarlas y descubre con qué las puedes combinar de tu armario\n\nTU ESTILISTA PERSONAL\n• Pregúntale al chat de estilo qué ponerte mañana\n• Respuestas sinceras de alguien que conoce tu armario prenda a prenda\n\nDIARIO Y RESUMEN\n• Apunta lo que llevas cada día y mantén tu racha\n• Resumen mensual con tus prendas y colores favoritos\n• Descubre la ropa que nunca te pones y vende lo que ya no quieres, con una estimación de su valor de reventa\n\nHAZ LA MALETA\n• Outfits para cada día del viaje según el tiempo en tu destino\n• Una lista de equipaje que piensa por ti\n\nTus datos son tuyos: copia de seguridad en la nube opcional, cambio de móvil con código de recuperación y posibilidad de eliminar tu cuenta en cualquier momento.",
+        "description": "Todo tu armario en el móvil y, cada mañana, el outfit perfecto.\n\nFotografía tus prendas en la percha, sobre la cama o en el suelo. Tuckly reconoce el tipo de prenda, el color, la marca y la ocasión, y las convierte en fotos de producto uniformes, como las de una tienda. Tu armario parecerá una tienda online, solo que todo ya es tuyo.\n\nOUTFITS PARA CADA DÍA\n• Propuestas con tu propia ropa, pensadas para la ocasión y el tiempo que hace\n• Trabajo, oficina, cita, fiesta, tiempo libre o las ocasiones que tú crees\n• Cada vez que valoras un look, la app conoce mejor tu estilo\n\nESTUDIO DE OUTFITS\n• Crea looks sobre el modelo y desliza para descubrir nuevas combinaciones\n• Pruébate outfits con un realismo fotográfico\n• Prueba prendas de tiendas online antes de comprarlas y descubre con qué puedes combinarlas de tu armario\n\nTU ESTILISTA PERSONAL\n• Pregúntale al chat de estilo qué ponerte mañana\n• Respuestas sinceras de alguien que conoce tu armario prenda a prenda\n\nDIARIO Y RESUMEN\n• Apunta lo que llevas cada día y mantén tu racha\n• Resumen mensual con tus prendas y colores favoritos\n• Detecta lo que nunca te pones y vende lo que ya no quieres, con una estimación de su precio de reventa\n\nHAZ LA MALETA\n• Outfits para cada día del viaje según el tiempo en tu destino\n• Una lista de equipaje que piensa por ti\n\nTus datos son tuyos: copia de seguridad en la nube opcional, cambio de móvil con código de recuperación y posibilidad de eliminar tu cuenta en cualquier momento.",
         "keywords": [
           "armario",
           "outfits",
@@ -156,20 +96,124 @@
           "moda",
           "looks",
           "conjuntos",
-          "vestidor",
-          "capsula",
+          "vestir",
+          "estilo",
           "maleta",
-          "quemepongo",
-          "estilo"
+          "combinar",
+          "closet",
+          "probador"
         ],
-        "promoText": "Novedad: chatea con tu estilista personal y haz la maleta según el tiempo que hará en tu destino."
+        "promoText": "Novedad: chatea con tu estilista personal y haz la maleta con el tiempo que hará en tu destino."
+      },
+      "it": {
+        "title": "Tuckly: Armadio Intelligente",
+        "subtitle": "Il tuo armadio. I tuoi outfit.",
+        "description": "Tutto il tuo armadio nello smartphone, e ogni mattina l'outfit giusto.\n\nFotografa i tuoi capi così come sono: appesi alla gruccia, sul letto o sul pavimento. Tuckly ne riconosce tipo, colore, brand e occasione e li trasforma in foto uniformi, come quelle di un e-shop. Il tuo armadio sembrerà un negozio online, con la differenza che è già tutto tuo.\n\nOUTFIT PER OGNI GIORNO\n• Proposte create con i tuoi capi, adatte all'occasione e al meteo\n• Business, ufficio, appuntamento, festa, tempo libero o occasioni personalizzate\n• A ogni valutazione l'app impara a conoscere il tuo stile\n\nOUTFIT STUDIO\n• Crea i tuoi look sul modello e scorri tra gli abbinamenti\n• Prova gli outfit con un effetto fotorealistico\n• Prova i capi dei negozi online prima di comprarli e scopri con cosa abbinarli tra quelli che hai già\n\nLA TUA STYLIST PERSONALE\n• Chiedi alla chat di stile cosa mettere domani\n• Risposte sincere da chi conosce il tuo armadio capo per capo\n\nDIARIO E RIEPILOGO\n• Registra cosa indossi e mantieni la tua serie\n• Riepilogo mensile con i tuoi capi e colori preferiti\n• Scopri i capi che non metti mai e vendi quelli che scarti, con una stima del valore di rivendita\n\nPREPARA LA VALIGIA\n• Outfit per ogni giorno di viaggio, in base al meteo della tua meta\n• Una lista di cose da mettere in valigia che pensa al posto tuo\n\nI tuoi dati sono tuoi: backup sul cloud facoltativo, cambio di telefono con codice di ripristino e account eliminabile in qualsiasi momento.",
+        "keywords": [
+          "armadio",
+          "tuckly",
+          "outfit",
+          "stylist",
+          "moda",
+          "vestiti",
+          "abbigliamento",
+          "guardaroba",
+          "look",
+          "capsule",
+          "valigia",
+          "stile"
+        ],
+        "promoText": "Novità: chatta con la tua stylist personale e prepara la valigia con il meteo della tua meta."
+      },
+      "en-US": {
+        "title": "Tuckly: Smart Wardrobe",
+        "subtitle": "Your Closet. Your Outfits.",
+        "description": "Your entire closet in your pocket, and the perfect outfit every morning.\n\nJust snap your pieces on a hanger, on the bed or on the floor. Tuckly recognizes the type, color, brand and occasion, then turns everything into clean, consistent product photos. Your closet looks like your favorite online store, except everything's already yours.\n\nOUTFITS FOR EVERY DAY\n• Ideas from your own clothes, matched to the occasion and the weather\n• Business, everyday office, date night, parties, weekends or your own custom occasions\n• Every rating you give helps the app learn your style\n\nOUTFIT STUDIO\n• Build looks on a model and swipe through combinations\n• Try on outfits with photorealistic results\n• Test pieces from online stores before you buy and see what you already own to go with them\n\nYOUR PERSONAL STYLIST\n• Ask the Style Chat what to wear tomorrow\n• Honest answers from a stylist who knows your closet piece by piece\n\nOUTFIT DIARY & RECAPS\n• Log what you wear and keep your streak going\n• Monthly recap of your favorite pieces and colors\n• Spot the pieces you never wear and sell what you've sorted out, with an estimated resale value\n\nPACK YOUR SUITCASE\n• Outfits for every day of your trip, based on the weather at your destination\n• A packing list that thinks ahead\n\nYour data belongs to you: optional cloud backup, easy phone switching with a recovery code, and you can delete your account anytime.",
+        "keywords": [
+          "stylist",
+          "fashion",
+          "clothes",
+          "ootd",
+          "planner",
+          "capsule",
+          "packing",
+          "style",
+          "organizer",
+          "dress",
+          "lookbook",
+          "virtual",
+          "closet"
+        ],
+        "promoText": "New: Style Chat with your personal stylist, plus smart packing with the weather forecast for your destination."
+      },
+      "en-GB": {
+        "title": "Tuckly: Smart Wardrobe",
+        "subtitle": "Your Closet. Your Outfits.",
+        "description": "Your entire closet in your pocket, and the perfect outfit every morning.\n\nJust snap your pieces on a hanger, on the bed or on the floor. Tuckly recognizes the type, color, brand and occasion, then turns everything into clean, consistent product photos. Your closet looks like your favorite online store, except everything's already yours.\n\nOUTFITS FOR EVERY DAY\n• Ideas from your own clothes, matched to the occasion and the weather\n• Business, everyday office, date night, parties, weekends or your own custom occasions\n• Every rating you give helps the app learn your style\n\nOUTFIT STUDIO\n• Build looks on a model and swipe through combinations\n• Try on outfits with photorealistic results\n• Test pieces from online stores before you buy and see what you already own to go with them\n\nYOUR PERSONAL STYLIST\n• Ask the Style Chat what to wear tomorrow\n• Honest answers from a stylist who knows your closet piece by piece\n\nOUTFIT DIARY & RECAPS\n• Log what you wear and keep your streak going\n• Monthly recap of your favorite pieces and colors\n• Spot the pieces you never wear and sell what you've sorted out, with an estimated resale value\n\nPACK YOUR SUITCASE\n• Outfits for every day of your trip, based on the weather at your destination\n• A packing list that thinks ahead\n\nYour data belongs to you: optional cloud backup, easy phone switching with a recovery code, and you can delete your account anytime.",
+        "keywords": [
+          "stylist",
+          "fashion",
+          "clothes",
+          "ootd",
+          "planner",
+          "capsule",
+          "packing",
+          "style",
+          "organizer",
+          "dress",
+          "lookbook",
+          "virtual",
+          "closet"
+        ],
+        "promoText": "New: Style Chat with your personal stylist, plus smart packing with the weather forecast for your destination."
+      },
+      "nl-NL": {
+        "title": "Tuckly: Slimme Kledingkast",
+        "subtitle": "Jouw kast. Jouw outfits.",
+        "description": "Je hele kledingkast op je telefoon, en elke ochtend de perfecte outfit.\n\nFotografeer je items gewoon aan een hanger, op je bed of op de vloer. Tuckly herkent soort, kleur, merk en gelegenheid en maakt er strakke productfoto's van. Zo ziet je kast eruit als een webshop, alleen is alles al van jou.\n\nOUTFITS VOOR ELKE DAG\n• Suggesties met je eigen kleding, afgestemd op gelegenheid en weer\n• Zakelijk, kantoor, date, feestje, vrije tijd of je eigen gelegenheden\n• Met elke beoordeling leert de app jouw stijl beter kennen\n\nOUTFIT-STUDIO\n• Stel looks samen op het model en swipe door combinaties\n• Pas outfits fotorealistisch aan\n• Probeer items uit webshops voordat je ze koopt en zie meteen wat je er al bij hebt\n\nJOUW PERSOONLIJKE STYLIST\n• Vraag de stijlchat wat je morgen aantrekt\n• Eerlijk advies van iemand die je kast item voor item kent\n\nDAGBOEK EN TERUGBLIK\n• Leg vast wat je draagt en houd je streak vol\n• Maandoverzicht met je favoriete items en kleuren\n• Ontdek wat je nooit draagt en verkoop wat weg mag, met geschatte doorverkoopwaarde\n\nKOFFER INPAKKEN\n• Outfits voor elke reisdag, afgestemd op het weer op je bestemming\n• Een paklijst die met je meedenkt\n\nJouw gegevens zijn van jou: optionele cloudback-up, overstappen naar een nieuwe telefoon met een herstelcode en je account op elk moment verwijderen.",
+        "keywords": [
+          "kledingkast",
+          "tuckly",
+          "outfit",
+          "stylist",
+          "mode",
+          "kleding",
+          "garderobe",
+          "stijl",
+          "looks",
+          "capsule",
+          "paklijst",
+          "kast",
+          "styling"
+        ],
+        "promoText": "Nieuw: stijlchat met je persoonlijke stylist én inpakken voor je reis, afgestemd op het weer op je bestemming."
+      },
+      "pl": {
+        "title": "Tuckly: Inteligentna szafa",
+        "subtitle": "Twoja szafa. Twoje outfity.",
+        "description": "Cała twoja szafa w telefonie i każdego ranka gotowa stylizacja.\n\nPo prostu zrób zdjęcie ubrania na wieszaku, na łóżku czy na podłodze. Tuckly rozpozna rodzaj, kolor, markę i okazję, a potem zamieni zdjęcia w spójne, sklepowe packshoty. Twoja szafa wygląda jak sklep internetowy, tyle że wszystko już masz.\n\nSTYLIZACJE NA KAŻDY DZIEŃ\n• Propozycje z twoich własnych ubrań, dopasowane do okazji i pogody\n• Biznes, biuro, randka, impreza, czas wolny albo twoje własne okazje\n• Aplikacja z każdą oceną coraz lepiej poznaje twój styl\n\nSTUDIO STYLIZACJI\n• Twórz looki na modelce i przesuwaj palcem kolejne zestawienia\n• Przymierzaj stylizacje w fotorealistycznej wersji\n• Sprawdź ubrania ze sklepów online, zanim je kupisz, i zobacz, co już do nich masz\n\nTWOJA OSOBISTA STYLISTKA\n• Zapytaj na czacie, co włożyć jutro\n• Szczere odpowiedzi od kogoś, kto zna twoją szafę rzecz po rzeczy\n\nDZIENNIK I PODSUMOWANIA\n• Zapisuj, w co się ubierasz, i nie przerywaj swojej serii\n• Miesięczne podsumowanie z ulubionymi ubraniami i kolorami\n• Wyłapuj rzeczy, które tylko wiszą w szafie, i sprzedawaj to, czego już nie nosisz, z szacunkową ceną odsprzedaży\n\nPAKOWANIE WALIZKI\n• Stylizacje na każdy dzień podróży z prognozą pogody w miejscu docelowym\n• Lista rzeczy do spakowania, która myśli za ciebie\n\nTwoje dane należą do ciebie: dobrowolna kopia zapasowa w chmurze, przenoszenie na nowy telefon za pomocą kodu przywracania i możliwość usunięcia konta w każdej chwili.",
+        "keywords": [
+          "szafa",
+          "stylizacje",
+          "outfity",
+          "ubrania",
+          "moda",
+          "stylistka",
+          "garderoba",
+          "ciuchy",
+          "kapsułowa",
+          "pakowanie",
+          "walizka",
+          "ootd"
+        ],
+        "promoText": "Nowość: czat z twoją osobistą stylistką i pakowanie walizki z prognozą pogody w miejscu docelowym."
       },
       "fr-FR": {
-        "title": "Kleiderschrank",
-        "subtitle": "Ton dressing. Tes tenues.",
-        "description": "Tout ton dressing dans ton téléphone, et chaque matin, la tenue parfaite.\n\nPhotographie tes pièces sur un cintre, sur ton lit ou même par terre. L'app reconnaît le type, la couleur, la marque et l'occasion, puis les transforme en jolies photos façon e-shop. Ton dressing ressemble à une boutique en ligne, sauf que tout t'appartient déjà.\n\nDES TENUES POUR CHAQUE JOUR\n• Des idées de looks avec tes propres vêtements, selon l'occasion et la météo\n• Business, bureau, date, soirée, week-end ou tes propres occasions\n• À chaque note, l'app apprend à mieux connaître ton style\n\nSTUDIO DE LOOKS\n• Compose tes looks sur un mannequin et fais défiler les combinaisons d'un simple swipe\n• Essaie tes tenues en rendu photoréaliste\n• Teste des pièces repérées en ligne avant de craquer, et découvre ce que tu as déjà pour les assortir\n\nTA STYLISTE PERSO\n• Demande au chat style ce que tu peux porter demain\n• Des réponses honnêtes, basées sur ton dressing, pièce par pièce\n\nJOURNAL ET BILAN\n• Note ce que tu portes et garde ta série en vie\n• Bilan du mois avec tes pièces et couleurs préférées\n• Repère les vêtements que tu ne portes jamais et revends ce que tu tries, avec une estimation du prix de revente\n\nPRÉPARER TA VALISE\n• Des tenues pour chaque jour de voyage, selon la météo à destination\n• Une liste de bagages qui pense à tout\n\nTes données t'appartiennent : sauvegarde cloud facultative, changement de téléphone grâce à un code de récupération, suppression de ton compte à tout moment.",
+        "title": "Tuckly: Dressing intelligent",
+        "subtitle": "Ton dressing. Tes looks.",
+        "description": "Tout ton dressing dans ton téléphone, et chaque matin la tenue qu'il te faut.\n\nPrends tes pièces en photo, sur un cintre, sur le lit ou même par terre. Tuckly reconnaît le type, la couleur, la marque et l'occasion, puis les transforme en photos harmonisées façon e-shop. Ton dressing ressemble à une boutique en ligne, sauf que tout t'appartient déjà.\n\nDES TENUES POUR CHAQUE JOUR\n• Des idées de looks avec tes propres vêtements, selon l'occasion et la météo\n• Business, bureau, rendez-vous, soirée, week-end ou tes propres occasions\n• L'appli apprend ton style à chaque note que tu donnes\n\nSTUDIO DE LOOKS\n• Compose tes looks sur le mannequin et fais défiler les combinaisons\n• Essaie tes tenues en rendu photoréaliste\n• Teste des pièces repérées en ligne avant de les acheter, et vois ce que tu as déjà pour les associer\n\nTA STYLISTE PERSO\n• Demande au chat style quoi porter demain\n• Des réponses honnêtes, basées sur ton dressing, pièce par pièce\n\nJOURNAL ET BILAN\n• Note ce que tu portes et garde ta série\n• Bilan du mois avec tes pièces et couleurs préférées\n• Repère les vêtements que tu ne portes jamais et revends ce que tu tries, avec une estimation du prix de revente\n\nPRÉPARER SA VALISE\n• Des tenues pour chaque jour du voyage, selon la météo sur place\n• Une liste de bagages qui pense à tout\n\nTes données t'appartiennent : sauvegarde cloud facultative, transfert vers un nouveau téléphone grâce à un code de récupération, compte supprimable à tout moment.",
         "keywords": [
-          "dressing",
+          "penderie",
           "tenue",
           "look",
           "styliste",
@@ -177,72 +221,35 @@
           "vêtements",
           "garde-robe",
           "armoire",
-          "capsule",
           "valise",
+          "capsule",
           "ootd",
-          "style"
+          "style",
+          "essayage"
         ],
-        "promoText": "Nouveau : discute style avec ta styliste perso et prépare ta valise selon la météo de ta destination."
-      },
-      "nl-NL": {
-        "title": "Kleiderschrank",
-        "subtitle": "Jouw kast. Jouw outfits.",
-        "description": "Je hele kledingkast op je telefoon, en elke ochtend het perfecte outfit.\n\nFotografeer je items gewoon aan de hanger, op bed of op de vloer. De app herkent soort, kleur, merk en gelegenheid en maakt er strakke productfoto's van. Zo ziet je kast eruit als een webshop, alleen is alles al van jou.\n\nOUTFITS VOOR ELKE DAG\n• Suggesties uit je eigen kleding, afgestemd op gelegenheid en weer\n• Zakelijk, kantoor, date, feestje, vrije tijd of je eigen gelegenheden\n• Met elke beoordeling leert de app jouw stijl beter kennen\n\nOUTFIT-STUDIO\n• Stel looks samen op het model en swipe door combinaties\n• Pas outfits fotorealistisch aan\n• Probeer items uit webshops voordat je ze koopt en zie meteen wat je er al bij hebt\n\nJOUW PERSOONLIJKE STYLIST\n• Vraag de stijlchat wat je morgen aan moet\n• Eerlijke antwoorden van een stylist die je kast tot op het laatste item kent\n\nDAGBOEK EN TERUGBLIK\n• Leg vast wat je draagt en houd je streak vol\n• Maandelijkse terugblik met je favoriete items en kleuren\n• Ontdek wat je nooit draagt en verkoop wat eruit mag, met een geschatte verkoopwaarde\n\nKOFFER PAKKEN\n• Outfits voor elke reisdag, afgestemd op het weer op je bestemming\n• Een paklijst die met je meedenkt\n\nJouw gegevens zijn van jou: optionele cloudback-up, overstappen naar een nieuwe telefoon met een herstelcode en je account op elk moment verwijderen.",
-        "keywords": [
-          "kledingkast",
-          "outfit",
-          "styling",
-          "stylist",
-          "mode",
-          "kleding",
-          "garderobe",
-          "outfitplanner",
-          "capsulewardrobe",
-          "paklijst"
-        ],
-        "promoText": "Nieuw: chat over je stijl met je persoonlijke stylist én pak je koffer slim in, afgestemd op het weer op je bestemming."
+        "promoText": "Nouveau : discute avec ta styliste perso et prépare ta valise selon la météo de ta destination."
       },
       "tr": {
-        "title": "Kleiderschrank",
-        "subtitle": "Dolabın cebinde, kombin hazır",
-        "description": "Tüm gardırobun telefonunda ve her sabah sana uygun bir kombin.\n\nKıyafetlerinin fotoğrafını askıda, yatağın üstünde ya da yerde çekmen yeterli. Uygulama parçanın türünü, rengini, markasını ve hangi ortama uygun olduğunu tanır, ardından fotoğrafları mağaza görselleri gibi düzenler. Dolabın bir online mağaza gibi görünür, üstelik içindeki her şey zaten senin.\n\nHER GÜNE BİR KOMBİN\n• Ortama ve havaya uygun, kendi kıyafetlerinden oluşan öneriler\n• İş, ofis, randevu, kutlama, günlük ya da kendi belirlediğin ortamlar\n• Her değerlendirmende uygulama tarzını biraz daha iyi tanır\n\nKOMBİN STÜDYOSU\n• Görünümlerini manken üzerinde oluştur, kaydırarak farklı kombinleri keşfet\n• Kombinleri gerçekçi bir şekilde üzerinde dene\n• Online mağazalardaki parçaları almadan önce dene, dolabında onlarla neyi kombinleyebileceğini gör\n\nKİŞİSEL STİLİSTİN\n• Yarın ne giyeceğini stil sohbetine sor\n• Dolabını parça parça tanıyan stilistinden dürüst cevaplar al\n\nSTİL GÜNLÜĞÜ VE ÖZETLER\n• Ne giydiğini kaydet, serini bozma\n• Favori parçaların ve renklerinle aylık özet\n• Hiç giymediğin parçaları fark et, ayırdıklarını tahmini ikinci el değeriyle sat\n\nBAVUL HAZIRLAMA\n• Gideceğin yerin hava durumuna göre seyahatin her günü için kombinler\n• Seni düşünen akıllı bavul listesi\n\nVerilerin sana ait: İsteğe bağlı bulut yedekleme, kurtarma koduyla kolay telefon değiştirme ve dilediğin zaman hesabını silme imkânı.",
+        "title": "Tuckly: Akıllı Gardırop",
+        "subtitle": "Dolabın. Kombinlerin.",
+        "description": "Tüm gardırobun telefonunda ve her sabah tam sana göre bir kombin.\n\nParçalarını askıda, yatakta ya da yerde fotoğrafla, gerisini Tuckly'ye bırak. Tuckly parçanın türünü, rengini, markasını ve hangi ortama uygun olduğunu tanır, sonra hepsini aynı tarzda mağaza fotoğraflarına dönüştürür. Dolabın bir online mağaza gibi görünür. Tek fark, her şeyin zaten senin olması.\n\nHER GÜNE BİR KOMBİN\n• Kendi kıyafetlerinden ortama ve havaya uygun öneriler\n• İş, ofis, randevu, kutlama, gündelik ya da kendi belirlediğin ortamlar\n• Her değerlendirmende uygulama tarzını biraz daha iyi tanır\n\nKOMBİN STÜDYOSU\n• Kombinlerini manken üzerinde oluştur, kaydırarak farklı kombinasyonları keşfet\n• Kombinleri gerçekçi görünümle üzerinde dene\n• Online mağazalardaki parçaları satın almadan önce dene ve dolabında onlarla neler uyuştuğunu gör\n\nKİŞİSEL STİLİSTİN\n• Yarın ne giyeceğini stil sohbetine sor\n• Dolabını parça parça bilen birinden dürüst cevaplar al\n\nGÜNLÜK VE ÖZET\n• Ne giydiğini kaydet, serini bozma\n• Favori parçaların ve renklerinle aylık özetin\n• Hiç giymediğin parçaları fark et, ayırdıklarını tahmini ikinci el değeriyle sat\n\nBAVUL HAZIRLAMA\n• Gideceğin yerin hava durumuna göre her seyahat gününe kombin\n• Seninle birlikte düşünen akıllı valiz listesi\n\nVerilerin sana ait: İsteğe bağlı bulut yedekleme, kurtarma koduyla kolay telefon değişimi ve dilediğin zaman silebileceğin hesap.",
         "keywords": [
           "kombin",
-          "dolap",
           "gardırop",
-          "stil",
-          "moda",
+          "tuckly",
           "kıyafet",
           "stilist",
+          "moda",
+          "dolap",
+          "stil",
           "giyim",
-          "kapsül",
           "bavul",
+          "kapsül",
+          "outfit",
           "valiz",
-          "elbise",
-          "kombinasyon",
-          "outfit"
+          "elbise"
         ],
         "promoText": "Yeni: Kişisel stilistinle stil sohbeti ve gideceğin yerin hava durumuna göre bavul hazırlama!"
-      },
-      "pl": {
-        "title": "Kleiderschrank",
-        "subtitle": "Twoja szafa. Twoje outfity.",
-        "description": "Cała Twoja szafa w telefonie – i każdego ranka gotowa stylizacja.\n\nRób zdjęcia ubrań tak, jak Ci wygodnie: na wieszaku, na łóżku czy na podłodze. Aplikacja rozpozna rodzaj, kolor, markę i okazję, a potem zamieni je w spójne zdjęcia jak ze sklepu. Twoja szafa wygląda jak sklep internetowy – z tą różnicą, że wszystko już do Ciebie należy.\n\nSTYLIZACJE NA KAŻDY DZIEŃ\n• Propozycje z Twoich własnych ubrań, dopasowane do okazji i pogody\n• Biznesowo, na co dzień do biura, na randkę, imprezę, wolny czas albo na Twoje własne okazje\n• Z każdą oceną aplikacja coraz lepiej poznaje Twój styl\n\nSTUDIO STYLIZACJI\n• Twórz looki na modelce i przesuwaj palcem kolejne zestawienia\n• Przymierzaj stylizacje w realistycznej wersji\n• Sprawdź ubrania ze sklepów internetowych, zanim je kupisz – i zobacz, co już masz do nich w szafie\n\nTWOJA OSOBISTA STYLISTKA\n• Zapytaj na czacie, w co ubrać się jutro\n• Szczere odpowiedzi od stylistki, która zna Twoją szafę element po elemencie\n\nDZIENNIK I PODSUMOWANIA\n• Zapisuj, co dziś nosisz, i nie przerywaj swojej serii\n• Miesięczne podsumowanie z ulubionymi ubraniami i kolorami\n• Wyłapuj rzeczy, które tylko wiszą w szafie, i sprzedawaj to, czego już nie nosisz – z szacowaną wartością odsprzedaży\n\nPAKOWANIE WALIZKI\n• Stylizacje na każdy dzień podróży, z uwzględnieniem pogody na miejscu\n• Lista rzeczy do spakowania, która myśli za Ciebie\n\nTwoje dane należą do Ciebie: dobrowolna kopia zapasowa w chmurze, przeniesienie na nowy telefon za pomocą kodu przywracania i możliwość usunięcia konta w każdej chwili.",
-        "keywords": [
-          "szafa",
-          "stylizacje",
-          "outfit",
-          "stylistka",
-          "ubrania",
-          "moda",
-          "garderoba",
-          "kapsułowa",
-          "pakowanie",
-          "walizka",
-          "ciuchy",
-          "look"
-        ],
-        "promoText": "Nowość: czat z Twoją osobistą stylistką i pakowanie walizki z uwzględnieniem pogody w miejscu podróży."
       }
     }
   }

@@ -157,7 +157,7 @@ export function ShareInScreen() {
       <EmptyState
         icon="share-outline"
         title={t('Nicht verfügbar')}
-        text={t('Teilen aus anderen Apps geht mit der neuesten App-Version. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.')}
+        text={t('Teilen aus anderen Apps geht mit der neuesten App-Version. Hol dir die aktuelle Version, dann taucht Tuckly im Teilen-Menü auf.')}
         action={<Button testID="share-in-home" label={t('Zur Startseite')} icon="home-outline" onPress={() => router.replace('/')} />}
       />
     );
@@ -183,7 +183,7 @@ export function ShareInScreen() {
       <EmptyState
         icon="image-outline"
         title={t('Nichts angekommen')}
-        text={t('Teile ein Foto, einen Screenshot oder den Link einer Produktseite mit dem Kleiderschrank. Videos gehen nicht.')}
+        text={t('Teile ein Foto, einen Screenshot oder den Link einer Produktseite mit Tuckly. Videos gehen nicht.')}
         action={<Button testID="share-in-home" label={t('Zur Startseite')} icon="home-outline" onPress={() => router.replace('/')} />}
       />
     );

@@ -1,6 +1,8 @@
-# Kleiderschrank – Hinweise für Entwickler und KI-Agenten
+# Tuckly (Kleiderschrank-App) – Hinweise für Entwickler und KI-Agenten
 
 Virtueller Kleiderschrank für iOS und Android (Expo SDK 58, React Native 0.88, TypeScript, Expo Router).
+App-Name: **Tuckly** (Store-Titel „Tuckly: Smarter Kleiderschrank“). Wo die App sich selbst nennt, steht „Tuckly“; „Kleiderschrank“ nur als Wort für den Schrank.
+Interne Kennungen (Bundle-ID/Package `app.kleiderschrank.mobile`, Expo-Slug, Scheme `kleiderschrank`, Repo) bleiben vorerst; Bundle-ID/Package erst direkt vor dem ersten Store-Upload ändern.
 Quell-Sprache der UI ist Deutsch (übersetzt in 8 weitere Sprachen, siehe „Mehrsprachigkeit“). Code-Bezeichner Englisch, Kommentare Deutsch.
 
 ## Expo hat sich geändert – nicht aus dem Gedächtnis arbeiten

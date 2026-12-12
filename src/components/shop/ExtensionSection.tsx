@@ -58,7 +58,7 @@ export function ExtensionSection() {
     <View style={{ gap: spacing.sm }}>
       <Txt variant="small" muted>
         {t(
-          'Mit der Chrome-Erweiterung schickst du Teile direkt aus H&M, Zara und anderen Shops an deine Anprobe: Rechtsklick aufs Produktbild, „An Kleiderschrank-Anprobe senden“. Passform-Angaben des Shops (Schnitt, „fällt klein aus“, Größe des Models) werden mitgelesen.',
+          'Mit der Chrome-Erweiterung schickst du Teile direkt aus H&M, Zara und anderen Shops an deine Anprobe: Rechtsklick aufs Produktbild, „An Tuckly-Anprobe senden“. Passform-Angaben des Shops (Schnitt, „fällt klein aus“, Größe des Models) werden mitgelesen.',
         )}
       </Txt>
       {paired != null ? (

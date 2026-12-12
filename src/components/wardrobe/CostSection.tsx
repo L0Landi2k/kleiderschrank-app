@@ -72,7 +72,7 @@ export function CostSection() {
   const days = byDay(events);
 
   const exportCsv = () => {
-    void Share.share({ message: usageCsv(events), title: t('Kleiderschrank KI-Kosten') }).catch(() => undefined);
+    void Share.share({ message: usageCsv(events), title: t('Tuckly KI-Kosten') }).catch(() => undefined);
   };
 
   const reset = async () => {

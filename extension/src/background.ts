@@ -3,7 +3,7 @@ import { extractProductPage, type PageExtract } from './extract';
 import { toProduct } from './product';
 
 /**
- * Hintergrund der Erweiterung: Kontextmenü „An Kleiderschrank-Anprobe senden“
+ * Hintergrund der Erweiterung: Kontextmenü „An Tuckly-Anprobe senden“
  * auf Bildern (und auf der Seite für das Hauptbild). Ablauf:
  * 1. Produktseite auslesen (nur nach Klick, über activeTab)
  * 2. Bild laden: direkt (falls der Shop es erlaubt), sonst Bildausschnitt aus
@@ -17,7 +17,7 @@ const MAX_BYTES = 7 * 1024 * 1024;
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: MENU_IMAGE, title: 'An Kleiderschrank-Anprobe senden', contexts: ['image'] });
+    chrome.contextMenus.create({ id: MENU_IMAGE, title: 'An Tuckly-Anprobe senden', contexts: ['image'] });
     chrome.contextMenus.create({ id: MENU_PAGE, title: 'Dieses Produkt an die Anprobe senden', contexts: ['page'] });
   });
 });
@@ -87,7 +87,7 @@ async function captureCrop(tab: chrome.tabs.Tab, image: NonNullable<PageExtract[
 async function send(tab: chrome.tabs.Tab, clickedSrc: string | null, frameId: number): Promise<void> {
   const { apiUrl, token } = await loadSettings();
   if (!apiUrl || !token) {
-    notify('Noch nicht gekoppelt', 'Klicke oben auf das Kleiderschrank-Symbol und gib den Code aus der App ein (Profil → Browser-Erweiterung).');
+    notify('Noch nicht gekoppelt', 'Klicke oben auf das Tuckly-Symbol und gib den Code aus der App ein (Profil → Browser-Erweiterung).');
     await badge('!', '#B3261E');
     return;
   }
@@ -128,7 +128,7 @@ async function send(tab: chrome.tabs.Tab, clickedSrc: string | null, frameId: nu
     if (!res.ok) throw new Error(await errorMessage(res));
     const name = body.product.name ?? 'Teil';
     await chrome.storage.local.set({ lastSent: { name, at: Date.now(), fit: body.product.fit ?? null } });
-    notify('An die Anprobe gesendet', `${name} wartet in der Kleiderschrank-App auf dich.`);
+    notify('An die Anprobe gesendet', `${name} wartet in Tuckly auf dich.`);
     await badge('✓', '#2E7D32');
   } catch (e) {
     notify('Senden fehlgeschlagen', e instanceof Error ? e.message : 'Keine Verbindung zum Server.');

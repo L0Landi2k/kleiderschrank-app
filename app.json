@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Kleiderschrank",
+    "name": "Tuckly",
     "slug": "kleiderschrank-app",
     "version": "0.2.0",
     "orientation": "portrait",
@@ -37,8 +37,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kleiderschrank greift auf deine Fotos zu, damit du Kleidungsstücke hinzufügen kannst.",
-          "cameraPermission": "Kleiderschrank nutzt die Kamera, damit du Kleidungsstücke fotografieren kannst."
+          "photosPermission": "Tuckly greift auf deine Fotos zu, damit du Kleidungsstücke hinzufügen kannst.",
+          "cameraPermission": "Tuckly nutzt die Kamera, damit du Kleidungsstücke fotografieren kannst."
         }
       ],
       [
@@ -84,7 +84,7 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Kleiderschrank liest deine Termine, um den passenden Anlass vorzuschlagen.",
+          "calendarPermission": "Tuckly liest deine Termine, um den passenden Anlass vorzuschlagen.",
           "remindersPermission": false
         }
       ]

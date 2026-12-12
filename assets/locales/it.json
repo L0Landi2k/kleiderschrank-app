@@ -1,9 +1,9 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Kleiderschrank",
-    "NSCameraUsageDescription": "Kleiderschrank usa la fotocamera per permetterti di fotografare i tuoi capi.",
-    "NSPhotoLibraryUsageDescription": "Kleiderschrank accede alle tue foto per permetterti di aggiungere capi.",
-    "NSCalendarsUsageDescription": "Kleiderschrank legge i tuoi impegni per suggerirti l’occasione giusta.",
-    "NSCalendarsFullAccessUsageDescription": "Kleiderschrank legge i tuoi impegni per suggerirti l’occasione giusta."
+    "CFBundleDisplayName": "Tuckly",
+    "NSCameraUsageDescription": "Tuckly usa la fotocamera per permetterti di fotografare i tuoi capi.",
+    "NSPhotoLibraryUsageDescription": "Tuckly accede alle tue foto per permetterti di aggiungere capi.",
+    "NSCalendarsUsageDescription": "Tuckly legge i tuoi impegni per suggerirti l’occasione giusta.",
+    "NSCalendarsFullAccessUsageDescription": "Tuckly legge i tuoi impegni per suggerirti l’occasione giusta."
   }
 }

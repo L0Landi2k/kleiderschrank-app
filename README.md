@@ -1,4 +1,4 @@
-# Kleiderschrank
+# Tuckly
 
 Virtueller Kleiderschrank für iOS und Android. Kleidungsstücke fotografieren, automatisch erkennen und freistellen lassen, im einheitlichen Shop-Layout durchstöbern, am Mannequin kombinieren und passende Outfits für jeden Anlass vorschlagen lassen.
 
