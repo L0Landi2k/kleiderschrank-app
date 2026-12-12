@@ -1,7 +1,6 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { t } from '@/i18n';
 import { aiLanguageNote } from '@/i18n/ai';
-import { useSettings } from '@/store/settings';
 import { recordClaudeUsage } from '@/store/usage';
 
 import { getAiClient } from './client';
@@ -17,9 +16,16 @@ export interface AnalyzeInput {
   ref: string;
 }
 
+/**
+ * Modell der Teile-Erkennung, fest (nicht die Einstellung): Im Blindtest mit 17 echten Fotos (12.12.2026) war Sonnet so gut
+ * wie Opus (Marke, Farben, Muster, Bildausschnitt) bei halben Kosten (1,3 statt 2,7 Cent). Haiku war schwächer (Zustand,
+ * Muster, Neupreis) und wird hier nicht verwendet.
+ */
+export const GARMENT_ANALYSIS_MODEL = 'claude-sonnet-5-5';
+
 export async function analyzeGarment(input: AnalyzeInput): Promise<GarmentAnalysis> {
   const client = await getAiClient('garment-analysis', input.ref);
-  const { model } = useSettings.getState();
+  const model = GARMENT_ANALYSIS_MODEL;
   const response = await client.messages.parse({
     model,
     max_tokens: 4000,
