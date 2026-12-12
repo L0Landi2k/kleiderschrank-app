@@ -368,7 +368,7 @@ function page(env: Env, opts: { title: string; body: string; wide?: boolean; hea
 <style>${STYLE}</style></head>
 <body><main class="wrap${opts.wide ? ' wide' : ''}">
 ${opts.body}
-<footer><span>Kleiderschrank</span>${legalLinks(env)}</footer>
+<footer><span>Tuckly</span>${legalLinks(env)}</footer>
 </main></body></html>`;
   return new Response(html, { status: opts.status ?? 200, headers: { ...PAGE_HEADERS, ...(opts.headers ?? {}) } });
 }
@@ -377,7 +377,7 @@ function messagePage(env: Env, status: number, title: string, text: string, mark
   return page(env, {
     status,
     title,
-    body: `<header class="top"><span class="brand">Kleiderschrank</span></header><div class="center"><div class="mark" aria-hidden="true">${mark}</div><h1>${esc(title)}</h1><p class="lead">${esc(text)}</p></div>`,
+    body: `<header class="top"><span class="brand">Tuckly</span></header><div class="center"><div class="mark" aria-hidden="true">${mark}</div><h1>${esc(title)}</h1><p class="lead">${esc(text)}</p></div>`,
   });
 }
 
@@ -455,7 +455,7 @@ ${notice}<div class="grid n${n}">${cards}</div>
 <p class="again"><a href="/p/${poll.id}?aendern=1">Stimme ändern</a></p>`;
   }
 
-  const body = `<header class="top"><span class="brand">Kleiderschrank</span><span class="pill">${esc(left === 'beendet' ? left : `Läuft ${left}`)}</span></header>
+  const body = `<header class="top"><span class="brand">Tuckly</span><span class="pill">${esc(left === 'beendet' ? left : `Läuft ${left}`)}</span></header>
 ${main}
 <section class="trust" aria-label="Datenschutz">
 <span><b>Anonym.</b> Wir speichern keine Namen. Ein Cookie merkt sich nur, dass du hier schon abgestimmt hast.</span>

@@ -53,7 +53,7 @@ export function RecapPoster({ recap, garments }: { recap: MonthRecap; garments: 
         ))}
       </View>
       <Txt variant="label" style={styles.wordmark}>
-        Kleiderschrank
+        Tuckly
       </Txt>
     </View>
   );

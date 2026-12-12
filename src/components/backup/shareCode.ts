@@ -6,7 +6,7 @@ export const SHARE_CODE_LABEL = t('Code teilen oder sichern');
 
 export async function shareCode(code: string): Promise<boolean> {
   try {
-    const result = await Share.share({ message: t('Mein Wiederherstellungscode für den Kleiderschrank: {code}', { code }) });
+    const result = await Share.share({ message: t('Mein Wiederherstellungscode für Tuckly: {code}', { code }) });
     return result.action === Share.sharedAction;
   } catch {
     return false;

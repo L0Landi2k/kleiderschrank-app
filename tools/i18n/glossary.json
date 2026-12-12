@@ -45,7 +45,8 @@
     "Neupreis": "Original price",
     "Zustand": "Condition",
     "Bestellmails": "Order emails",
-    "Browser-Erweiterung": "Browser extension"
+    "Browser-Erweiterung": "Browser extension",
+    "Tuckly": "Tuckly"
   },
   "pl": {
     "Kleiderschrank": "Szafa",
@@ -93,7 +94,8 @@
     "Neupreis": "Cena pierwotna",
     "Zustand": "Stan",
     "Bestellmails": "E-maile z zamówieniami",
-    "Browser-Erweiterung": "Rozszerzenie przeglądarki"
+    "Browser-Erweiterung": "Rozszerzenie przeglądarki",
+    "Tuckly": "Tuckly"
   },
   "nl": {
     "Kleiderschrank": "Kledingkast",
@@ -141,7 +143,8 @@
     "Neupreis": "Nieuwprijs",
     "Zustand": "Staat",
     "Bestellmails": "Bestelmails",
-    "Browser-Erweiterung": "Browserextensie"
+    "Browser-Erweiterung": "Browserextensie",
+    "Tuckly": "Tuckly"
   },
   "tr": {
     "Kleiderschrank": "Gardırop",
@@ -189,7 +192,8 @@
     "Neupreis": "Etiket Fiyatı",
     "Zustand": "Durum",
     "Bestellmails": "Sipariş E-postaları",
-    "Browser-Erweiterung": "Tarayıcı Eklentisi"
+    "Browser-Erweiterung": "Tarayıcı Eklentisi",
+    "Tuckly": "Tuckly"
   },
   "fr": {
     "Kleiderschrank": "Dressing",
@@ -237,7 +241,8 @@
     "Neupreis": "Prix neuf",
     "Zustand": "État",
     "Bestellmails": "E-mails de commande",
-    "Browser-Erweiterung": "Extension de navigateur"
+    "Browser-Erweiterung": "Extension de navigateur",
+    "Tuckly": "Tuckly"
   },
   "es": {
     "Kleiderschrank": "Armario",
@@ -285,7 +290,8 @@
     "Neupreis": "Precio original",
     "Zustand": "Estado",
     "Bestellmails": "Correos de pedidos",
-    "Browser-Erweiterung": "Extensión del navegador"
+    "Browser-Erweiterung": "Extensión del navegador",
+    "Tuckly": "Tuckly"
   },
   "pt": {
     "Kleiderschrank": "Guarda-roupa",
@@ -333,6 +339,55 @@
     "Neupreis": "Preço original",
     "Zustand": "Estado",
     "Bestellmails": "E-mails de pedidos",
-    "Browser-Erweiterung": "Extensão para navegador"
+    "Browser-Erweiterung": "Extensão para navegador",
+    "Tuckly": "Tuckly"
+  },
+  "it": {
+    "Kleiderschrank": "Armadio",
+    "Teil": "Capo",
+    "Teile": "Capi",
+    "Outfit": "Outfit",
+    "Outfit-Studio": "Studio Outfit",
+    "Studio": "Studio",
+    "Anprobe": "Prova",
+    "anprobieren": "provare",
+    "Anziehen": "Indossa",
+    "Heute": "Oggi",
+    "Tagebuch": "Diario",
+    "Profil": "Profilo",
+    "Anlass": "Occasione",
+    "Ladenhüter": "Capi dimenticati",
+    "Aussortiert": "Scartati",
+    "aussortieren": "scartare",
+    "Stil-Chat": "Chat di stile",
+    "Shop-Anprobe": "Prova dallo shop",
+    "Shop-Eingang": "Arrivi dallo shop",
+    "Freundinnen-Abstimmung": "Voto delle amiche",
+    "Monatsrückblick": "Riepilogo del mese",
+    "Koffer packen": "Fai la valigia",
+    "Packliste": "Lista valigia",
+    "Cloud-Sicherung": "Backup su cloud",
+    "Wiederherstellungscode": "Codice di recupero",
+    "Testphase": "Periodo di prova",
+    "Abo": "Abbonamento",
+    "Plus": "Plus",
+    "Premium": "Premium",
+    "Kontingent": "Quota",
+    "Wiederverkaufswert": "Valore di rivendita",
+    "Marktplatz": "Marketplace",
+    "Käuferschutz": "Protezione acquisti",
+    "Inserat": "Annuncio",
+    "Reklamation": "Reclamo",
+    "Trage-Serie": "Serie di outfit",
+    "Mannequin": "Manichino",
+    "Modell": "Modella",
+    "freistellen": "scontornare",
+    "Shop-Foto": "Foto dello shop",
+    "Schrank-Aufbau": "Creazione armadio",
+    "Rückansicht": "Retro",
+    "Neupreis": "Prezzo da nuovo",
+    "Zustand": "Condizioni",
+    "Bestellmails": "Email degli ordini",
+    "Browser-Erweiterung": "Estensione del browser"
   }
 }

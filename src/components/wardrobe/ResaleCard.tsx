@@ -118,7 +118,7 @@ export function ResaleCard({ garment }: { garment: Garment }) {
                 testID="resale-market"
                 small
                 icon="storefront-outline"
-                label={t('Im Kleiderschrank-Marktplatz verkaufen')}
+                label={t('Im Tuckly-Marktplatz verkaufen')}
                 onPress={() => router.push({ pathname: '/market/sell', params: { garment: garment.id } } as never)}
               />
             ) : null}

@@ -1,16 +1,16 @@
 Todo tu armario en el móvil y, cada mañana, el outfit perfecto.
 
-Haz fotos de tus prendas en la percha, sobre la cama o en el suelo. La app reconoce el tipo de prenda, el color, la marca y la ocasión, y las convierte en fotos uniformes de estilo tienda. Tu armario se verá como una tienda online, solo que todo ya es tuyo.
+Fotografía tus prendas en la percha, sobre la cama o en el suelo. Tuckly reconoce el tipo de prenda, el color, la marca y la ocasión, y las convierte en fotos de producto uniformes, como las de una tienda. Tu armario parecerá una tienda online, solo que todo ya es tuyo.
 
 OUTFITS PARA CADA DÍA
 • Propuestas con tu propia ropa, pensadas para la ocasión y el tiempo que hace
-• Reuniones de trabajo, oficina, citas, fiestas, planes informales o tus propias ocasiones
-• Con cada valoración, la app aprende tu estilo
+• Trabajo, oficina, cita, fiesta, tiempo libre o las ocasiones que tú crees
+• Cada vez que valoras un look, la app conoce mejor tu estilo
 
 ESTUDIO DE OUTFITS
 • Crea looks sobre el modelo y desliza para descubrir nuevas combinaciones
-• Pruébate outfits de forma fotorrealista
-• Prueba prendas de tiendas online antes de comprarlas y descubre con qué las puedes combinar de tu armario
+• Pruébate outfits con un realismo fotográfico
+• Prueba prendas de tiendas online antes de comprarlas y descubre con qué puedes combinarlas de tu armario
 
 TU ESTILISTA PERSONAL
 • Pregúntale al chat de estilo qué ponerte mañana
@@ -19,7 +19,7 @@ TU ESTILISTA PERSONAL
 DIARIO Y RESUMEN
 • Apunta lo que llevas cada día y mantén tu racha
 • Resumen mensual con tus prendas y colores favoritos
-• Descubre la ropa que nunca te pones y vende lo que ya no quieres, con una estimación de su valor de reventa
+• Detecta lo que nunca te pones y vende lo que ya no quieres, con una estimación de su precio de reventa
 
 HAZ LA MALETA
 • Outfits para cada día del viaje según el tiempo en tu destino

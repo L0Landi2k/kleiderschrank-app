@@ -40,7 +40,7 @@ import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
 
 /**
- * Backend der Kleiderschrank-App (Cloudflare Worker).
+ * Backend der App Tuckly (früher „Kleiderschrank“) (Cloudflare Worker).
  *
  * - Konten: anonym pro Gerät, Wiederherstellungscode für Gerätewechsel
  * - KI-Proxy: Claude und Gemini, Schlüssel nur hier, Kontingente je Abo-Stufe, Kostenschutz (guard.ts)

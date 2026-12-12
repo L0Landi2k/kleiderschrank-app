@@ -10,6 +10,7 @@ import { t, tp } from '@/i18n';
 import { isAiConfigured, useSettings } from '@/store/settings';
 import { staleGarments } from '@/domain/rotation';
 import { useReminders } from '@/store/reminders';
+import { useShopTryOns } from '@/services/shop/tryOn';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, GUTTER, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
 
@@ -62,6 +63,10 @@ export function WardrobeScreen() {
   const storedCount = garments.filter((g) => g.storedAt).length;
   const visible = showStored ? garments : garments.filter((g) => !g.storedAt);
   const { items, counts } = applyFilter(visible, filter, customOccasions);
+  // Shop-Anproben: Einstieg nur, wenn es welche gibt; Zahl = Merkliste.
+  const shopCount = useShopTryOns((s) => s.items.length);
+  const savedCount = useShopTryOns((s) => s.items.filter((i) => i.saved && !i.adoptedId).length);
+  const openShop = shopCount ? () => router.push('/shop' as never) : undefined;
   const staleCount = staleGarments(garments, { staleDays, lastSuggested }).length;
   const colorsPresent = presentColors(garments);
   const add = () => router.push('/add');
@@ -101,7 +106,7 @@ export function WardrobeScreen() {
   if (garments.length === 0) {
     return (
       <Screen>
-        <TopBar count={0} onAdd={add} onShelf={archivedCount ? () => router.push('/shelf') : undefined} />
+        <TopBar count={0} onAdd={add} onShelf={archivedCount ? () => router.push('/shelf') : undefined} onShop={openShop} shopBadge={savedCount} />
         {aiNotice ? <View style={styles.chrome}>{aiNotice}</View> : null}
         <QuickImportStatus />
         <MailPendingBanner />
@@ -118,6 +123,8 @@ export function WardrobeScreen() {
         onAdd={add}
         onShelf={() => router.push('/shelf')}
         shelfBadge={staleCount}
+        onShop={openShop}
+        shopBadge={savedCount}
       />
       <View style={styles.chrome}>
         {aiNotice}
@@ -232,6 +239,8 @@ function TopBar({
   onAdd,
   onShelf,
   shelfBadge = 0,
+  onShop,
+  shopBadge = 0,
 }: {
   count: number;
   /** Anzahl nach Suche/Filter; weicht sie ab, steht „12 von 31“ unter dem Titel. */
@@ -239,6 +248,9 @@ function TopBar({
   onAdd: () => void;
   onShelf?: () => void;
   shelfBadge?: number;
+  /** Merkliste und zuletzt anprobierte Shop-Teile. */
+  onShop?: () => void;
+  shopBadge?: number;
 }) {
   return (
     <View style={styles.topBar}>
@@ -246,9 +258,25 @@ function TopBar({
         <Txt variant="display" numberOfLines={1}>
           {t('Kleiderschrank')}
         </Txt>
-        <Txt variant="caption" testID="result-count" style={{ marginTop: spacing.xxs }}>
-          {shown !== count ? t('{shown} von {count}', { shown, count }) : tp(count, '{count} Teil', '{count} Teile')}
-        </Txt>
+        <View style={styles.subRow}>
+          <Txt variant="caption" testID="result-count">
+            {shown !== count ? t('{shown} von {count}', { shown, count }) : tp(count, '{count} Teil', '{count} Teile')}
+          </Txt>
+          {onShop ? (
+            <Pressable
+              testID="open-shop-list"
+              accessibilityRole="button"
+              accessibilityLabel={shopBadge ? t('Merkliste und Shop-Anproben, {count} gemerkt', { count: shopBadge }) : t('Merkliste und Shop-Anproben')}
+              hitSlop={12}
+              onPress={onShop}
+              style={({ pressed }) => [styles.shopLink, pressed && { opacity: 0.6 }]}>
+              <Ionicons name={shopBadge ? 'bookmark' : 'bookmark-outline'} size={13} color={colors.highlight} />
+              <Txt variant="caption" style={styles.shopLinkText}>
+                {shopBadge ? t('Merkliste · {count}', { count: shopBadge }) : t('Shop-Anproben')}
+              </Txt>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
       {onShelf ? (
         <View>
@@ -276,6 +304,9 @@ function TopBar({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  subRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xxs },
+  shopLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
+  shopLinkText: { color: colors.highlight, fontWeight: '600' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

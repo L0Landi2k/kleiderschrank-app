@@ -1,9 +1,9 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Kleiderschrank",
-    "NSCameraUsageDescription": "Kleiderschrank, kıyafetlerinin fotoğrafını çekebilmen için kamerayı kullanır.",
-    "NSPhotoLibraryUsageDescription": "Kleiderschrank, kıyafet ekleyebilmen için fotoğraflarına erişir.",
-    "NSCalendarsUsageDescription": "Kleiderschrank, uygun durumu önerebilmek için etkinliklerini okur.",
-    "NSCalendarsFullAccessUsageDescription": "Kleiderschrank, uygun durumu önerebilmek için etkinliklerini okur."
+    "CFBundleDisplayName": "Tuckly",
+    "NSCameraUsageDescription": "Tuckly, kıyafetlerinin fotoğrafını çekebilmen için kamerayı kullanır.",
+    "NSPhotoLibraryUsageDescription": "Tuckly, kıyafet ekleyebilmen için fotoğraflarına erişir.",
+    "NSCalendarsUsageDescription": "Tuckly, uygun durumu önerebilmek için etkinliklerini okur.",
+    "NSCalendarsFullAccessUsageDescription": "Tuckly, uygun durumu önerebilmek için etkinliklerini okur."
   }
 }

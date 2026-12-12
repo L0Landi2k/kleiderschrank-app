@@ -127,15 +127,9 @@ export function ShopScreen() {
         </Txt>
         {shareInAvailable() ? (
           <Txt variant="caption" center testID="shop-share-tip">
-            {t('Noch schneller: Im Shop oder in der Shop-App auf „Teilen“ tippen und den Kleiderschrank wählen.')}
+            {t('Noch schneller: Im Shop oder in der Shop-App auf „Teilen“ tippen und Tuckly wählen.')}
           </Txt>
         ) : null}
-
-        <View style={styles.section}>
-          <Txt variant="label">{t('Deine Größe')}</Txt>
-          <Txt variant="caption">{t('Für den Größenhinweis, wenn der Shop Angaben zur Passform macht.')}</Txt>
-          <SizeFields />
-        </View>
 
         {saved.length ? (
           <View style={styles.section}>
@@ -155,6 +149,12 @@ export function ShopScreen() {
             ))}
           </View>
         ) : null}
+
+        <View style={styles.section}>
+          <Txt variant="label">{t('Deine Größe')}</Txt>
+          <Txt variant="caption">{t('Für den Größenhinweis, wenn der Shop Angaben zur Passform macht.')}</Txt>
+          <SizeFields />
+        </View>
       </ScrollView>
     </Screen>
   );

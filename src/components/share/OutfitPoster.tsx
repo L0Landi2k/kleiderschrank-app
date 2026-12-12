@@ -66,7 +66,7 @@ export function OutfitPoster({
         <OutfitCollage garments={garments} aspect={null} layoutAspect={story ? 0.62 : 0.95} style={styles.collage} />
       </View>
       <Txt variant="label" style={styles.wordmark}>
-        Kleiderschrank
+        Tuckly
       </Txt>
       {story ? (
         <Txt variant="caption" style={styles.tagline} numberOfLines={1}>
