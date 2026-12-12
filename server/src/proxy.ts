@@ -39,6 +39,12 @@ function upstreamError(status: number, text: string, contentType: string | null)
     console.error('Anbieter lehnt den Server-Schlüssel ab', status, text.slice(0, 300));
     throw new HttpError(502, 'api_error', 'Der KI-Dienst ist gerade nicht verfügbar. Bitte später erneut versuchen.');
   }
+  // Guthaben/Abrechnung beim Anbieter ist unser Problem, nicht das der Nutzerin: neutrale Meldung statt
+  // „Google-Guthaben aufladen“ (das die App sonst für ein 402 vom Anbieter anzeigt).
+  if (status === 402) {
+    console.error('Anbieter meldet fehlendes Guthaben', status, text.slice(0, 300));
+    throw new HttpError(503, 'api_error', 'Der Bilddienst ist gerade nicht verfügbar. Bitte später erneut versuchen.');
+  }
   return passThrough(status, text, contentType);
 }
 
