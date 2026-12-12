@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import type { Tuck } from '@/domain/styling';
 import type { Category, Garment, Placement } from '@/domain/types';
 
 import { applySelection, clampPlacement, type Selection } from './layout';
@@ -25,6 +26,8 @@ interface StudioState {
   swap: SwapInfo;
   /** Modell von vorn oder von hinten (Rückansicht, z. B. für Backprints). */
   view: 'front' | 'back';
+  /** Wahl „Reingesteckt/Drüber“ für genau diese Kombination aus Oberteil und Hose (sonst gilt die Regel). */
+  tuck?: { value: Tuck; top: string; bottom: string };
 
   put: (garment: Pick<Garment, 'id' | 'category'>, dir?: 1 | -1 | 0, fromX?: number) => void;
   remove: (category: Category) => void;
@@ -36,6 +39,7 @@ interface StudioState {
   load: (selection: Selection, placements?: Record<string, Placement>, outfitId?: string) => void;
   clear: () => void;
   setView: (view: 'front' | 'back') => void;
+  setTuck: (tuck: StudioState['tuck']) => void;
 }
 
 /** Zustand des Outfit-Studios. Bewusst nicht persistiert, überlebt aber Tab-Wechsel. */
@@ -81,4 +85,5 @@ export const useStudio = create<StudioState>((set) => ({
     })),
   clear: () => set({ selection: {}, placements: {}, outfitId: undefined, adjust: false }),
   setView: (view) => set((s) => ({ view, swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 } })),
+  setTuck: (tuck) => set({ tuck }),
 }));

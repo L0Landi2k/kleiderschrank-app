@@ -7,6 +7,7 @@ import { lessTargets, type LessTarget } from '@/domain/outfitEngine';
 import type { DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
 import { t } from '@/i18n';
 import { dailyLookIncluded } from '@/store/account';
+import { useOccasions } from '@/store/wardrobe';
 import { colors, radius, sizes, spacing } from '@/theme';
 
 import { OutfitCollage } from './OutfitCollage';
@@ -76,6 +77,7 @@ export function SuggestionCard({
   /** Outfit als Karte teilen. */
   onShare?: () => void;
 }) {
+  const occasions = useOccasions();
   // Auf breiten Fenstern (Tablet/Web) flacher, damit die Collage nicht den Bildschirm füllt.
   const { width } = useWindowDimensions();
   // Ohne Anprobe (kein Schlüssel, kein fertiges Bild) bekommt die Collage die volle Breite.
@@ -96,7 +98,13 @@ export function SuggestionCard({
           testID={`collage-${index}`}
         />
         {tryOn ? (
-          <TryOnPanel garments={garments} testID={`tryon-${index}`} style={styles.half} autoStart={index === 0 && dailyLookIncluded()} />
+          <TryOnPanel
+            garments={garments}
+            styling={{ occasionRange: occasions.find((o) => o.id === suggestion.occasion)?.formality }}
+            testID={`tryon-${index}`}
+            style={styles.half}
+            autoStart={index === 0 && dailyLookIncluded()}
+          />
         ) : null}
         {/* Merken wie im Shop: Lesezeichen schwebt oben rechts über dem Bild. */}
         <IconButton

@@ -162,8 +162,8 @@ export interface FitView {
 export function buildFitPrompt(category: Category, label: string, hint = label, { view = 'front', itemBack = false }: FitView = {}): string {
   const back = view === 'back';
   const how: Record<Category, string> = {
-    tops: 'Worn naturally and well fitted, untucked, hem lying naturally over the hips.',
-    bottoms: 'Worn at the natural waist, well fitted, full length as designed.',
+    tops: 'Worn naturally in its own cut (as described: slim stays close to the body, oversized stays roomy), untucked, hem lying naturally over the hips, sleeves at their full designed length. Shirts, blouses and polos with buttons are worn closed, buttoned up to just below the collar (top button open), unless the item is clearly an overshirt meant to be worn open.',
+    bottoms: 'Worn at the natural waist in its own cut, full length as designed: long trousers reach down to the feet and break naturally there, shorts and cropped styles end where they are designed to.',
     dresses: 'Worn naturally and well fitted, full length as designed.',
     outerwear: back ? 'Worn over the basewear, sleeves on the arms, full length as designed.' : 'Worn open over the basewear, sleeves on the arms, full length as designed.',
     shoes: back

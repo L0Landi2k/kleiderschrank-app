@@ -4,12 +4,13 @@ import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 
+import type { Tuck } from '@/domain/styling';
 import type { Category, FittedLayer, Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import type { StudioBase } from '@/services/studio/fit';
 import { colors } from '@/theme';
 
-import { fittedTarget, layerOrderFor, PEEK_OFFSET, type FittedBox } from './layout';
+import { fittedTarget, layerOrderFor, PEEK_OFFSET, tuckedOrder, tuckLine, type FittedBox } from './layout';
 import { useStudio } from './studioStore';
 
 /** Ab diesem Anteil der Canvas-Breite (oder bei schnellem Wisch) wird gewechselt. */
@@ -27,6 +28,8 @@ interface Props {
   /** Wechselt das aktive Teil (dir 1 = nächstes). Liefert false, wenn es nichts zu wechseln gibt. */
   onSwipe: (dir: 1 | -1, fromX: number) => boolean;
   neighbors?: { prev?: Garment; next?: Garment };
+  /** Oberteil reingesteckt: Hose liegt über dem Oberteil, das am Bund endet (siehe `domain/styling.ts`). */
+  tuck?: Tuck | null;
 }
 
 /**
@@ -35,10 +38,12 @@ interface Props {
  * daher wirkt jede Kombination wie angezogen – ohne Wartezeit und ohne Kosten.
  * Wischen wechselt das Teil unter dem Finger, Tippen wählt die Kategorie.
  */
-export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onSwipe, neighbors }: Props) {
+export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onSwipe, neighbors, tuck }: Props) {
   const active = useStudio((s) => s.active);
   const dragX = useSharedValue(0);
-  const order = layerOrderFor(garments);
+  const bottomsLayer = garments.bottoms ? layerOf(garments.bottoms) : undefined;
+  const tuckedAt = tuck === 'in' && garments.tops && bottomsLayer ? tuckLine(bottomsLayer.box) : null;
+  const order = tuckedAt != null ? tuckedOrder(layerOrderFor(garments)) : layerOrderFor(garments);
 
   const visible: FittedBox[] = [];
   for (const category of order) {
@@ -96,7 +101,10 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
                 })
               : null;
           return (
-            <View key={category} style={StyleSheet.absoluteFill} pointerEvents="none">
+            <View
+              key={category}
+              style={category === 'tops' && tuckedAt != null ? [styles.clip, { width: W, height: tuckedAt * H }] : StyleSheet.absoluteFill}
+              pointerEvents="none">
               {g && layer ? (
                 <LayerView key={`${g.id}|${layer.uri}`} garment={g} layer={layer} category={category} W={W} H={H} dragX={isActive ? dragX : undefined} />
               ) : null}
@@ -171,4 +179,5 @@ function PeekLayer({ layer, side, W, H, dragX }: { layer: FittedLayer; side: 1 |
 const styles = StyleSheet.create({
   canvas: { backgroundColor: colors.tile, overflow: 'hidden' },
   fill: { width: '100%', height: '100%' },
+  clip: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
 });

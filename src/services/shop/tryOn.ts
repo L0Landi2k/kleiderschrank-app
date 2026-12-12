@@ -21,6 +21,7 @@ import { enqueueFit } from '@/services/studio/fit';
 import { enqueueStudio } from '@/services/studio/queue';
 import { shrinkForUpload } from '@/services/studio/shrink';
 import { garmentLabel } from '@/services/studio/tryOn';
+import { stylingPlan, stylingPrompt } from '@/domain/styling';
 import { deleteImage, importImage, readImageBase64, saveImage } from '@/services/storage/images';
 import { kvStorage } from '@/services/storage/kv';
 import { canAddGarment, shopPhotosLeft, useAccount } from '@/store/account';
@@ -338,7 +339,7 @@ async function dress(id: string, partnerIds?: string[]): Promise<void> {
     items: [newItem, ...own],
     wardrobeType: profile.wardrobeType,
     quality: useSettings.getState().studioQuality === 'best' ? 'fast' : 'lite',
-    notes: tryOnNotes(item, person ? 2 : 1),
+    notes: [tryOnNotes(item, person ? 2 : 1), stylingPrompt(stylingPlan([item.fields, ...partners]))].filter(Boolean).join('\n\n'),
     ref: id,
   });
   const uri = await saveImage(`${id}_tryon${Date.now().toString(36)}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);

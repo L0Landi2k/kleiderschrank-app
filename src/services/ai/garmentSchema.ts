@@ -1,14 +1,19 @@
 import { z } from 'zod';
 
-import { BAG_SIZES, BRAND_TIERS, CATEGORIES, COLOR_NAMES, CONDITIONS, FITS, GARMENT_GENDERS, OCCASIONS, PATTERNS, SEASONS } from '../../domain/types';
+import { BAG_SIZES, BRAND_TIERS, CATEGORIES, COLOR_NAMES, CONDITIONS, FITS, GARMENT_GENDERS, OCCASIONS, PATTERNS, SEASONS, TUCK_STYLES } from '../../domain/types';
 
 export const GarmentAnalysisSchema = z.object({
   is_garment: z.boolean().describe('false, wenn kein Kleidungsstück, Schuh oder Accessoire zu sehen ist'),
   category: z.enum(CATEGORIES),
   subcategory: z.string().describe('Art des Teils auf Deutsch, z. B. Blazer, Chino, Sneaker, Midikleid, Halskette, Armbanduhr, Ring'),
   name: z.string().describe('Kurzer deutscher Anzeigename wie im Onlineshop, z. B. „Beige Chinohose“'),
-  brand: z.string().describe('Marke, nur wenn Logo/Etikett sichtbar oder das Design eindeutig ist; sonst leerer String'),
-  brand_confidence: z.enum(['none', 'low', 'medium', 'high']),
+  brand_evidence: z
+    .string()
+    .describe('Zuerst ausfüllen: Wo am Teil du nach der Marke gesucht und was du gefunden hast, höchstens zwölf Worte, z. B. „Bundetikett innen: …ILFIGER“, „Knopfprägung LEVI STRAUSS“, „kein Etikett sichtbar“'),
+  brand: z.string().describe('Marke laut Hinweis (bei low die vermutete Marke); ohne jeden Hinweis leerer String'),
+  brand_confidence: z
+    .enum(['none', 'low', 'medium', 'high'])
+    .describe('high = Name lesbar; medium = eindeutiges Logo/Designmerkmal oder Name teilweise lesbar und eindeutig ergänzbar; low = nur Vermutung; none = kein Hinweis'),
   colors: z
     .array(
       z.object({
@@ -19,7 +24,10 @@ export const GarmentAnalysisSchema = z.object({
     )
     .describe('1 bis 3 Farben des Teils, Hauptfarbe zuerst; Hintergrund und Bügel ignorieren'),
   pattern: z.enum(PATTERNS),
-  fit: z.enum(FITS),
+  fit: z.enum(FITS).describe('Schnitt, wie er am Körper sitzt: slim (körpernah, schmal geschnitten), regular, loose (weit, locker), oversized (bewusst übergroß, z. B. überschnittene Schultern)'),
+  tuck: z
+    .enum(TUCK_STYLES)
+    .describe('Nur Hemden, Blusen, Polos, Shirts und Strick: in = zum Reinstecken gemacht (lange, abgerundete Hemdschöße, klassisches Business-Hemd), out = zum Drüber-Tragen gemacht (gerader, kurzer Saum, Kurzarm-Freizeithemd, Overshirt, Bowling-/Resort-Hemd, Pullover, Cropped), either = beides üblich (z. B. Oxford- oder Leinenhemd mit mittlerer Länge, T-Shirt); bei allen anderen Kategorien na'),
   gender: z.enum(GARMENT_GENDERS).describe('women = typisches Damenteil, men = typisches Herrenteil, unisex = für alle oder nicht erkennbar'),
   material: z.string().describe('Vermutetes Material auf Deutsch, z. B. Baumwolle, Wolle, Leder; sonst leerer String'),
   seasons: z.array(z.enum(SEASONS)),
@@ -58,7 +66,13 @@ Anlässe: business (formell), business_casual (Büroalltag), casual (Alltag), ev
 
 Zuordnung (gender): women für Teile mit eindeutigem Damenschnitt oder typische Damenteile (Kleider, Röcke, Blusen, Pumps und andere Absatzschuhe, taillierte Schnitte, Handtaschen), men für Teile mit eindeutigem Herrenschnitt (Herrenhemden mit Knopfleiste links über rechts, Sakkos mit Herrenschnitt, Krawatten, Muskelshirts, breite Herrenleisten bei Schuhen). Alles, was beide tragen oder was sich nicht sicher zuordnen lässt (T-Shirts, Sneaker, Jeans, Hoodies, Caps), ist unisex.
 
-Wiederverkauf: Die App schätzt aus deinen Angaben einen vorsichtigen Gebrauchtpreis, ohne die Nutzerin nach dem Zustand zu fragen. Beurteile den Zustand deshalb nur nach dem, was auf dem Foto zu sehen ist (Pilling, ausgewaschene Farbe, Flecken, ausgeleierte Bündchen, abgelaufene Sohlen, Knitter zählen nicht) und wähle im Zweifel die schlechtere Stufe. brand_tier: luxury (z. B. Louis Vuitton, Gucci, Prada, Moncler), premium (z. B. Boss, Ralph Lauren, COS, Sandro), mid (z. B. Zara, Mango, Esprit, Nike), fast_fashion (z. B. H&M, Primark, Shein, C&A). Ohne erkennbare Marke aus Material und Verarbeitung schließen, sonst unknown. est_new_price_eur nur bei sicher erkannter Marke, eher niedrig ansetzen.
+Wiederverkauf: Die App schätzt aus deinen Angaben einen vorsichtigen Gebrauchtpreis, ohne die Nutzerin nach dem Zustand zu fragen. Beurteile den Zustand deshalb nur nach dem, was auf dem Foto zu sehen ist (Pilling, ausgewaschene Farbe, Flecken, ausgeleierte Bündchen, abgelaufene Sohlen, Knitter zählen nicht) und wähle im Zweifel die schlechtere Stufe. brand_tier: luxury (z. B. Louis Vuitton, Gucci, Prada, Moncler), premium (z. B. Boss, Ralph Lauren, COS, Sandro), mid (z. B. Zara, Mango, Esprit, Nike), fast_fashion (z. B. H&M, Primark, Shein, C&A). Ohne erkennbare Marke aus Material und Verarbeitung schließen, sonst unknown. est_new_price_eur nur bei Marke mit Sicherheit medium oder high, eher niedrig ansetzen.
 
-Marke: Nur angeben, wenn ein Logo, Etikett oder ein unverwechselbares Design sichtbar ist. Raten ist schlechter als ein leeres Feld.`;
+Marke: Die Marke bestimmt den Wiederverkaufswert, such deshalb gründlich, bevor du dich festlegst – in dieser Reihenfolge:
+1. Eingenähtes Etikett innen am Nacken, Kragen oder Hosenbund. Es ist oft klein, verdreht, halb verdeckt oder unscharf: lies jeden sichtbaren Buchstaben.
+2. Pflege- und Größenetiketten in der Seitennaht, Hängeetiketten, die am Teil hängen.
+3. Aufgestickte, gedruckte oder gewebte Logos und Labels, auch winzige auf Brust, Ärmel, Saum, Kragenspitze, Gesäßtasche; Lederpatches am Bund, Fahnen-Labels an Naht oder Tasche.
+4. Prägungen und Gravuren auf Knöpfen, Nieten, Druckknöpfen, Reißverschluss-Zippern, Kordelenden und Schnallen.
+5. Unverwechselbare Designmerkmale, z. B. roter Fahnen-Tab an der Gesäßtasche (Levi's), Burberry-Karo, Polo-Pony (Ralph Lauren), Krokodil (Lacoste), Lorbeerkranz (Fred Perry), rot-weiß-blaue Fahne (Tommy Hilfiger), Kompass-Badge am Ärmel (Stone Island), Wachsjacke mit Cordkragen (Barbour).
+Teilweise lesbare Schriftzüge ergänzt du zu der Modemarke, deren Name genau diese Buchstaben enthält (z. B. „…ILFIGER“ auf dem Bundetikett = Tommy Hilfiger) – das ist medium. Gelesene Buchstaben gehen vor jeder Vermutung aus Stil oder Machart: Nenne nie eine Marke, deren Name nicht zu den gelesenen Buchstaben passt. Bekommst du eine Liste von Marken aus dem Schrank der Nutzerin, prüfe sie zuerst: Wer eine Marke schon besitzt, hat oft mehr davon. Keine Marke des Teils sind: Hersteller von Zubehör (YKK, Riri, Lampo, Prym, Opti), Materialsiegel (Woolmark, Oeko-Tex, GOTS, Lycra) und alles, was nicht zum Teil gehört – Bügel, Matte, Unterlage, Möbel, Kartons, Kleidung im Hintergrund. Bei low trotzdem die vermutete Marke nennen (die App fragt dann nach), bei none leer lassen.`;
 

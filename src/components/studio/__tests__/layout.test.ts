@@ -7,6 +7,8 @@ import {
   type FittedBox,
   anchorsForContain,
   layerOrderFor,
+  tuckedOrder,
+  tuckLine,
   accessorySpot,
   anchorsForCanvas,
   applySelection,
@@ -296,5 +298,21 @@ describe('Schmuck im Studio', () => {
       { id: 'j', category: 'jewelry' },
     ], () => 0.9);
     expect(next.jewelry).toBe('j');
+  });
+});
+
+describe('Reingesteckt im Studio', () => {
+  const g = (subcategory: string, fit: 'slim' | 'regular' = 'regular') => ({ name: subcategory, subcategory, fit });
+  it('legt das Oberteil direkt unter die Hose, Stiefel bleiben über enger Hose', () => {
+    const order = tuckedOrder(layerOrderFor({ shoes: g('Stiefel'), bottoms: g('Skinny Jeans'), tops: g('Bluse') }));
+    expect(order.indexOf('tops')).toBeLessThan(order.indexOf('bottoms'));
+    expect(order.indexOf('bottoms')).toBeLessThan(order.indexOf('shoes'));
+  });
+});
+
+describe('Bundlinie', () => {
+  it('liegt knapp unter der Oberkante der Hose', () => {
+    expect(tuckLine([0.3, 0.5, 0.7, 0.9])).toBeCloseTo(0.514);
+    expect(tuckLine([0.3, 0.5, 0.7, 1.2])).toBeCloseTo(0.52);
   });
 });

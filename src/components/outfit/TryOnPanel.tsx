@@ -8,7 +8,8 @@ import type { Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import { shareFile, shareFileAvailable } from '@/services/shareImage';
 import { isStudioAvailable } from '@/services/studio';
-import { createTryOn, tryOnKey, useTryOn } from '@/services/studio/tryOn';
+import { createTryOn, tryOnKey, tryOnStyling, useTryOn } from '@/services/studio/tryOn';
+import { stylingKey, type StylingOptions } from '@/domain/styling';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
@@ -19,12 +20,13 @@ import { TryOnProgress } from './TryOnProgress';
  * true, wenn die Anprobe-Kachel etwas zu bieten hat: Anprobe eingerichtet, ein fertiges Bild im
  * Zwischenspeicher oder eine laufende Erzeugung. Sonst bleibt nur der Platzhalter-Hinweis.
  */
-export function useTryOnShown(garments: Garment[]): boolean {
+export function useTryOnShown(garments: Garment[], styling?: StylingOptions): boolean {
   useSettings((s) => s.geminiKey);
   const bodyUri = useWardrobe((s) => s.profile.mannequinUri);
   const key = tryOnKey(
     garments.map((g) => g.id),
     bodyUri,
+    stylingKey(tryOnStyling(garments, styling)),
   );
   const cached = useTryOn((s) => !!s.results[key] || !!s.running[key]);
   return cached || isStudioAvailable();
@@ -45,8 +47,11 @@ export function TryOnPanel({
   overlay = false,
   autoStart = false,
   autoDelayMs,
+  styling,
 }: {
   garments: Garment[];
+  /** Anlass und Wahl im Studio: bestimmen die Tragweise (Hemd rein/raus …), siehe `domain/styling.ts`. */
+  styling?: StylingOptions;
   style?: StyleProp<ViewStyle>;
   testID?: string;
   /**
@@ -64,6 +69,7 @@ export function TryOnPanel({
   const key = tryOnKey(
     garments.map((g) => g.id),
     bodyUri,
+    stylingKey(tryOnStyling(garments, styling)),
   );
   const result = useTryOn((s) => s.results[key]);
   const startedAt = useTryOn((s) => s.running[key]);
@@ -72,7 +78,7 @@ export function TryOnPanel({
   const available = isStudioAvailable();
 
   const start = (force = false) => {
-    createTryOn(garments, { force }).catch(() => undefined);
+    createTryOn(garments, { force, ...styling }).catch(() => undefined);
   };
 
   // Teilen nur auf ausdrückliches Tippen (das Bild kann das eigene Körperfoto zeigen) und nur, wo es geht.
@@ -94,7 +100,7 @@ export function TryOnPanel({
   useEffect(() => {
     if ((!autoStart && autoDelayMs == null) || !available || result || running || error || garments.length === 0) return;
     const timer = setTimeout(() => {
-      createTryOn(garments).catch(() => undefined);
+      createTryOn(garments, styling).catch(() => undefined);
     }, autoDelayMs ?? 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

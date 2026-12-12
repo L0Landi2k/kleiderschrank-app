@@ -13,6 +13,7 @@ import { useOccasions } from '@/store/wardrobe';
 import type { GarmentFields } from '@/services/garmentPipeline';
 import { colors, spacing } from '@/theme';
 
+import { BrandField } from './BrandField';
 import { ColorEditor } from './ColorEditor';
 import { ChipGroup, Field, Segmented, TextField } from './fields';
 
@@ -45,7 +46,7 @@ export function priceToText(price: number | undefined): string {
 }
 
 /** Bearbeitbare Angaben eines Kleidungsstücks (kontrolliert). */
-export function GarmentForm({ value, onChange }: { value: GarmentFields; onChange: (next: GarmentFields) => void }) {
+export function GarmentForm({ value, onChange, garmentId }: { value: GarmentFields; onChange: (next: GarmentFields) => void; /** Für das Etikett-Foto (Marke lesen). */ garmentId?: string }) {
   const [priceText, setPriceText] = useState(() => priceToText(value.price));
   const [tagDraft, setTagDraft] = useState('');
   const occasionOptions = useOccasions().map((o) => ({ value: o.id, label: o.label }));
@@ -72,17 +73,7 @@ export function GarmentForm({ value, onChange }: { value: GarmentFields; onChang
         />
       </Field>
 
-      <Field label={t('Marke')} hint={t('optional')}>
-        <TextField
-          testID="field-brand"
-          accessibilityLabel={t('Marke')}
-          value={value.brand ?? ''}
-          onChangeText={(brand) => set({ brand: brand || undefined })}
-          placeholder={t('z. B. Zara')}
-          autoCorrect={false}
-          returnKeyType="done"
-        />
-      </Field>
+      <BrandField value={value} onChange={(patch) => set(patch)} garmentId={garmentId} />
 
       <Field label={t('Kategorie')}>
         <ChipGroup
