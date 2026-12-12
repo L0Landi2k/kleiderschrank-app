@@ -9,6 +9,8 @@ import type { ShopProductInfo } from '@/domain/shopProduct';
 import { t } from '@/i18n';
 import { isShopTryOnAvailable, startShopTryOn, useShopTryOns, type ShopTryOn } from '@/services/shop/tryOn';
 import { prewarmRemover } from '@/services/background/remover';
+import { shareInAvailable } from '@/services/shareIn';
+import { SHOP_KEEP_DAYS } from '@/domain/shopRetention';
 import { useSettings } from '@/store/settings';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
@@ -123,6 +125,11 @@ export function ShopScreen() {
         <Txt variant="caption" center>
           {t('Bis zu {max} Screenshots auf einmal. Jede Anprobe zählt zu deinen Anproben.', { max: MAX_PICK })}
         </Txt>
+        {shareInAvailable() ? (
+          <Txt variant="caption" center testID="shop-share-tip">
+            {t('Noch schneller: Im Shop oder in der Shop-App auf „Teilen“ tippen und den Kleiderschrank wählen.')}
+          </Txt>
+        ) : null}
 
         <View style={styles.section}>
           <Txt variant="label">{t('Deine Größe')}</Txt>
@@ -142,6 +149,7 @@ export function ShopScreen() {
         {recent.length ? (
           <View style={styles.section}>
             <Txt variant="label">{t('Zuletzt anprobiert')}</Txt>
+            <Txt variant="caption">{t('Ohne Merken räumen wir Anproben nach {days} Tagen weg.', { days: SHOP_KEEP_DAYS })}</Txt>
             {recent.map((i) => (
               <Row key={i.id} item={i} onPress={() => router.push(`/shop/${i.id}` as never)} />
             ))}

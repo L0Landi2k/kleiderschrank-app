@@ -71,7 +71,13 @@
             ]
           },
           "ios": {
-            "enabled": false
+            "enabled": true,
+            "activationRule": {
+              "supportsText": true,
+              "supportsWebUrlWithMaxCount": 1,
+              "supportsWebPageWithMaxCount": 1,
+              "supportsImageWithMaxCount": 5
+            }
           }
         }
       ],

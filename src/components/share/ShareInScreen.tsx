@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
@@ -26,7 +27,7 @@ type State =
   | { kind: 'product'; url: string; imageUrl: string; product: ShopProductInfo }
   | { kind: 'noImage'; url: string; product?: ShopProductInfo };
 
-const NO_IMAGE = t('Hier kommen wir nicht an das Bild. Teile stattdessen einen Screenshot.');
+const NO_IMAGE = t('Der Shop gibt das Bild nicht heraus. Mach einfach einen Screenshot vom Teil und wähle ihn hier aus – Name und Link übernehmen wir.');
 
 function hostOf(url: string): string {
   try {
@@ -50,7 +51,7 @@ export function ShareInScreen() {
   useSettings((s) => s.geminiKey);
   const available = shareInAvailable();
   const [state, setState] = useState<State>({ kind: 'reading' });
-  const [busy, setBusy] = useState<'tryon' | 'wardrobe' | null>(null);
+  const [busy, setBusy] = useState<'tryon' | 'wardrobe' | 'pick' | null>(null);
   const [error, setError] = useState<string | undefined>();
   const started = useRef(false);
 
@@ -72,7 +73,7 @@ export function ShareInScreen() {
           const page = await resolveLink(link.url);
           setState(page.imageUrl ? { kind: 'product', url: link.url, imageUrl: page.imageUrl, product: page.product } : { kind: 'noImage', url: link.url, product: page.product });
         } catch {
-          setState({ kind: 'noImage', url: link.url });
+          setState({ kind: 'noImage', url: link.url, product: { url: link.url } });
         }
       } else {
         setState({ kind: 'empty' });
@@ -94,6 +95,25 @@ export function ShareInScreen() {
       const product = state.kind === 'product' ? state.product : undefined;
       const [imageUri] = await localImages();
       const id = await startShopTryOn({ imageUri, product });
+      router.replace(`/shop/${id}` as never);
+    } catch (e) {
+      setError(t('Das hat nicht geklappt. {message}', { message: e instanceof Error ? e.message : '' }).trim());
+      setBusy(null);
+    }
+  };
+
+  /** Link ohne Bild: Screenshot aus der Galerie wählen, Angaben aus dem Link bleiben. */
+  const pickScreenshot = async () => {
+    if (state.kind !== 'noImage') return;
+    setBusy('pick');
+    setError(undefined);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.95 });
+      if (result.canceled || !result.assets[0]) {
+        setBusy(null);
+        return;
+      }
+      const id = await startShopTryOn({ imageUri: result.assets[0].uri, product: { ...state.product, url: state.product?.url ?? state.url } });
       router.replace(`/shop/${id}` as never);
     } catch (e) {
       setError(t('Das hat nicht geklappt. {message}', { message: e instanceof Error ? e.message : '' }).trim());
@@ -137,7 +157,7 @@ export function ShareInScreen() {
       <EmptyState
         icon="share-outline"
         title={t('Nicht verfügbar')}
-        text={t('Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.')}
+        text={t('Teilen aus anderen Apps geht mit der neuesten App-Version. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.')}
         action={<Button testID="share-in-home" label={t('Zur Startseite')} icon="home-outline" onPress={() => router.replace('/')} />}
       />
     );
@@ -168,13 +188,31 @@ export function ShareInScreen() {
       />
     );
   } else if (state.kind === 'noImage') {
+    const canPick = isShopTryOnAvailable();
     body = (
-      <EmptyState
-        icon="link-outline"
-        title={state.product?.name ?? hostOf(state.url)}
-        text={NO_IMAGE}
-        action={<Button testID="share-in-home" variant="secondary" label={t('Schließen')} onPress={close} />}
-      />
+      <View style={styles.center} testID="share-in-no-image">
+        <EmptyState
+          icon="link-outline"
+          title={state.product?.name ?? hostOf(state.url)}
+          text={canPick ? NO_IMAGE : t('Hier kommen wir nicht an das Bild. Teile stattdessen einen Screenshot.')}
+          action={
+            <View style={styles.actions}>
+              {canPick ? (
+                <Button
+                  testID="share-in-pick"
+                  label={t('Screenshot wählen')}
+                  icon="images-outline"
+                  loading={busy === 'pick'}
+                  disabled={!!busy}
+                  onPress={() => void pickScreenshot()}
+                />
+              ) : null}
+              <Button testID="share-in-home" variant="secondary" label={t('Schließen')} onPress={close} />
+            </View>
+          }
+        />
+        {error ? <Notice tone="error" icon="alert-circle-outline" text={error} style={styles.flush} /> : null}
+      </View>
     );
   } else {
     const uris = state.kind === 'images' ? state.uris : [state.imageUrl];

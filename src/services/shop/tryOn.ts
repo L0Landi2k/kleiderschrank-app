@@ -6,6 +6,8 @@ import { forWardrobe } from '@/domain/gender';
 import { newId } from '@/domain/id';
 import { suggestOutfits } from '@/domain/outfitEngine';
 import { activeGarments } from '@/domain/rotation';
+import { safeSourceUrl } from '@/domain/mailImport';
+import { expiredShopTryOns } from '@/domain/shopRetention';
 import { localVerdict, combinableWith, similarOwned, styleStats, wardrobeDigest, type ShopVerdict } from '@/domain/shopCheck';
 import type { ShopProductInfo } from '@/domain/shopProduct';
 import { OCCASIONS, type Category, type Garment, type Occasion } from '@/domain/types';
@@ -91,6 +93,8 @@ export const useShopTryOns = create<ShopState>()(
         i.status === 'analyzing' || i.status === 'dressing' ? { ...i, status: 'error' as const, startedAt: undefined, error: t('Unterbrochen. Bitte erneut versuchen.') } : i,
       );
       useShopTryOns.setState({ items });
+      // Alte, nicht gemerkte Anproben samt Bildern wegräumen.
+      for (const id of expiredShopTryOns(items, Date.now())) removeShopTryOn(id);
     },
   }),
 );
@@ -388,7 +392,7 @@ export async function adoptShopItem(id: string): Promise<string> {
     price: item.product.price,
     estNewPrice: item.product.price ? Math.round(item.product.price) : item.fields.estNewPrice,
     condition: 'like_new',
-    notes: item.product.url,
+    sourceUrl: safeSourceUrl(item.product.url),
     favorite: false,
     wearCount: 0,
   };
