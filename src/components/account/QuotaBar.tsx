@@ -18,7 +18,9 @@ export function QuotaBar({ quota }: { quota: QuotaStatus }) {
         <Txt variant="small" muted>
           {quota.lifetime || quota.key === 'items'
             ? t('{used} von {limit}', { used: quota.used, limit })
-            : t('{used} von {limit} im Monat', { used: quota.used, limit })}
+            : quota.yearly
+              ? t('{used} von {limit} im Jahr', { used: quota.used, limit })
+              : t('{used} von {limit} im Monat', { used: quota.used, limit })}
         </Txt>
       </View>
       <View style={styles.track}>

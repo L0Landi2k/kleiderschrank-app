@@ -7,6 +7,7 @@ import {
   newItemsLimit,
   nextResetAt,
   periodKey,
+  quotaPeriod,
   type QuotaKey,
   type QuotaStatus,
 } from '../../src/domain/plans';
@@ -24,13 +25,15 @@ const QUOTA_MESSAGES: Record<QuotaKey, string> = {
   newItems: 'Du hast diesen Monat schon sehr viele Teile aufgenommen. Ab dem Monatsersten geht es weiter.',
   shopPhotos: 'Deine kostenlosen Shop-Fotos sind aufgebraucht. Mit Plus bekommt jedes Teil ein Shop-Foto.',
   tryOns: 'Deine Anproben für diesen Zeitraum sind aufgebraucht.',
-  avatars: 'Das persönliche Modell wurde zu oft neu erzeugt. Bitte später erneut versuchen.',
+  avatars: 'Dein Modell-Wechsel für dieses Jahr ist schon verbraucht. Ab dem 1. Januar ist wieder einer frei.',
   styleChat: 'Deine Stil-Fragen für diesen Monat sind aufgebraucht.',
 };
 
 /** Stil-Fragen der Testphase gelten einmalig, nicht je Monat. */
 function quotaMessage(key: QuotaKey, user: User): string {
   const chat = PLANS[user.plan].limits.styleChat;
+  if (key === 'avatars' && PLANS[user.plan].limits.avatars.lifetime) return 'Dein persönliches Modell wurde in der Testphase schon zu oft neu erzeugt. Mit Plus oder Premium geht es weiter.';
+  if (key === 'newItems' && user.billingPeriod === 'month') return 'Deine neuen Teile für diesen Monat sind aufgenommen. Ab dem Monatsersten geht es weiter, mit dem Jahresabo sofort.';
   if (key === 'styleChat' && chat.lifetime) return `Deine ${chat.count} Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter.`;
   return QUOTA_MESSAGES[key];
 }
@@ -71,6 +74,7 @@ export async function counter(env: Env, userId: string, key: string, period: str
 }
 
 const periodOf = (lifetime: boolean) => (lifetime ? 'lifetime' : periodKey());
+const periodFor = (limit: { lifetime: boolean; yearly?: boolean }) => quotaPeriod(limit);
 
 interface GarmentRow {
   id: string;
@@ -114,8 +118,8 @@ async function bumpItem(env: Env, user: User, ref: string, column: ItemColumn, c
   };
 }
 
-async function bumpCounter(env: Env, user: User, key: string, quota: QuotaKey, limit: number, lifetime: boolean): Promise<() => Promise<void>> {
-  const period = periodOf(lifetime);
+async function bumpCounter(env: Env, user: User, key: string, quota: QuotaKey, limit: number, spec: boolean | { lifetime: boolean; yearly?: boolean }): Promise<() => Promise<void>> {
+  const period = typeof spec === 'boolean' ? periodOf(spec) : periodFor(spec);
   if (!(await increment(env, user.id, key, period, limit))) throw quotaError(quota, user);
   return () => decrement(env, user.id, key, period);
 }
@@ -187,12 +191,12 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       // Shop-Anprobe: Prüfen gehört zur Anprobe (die selbst als Anprobe zählt); großzügig, aber begrenzt.
       return bumpCounter(env, user, 'shopChecks', 'tryOns', limits.tryOns.count * SHOP_CHECKS_PER_TRY_ON, limits.tryOns.lifetime);
     case 'avatar':
-      return bumpCounter(env, user, 'avatars', 'avatars', limits.avatars.count, limits.avatars.lifetime);
+      return bumpCounter(env, user, 'avatars', 'avatars', limits.avatars.count, limits.avatars);
     case 'avatar-back':
       // Rückansicht gehört zum persönlichen Modell: höchstens zwei je erlaubtem Modell.
-      return bumpCounter(env, user, 'avatarBacks', 'avatars', (limits.avatars.count + 1) * 2, limits.avatars.lifetime);
+      return bumpCounter(env, user, 'avatarBacks', 'avatars', (limits.avatars.count + 1) * 2, limits.avatars);
     case 'body-anchors':
-      return bumpCounter(env, user, 'bodyAnchors', 'avatars', (limits.avatars.count + 1) * BODY_ANCHORS_PER_AVATAR, limits.avatars.lifetime);
+      return bumpCounter(env, user, 'bodyAnchors', 'avatars', (limits.avatars.count + 1) * BODY_ANCHORS_PER_AVATAR, limits.avatars);
     case 'style-chat':
       return bumpCounter(env, user, 'styleChat', 'styleChat', limits.styleChat.count, limits.styleChat.lifetime);
     default:
@@ -209,7 +213,7 @@ export async function quotaStatus(env: Env, user: User): Promise<{ quotas: Quota
     counter(env, user.id, 'newItems', periodOf(l.newItems.lifetime)),
     counter(env, user.id, 'shopPhotos', 'lifetime'),
     counter(env, user.id, 'tryOns', periodOf(l.tryOns.lifetime)),
-    counter(env, user.id, 'avatars', periodOf(l.avatars.lifetime)),
+    counter(env, user.id, 'avatars', periodFor(l.avatars)),
     counter(env, user.id, 'styleChat', periodOf(l.styleChat.lifetime)),
     counter(env, user.id, BONUS_TRY_ONS, 'lifetime'),
     counter(env, user.id, BONUS_TRY_ONS_USED, 'lifetime'),
@@ -221,7 +225,7 @@ export async function quotaStatus(env: Env, user: User): Promise<{ quotas: Quota
     { key: 'newItems', used: newItems, limit: newItemsLimit(plan, user.billingPeriod), lifetime: l.newItems.lifetime },
     { key: 'shopPhotos', used: shopPhotos, limit: l.shopPhotos === 'all' ? null : l.shopPhotos, lifetime: true },
     { key: 'tryOns', used: tryOns, limit: l.tryOns.count + bonusLeft, lifetime: l.tryOns.lifetime },
-    { key: 'avatars', used: avatars, limit: l.avatars.count, lifetime: l.avatars.lifetime },
+    { key: 'avatars', used: avatars, limit: l.avatars.count, lifetime: l.avatars.lifetime, yearly: l.avatars.yearly },
     { key: 'styleChat', used: styleChat, limit: l.styleChat.count, lifetime: l.styleChat.lifetime },
   ];
   return { quotas, resetAt: nextResetAt() };

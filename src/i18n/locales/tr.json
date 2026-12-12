@@ -2428,5 +2428,6 @@
  "„{name}“ liegt {idle} im Schrank und wurde noch nie getragen. Outfit damit oder aussortieren?": "“{name}” {idle} gardıropta duruyor ve hiç giyilmedi. Onunla kombin mi yapsan, yoksa ayıklasan mı?",
  "„{name}“ wird aus deinem Kleiderschrank und aus allen Outfits entfernt.": "“{name}” gardırobundan ve tüm kombinlerden kaldırılacak.",
  "„{name}“ wird mit allen Daten entfernt.": "“{name}” tüm verileriyle birlikte silinecek.",
- "„{title}“ wird aus der Liste entfernt.": "“{title}” listeden kaldırılacak."
+ "„{title}“ wird aus der Liste entfernt.": "“{title}” listeden kaldırılacak.",
+ "{used} von {limit} im Jahr": "Yılda {used}/{limit}"
 }

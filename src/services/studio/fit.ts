@@ -3,6 +3,7 @@ import { create } from 'zustand';
 
 import { MIN_COVERAGE } from '@/domain/fitMask';
 import { newId } from '@/domain/id';
+import { eagerRefits } from '@/domain/refitPlan';
 import type { FittedLayer, Garment, Profile } from '@/domain/types';
 import { t } from '@/i18n';
 import { extractFit } from '@/services/background/remover';
@@ -292,16 +293,27 @@ export function enqueueFit(ids: string[], options: { front?: boolean; side?: Fit
   void run();
 }
 
-/** Alle Teile ohne aktuelle Ebene vormerken (App-Start, neues persönliches Modell). Rückansichten nur auf Abruf. */
+/**
+ * Teile ohne aktuelle Ebene vormerken (App-Start, neues persönliches Modell). Neue Teile immer, nach einem
+ * Modellwechsel nur die meistgetragenen sofort, der Rest beim ersten Gebrauch im Studio (siehe refitPlan.ts).
+ * Rückansichten nur auf Abruf.
+ */
 export function resumeFits(priority: string[] = []): void {
   if (!isStudioAvailable()) return;
   const key = studioBase().key;
-  const missing = useWardrobe
+  const candidates = useWardrobe
     .getState()
     .garments.filter((g) => !g.archivedAt && !hasFit(g, key) && !g.studioPending && !g.fittedError)
-    .map((g) => g.id);
-  const first = priority.filter((id) => missing.includes(id));
-  enqueueFit([...first, ...missing.filter((id) => !first.includes(id))]);
+    .map((g) => ({ id: g.id, stale: !!g.fitted, wearCount: g.wearCount, createdAt: g.createdAt }));
+  const now = eagerRefits(candidates, priority);
+  // Vermerke aus einer früheren, vollständigen Warteschlange lösen: Diese Teile warten jetzt auf ihren ersten Gebrauch.
+  const queued = useFitQueue.getState();
+  for (const c of candidates) {
+    if (now.includes(c.id) || isFitQueued(queued, c.id)) continue;
+    const g = useWardrobe.getState().garments.find((x) => x.id === c.id);
+    if (g?.fittedPending) useWardrobe.getState().updateGarment(c.id, { fittedPending: undefined });
+  }
+  enqueueFit(now);
 }
 
 /** Erneut versuchen (z. B. nach Fehler). */

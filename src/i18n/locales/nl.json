@@ -2428,5 +2428,6 @@
  "„{name}“ liegt {idle} im Schrank und wurde noch nie getragen. Outfit damit oder aussortieren?": "“{name}” ligt {idle} in je kast en is nog nooit gedragen. Outfit ermee maken of opruimen?",
  "„{name}“ wird aus deinem Kleiderschrank und aus allen Outfits entfernt.": "‘{name}’ wordt uit je kledingkast en uit alle outfits verwijderd.",
  "„{name}“ wird mit allen Daten entfernt.": "“{name}” wordt met alle gegevens verwijderd.",
- "„{title}“ wird aus der Liste entfernt.": "“{title}” wordt uit de lijst verwijderd."
+ "„{title}“ wird aus der Liste entfernt.": "“{title}” wordt uit de lijst verwijderd.",
+ "{used} von {limit} im Jahr": "{used} van {limit} per jaar"
 }

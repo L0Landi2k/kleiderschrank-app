@@ -2428,5 +2428,6 @@
  "„{name}“ liegt {idle} im Schrank und wurde noch nie getragen. Outfit damit oder aussortieren?": "“{name}” está no guarda-roupa {idle} e nunca foi usada. Criar um look com ela ou descartar?",
  "„{name}“ wird aus deinem Kleiderschrank und aus allen Outfits entfernt.": "Vamos remover “{name}” do seu guarda-roupa e de todos os looks.",
  "„{name}“ wird mit allen Daten entfernt.": "“{name}” e todos os seus dados serão removidos.",
- "„{title}“ wird aus der Liste entfernt.": "“{title}” será removido da lista."
+ "„{title}“ wird aus der Liste entfernt.": "“{title}” será removido da lista.",
+ "{used} von {limit} im Jahr": "{used} de {limit} por ano"
 }

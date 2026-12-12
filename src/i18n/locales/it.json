@@ -2428,5 +2428,6 @@
  "„{name}“ liegt {idle} im Schrank und wurde noch nie getragen. Outfit damit oder aussortieren?": "“{name}” è nell'armadio {idle} e non l'hai mai indossato. Crei un outfit o lo scarti?",
  "„{name}“ wird aus deinem Kleiderschrank und aus allen Outfits entfernt.": "«{name}» verrà rimosso dal tuo armadio e da tutti gli outfit.",
  "„{name}“ wird mit allen Daten entfernt.": "“{name}” verrà eliminato con tutti i dati.",
- "„{title}“ wird aus der Liste entfernt.": "“{title}” verrà rimosso dall'elenco."
+ "„{title}“ wird aus der Liste entfernt.": "“{title}” verrà rimosso dall'elenco.",
+ "{used} von {limit} im Jahr": "{used} di {limit} all'anno"
 }
