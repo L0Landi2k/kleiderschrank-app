@@ -162,6 +162,22 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         />,
       )}
       <ScrollView contentContainerStyle={styles.content}>
+        {garment.storedAt && !archived ? (
+          <View testID="stored-notice" style={styles.reviewNotice}>
+            <Notice
+              tone="info"
+              icon="archive-outline"
+              text={t('Eingelagert bis zur passenden Jahreszeit. Für Koffer packen bleibt es verfügbar.')}
+              action={
+                <TextLink
+                  testID="stored-return"
+                  label={t('Zurückholen')}
+                  onPress={() => useWardrobe.getState().setStored([garment.id], undefined)}
+                />
+              }
+            />
+          </View>
+        ) : null}
         {garment.needsReview ? (
           <View testID="review-notice" style={styles.reviewNotice}>
             <Notice

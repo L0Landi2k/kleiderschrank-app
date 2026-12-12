@@ -145,6 +145,8 @@ export const PER_ITEM_CAPS = {
   checks: 6,
   /** Anpassungen ans Studio-Modell (neues persönliches Modell = neue Anpassung; Vorder- und Rückansicht). */
   fits: 20,
+  /** Herauslösen aus einem Gruppenfoto (mehrere Teile auf einem Bild). */
+  extracts: 2,
 } as const;
 
 /** Shop-Anprobe: Prüfungen von Shop-Screenshots je Anprobe im Kontingent (ohne Anziehen, z. B. nur Urteil). */

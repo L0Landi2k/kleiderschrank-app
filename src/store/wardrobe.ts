@@ -44,6 +44,8 @@ interface WardrobeState extends WardrobeData {
   /** Aussortieren: Teil verschwindet aus Schrank, Vorschlägen und Studio, bleibt aber wiederherstellbar. */
   archiveGarment: (id: string) => void;
   restoreGarment: (id: string) => void;
+  /** Saisonwechsel: Teile einlagern (`at` = Datum) oder mit `undefined` zurückholen. */
+  setStored: (ids: string[], at: string | undefined) => void;
   /** „Behalten“: Ladenhüter-Erinnerung für dieses Teil eine Weile aussetzen. */
   keepGarment: (id: string) => void;
   /** Merkt, welche Teile heute vorgeschlagen wurden (für „lange nicht vorgeschlagen“). */
@@ -327,6 +329,11 @@ export const useWardrobe = create<WardrobeState>()(
           planned: dropGarmentsFromPlans(s.planned, demoIds),
         }));
         useTrips.getState().dropGarments(demoIds);
+      },
+
+      setStored: (ids, at) => {
+        const set_ = new Set(ids);
+        set((s) => ({ garments: s.garments.map((g) => (set_.has(g.id) ? { ...g, storedAt: at } : g)) }));
       },
 
       markRecapSeen: (month) => {

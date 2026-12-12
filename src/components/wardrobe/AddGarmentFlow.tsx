@@ -10,6 +10,8 @@ import { prewarmRemover } from '@/services/background/remover';
 import { useMailEnabled } from '@/services/mail/import';
 import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImport';
 import { isSharedImageUri } from '@/services/shareIn';
+import { detectGroupPhoto, importGroupItems, type GroupPhoto } from '@/services/groupPhoto';
+import type { GroupItem } from '@/domain/groupPhoto';
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields, type PipelineStage } from '@/services/garmentPipeline';
 import { isStudioAvailable } from '@/services/studio';
 import { enqueueStudio } from '@/services/studio/queue';
@@ -18,6 +20,7 @@ import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
 
+import { GroupDetectingStep, GroupPhotoStep } from './GroupPhotoStep';
 import { ImportChoiceStep } from './ImportChoiceStep';
 import { PhotoSourceStep } from './PhotoSourceStep';
 import { ProcessingStep } from './ProcessingStep';
@@ -28,7 +31,9 @@ type Phase =
   | { kind: 'choose'; assets: ImagePicker.ImagePickerAsset[] }
   | { kind: 'processing'; stage: PipelineStage }
   | { kind: 'review'; draft: GarmentDraft; fields: GarmentFields }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; message: string }
+  | { kind: 'group-detect'; uri: string }
+  | { kind: 'group'; uri: string; photo: GroupPhoto };
 
 /** Höchstzahl Fotos, die einzeln geprüft werden. */
 const MAX_BATCH = 20;
@@ -63,6 +68,8 @@ function currentRoom(own: number): number {
 export function AddGarmentFlow() {
   const router = useRouter();
   const addGarment = useWardrobe((s) => s.addGarment);
+  // Abonniert, damit der Gruppenfoto-Einstieg erscheint, sobald die KI-Einstellungen geladen sind.
+  const aiReady = useSettings((s) => s.loaded && isQuickImportAvailable());
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const [queue, setQueue] = useState<ImagePicker.ImagePickerAsset[]>([]);
   const [index, setIndex] = useState(0);
@@ -226,6 +233,54 @@ export function AddGarmentFlow() {
     }
   };
 
+  /** Mehrere Teile auf einem Foto: Kamera (Web: Galerie) → Teile finden → auswählen. */
+  const pickGroup = async () => {
+    if (ownIfRoom() == null) return;
+    setPicking(true);
+    try {
+      let result: ImagePicker.ImagePickerResult;
+      if (Platform.OS === 'web') {
+        result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      } else {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        result = permission.granted
+          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
+          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      }
+      if (result.canceled || !result.assets.length) return;
+      void detectGroup(result.assets[0].uri);
+    } catch (e) {
+      setPhase({ kind: 'pick', message: t('Das Foto konnte nicht geöffnet werden. {error}', { error: e instanceof Error ? e.message : '' }).trim() });
+    } finally {
+      setPicking(false);
+    }
+  };
+
+  const detectGroup = async (uri: string) => {
+    const run = ++runRef.current;
+    setPhase({ kind: 'group-detect', uri });
+    try {
+      const photo = await detectGroupPhoto(uri);
+      if (run === runRef.current) setPhase({ kind: 'group', uri, photo });
+    } catch (e) {
+      if (run !== runRef.current) return;
+      const detail = e instanceof Error && e.message ? ` (${e.message})` : '';
+      setPhase({ kind: 'pick', message: t('Auf dem Foto konnten keine Teile gesucht werden{detail}.', { detail }) });
+    }
+  };
+
+  const confirmGroup = async (uri: string, items: GroupItem[]) => {
+    setSaving(true);
+    try {
+      await importGroupItems(uri, items);
+      close();
+    } catch (e) {
+      setPhase({ kind: 'pick', message: t('Die Teile konnten nicht übernommen werden. {error}', { error: e instanceof Error ? e.message : '' }).trim() });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /** Schnell-Import: im Hintergrund verarbeiten und den Dialog schließen. */
   const startQuick = (assets: ImagePicker.ImagePickerAsset[]) => {
     enqueueQuickImport(assets.map((a) => ({ uri: a.uri, width: a.width || undefined, height: a.height || undefined })));
@@ -279,6 +334,7 @@ export function AddGarmentFlow() {
           message={phase.message}
           busy={picking}
           onOrderMail={mailEnabled ? () => router.replace('/mail-import' as never) : undefined}
+          onGroup={aiReady ? () => void pickGroup() : undefined}
           messageAction={
             phase.limitReached ? (
               <Button testID="limit-open-plans" variant="secondary" small label={t('Abo-Stufen ansehen')} onPress={() => router.push('/plans' as never)} />
@@ -286,6 +342,20 @@ export function AddGarmentFlow() {
               <Button testID="open-settings" variant="secondary" small label={t('Einstellungen öffnen')} onPress={() => void Linking.openSettings()} />
             ) : null
           }
+        />
+      ) : null}
+
+      {phase.kind === 'group-detect' ? <GroupDetectingStep photoUri={phase.uri} onCancel={cancelProcessing} /> : null}
+
+      {phase.kind === 'group' ? (
+        <GroupPhotoStep
+          photoUri={phase.photo.previewUri}
+          aspect={phase.photo.aspect}
+          items={phase.photo.items}
+          room={Math.min(currentRoom(useWardrobe.getState().garments.filter((g) => !g.demo).length), MAX_LIBRARY)}
+          busy={saving}
+          onConfirm={(items) => void confirmGroup(phase.uri, items)}
+          onRetake={() => setPhase({ kind: 'pick' })}
         />
       ) : null}
 

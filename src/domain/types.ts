@@ -240,6 +240,11 @@ export interface Garment {
    * Schrank noch in Vorschlägen oder im Studio auf.
    */
   archivedAt?: number;
+  /**
+   * Eingelagert (YYYY-MM-DD) beim Saisonwechsel: bleibt im Schrank (per Schalter sichtbar), fehlt aber in
+   * Heute, Woche und Studio. Koffer packen sieht es weiter. Siehe `seasonSwap.ts`.
+   */
+  storedAt?: string;
   /** „Behalten“ in der Ladenhüter-Liste: bis zu diesem Tag (YYYY-MM-DD) nicht erneut erinnern. */
   keepUntil?: string;
   /** true, wenn das Teil per Schnell-Import ungeprüft angelegt wurde (Angaben stammen allein von der KI). */
@@ -354,6 +359,8 @@ export interface Profile {
   heightCm?: number;
   /** Übliche Konfektionsgröße, z. B. „M“ oder „38“. */
   usualSize?: string;
+  /** Zuletzt beantwortete Saisonwechsel-Nachfrage (Kennung wie „2026-winter“). */
+  seasonPromptDone?: string;
 }
 
 /** Ergebnis eines Outfit-Vorschlags der Engine. */

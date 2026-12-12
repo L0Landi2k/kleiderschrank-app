@@ -15,6 +15,7 @@ import { colors, GUTTER, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/th
 
 import { LimitNotice } from '@/components/account/LimitNotice';
 import { BackupOffer } from '@/components/backup/BackupOffer';
+import { SeasonSwapNotice } from './SeasonSwapNotice';
 
 import { CategoryTabs } from './CategoryTabs';
 import { EmptyWardrobe } from './EmptyWardrobe';
@@ -43,6 +44,7 @@ export function WardrobeScreen() {
   const { width } = useWindowDimensions();
   const { filter, update, activeCount, reset } = useWardrobeFilter();
   const [filterOpen, setFilterOpen] = useState(false);
+  const [showStored, setShowStored] = useState(false);
   const listRef = useRef<FlatList<Garment>>(null);
   const prevCount = useRef(garments.length);
 
@@ -56,7 +58,10 @@ export function WardrobeScreen() {
   const columns = contentWidth >= 600 ? 3 : 2;
   const itemWidth = Math.floor((contentWidth - GUTTER * 2 - COLUMN_GAP * (columns - 1)) / columns);
 
-  const { items, counts } = applyFilter(garments, filter, customOccasions);
+  // Eingelagertes (Saisonwechsel) nur auf Wunsch; die Zeile unter dem Raster schaltet um.
+  const storedCount = garments.filter((g) => g.storedAt).length;
+  const visible = showStored ? garments : garments.filter((g) => !g.storedAt);
+  const { items, counts } = applyFilter(visible, filter, customOccasions);
   const staleCount = staleGarments(garments, { staleDays, lastSuggested }).length;
   const colorsPresent = presentColors(garments);
   const add = () => router.push('/add');
@@ -135,6 +140,7 @@ export function WardrobeScreen() {
           </View>
         ) : null}
         <LimitNotice />
+        <SeasonSwapNotice />
         <BackupOffer />
         <View style={styles.searchRow}>
           <View style={{ flex: 1 }}>
@@ -164,6 +170,20 @@ export function WardrobeScreen() {
         initialNumToRender={8}
         windowSize={7}
         ListHeaderComponent={unfiltered ? <SetupCard garments={garments} onAdd={add} /> : undefined}
+        ListFooterComponent={
+          storedCount ? (
+            <View style={styles.storedRow} testID="stored-row">
+              <Ionicons name="archive-outline" size={16} color={colors.textMuted} />
+              <Txt variant="caption">{tp(storedCount, 'Ein Teil eingelagert', '{count} Teile eingelagert')}</Txt>
+              <TextLink
+                testID="stored-toggle"
+                accessibilityLabel={showStored ? t('Eingelagerte Teile ausblenden') : t('Eingelagerte Teile zeigen')}
+                label={showStored ? t('Ausblenden') : t('Zeigen')}
+                onPress={() => setShowStored((v) => !v)}
+              />
+            </View>
+          ) : undefined
+        }
         renderItem={({ item }: { item: Garment }) => (
           <View style={{ width: itemWidth }}>
             <ProductCard
@@ -266,6 +286,7 @@ const styles = StyleSheet.create({
   },
   // Hinweise und Suche: eng gestaffelt, damit die Produkte früh beginnen.
   chrome: { gap: spacing.sm, paddingBottom: spacing.xs },
+  storedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   notice: { paddingVertical: spacing.sm },
   badge: {
     position: 'absolute',

@@ -5,8 +5,8 @@ import { useSettings } from '@/store/settings';
 import { recordImageUsage } from '@/store/usage';
 
 import { pickModel, type ModelQuality } from './models';
-import { buildAvatarBackPrompt, buildAvatarPrompt, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
-import { StudioError, type FitInput, type MatteInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
+import { buildAvatarBackPrompt, buildAvatarPrompt, buildExtractPrompt, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
+import { StudioError, type ExtractInput, type FitInput, type MatteInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
 
 /**
  * Anbieter „Google Gemini“ für Shop-Fotos und virtuelle Anprobe.
@@ -186,6 +186,11 @@ function avatarBack(avatar: InlineImage, aspect: number): Promise<{ dataUri: str
   return callImageModel([image(avatar), { text: buildAvatarBackPrompt() }], 'fast', { kind: 'avatar-back' }, nearestAspect(aspect));
 }
 
+/** Teil aus einem Gruppenfoto lösen: ein Aufruf mit dem schnellen Modell, Ergebnis wie ein Einzelfoto auf hellem Grund. */
+function extract(input: ExtractInput): Promise<{ dataUri: string; model: string }> {
+  return callImageModel([image(input.crop), { text: buildExtractPrompt(input.category, input.label) }], 'fast', { kind: 'garment-extract', ref: input.ref }, nearestAspect(input.aspect));
+}
+
 export const geminiProvider: StudioProvider = {
   id: 'gemini',
   label: 'Google Gemini',
@@ -196,4 +201,5 @@ export const geminiProvider: StudioProvider = {
   avatarBack,
   fit,
   matte,
+  extract,
 };

@@ -9,6 +9,14 @@ import { colors, radius, spacing } from '@/theme';
 
 /** Seitenverhältnis der Poster (Höhe/Breite) – 4:5 wie der Monatsrückblick. */
 export const POSTER_ASPECT = 5 / 4;
+/** Story-Format 9:16 (Instagram, TikTok, WhatsApp-Status). */
+export const STORY_ASPECT = 16 / 9;
+
+export type PosterFormat = 'post' | 'story';
+
+export function posterAspect(format: PosterFormat): number {
+  return format === 'story' ? STORY_ASPECT : POSTER_ASPECT;
+}
 
 /**
  * Teilbare Outfit-Karte im Format 4:5, in derselben Sprache wie die Rückblick-Karte: Anlass als
@@ -20,6 +28,7 @@ export function OutfitPoster({
   title,
   occasion,
   date,
+  format = 'post',
   ref,
 }: {
   garments: Garment[];
@@ -28,10 +37,18 @@ export function OutfitPoster({
   occasion: string;
   /** Fertig formatiertes Datum, z. B. „Donnerstag, 10. Dezember“. */
   date: string;
+  /** „story“: 9:16 mit Rand oben und unten, wo Instagram & Co. ihre Bedienelemente einblenden. */
+  format?: PosterFormat;
   ref?: Ref<ComponentRef<typeof View>>;
 }) {
+  const story = format === 'story';
   return (
-    <View ref={ref} collapsable={false} style={styles.poster} testID="outfit-poster" accessibilityLabel={t('Outfit-Karte: {title}', { title })}>
+    <View
+      ref={ref}
+      collapsable={false}
+      style={[styles.poster, story && styles.story]}
+      testID="outfit-poster"
+      accessibilityLabel={t('Outfit-Karte: {title}', { title })}>
       <View style={styles.head}>
         {occasion ? (
           <Txt variant="label" style={styles.kicker} numberOfLines={1}>
@@ -46,11 +63,16 @@ export function OutfitPoster({
         </Txt>
       </View>
       <View style={styles.collageBox}>
-        <OutfitCollage garments={garments} aspect={null} layoutAspect={0.95} style={styles.collage} />
+        <OutfitCollage garments={garments} aspect={null} layoutAspect={story ? 0.62 : 0.95} style={styles.collage} />
       </View>
       <Txt variant="label" style={styles.wordmark}>
         Kleiderschrank
       </Txt>
+      {story ? (
+        <Txt variant="caption" style={styles.tagline} numberOfLines={1}>
+          {t('Mein Schrank, jeden Tag gestylt')}
+        </Txt>
+      ) : null}
     </View>
   );
 }
@@ -64,6 +86,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.highlightBg,
     overflow: 'hidden',
   },
+  // Story: oben und unten frei lassen (Profilzeile und Antwortfeld der Apps liegen darüber).
+  story: { aspectRatio: 1 / STORY_ASPECT, paddingTop: '16%', paddingBottom: '14%' },
+  tagline: { color: colors.textMuted, textAlign: 'center', marginTop: -spacing.sm },
   head: { gap: spacing.xxs },
   kicker: { color: colors.highlight },
   date: { color: colors.highlight, letterSpacing: 0.4 },

@@ -24,7 +24,7 @@ function time(d: Date): string {
  * Heutige Termine (nur wenn eingeschaltet und erlaubt), beim Öffnen von „Heute“ neu gelesen.
  * Liefert den Anlass-Vorschlag des Tages oder null.
  */
-export function useCalendarToday(): DayPick | null {
+export function useCalendarToday(dayOffset = 0): DayPick | null {
   const on = useSettings((s) => s.calendarHints);
   const customs = useWardrobe((s) => s.customOccasions);
   const [events, setEvents] = useState<CalendarEventLite[] | null>(null);
@@ -43,7 +43,9 @@ export function useCalendarToday(): DayPick | null {
       }
       const start = new Date();
       start.setHours(0, 0, 0, 0);
-      const end = new Date(start.getTime() + 86_400_000);
+      start.setDate(start.getDate() + dayOffset);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
       const list = await eventsBetween(start, end).catch(() => []);
       if (alive) setEvents(list);
     })();
@@ -52,7 +54,14 @@ export function useCalendarToday(): DayPick | null {
     };
   });
 
-  return events ? pickDayOccasion(events, new Date(), customs) : null;
+  if (!events) return null;
+  // Morgen: ab Tagesbeginn zählen (heute wäre „schon vorbei“ falsch).
+  const ref = new Date();
+  if (dayOffset) {
+    ref.setHours(0, 0, 0, 0);
+    ref.setDate(ref.getDate() + dayOffset);
+  }
+  return pickDayOccasion(events, ref, customs);
 }
 
 /** Eine schmale Zeile unter den Anlass-Chips: „Im Kalender: Dinner 19:30 · Ausgehen übernehmen“. */

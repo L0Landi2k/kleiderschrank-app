@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { applyPreset, type GarmentPreset } from '@/domain/mailImport';
+import type { Category } from '@/domain/types';
 import { t } from '@/i18n';
 
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields } from '@/services/garmentPipeline';
@@ -23,6 +24,8 @@ export interface QuickImportAsset {
   height?: number;
   /** Angaben, die die Erkennung überschreiben (z. B. Name, Marke, Größe, Kaufpreis aus einer Bestellmail). */
   preset?: GarmentPreset;
+  /** Ausschnitt aus einem Gruppenfoto: Teil zuerst herauslösen (siehe processGarmentPhoto). */
+  extract?: { label: string; category: Category };
   /** Teil angelegt. */
   onImported?: (garmentId: string) => void;
   /** Nicht angelegt (Fehler, abgebrochen oder Schrank voll). */
@@ -99,7 +102,7 @@ function ownCount(): number {
 async function importOne(asset: QuickImportAsset): Promise<string> {
   let draft: GarmentDraft | undefined;
   try {
-    draft = await processGarmentPhoto(asset.uri, { width: asset.width || undefined, height: asset.height || undefined });
+    draft = await processGarmentPhoto(asset.uri, { width: asset.width || undefined, height: asset.height || undefined, extract: asset.extract });
     if (!draft.aiOk) {
       // Ohne Erkennung wären alle Angaben leer: lieber nicht ungeprüft anlegen.
       throw new Error(t('Die automatische Erkennung hat nicht geklappt.') + (draft.aiError ? ` ${draft.aiError}` : ''));

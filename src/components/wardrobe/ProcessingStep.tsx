@@ -58,7 +58,7 @@ export function ProcessingStep({ photoUri, stage, onCancel }: { photoUri: string
 }
 
 /** Dezente, durchlaufende Linie als Fortschrittsanzeige. */
-function ScanBar() {
+export function ScanBar() {
   const [progress] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const loop = Animated.loop(

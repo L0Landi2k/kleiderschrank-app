@@ -10,6 +10,7 @@ import { analyzeGarment, type GarmentAnalysis } from '@/services/ai/analyzeGarme
 import { describeAiError } from '@/services/ai/client';
 import { removeBackground, type CutoutResult } from '@/services/background/remover';
 import { saveImage } from '@/services/storage/images';
+import { getStudioProvider, isStudioAvailable } from '@/services/studio';
 import { isAiConfigured } from '@/store/settings';
 
 /**
@@ -145,6 +146,12 @@ function fallbackFields(cutout: CutoutResult | null, category: Category = 'tops'
 export interface ProcessOptions {
   width?: number;
   height?: number;
+  /**
+   * Ausschnitt aus einem Gruppenfoto: Das Teil wird zuerst per Bild-KI herausgelöst (nur dieses Teil
+   * auf hellem Grund), Erkennung und Freisteller laufen dann auf diesem Bild. Ohne Bild-KI oder bei
+   * einem Fehler geht es mit dem Ausschnitt selbst weiter.
+   */
+  extract?: { label: string; category: Category };
   onStage?: (stage: PipelineStage) => void;
 }
 
@@ -155,9 +162,22 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
   options.onStage?.('analyze');
   const id = newId('g_');
   const aiConfigured = isAiConfigured();
+  // Gruppenfoto: Teil herauslösen. `work` ist das Bild, auf dem Erkennung und Freisteller laufen.
+  let work: { dataUri: string; base64: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' } = { dataUri: photo.dataUri, base64: photo.base64, mediaType: 'image/jpeg' };
+  let extractFailed = false;
+  if (options.extract && isStudioAvailable()) {
+    try {
+      const out = await getStudioProvider().extract({ crop: { base64: photo.base64, mime: 'image/jpeg' }, aspect: photo.aspect, ...options.extract, ref: id });
+      const m = /^data:(image\/(?:png|jpeg|webp));base64,/.exec(out.dataUri);
+      if (m) work = { dataUri: out.dataUri, base64: out.dataUri.slice(m[0].length), mediaType: m[1] as 'image/jpeg' | 'image/png' | 'image/webp' };
+      else extractFailed = true;
+    } catch {
+      extractFailed = true;
+    }
+  }
   const [aiResult, cutResult] = await Promise.allSettled([
-    aiConfigured ? analyzeGarment({ base64: photo.base64, ref: id }) : Promise.reject(new Error('KI nicht eingerichtet')),
-    removeBackground(photo.dataUri),
+    aiConfigured ? analyzeGarment({ base64: work.base64, mediaType: work.mediaType, ref: id }) : Promise.reject(new Error('KI nicht eingerichtet')),
+    removeBackground(work.dataUri),
   ]);
 
   const analysis = aiResult.status === 'fulfilled' ? aiResult.value : null;
@@ -167,7 +187,7 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
   // unplausibel klein/groß ist oder das Freistellen ganz scheiterte.
   const box = analysis?.bounding_box;
   if (box && (!cutout || cutout.coverage < 0.04 || cutout.coverage > 0.92)) {
-    const retry = await removeBackground(photo.dataUri, { bbox: [box.x0, box.y0, box.x1, box.y1] }).catch(() => null);
+    const retry = await removeBackground(work.dataUri, { bbox: [box.x0, box.y0, box.x1, box.y1] }).catch(() => null);
     if (retry && (!cutout || (retry.coverage >= 0.04 && retry.coverage <= 0.95))) cutout = retry;
   }
 
@@ -183,11 +203,12 @@ export async function processGarmentPhoto(sourceUri: string, options: ProcessOpt
     warnings.push(t('Auf dem Foto wurde kein Kleidungsstück erkannt. Bitte Angaben prüfen.'));
   }
   if (!cutout) warnings.push(t('Das Freistellen hat nicht geklappt, das Originalfoto wird verwendet.'));
+  if (extractFailed) warnings.push(t('Das Teil konnte nicht sauber vom Gruppenfoto gelöst werden. Bitte Bild prüfen oder einzeln fotografieren.'));
 
   options.onStage?.('done');
   return {
     id,
-    imageDataUri: cutout?.png ?? photo.dataUri,
+    imageDataUri: cutout?.png ?? work.dataUri,
     aspect: cutout ? cutout.width / Math.max(1, cutout.height) : photo.aspect,
     originalDataUri: photo.dataUri,
     cutoutOk: !!cutout,

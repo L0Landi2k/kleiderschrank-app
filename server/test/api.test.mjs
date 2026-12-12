@@ -371,6 +371,18 @@ test('Anpassen ans Studio-Modell zählt zum Teil, nicht zu den Anproben; Obergre
   assert.equal((await quota(token, 'tryOns')).used, 0);
 });
 
+test('Gruppenfoto: Erkennen über Claude, Lösen eines Teils zählt zum Teil (höchstens 2 je Teil)', async () => {
+  mockMode = 'ok';
+  const { token } = await newAccount();
+  assert.equal((await claude(token, 'photo-detect', 'grp_1')).status, 200);
+  assert.equal((await gemini(token, 'garment-extract')).status, 400); // Teil-ID fehlt
+  assert.equal((await gemini(token, 'garment-extract', 'g_ext1')).status, 200);
+  assert.equal((await gemini(token, 'garment-extract', 'g_ext1')).status, 200);
+  assert.equal((await gemini(token, 'garment-extract', 'g_ext1')).status, 429);
+  assert.equal((await quota(token, 'items')).used, 1);
+  assert.equal((await quota(token, 'tryOns')).used, 0);
+});
+
 test('Rückansicht des persönlichen Modells: begrenzt, ohne Pro-Modell, zählt nicht als Anprobe', async () => {
   mockMode = 'ok';
   const { token } = await newAccount();

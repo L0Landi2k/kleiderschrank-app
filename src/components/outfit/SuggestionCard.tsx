@@ -27,6 +27,7 @@ export function SuggestionCard({
   worn,
   saved,
   planned,
+  mode = 'today',
   dislikeOpen,
   tryOnHint,
   onPressGarment,
@@ -48,6 +49,8 @@ export function SuggestionCard({
   saved: boolean;
   /** Dieses Outfit ist für morgen geplant. */
   planned: boolean;
+  /** „plan“: Ansicht „Morgen“ – Hauptaktion legt das Outfit für morgen fest statt „Heute getragen“. */
+  mode?: 'today' | 'plan';
   dislikeOpen: boolean;
   /** Ohne eingerichtete Anprobe: Hinweis klein unter der Collage (nur bei einer Karte). */
   tryOnHint?: boolean;
@@ -125,16 +128,28 @@ export function SuggestionCard({
         <PieceStrip garments={garments} onPressGarment={onPressGarment} testIDFor={(g) => `piece-${index}-${g.id}`} style={styles.pieces} />
 
         <View style={styles.actions}>
-          <Button
-            testID={`worn-${index}`}
-            label={worn ? t('Getragen') : t('Heute getragen')}
-            icon={worn ? 'checkmark-circle' : undefined}
-            variant={worn ? 'secondary' : 'primary'}
-            disabled={worn}
-            small
-            onPress={onWorn}
-            style={[styles.worn, worn ? { opacity: 1 } : undefined]}
-          />
+          {mode === 'plan' ? (
+            <Button
+              testID={`plan-main-${index}`}
+              label={planned ? t('Für morgen festgelegt') : t('Für morgen festlegen')}
+              icon={planned ? 'checkmark-circle' : 'calendar-outline'}
+              variant={planned ? 'secondary' : 'primary'}
+              small
+              onPress={onPlan}
+              style={styles.worn}
+            />
+          ) : (
+            <Button
+              testID={`worn-${index}`}
+              label={worn ? t('Getragen') : t('Heute getragen')}
+              icon={worn ? 'checkmark-circle' : undefined}
+              variant={worn ? 'secondary' : 'primary'}
+              disabled={worn}
+              small
+              onPress={onWorn}
+              style={[styles.worn, worn ? { opacity: 1 } : undefined]}
+            />
+          )}
           <IconButton
             testID={`like-${index}`}
             icon={liked ? 'thumbs-up' : 'thumbs-up-outline'}
@@ -153,7 +168,7 @@ export function SuggestionCard({
             filled
             onPress={onToggleDislike}
           />
-          <IconButton
+          {mode === 'plan' ? null : <IconButton
             testID={`plan-${index}`}
             icon={planned ? 'calendar' : 'calendar-outline'}
             size={20}
@@ -161,11 +176,11 @@ export function SuggestionCard({
             active={planned}
             filled
             onPress={onPlan}
-          />
+          />}
           <IconButton testID={`studio-${index}`} icon="body-outline" size={20} label={t('Im Studio')} filled onPress={onStudio} />
         </View>
 
-        {planned ? (
+        {planned && mode !== 'plan' ? (
           <View style={styles.note} testID={`planned-note-${index}`}>
             <Ionicons name="calendar-outline" size={13} color={colors.highlight} />
             <Txt variant="caption" style={{ flex: 1, color: colors.highlight }} numberOfLines={1}>

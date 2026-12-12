@@ -2,14 +2,14 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 
 import { formatLongDate } from '@/components/outfit/dates';
-import { Button, Divider, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
+import { Button, Chip, Divider, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import { usePollsEnabled } from '@/services/polls';
 import { colors, shadow, spacing } from '@/theme';
 
 import { outfitShareText } from './outfitText';
-import { OutfitPoster, POSTER_ASPECT } from './OutfitPoster';
+import { OutfitPoster, POSTER_ASPECT, posterAspect, type PosterFormat } from './OutfitPoster';
 import { SHARE_TEXT_ICON, SHARE_TEXT_LABEL, shareText } from './shareText';
 import { usePosterShare } from './usePosterShare';
 
@@ -60,6 +60,8 @@ function Sheet({
   const date = formatLongDate(new Date());
   const poster = usePosterShare(POSTER_ASPECT);
   const [textDone, setTextDone] = useState<'shared' | 'copied' | null>(null);
+  // Story zuerst: so wird ein Look meist geteilt (Instagram, WhatsApp-Status). Beitrag 4:5 für Feed und Chats.
+  const [format, setFormat] = useState<PosterFormat>('story');
 
   const asText = async () => {
     setTextDone(await shareText(outfitShareText({ title, occasion, date, garments })));
@@ -75,8 +77,20 @@ function Sheet({
         <View style={styles.icon} />
       </View>
       <ScrollView contentContainerStyle={styles.content} testID="outfit-share-sheet">
-        <View style={styles.preview}>
-          <OutfitPoster ref={poster.ref} garments={garments} title={title} occasion={occasion} date={date} />
+        {/* Auch ohne Bild-Teilen (Web): die Karte im Story-Format eignet sich für einen Screenshot. */}
+        <View style={styles.formats}>
+          <Chip testID="outfit-share-story" label={t('Story 9:16')} selected={format === 'story'} onPress={() => setFormat('story')} />
+          <Chip testID="outfit-share-post" label={t('Beitrag 4:5')} selected={format === 'post'} onPress={() => setFormat('post')} />
+        </View>
+        <View style={[styles.preview, format === 'story' && styles.previewStory]}>
+          <OutfitPoster
+            ref={poster.ref}
+            garments={garments}
+            title={title}
+            occasion={occasion}
+            date={date}
+            format={format}
+          />
         </View>
         {poster.state === 'error' ? (
           <Notice tone="error" icon="alert-circle-outline" text={t('Das Bild konnte nicht erstellt werden. Teile es stattdessen als Text.')} style={styles.flush} />
@@ -88,7 +102,7 @@ function Sheet({
               label={poster.state === 'done' ? t('Geteilt') : t('Als Bild teilen')}
               icon={poster.state === 'done' ? 'checkmark' : 'share-outline'}
               loading={poster.state === 'busy'}
-              onPress={() => void poster.share(t('Outfit teilen'))}
+              onPress={() => void poster.share(t('Outfit teilen'), posterAspect(format))}
             />
             <View style={styles.center}>
               <TextLink testID="outfit-share-text" label={textDone ? t('Text geteilt') : SHARE_TEXT_LABEL} onPress={() => void asText()} />
@@ -139,6 +153,9 @@ const styles = StyleSheet.create({
   topTitle: { flex: 1, textAlign: 'center' },
   content: { padding: spacing.lg, gap: spacing.md, width: '100%', maxWidth: PREVIEW_MAX + spacing.lg * 2, alignSelf: 'center' },
   preview: { width: '100%', ...shadow.md },
+  // Story-Vorschau schmaler, damit sie samt Knopf auf den Bildschirm passt.
+  previewStory: { width: '72%', alignSelf: 'center' },
+  formats: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
   center: { alignItems: 'center' },
   privacy: { color: colors.textFaint },
   flush: { marginHorizontal: 0 },
