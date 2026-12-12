@@ -539,6 +539,7 @@
  "Der Link führt nicht zu einer Produktseite.": "Il link non porta a una pagina prodotto.",
  "Der Marktplatz braucht die Verbindung zum Server.": "Il Marketplace richiede la connessione al server.",
  "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.": "Il server non è raggiungibile al momento. Riprova tra poco.",
+ "Der Shop gibt das Bild nicht heraus. Mach einfach einen Screenshot vom Teil und wähle ihn hier aus – Name und Link übernehmen wir.": "Il negozio non fornisce l'immagine. Fai uno screenshot del capo e sceglilo qui: nome e link li teniamo noi.",
  "Der Sommer ist da.": "È arrivata l'estate.",
  "Der Speicher deiner Sicherung ist voll. Neue Fotos werden erst wieder gesichert, wenn Platz ist, zum Beispiel mit einem größeren Abo.": "Lo spazio del tuo backup è pieno. Le nuove foto verranno salvate di nuovo solo quando ci sarà spazio, per esempio con un abbonamento più grande.",
  "Der Stand in der Cloud": "Il contenuto del cloud",
@@ -1399,6 +1400,7 @@
  "Noch nichts da": "Ancora niente qui",
  "Noch nie getragen": "Mai indossato",
  "Noch nie getragen, {idle} im Schrank": "Mai indossato, da {idle} nell'armadio",
+ "Noch schneller: Im Shop oder in der Shop-App auf „Teilen“ tippen und den Kleiderschrank wählen.": "Ancora più veloce: nel negozio o nella sua app tocca «Condividi» e scegli l'Armadio.",
  "Noch {count} Fotos nötig ‖ Noch {count} Fotos nötig": {
   "one": "Serve ancora {count} foto",
   "other": "Servono ancora {count} foto"
@@ -1439,6 +1441,7 @@
  "Ohne Kamerazugriff bitte ein Foto aus der Galerie wählen.": "Senza accesso alla fotocamera, scegli una foto dalla galleria.",
  "Ohne Kamerazugriff geht es leider nicht. Bitte in den Einstellungen erlauben.": "Purtroppo senza accesso alla fotocamera non si può. Consentilo nelle Impostazioni.",
  "Ohne Kamerazugriff können keine Fotos aufgenommen werden. Du kannst stattdessen ein Foto aus der Galerie wählen.": "Senza accesso alla fotocamera non puoi scattare foto. In alternativa, puoi scegliere una foto dalla galleria.",
+ "Ohne Merken räumen wir Anproben nach {days} Tagen weg.": "Le prove non salvate vengono eliminate dopo {days} giorni.",
  "Ohne Namen": "Senza nome",
  "Ohne Preise.": "Senza prezzi.",
  "Ohne Preise. Geteilt wird nur dieses Bild.": "Senza prezzi. Viene condivisa solo questa immagine.",
@@ -1838,7 +1841,7 @@
  "Teile, Outfits und Fotos": "Capi, outfit e foto",
  "Teile, die schon lange auf ihren Auftritt warten": "Capi che aspettano da tempo il loro momento",
  "Teilen": "capi",
- "Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "La condivisione da altre app funziona con l'ultima versione dell'app per Android. Aggiornala e Armadio comparirà nel menu di condivisione.",
+ "Teilen aus anderen Apps geht mit der neuesten App-Version. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "La condivisione da altre app funziona con l'ultima versione dell'app. Scarica la versione attuale e l'Armadio comparirà nel menu di condivisione.",
  "Termine bleiben auf dem Handy.": "Gli eventi restano sul telefono.",
  "Testphase": "Periodo di prova",
  "Testphase vorbei": "Periodo di prova terminato",

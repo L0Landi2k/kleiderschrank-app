@@ -539,6 +539,7 @@
  "Der Link führt nicht zu einer Produktseite.": "Bağlantı bir ürün sayfasına yönlendirmiyor.",
  "Der Marktplatz braucht die Verbindung zum Server.": "Pazar Yeri için sunucu bağlantısı gerekli.",
  "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.": "Sunucuya şu anda ulaşılamıyor. Lütfen birazdan tekrar dene.",
+ "Der Shop gibt das Bild nicht heraus. Mach einfach einen Screenshot vom Teil und wähle ihn hier aus – Name und Link übernehmen wir.": "Mağaza görseli paylaşmıyor. Ürünün ekran görüntüsünü al ve burada seç – adı ve bağlantıyı biz alırız.",
  "Der Sommer ist da.": "Yaz geldi.",
  "Der Speicher deiner Sicherung ist voll. Neue Fotos werden erst wieder gesichert, wenn Platz ist, zum Beispiel mit einem größeren Abo.": "Yedek alanın doldu. Yer açılınca yeni fotoğraflar yeniden yedeklenir, örneğin daha büyük bir abonelikle.",
  "Der Stand in der Cloud": "Buluttaki sürüm",
@@ -1399,6 +1400,7 @@
  "Noch nichts da": "Henüz bir şey yok",
  "Noch nie getragen": "Henüz hiç giyilmedi",
  "Noch nie getragen, {idle} im Schrank": "Hiç giyilmedi, {idle} gardıropta",
+ "Noch schneller: Im Shop oder in der Shop-App auf „Teilen“ tippen und den Kleiderschrank wählen.": "Daha da hızlı: Mağazada veya mağaza uygulamasında “Paylaş”a dokun ve Gardırop'u seç.",
  "Noch {count} Fotos nötig ‖ Noch {count} Fotos nötig": {
   "one": "{count} fotoğraf daha gerekli",
   "other": "{count} fotoğraf daha gerekli"
@@ -1439,6 +1441,7 @@
  "Ohne Kamerazugriff bitte ein Foto aus der Galerie wählen.": "Kamera erişimi yoksa lütfen galeriden bir fotoğraf seç.",
  "Ohne Kamerazugriff geht es leider nicht. Bitte in den Einstellungen erlauben.": "Maalesef kamera erişimi olmadan olmuyor. Lütfen Ayarlar'dan izin ver.",
  "Ohne Kamerazugriff können keine Fotos aufgenommen werden. Du kannst stattdessen ein Foto aus der Galerie wählen.": "Kamera erişimi olmadan fotoğraf çekilemez. Bunun yerine galeriden bir fotoğraf seçebilirsin.",
+ "Ohne Merken räumen wir Anproben nach {days} Tagen weg.": "Kaydetmediğin denemeleri {days} gün sonra kaldırırız.",
  "Ohne Namen": "Adsız",
  "Ohne Preise.": "Fiyatlar olmadan.",
  "Ohne Preise. Geteilt wird nur dieses Bild.": "Fiyatlar olmadan. Yalnızca bu görsel paylaşılır.",
@@ -1838,7 +1841,7 @@
  "Teile, Outfits und Fotos": "Parçalar, kombinler ve fotoğraflar",
  "Teile, die schon lange auf ihren Auftritt warten": "Uzun süredir sahneye çıkmayı bekleyen parçalar",
  "Teilen": "parça",
- "Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Diğer uygulamalardan paylaşım, Android için en yeni uygulama sürümüyle çalışır. Güncel sürümü edin, Gardırop paylaşım menüsünde görünsün.",
+ "Teilen aus anderen Apps geht mit der neuesten App-Version. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Diğer uygulamalardan paylaşım, uygulamanın en yeni sürümüyle çalışır. Güncel sürümü yükle, Gardırop paylaşım menüsünde görünür.",
  "Termine bleiben auf dem Handy.": "Etkinlikler telefonunda kalır.",
  "Testphase": "Deneme Süresi",
  "Testphase vorbei": "Deneme Süresi bitti",

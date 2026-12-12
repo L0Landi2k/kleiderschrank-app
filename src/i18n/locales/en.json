@@ -539,6 +539,7 @@
  "Der Link führt nicht zu einer Produktseite.": "The link doesn't lead to a product page.",
  "Der Marktplatz braucht die Verbindung zum Server.": "The Marketplace needs a connection to the server.",
  "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.": "The server can't be reached right now. Please try again in a moment.",
+ "Der Shop gibt das Bild nicht heraus. Mach einfach einen Screenshot vom Teil und wähle ihn hier aus – Name und Link übernehmen wir.": "The shop won't hand over the image. Just take a screenshot of the item and pick it here – we'll keep the name and link.",
  "Der Sommer ist da.": "Summer is here.",
  "Der Speicher deiner Sicherung ist voll. Neue Fotos werden erst wieder gesichert, wenn Platz ist, zum Beispiel mit einem größeren Abo.": "Your backup storage is full. New photos will only be backed up again once there's space, for example with a bigger subscription.",
  "Der Stand in der Cloud": "The cloud version",
@@ -1399,6 +1400,7 @@
  "Noch nichts da": "Nothing here yet",
  "Noch nie getragen": "Never worn yet",
  "Noch nie getragen, {idle} im Schrank": "Never worn, {idle} in your wardrobe",
+ "Noch schneller: Im Shop oder in der Shop-App auf „Teilen“ tippen und den Kleiderschrank wählen.": "Even faster: tap “Share” in the shop or shop app and choose the Wardrobe.",
  "Noch {count} Fotos nötig ‖ Noch {count} Fotos nötig": {
   "one": "{count} more photo needed",
   "other": "{count} more photos needed"
@@ -1439,6 +1441,7 @@
  "Ohne Kamerazugriff bitte ein Foto aus der Galerie wählen.": "Without camera access, please choose a photo from your gallery.",
  "Ohne Kamerazugriff geht es leider nicht. Bitte in den Einstellungen erlauben.": "Sorry, this won't work without camera access. Please allow it in Settings.",
  "Ohne Kamerazugriff können keine Fotos aufgenommen werden. Du kannst stattdessen ein Foto aus der Galerie wählen.": "Photos can't be taken without camera access. You can choose a photo from your gallery instead.",
+ "Ohne Merken räumen wir Anproben nach {days} Tagen weg.": "Try-ons you don't save are cleared after {days} days.",
  "Ohne Namen": "Untitled",
  "Ohne Preise.": "No prices.",
  "Ohne Preise. Geteilt wird nur dieses Bild.": "No prices. Only this image is shared.",
@@ -1838,7 +1841,7 @@
  "Teile, Outfits und Fotos": "Items, outfits and photos",
  "Teile, die schon lange auf ihren Auftritt warten": "Items that have long been waiting for their moment",
  "Teilen": "items",
- "Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Sharing from other apps works with the latest Android version of the app. Get the update and Wardrobe will appear in the share menu.",
+ "Teilen aus anderen Apps geht mit der neuesten App-Version. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Sharing from other apps works with the latest app version. Get the current version and the Wardrobe will show up in the share menu.",
  "Termine bleiben auf dem Handy.": "Events stay on your phone.",
  "Testphase": "Free trial",
  "Testphase vorbei": "Free trial over",

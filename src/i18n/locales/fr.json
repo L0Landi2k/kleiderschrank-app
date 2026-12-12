@@ -539,6 +539,7 @@
  "Der Link führt nicht zu einer Produktseite.": "Le lien ne mène pas à une page produit.",
  "Der Marktplatz braucht die Verbindung zum Server.": "La Marketplace nécessite une connexion au serveur.",
  "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.": "Le serveur est injoignable pour le moment. Réessaie dans un instant.",
+ "Der Shop gibt das Bild nicht heraus. Mach einfach einen Screenshot vom Teil und wähle ihn hier aus – Name und Link übernehmen wir.": "La boutique ne fournit pas l'image. Fais simplement une capture d'écran de l'article et choisis-la ici – on garde le nom et le lien.",
  "Der Sommer ist da.": "L'été est là.",
  "Der Speicher deiner Sicherung ist voll. Neue Fotos werden erst wieder gesichert, wenn Platz ist, zum Beispiel mit einem größeren Abo.": "L'espace de ta sauvegarde est plein. Les nouvelles photos seront de nouveau sauvegardées dès qu'il y aura de la place, par exemple avec un abonnement plus grand.",
  "Der Stand in der Cloud": "La version dans le cloud",
@@ -1399,6 +1400,7 @@
  "Noch nichts da": "Rien pour l'instant",
  "Noch nie getragen": "Jamais portée",
  "Noch nie getragen, {idle} im Schrank": "Jamais portée, {idle} dans le dressing",
+ "Noch schneller: Im Shop oder in der Shop-App auf „Teilen“ tippen und den Kleiderschrank wählen.": "Encore plus rapide : dans la boutique ou son app, touche « Partager » et choisis le Dressing.",
  "Noch {count} Fotos nötig ‖ Noch {count} Fotos nötig": {
   "one": "Il manque {count} photo",
   "other": "Il manque {count} photos"
@@ -1439,6 +1441,7 @@
  "Ohne Kamerazugriff bitte ein Foto aus der Galerie wählen.": "Sans accès à l'appareil photo, choisis une photo dans ta galerie.",
  "Ohne Kamerazugriff geht es leider nicht. Bitte in den Einstellungen erlauben.": "Impossible sans accès à l'appareil photo. Autorise-le dans les Réglages.",
  "Ohne Kamerazugriff können keine Fotos aufgenommen werden. Du kannst stattdessen ein Foto aus der Galerie wählen.": "Sans accès à l'appareil photo, impossible de prendre des photos. Tu peux plutôt choisir une photo dans ta galerie.",
+ "Ohne Merken räumen wir Anproben nach {days} Tagen weg.": "Les essayages non enregistrés sont supprimés après {days} jours.",
  "Ohne Namen": "Sans nom",
  "Ohne Preise.": "Sans prix.",
  "Ohne Preise. Geteilt wird nur dieses Bild.": "Sans prix. Seule cette image est partagée.",
@@ -1838,7 +1841,7 @@
  "Teile, Outfits und Fotos": "Pièces, tenues et photos",
  "Teile, die schon lange auf ihren Auftritt warten": "Les pièces qui attendent leur heure depuis longtemps",
  "Teilen": "pièces",
- "Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Le partage depuis d'autres applis fonctionne avec la dernière version Android de l'appli. Installe la mise à jour et Dressing apparaîtra dans le menu de partage.",
+ "Teilen aus anderen Apps geht mit der neuesten App-Version. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Le partage depuis d'autres apps fonctionne avec la dernière version de l'app. Installe la version actuelle et le Dressing apparaîtra dans le menu de partage.",
  "Termine bleiben auf dem Handy.": "Tes rendez-vous restent sur ton téléphone.",
  "Testphase": "Période d'essai",
  "Testphase vorbei": "Période d'essai terminée",

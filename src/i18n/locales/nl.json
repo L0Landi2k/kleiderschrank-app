@@ -539,6 +539,7 @@
  "Der Link führt nicht zu einer Produktseite.": "De link leidt niet naar een productpagina.",
  "Der Marktplatz braucht die Verbindung zum Server.": "De Marketplace heeft een verbinding met de server nodig.",
  "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.": "De server is even niet bereikbaar. Probeer het zo nog eens.",
+ "Der Shop gibt das Bild nicht heraus. Mach einfach einen Screenshot vom Teil und wähle ihn hier aus – Name und Link übernehmen wir.": "De winkel geeft de afbeelding niet vrij. Maak gewoon een screenshot van het item en kies die hier – naam en link nemen we over.",
  "Der Sommer ist da.": "De zomer is er.",
  "Der Speicher deiner Sicherung ist voll. Neue Fotos werden erst wieder gesichert, wenn Platz ist, zum Beispiel mit einem größeren Abo.": "De opslag van je back-up is vol. Nieuwe foto's worden pas weer geback-upt als er ruimte is, bijvoorbeeld met een groter abonnement.",
  "Der Stand in der Cloud": "De versie in de cloud",
@@ -1399,6 +1400,7 @@
  "Noch nichts da": "Nog niets te zien",
  "Noch nie getragen": "Nog nooit gedragen",
  "Noch nie getragen, {idle} im Schrank": "Nog nooit gedragen, {idle} in je kast",
+ "Noch schneller: Im Shop oder in der Shop-App auf „Teilen“ tippen und den Kleiderschrank wählen.": "Nog sneller: tik in de winkel of de winkel-app op ‘Delen’ en kies de Kledingkast.",
  "Noch {count} Fotos nötig ‖ Noch {count} Fotos nötig": {
   "one": "Nog {count} foto nodig",
   "other": "Nog {count} foto's nodig"
@@ -1439,6 +1441,7 @@
  "Ohne Kamerazugriff bitte ein Foto aus der Galerie wählen.": "Kies zonder cameratoegang een foto uit je galerij.",
  "Ohne Kamerazugriff geht es leider nicht. Bitte in den Einstellungen erlauben.": "Zonder cameratoegang lukt het helaas niet. Sta dit toe in de instellingen.",
  "Ohne Kamerazugriff können keine Fotos aufgenommen werden. Du kannst stattdessen ein Foto aus der Galerie wählen.": "Zonder cameratoegang kun je geen foto's maken. Je kunt in plaats daarvan een foto uit je galerij kiezen.",
+ "Ohne Merken räumen wir Anproben nach {days} Tagen weg.": "Passessies die je niet bewaart, ruimen we na {days} dagen op.",
  "Ohne Namen": "Zonder naam",
  "Ohne Preise.": "Zonder prijzen.",
  "Ohne Preise. Geteilt wird nur dieses Bild.": "Zonder prijzen. Alleen deze afbeelding wordt gedeeld.",
@@ -1838,7 +1841,7 @@
  "Teile, Outfits und Fotos": "Items, outfits en foto's",
  "Teile, die schon lange auf ihren Auftritt warten": "Items die al lang op hun moment wachten",
  "Teilen": "items",
- "Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Delen vanuit andere apps werkt met de nieuwste app-versie voor Android. Download de update, dan verschijnt Kledingkast in het deelmenu.",
+ "Teilen aus anderen Apps geht mit der neuesten App-Version. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Delen vanuit andere apps werkt met de nieuwste app-versie. Haal de actuele versie, dan verschijnt de Kledingkast in het deelmenu.",
  "Termine bleiben auf dem Handy.": "Afspraken blijven op je telefoon.",
  "Testphase": "Proefperiode",
  "Testphase vorbei": "Proefperiode voorbij",

@@ -539,6 +539,7 @@
  "Der Link führt nicht zu einer Produktseite.": "El enlace no lleva a una página de producto.",
  "Der Marktplatz braucht die Verbindung zum Server.": "El Marketplace necesita conexión con el servidor.",
  "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.": "Ahora mismo no se puede conectar con el servidor. Vuelve a intentarlo en un momento.",
+ "Der Shop gibt das Bild nicht heraus. Mach einfach einen Screenshot vom Teil und wähle ihn hier aus – Name und Link übernehmen wir.": "La tienda no facilita la imagen. Haz una captura de pantalla de la prenda y elígela aquí: conservamos el nombre y el enlace.",
  "Der Sommer ist da.": "Ya llegó el verano.",
  "Der Speicher deiner Sicherung ist voll. Neue Fotos werden erst wieder gesichert, wenn Platz ist, zum Beispiel mit einem größeren Abo.": "El almacenamiento de tu copia de seguridad está lleno. Las fotos nuevas no se guardarán hasta que haya espacio, por ejemplo, con una suscripción mayor.",
  "Der Stand in der Cloud": "La versión en la nube",
@@ -1399,6 +1400,7 @@
  "Noch nichts da": "Aún no hay nada",
  "Noch nie getragen": "Nunca llevada",
  "Noch nie getragen, {idle} im Schrank": "Nunca usada, {idle} en el armario",
+ "Noch schneller: Im Shop oder in der Shop-App auf „Teilen“ tippen und den Kleiderschrank wählen.": "Aún más rápido: en la tienda o en su app, toca «Compartir» y elige el Armario.",
  "Noch {count} Fotos nötig ‖ Noch {count} Fotos nötig": {
   "one": "Falta {count} foto",
   "other": "Faltan {count} fotos"
@@ -1439,6 +1441,7 @@
  "Ohne Kamerazugriff bitte ein Foto aus der Galerie wählen.": "Sin acceso a la cámara, elige una foto de la galería.",
  "Ohne Kamerazugriff geht es leider nicht. Bitte in den Einstellungen erlauben.": "Lo sentimos, sin acceso a la cámara no funciona. Actívalo en Ajustes.",
  "Ohne Kamerazugriff können keine Fotos aufgenommen werden. Du kannst stattdessen ein Foto aus der Galerie wählen.": "Sin acceso a la cámara no se pueden hacer fotos. Puedes elegir una foto de la galería.",
+ "Ohne Merken räumen wir Anproben nach {days} Tagen weg.": "Las pruebas que no guardes se borran pasados {days} días.",
  "Ohne Namen": "Sin nombre",
  "Ohne Preise.": "Sin precios.",
  "Ohne Preise. Geteilt wird nur dieses Bild.": "Sin precios. Solo se comparte esta imagen.",
@@ -1838,7 +1841,7 @@
  "Teile, Outfits und Fotos": "Prendas, outfits y fotos",
  "Teile, die schon lange auf ihren Auftritt warten": "Prendas que llevan tiempo esperando su momento",
  "Teilen": "prendas",
- "Teilen aus anderen Apps geht mit der neuesten App-Version für Android. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Compartir desde otras apps funciona con la última versión de la app para Android. Actualízala y Armario aparecerá en el menú de compartir.",
+ "Teilen aus anderen Apps geht mit der neuesten App-Version. Hol dir die aktuelle Version, dann taucht der Kleiderschrank im Teilen-Menü auf.": "Compartir desde otras apps funciona con la versión más reciente de la app. Consigue la versión actual y el Armario aparecerá en el menú de compartir.",
  "Termine bleiben auf dem Handy.": "Los eventos no salen de tu teléfono.",
  "Testphase": "Periodo de prueba",
  "Testphase vorbei": "Periodo de prueba terminado",

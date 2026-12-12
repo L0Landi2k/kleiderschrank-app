@@ -57,7 +57,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Mail wird nie gespeichert; JSON-LD oder Haiku liefern nur Indizes für Bilder/Links. Teile landen im Shop-Eingang (`source='mail'`)
   und erst nach Bestätigung über `enqueueQuickImport` mit `preset` im Schrank. Produktseite in `Garment.sourceUrl` (nur über `safeSourceUrl`).
 - Native Module der APK-Runde 0.2.0 (`expo-sharing`, `expo-calendar`, `react-native-view-shot`) nur über die geschützten Lader in
-  `src/services/shareIn`, `shareImage`, `calendar` (nie oben importieren); Teilen in die App über `src/app/+native-intent.ts` → `/share`.
+  `src/services/shareIn`, `shareImage`, `calendar` (nie oben importieren); Teilen in die App (Android-Intent, iOS-Share-Extension mit App-Group `group.app.kleiderschrank.mobile`) über
+  `src/app/+native-intent.ts` → `/share`: Bild → Anprobe/Schrank, Shop-Link → Bild aus der Seite, sonst Screenshot wählen.
+  Shop-Anproben ohne Merken räumt `src/domain/shopRetention.ts` nach 30 Tagen weg (gemerkte bleiben).
   Kalender liest nur (READ_CALENDAR), Termine bleiben auf dem Gerät (`src/domain/calendarOccasion.ts`).
   Neue native Module = Versionssprung in `app.json` (runtimeVersion = App-Version), sonst bekommen alte APKs ein inkompatibles OTA.
 - Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte
