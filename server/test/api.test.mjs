@@ -1429,7 +1429,7 @@ test('Abstimmung und Einladungsbonus: anlegen, abstimmen, Grenzen, Ablauf, lösc
   });
 
   // Eingeschaltet, aber Impressum/Datenschutz fehlen: Status aus mit Grund, Seiten freundlich „noch nicht verfügbar“ (503)
-  await withWorker({ POLLS_ENABLED: '1', LEGAL_IMPRINT_URL: 'https://example.test/impressum' }, async (noLegal, persist) => {
+  await withWorker({ POLLS_ENABLED: '1', LEGAL_IMPRINT_URL: 'https://example.test/impressum', LEGAL_PRIVACY_URL: '' }, async (noLegal, persist) => {
     const acc = await (await noLegal.fetch('/v1/auth/anonymous', { method: 'POST' })).json();
     const auth = { authorization: `Bearer ${acc.token}`, 'content-type': 'application/json' };
     assert.deepEqual(await (await noLegal.fetch('/v1/polls/status', { headers: auth })).json(), { enabled: false, referral: false, appUrl: null, reason: 'legal_missing' });
