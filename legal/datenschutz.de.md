@@ -11,7 +11,8 @@ Diese Erklärung gilt für die App „Tuckly: Smarter Kleiderschrank“ (Android
 
 ## 1. Verantwortlicher
 
-Tuckly – Inhaber Andreas Eßer
+ModernMasterpieces – Inhaber Andreas Eßer
+(Tuckly ist eine Marke und ein Angebot von ModernMasterpieces)
 Am Schachenwald 32
 83527 Haag i. OB, Deutschland
 E-Mail: support@tuckly.de

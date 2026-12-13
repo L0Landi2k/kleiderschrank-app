@@ -23,7 +23,7 @@ prüfen; Kontolöschung (`server/src/auth.ts`, `deleteAccount`) muss sie mit lö
 
 ## Offene Punkte für Andreas / die Prüfung
 
-1. ~~Anschrift/Telefon~~ eingetragen (aus dem Impressum von ModernMasterpieces, 13.12.).
+1. ~~Anschrift/Telefon~~ eingetragen: Tuckly läuft über ModernMasterpieces (Inhaber Andreas Eßer, Kleinunternehmer § 19 UStG), bestätigt 13.12.
 2. Auftragsverarbeitungsverträge abschließen bzw. annehmen: Cloudflare, Anthropic, Google (Gemini API), RevenueCat, Sentry, Expo.
 3. ~~Aufsichtsbehörde~~ eingetragen: BayLDA.
 4. Juristisch klären: § 25 TDDDG für Geräte-Kennung (Testphasen-Sperre) und Sentry-Schalter „an“; Widerrufsrecht/§ 356a BGB bei

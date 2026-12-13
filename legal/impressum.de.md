@@ -6,7 +6,8 @@
 
 **Angaben gemäß § 5 DDG**
 
-Tuckly – Inhaber Andreas Eßer
+ModernMasterpieces – Inhaber Andreas Eßer
+(Tuckly ist eine Marke und ein Angebot von ModernMasterpieces)
 Am Schachenwald 32
 83527 Haag i. OB
 Deutschland
@@ -17,7 +18,6 @@ Telefon: +49 173 4522672
 
 **Umsatzsteuer**
 Kleinunternehmer gemäß § 19 UStG, daher keine Umsatzsteuer-Identifikationsnummer.
-[[Prüfen: Kleinunternehmerstatus bestätigen; falls eine W-IdNr. vorliegt, hier angeben.]]
 
 **Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV**
 Andreas Eßer, Anschrift wie oben
@@ -34,7 +34,7 @@ Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor e
 
 **Information pursuant to § 5 DDG (German Digital Services Act)**
 
-Tuckly – owner Andreas Eßer, Am Schachenwald 32, 83527 Haag i. OB, Germany
+ModernMasterpieces – owner Andreas Eßer (Tuckly is a brand of ModernMasterpieces), Am Schachenwald 32, 83527 Haag i. OB, Germany
 Email: support@tuckly.de · Phone: +49 173 4522672
 
 Small business under § 19 UStG (German VAT Act); no VAT ID.

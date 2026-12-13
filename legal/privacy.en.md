@@ -11,7 +11,7 @@ the public poll pages at `[[https://tuckly.de/p/…]]` and the website tuckly.de
 
 ## 1. Controller
 
-Tuckly – owner Andreas Eßer, Am Schachenwald 32, 83527 Haag i. OB, Germany. Email: support@tuckly.de
+ModernMasterpieces – owner Andreas Eßer (Tuckly is a brand of ModernMasterpieces), Am Schachenwald 32, 83527 Haag i. OB, Germany. Email: support@tuckly.de
 
 No data protection officer has been appointed because the legal requirements (§ 38 BDSG) are not met.
 

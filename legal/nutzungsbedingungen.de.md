@@ -10,7 +10,7 @@ Stand: [[Datum der Veröffentlichung]]
 
 ### § 1 Anbieter und Geltungsbereich
 
-(1) Die App „Tuckly: Smarter Kleiderschrank“ samt Web-Version und Browser-Erweiterung („Tuckly“) bietet Andreas Eßer (Tuckly),
+(1) Die App „Tuckly: Smarter Kleiderschrank“ samt Web-Version und Browser-Erweiterung („Tuckly“) bietet ModernMasterpieces, Inhaber Andreas Eßer,
 Am Schachenwald 32, 83527 Haag i. OB, E-Mail support@tuckly.de („wir“) an.
 
 (2) Diese Bedingungen gelten für die Nutzung von Tuckly durch Verbraucherinnen und Verbraucher. Abweichende Bedingungen gelten nicht.
