@@ -27,7 +27,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 | Kategorie → Datentyp | Erhoben | Geteilt | Optional? | Zwecke |
 |---|---|---|---|---|
 | Fotos und Videos → **Fotos** | Ja | Nein | Erforderlich (ohne KI-Einwilligung ist die App nicht nutzbar) | App-Funktionen |
-| Personenbezogene Daten → **Sonstige Infos** (KI-Modell aus eigenem Foto) | Ja | Nein | Optional | App-Funktionen |
+| Personenbezogene Daten → **Sonstige Infos** (KI-Modell aus eigenem Foto, optional Foto von hinten) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit |
 | Nachrichten → **E-Mails** (weitergeleitete Bestellmails, nur wenn Funktion aktiv) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
