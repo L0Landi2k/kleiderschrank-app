@@ -68,13 +68,14 @@ or aids – religion or health. We use it **only** to create your personal try-o
 identification**. If you prefer not to upload a photo, use the built-in default model.
 
 - Legal basis: your **consent** under Art. 6(1)(a) GDPR. The app asks for two separate consents:
-  1. **Photos of your clothes to the AI services** (recognition, shop photos, dressing) – before first AI use. Without it, AI features
-     are unavailable.
+  1. **Photos of your clothes to the AI services** (recognition, shop photos, dressing) – on first launch. As AI is the core of the
+     app, Tuckly cannot be used without this consent. [[Legal check: Art. 7(4) GDPR.]]
   2. **Your own photo for the personal Studio model** – separately, only when you upload a photo. Insofar as the photo reveals special
      categories of data, this is also explicit consent under Art. 9(2)(a) GDPR.
 - Withdrawal: you can withdraw both at any time (Profile → Privacy). If you withdraw consent for your own photo, we delete your personal
-  model and the app returns to the default model. If you withdraw AI consent, AI features stop; results already created stay on your
-  device until you delete them.
+  model on the device; with cloud backup enabled, the images are also removed from the server with the next backup. The app returns
+  to the default model. If you withdraw AI consent, the app asks again the next time you open it; without consent it cannot be used.
+  Your wardrobe stays on your device.
 - Providers:
   - **Anthropic PBC** (USA) / Anthropic Ireland Ltd.: commercial API data is not used for training and is deleted within 30 days;
     if flagged for policy violations it may be kept for up to 2 years.
@@ -82,7 +83,8 @@ identification**. If you prefer not to upload a photo, use the built-in default 
   - Data processing agreements (Art. 28 GDPR) are in place with both. [[Verify and conclude.]]
 - Our server does **not** store images when forwarding them to the AI services; it only counts cost and quota. (Images are stored only
   in features that say so: cloud backup, shop inbox, polls, marketplace.)
-- AI-generated images (shop photos, model, try-ons) are labelled as AI-generated in the app.
+- AI-generated images (shop photos, personal model, try-ons) are labelled "AI-generated" in the app; tapping the label lets you report
+  an inappropriate result by email to support@tuckly.de.
 
 ### 3.4 Our server (Cloudflare)
 
@@ -150,7 +152,8 @@ Reminders are **local notifications** on your device. We use no push service and
 
 To fix bugs, the app sends crash and error reports to **Sentry** (Functional Software, Inc., USA; data stored in the **EU region,
 Frankfurt**): error message, stack trace, app version, OS, device model, time and your anonymous account ID. **No photos, wardrobe
-content, text you enter or IP addresses are stored.** Reports are deleted after [[90]] days. You can switch crash reports off at any
+content, text you enter or IP addresses are stored**; no screenshots, no performance tracing, no console output, URLs without
+query strings. Reports are deleted after [[90]] days. You can switch crash reports off at any
 time (consent dialog or Profile → Privacy). Legal basis: Art. 6(1)(f) GDPR. Sentry DPA. [[conclude]]
 
 ### 3.15 App updates
@@ -193,7 +196,8 @@ name, please include your account ID (Profile → Account) in email requests. Yo
 
 ## 7. No obligation, no automated decisions
 
-You are not obliged to provide data; without AI transfers the AI features don't work, but the wardrobe itself remains usable.
+You are not obliged to provide data; without consent to the AI transfers Tuckly cannot be used (see 3.3); stored wardrobe data stays
+on your device.
 Suggestions, price estimates and purchase advice are recommendations; there is no automated decision with legal or similarly
 significant effect under Art. 22 GDPR.
 

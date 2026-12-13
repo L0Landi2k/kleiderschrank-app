@@ -26,7 +26,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 
 | Kategorie → Datentyp | Erhoben | Geteilt | Optional? | Zwecke |
 |---|---|---|---|---|
-| Fotos und Videos → **Fotos** | Ja | Nein | Erforderlich für KI-Funktionen (Nutzerin kann ohne KI nur lokal arbeiten → „optional“ angeben) | App-Funktionen |
+| Fotos und Videos → **Fotos** | Ja | Nein | Erforderlich (ohne KI-Einwilligung ist die App nicht nutzbar) | App-Funktionen |
 | Personenbezogene Daten → **Sonstige Infos** (KI-Modell aus eigenem Foto) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit |
@@ -49,7 +49,7 @@ Weitere Play-Formulare:
 - **Berechtigungen begründen:** Kamera/Fotos (Kleidung fotografieren), Kalender lesen (Anlässe vorschlagen, nur lokal),
   Benachrichtigungen (lokale Erinnerungen).
 - **KI-generierte Inhalte:** Play-Richtlinie für generative KI → Meldemöglichkeit für anstößige KI-Ergebnisse in der App nötig
-  („KI-Bild melden“). [[Noch nicht gebaut – Aufgabe für den Einwilligungs-/Store-Thread.]]
+  → gebaut (PR 45): „KI-generiert“-Kennzeichnung, Antippen öffnet Meldung per Mail an support@tuckly.de. Im Review erwähnen.
 
 ## Apple App Store – „App-Datenschutz“ (Privacy Nutrition Label)
 

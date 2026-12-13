@@ -82,13 +82,15 @@ Anprobe-Modell zu erzeugen und Kleidung darauf anzuziehen. Es findet **keine bio
 Foto hochladen möchtest, kannst du das mitgelieferte Standard-Modell nutzen.
 
 - Rechtsgrundlage: Deine **Einwilligung** nach Art. 6 Abs. 1 lit. a DSGVO. Die App fragt zwei Einwilligungen getrennt ab:
-  1. **Fotos deiner Kleidung an die KI-Dienste** (Erkennen, Shop-Fotos, Anziehen) – vor der ersten KI-Nutzung. Ohne sie sind die
-     KI-Funktionen nicht nutzbar.
+  1. **Fotos deiner Kleidung an die KI-Dienste** (Erkennen, Shop-Fotos, Anziehen) – beim ersten Start. Weil die KI der Kern der App
+     ist, lässt sich Tuckly ohne diese Einwilligung nicht nutzen.
+     [[Prüfhinweis: Kopplungsverbot Art. 7 Abs. 4 DSGVO – trägt „für den Kern der Leistung erforderlich“? Juristisch bestätigen.]]
   2. **Dein eigenes Foto für das persönliche Studio-Modell** – gesondert und erst, wenn du ein Foto hochlädst. Soweit das Foto
      besondere Kategorien von Daten erkennen lässt, ist dies zugleich eine ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO.
 - Widerruf: Beide Einwilligungen kannst du jederzeit in der App widerrufen (Profil → Datenschutz). Widerrufst du die Einwilligung zum
-  eigenen Foto, löschen wir dein persönliches Modell und die App nutzt wieder das Standard-Modell. Widerrufst du die KI-Einwilligung,
-  sind die KI-Funktionen nicht mehr nutzbar; bereits erstellte Ergebnisse bleiben auf deinem Gerät, bis du sie löschst.
+  eigenen Foto, löschen wir dein persönliches Modell auf dem Gerät; bei eingeschalteter Cloud-Sicherung verschwinden die Bilder mit der
+  nächsten Sicherung auch vom Server. Die App nutzt dann wieder das Standard-Modell. Widerrufst du die KI-Einwilligung, fragt die App
+  beim nächsten Öffnen erneut; ohne Zustimmung ist sie nicht nutzbar. Dein Schrank bleibt dabei auf deinem Gerät erhalten.
 - Umgang durch die Anbieter:
   - **Anthropic PBC** (USA) bzw. Anthropic Ireland Ltd.: Daten aus der kommerziellen API werden laut Anbieter nicht zum Training
     verwendet und innerhalb von 30 Tagen gelöscht; bei einem Verdacht auf Richtlinienverstöße können sie bis zu 2 Jahre gespeichert werden.
@@ -98,7 +100,8 @@ Foto hochladen möchtest, kannst du das mitgelieferte Standard-Modell nutzen.
     „Data Processing Addendum“ für die Gemini API – Rolle (Auftragsverarbeiter) bestätigen.]]
 - Unser Server speichert die Bilder bei der Weiterleitung an die KI-Dienste **nicht**; er zählt nur Kosten und Kontingent.
   (Gespeichert werden Bilder nur in den Funktionen, die das ausdrücklich beschreiben: Cloud-Sicherung, Shop-Eingang, Abstimmung, Marktplatz.)
-- KI-erzeugte Bilder (Shop-Fotos, Modell, Anproben) sind in der App als KI-generiert gekennzeichnet.
+- KI-erzeugte Bilder (Shop-Fotos, persönliches Modell, Anproben) sind in der App als „KI-generiert“ gekennzeichnet. Über diese
+  Kennzeichnung kannst du ein unpassendes oder anstößiges Ergebnis per E-Mail an support@tuckly.de melden.
 
 ### 3.4 Unser Server (Cloudflare)
 
@@ -198,7 +201,8 @@ Push-Dienst und speichern keine Push-Token.
 Damit wir Fehler beheben können, sendet die App bei einem Absturz oder Fehler einen Bericht an **Sentry** (Functional Software, Inc.,
 USA; Datenspeicherung in der **EU-Region Frankfurt**): Fehlermeldung, technischer Ablauf (Stacktrace), App-Version, Betriebssystem,
 Gerätemodell, Zeitpunkt und deine anonyme Kontokennung. **Fotos, Schrankinhalte, eingegebene Texte und IP-Adressen werden nicht
-gespeichert.** Berichte werden nach [[90]] Tagen gelöscht.
+gespeichert**; es gibt keine Bildschirmfotos, keine Leistungsmessung, keine Konsolen-Ausgaben, und Adressen werden ohne Abfrageteil
+übertragen. Berichte werden nach [[90]] Tagen gelöscht.
 
 Du kannst Absturzberichte jederzeit ausschalten (Einwilligungsdialog bzw. Profil → Datenschutz → „Absturzberichte senden“).
 
@@ -249,7 +253,7 @@ Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art
 jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO).
 
 Viele Rechte kannst du direkt in der App ausüben: **Konto löschen** (Profil → Konto), **Cloud-Sicherung löschen**, **Einwilligung zur
-KI-Nutzung widerrufen** (Profil → Datenschutz). [[Export des Schranks (Art. 20) ist noch nicht gebaut: bis dahin per E-Mail-Anfrage
+KI-Nutzung widerrufen** (Profil → Datenschutz). Kontolöschung ohne App: Anleitung unter https://tuckly.de/konto-loeschen. [[Export des Schranks (Art. 20) ist noch nicht gebaut: bis dahin per E-Mail-Anfrage
 oder Funktion ergänzen.]] Weil wir dich nicht namentlich kennen, nenne bei
 Anfragen per E-Mail bitte deine Kontokennung (Profil → Konto).
 
@@ -258,8 +262,8 @@ Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. bei der
 
 ## 7. Pflicht zur Bereitstellung, keine automatisierten Entscheidungen
 
-Du musst uns keine Daten geben. Ohne die Übermittlung an die KI-Dienste funktionieren die KI-Funktionen allerdings nicht; der Schrank
-selbst (Fotos, Outfits, Tagebuch) bleibt nutzbar. Outfit-Vorschläge, Preisschätzungen und Kaufberatung sind Empfehlungen; es gibt keine
+Du musst uns keine Daten geben. Ohne die Einwilligung zur Übermittlung an die KI-Dienste lässt sich Tuckly allerdings nicht nutzen
+(siehe 3.3); bereits gespeicherte Schrankdaten bleiben auf deinem Gerät. Outfit-Vorschläge, Preisschätzungen und Kaufberatung sind Empfehlungen; es gibt keine
 automatisierte Entscheidung mit rechtlicher oder ähnlich erheblicher Wirkung im Sinne von Art. 22 DSGVO.
 [[Marktplatz: automatische Sperren prüfen – falls automatisch, Art. 22 und DSA-Begründungspflicht beachten.]]
 
