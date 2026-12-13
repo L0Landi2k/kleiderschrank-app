@@ -1,6 +1,6 @@
 # Redaktionsleitfaden Tuckly-Blog
 
-Gilt für jeden Artikel auf tuckly.de/blog und für die Wochenaufgabe auf dem 24/7-Rechner (`WOCHENAUFGABE.md`).
+Gilt für jeden Artikel auf tuckly.de/blog und für die geplante Cloud-Aufgabe, die jeden Sonntag einen Artikel schreibt (`WOCHENAUFGABE.md`).
 Ziel: Jede Woche **ein** ausführlicher, wirklich nützlicher Artikel, der auch ohne die App lesenswert ist. Lieber eine Woche
 auslassen als einen dünnen Artikel veröffentlichen (Google bewertet massenhaft erzeugte, dünne Inhalte als Spam:
 „scaled content abuse“, und das ganze Projekt hängt an der Glaubwürdigkeit der Seite).
@@ -63,7 +63,7 @@ Länge: **1.800–3.000 Wörter** (Prüfung verlangt mindestens 1.500). Länge i
 ## Bilder
 
 - Titelbild (quer) plus mindestens 2 Bilder im Text (hoch), alle WebP unter `site/src/img/blog/<slug>/`.
-- Erzeugen mit `node tools/blog/bild.mjs --out … --format quer|hoch "Motiv auf Englisch"` (Gemini, ca. 0,13 € je Bild; Stil ist im Skript festgelegt:
+- Motive in `site/src/img/blog/<slug>/bilder.json` festhalten, erzeugen mit `node tools/blog/bilder-nachholen.mjs <slug>` bzw. einzeln `node tools/blog/bild.mjs --out … --format quer|hoch "Motiv auf Englisch"` (Gemini, ca. 0,13 € je Bild; Stil ist im Skript festgelegt:
   warmes Off-White, Camel, Tageslicht, keine Schrift/Logos). Bevorzugt Flatlays und Szenen ohne erkennbare Gesichter.
 - Jedes Bild ansehen, bevor es verwendet wird: falsche Hände, doppelte Schuhe, Schrift, Logos, unpassende Teile = neu erzeugen.
 - Bildunterschrift endet mit „Bild: KI-generiert“ (Transparenz, AI Act Art. 50). Keine Bilder echter Personen, keine fremden Fotos ohne Lizenz.
@@ -79,6 +79,7 @@ Länge: **1.800–3.000 Wörter** (Prüfung verlangt mindestens 1.500). Länge i
 - Erscheinungstag: **dienstags**. Die Seite baut täglich um 05:15 UTC neu (`.github/workflows/site.yml`); ein Artikel mit Datum in der
   Zukunft liegt bis dahin unsichtbar im Repo. Vorschau lokal: `BLOG_DRAFTS=1 node site/build.mjs`.
 - Vor dem Commit: `node tools/blog/pruefen.mjs <slug>` muss grün sein und `node site/build.mjs` fehlerfrei laufen.
+- PR-Titel „Blog: …“ + nur Blog-Dateien → `.github/workflows/blog-publish.yml` erzeugt fehlende Bilder, prüft und merged automatisch.
 - Nach Erscheinen: Search Console → URL prüfen → Indexierung beantragen (wenn Zugang), Social-Paket abarbeiten.
 
 ## Social Media zu jedem Artikel
