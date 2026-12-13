@@ -10,8 +10,8 @@ Last updated: [[publication date]]
 
 ### 1. Provider and scope
 
-(1) The app "Tuckly: Smart Wardrobe", its web version and browser extension ("Tuckly") are provided by [[First name Last name]],
-[[address]], Germany, email support@tuckly.de ("we").
+(1) The app "Tuckly: Smart Wardrobe", its web version and browser extension ("Tuckly") are provided by Andreas Eßer (Tuckly),
+Am Schachenwald 32, 83527 Haag i. OB, Germany, email support@tuckly.de ("we").
 (2) These terms apply to consumers' use of Tuckly. For purchases via the App Store or Google Play, Apple's or Google's terms also apply.
 (3) Minimum age: 16.
 

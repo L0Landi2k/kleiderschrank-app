@@ -23,9 +23,9 @@ prüfen; Kontolöschung (`server/src/auth.ts`, `deleteAccount`) muss sie mit lö
 
 ## Offene Punkte für Andreas / die Prüfung
 
-1. Anschrift für Impressum (ladungsfähig) und Telefon/zweiter Kontaktweg.
+1. ~~Anschrift/Telefon~~ eingetragen (aus dem Impressum von ModernMasterpieces, 13.12.).
 2. Auftragsverarbeitungsverträge abschließen bzw. annehmen: Cloudflare, Anthropic, Google (Gemini API), RevenueCat, Sentry, Expo.
-3. Zuständige Datenschutz-Aufsichtsbehörde (Bundesland) eintragen.
+3. ~~Aufsichtsbehörde~~ eingetragen: BayLDA.
 4. Juristisch klären: § 25 TDDDG für Geräte-Kennung (Testphasen-Sperre) und Sentry-Schalter „an“; Widerrufsrecht/§ 356a BGB bei
    Store-Käufen; Kostengrenze „faire Nutzung“ transparent genug; Umsatzsteuer bei Store-Verkäufen (Kleinunternehmer).
 5. Noch nicht gebaut, aber im Text angenommen: Export des Schranks (Art. 20), Löschung inaktiver Konten, Meldefunktion für öffentliche
