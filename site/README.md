@@ -14,5 +14,5 @@ mit Änderungen in `site/` oder `legal/` (`.github/workflows/site.yml`).
 - Lokal: `node site/build.mjs`, dann `cd site && npx wrangler d1 migrations apply kleiderschrank --local && npx wrangler dev`.
 
 Vor dem Livegang auf tuckly.de: Impressum/Datenschutz ohne `[[…]]` und geprüft, Brevo eingerichtet (Secret `BREVO_API_KEY`, `BREVO_LIST_ID` und `BREVO_DOI_TEMPLATE_ID` in `wrangler.toml`; Bestätigung landet auf `/warteliste-bestaetigt/`), dann im
-Cloudflare-Dashboard Workers → tuckly-site → Domains „tuckly.de“ + „www.tuckly.de“ hinzufügen (ersetzt die INWX-Park-Einträge) und
-`SITE_INDEX: '1'` im Workflow setzen.
+Erledigt (13.12.2026): Workers → tuckly-site → Domains „tuckly.de“ + „www.tuckly.de“ (INWX-Park-Einträge gelöscht), Redirect Rule
+der Zone „www → tuckly.de“ (301, Query bleibt), `SITE_INDEX: '1'` im Workflow (robots.txt mit Sitemap, sitemap.xml).
