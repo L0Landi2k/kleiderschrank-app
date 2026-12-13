@@ -1,5 +1,6 @@
 // Baut die Landingpage (site/src → site/dist): Startseite, Rechtsseiten aus legal/*.md, Konto löschen.
 // SITE_INDEX=1 erlaubt Suchmaschinen (erst setzen, wenn Impressum/Datenschutz geprüft und ohne Platzhalter sind).
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -284,4 +285,24 @@ writeFileSync(join(out, '404.html'), page('Seite nicht gefunden', '<h1>Seite nic
 const pages = ['/', '/blog/', ...articles.map((a) => `/blog/${a.slug}/`), '/datenschutz/', '/nutzungsbedingungen/', '/impressum/', '/konto-loeschen/', '/en/privacy/', '/en/terms/'];
 writeFileSync(join(out, 'robots.txt'), index ? `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
 if (index) writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${SITE_URL}${p}</loc><lastmod>${lastmod[p] ?? today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+// Cache-Busting: Bilder, CSS und JS bekommen ?v=<Inhalts-Hash>, damit Browser nach einem Bildtausch nicht
+// eine Woche lang die alte Fassung aus dem Cache zeigen (Cache-Control für /img/* = 7 Tage).
+const hashes = new Map();
+const version = (rel) => {
+  if (!hashes.has(rel)) {
+    try { hashes.set(rel, createHash('sha256').update(readFileSync(join(out, rel))).digest('hex').slice(0, 8)); } catch { hashes.set(rel, ''); }
+  }
+  return hashes.get(rel);
+};
+const bust = (dir) => {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const f = join(dir, e.name);
+    if (e.isDirectory()) { bust(f); continue; }
+    if (!e.name.endsWith('.html')) continue;
+    const html = readFileSync(f, 'utf8').replace(/(src|href)="\/((?:img\/[^"?#]+)|styles\.css|motion\.js|waitlist\.js)"/g,
+      (m, attr, rel) => { const v = version(rel); return v ? `${attr}="/${rel}?v=${v}"` : m; });
+    writeFileSync(f, html);
+  }
+};
+bust(out);
 console.log(`Seite gebaut (${index ? 'indexierbar' : 'noindex'}), offene Platzhalter in Rechtstexten: ${placeholders}`);
