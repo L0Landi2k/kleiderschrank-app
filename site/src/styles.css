@@ -83,12 +83,6 @@ nav a:not(.pill):hover { color: var(--ink); }
 .dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--camel); }
 .dot.rain::after { background: #5A7FA8; }
 
-/* Laufband */
-.marquee { border-block: 1px solid var(--line); background: var(--card); overflow: hidden; padding: 18px 0; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-.marquee-track { display: flex; gap: 48px; width: max-content; animation: marquee 50s linear infinite; }
-.marquee img { width: 84px; height: 84px; object-fit: contain; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
-@keyframes marquee { to { transform: translateX(calc(-50% - 24px)); } }
 
 /* So geht's mit Scan */
 .how { padding: 120px 0; }
@@ -101,11 +95,8 @@ nav a:not(.pill):hover { color: var(--ink); }
 .scan { position: relative; display: grid; place-items: center; min-height: 520px; }
 .scan-card { position: relative; width: 340px; height: 420px; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 70px rgba(60,45,25,.16); }
 .scan-photo, .scan-clean { position: absolute; inset: 0; display: grid; place-items: center; }
-.scan-photo { background: radial-gradient(120% 90% at 30% 20%, #d9cdbd, #b9a993 60%, #9d8c76); }
-.scan-photo::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 3px, transparent 3px 11px), radial-gradient(60% 40% at 70% 80%, rgba(0,0,0,.18), transparent); }
-.scan-photo img { width: 74%; rotate: -9deg; translate: 10px 12px; filter: drop-shadow(10px 18px 16px rgba(40,30,15,.35)) saturate(.85) brightness(.92); }
-.scan-clean { background: #fff; clip-path: inset(0 0 0 100%); }
-.scan-clean img { width: 70%; }
+.scan-photo img, .scan-clean img { width: 100%; height: 100%; object-fit: cover; }
+.scan-clean { background: #F0F0EF; clip-path: inset(0 0 0 100%); }
 .scan-line { position: absolute; top: 0; bottom: 0; left: 100%; width: 3px; background: linear-gradient(var(--camel), #E8C98F); box-shadow: 0 0 24px 6px rgba(232,201,143,.7); }
 .scan-label { position: absolute; left: 16px; bottom: 16px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.88); }
 .scan-label.b { opacity: 0; background: var(--ink); color: #fff; }
@@ -119,7 +110,7 @@ nav a:not(.pill):hover { color: var(--ink); }
 @keyframes labelB { 0%, 36% { opacity: 0; } 42%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
 .tags { position: absolute; inset: 0; pointer-events: none; }
 .tag { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 24px rgba(60,45,25,.10); display: flex; align-items: center; gap: 8px; opacity: 0; }
-.sw { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(90deg, #EFE6D6 50%, #1F2A44 50%); border: 1px solid var(--line); }
+.sw { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(90deg, #66758A 50%, #fff 50%); border: 1px solid var(--line); }
 .t1 { left: 0; top: 40px; } .t2 { right: 0; top: 90px; } .t3 { left: 2%; top: 190px; } .t4 { right: -2%; top: 290px; } .t5 { left: -2%; top: 300px; } .t6 { right: 4%; bottom: 30px; background: var(--ink); color: #fff; border-color: var(--ink); }
 .scan.in .tag { animation: tagIn 7s .4s infinite; }
 .scan.in .t2 { animation-delay: .55s; } .scan.in .t3 { animation-delay: .7s; } .scan.in .t4 { animation-delay: .85s; } .scan.in .t5 { animation-delay: 1s; } .scan.in .t6 { animation-delay: 1.15s; }
@@ -326,13 +317,11 @@ nav a:not(.pill):hover { color: var(--ink); }
   .tile.chat, .tile.trip { grid-column: auto; }
   .usp, .story, .all, .privacy, .faq { padding: 80px 0; }
   .section-head { margin-bottom: 40px; }
-  .marquee img { width: 64px; height: 64px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
   .split .w > span, .rise { transform: none; opacity: 1; }
-  .marquee-track { animation: none; }
   .scan-clean { clip-path: none !important; } .scan-line, .scan-label.a { display: none; } .scan-label.b, .tag, .bubbles span, .why span { opacity: 1 !important; transform: none !important; }
   .typing { display: none !important; }
   .js [data-reveal] { opacity: 1; transform: none; }
