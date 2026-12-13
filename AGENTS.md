@@ -102,7 +102,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Dienstleister oder längere Speicherung = im selben PR `legal/datenschutz.de.md`, `privacy.en.md` und `store-datenschutzangaben.md` anpassen.
 - Landingpage (`site/`, Worker `tuckly-site`, Workflow `site.yml`): Startseite + Warteliste (`site/worker.ts`, Tabelle `waitlist` in derselben D1,
   Migration 0012), Rechtsseiten werden aus `legal/*.md` gebaut (`/datenschutz`, `/nutzungsbedingungen`, `/impressum`, `/konto-loeschen`).
-  noindex, bis `SITE_INDEX: '1'`; eigene Domain erst nach geprüften Rechtstexten im Dashboard verbinden. Details `site/README.md`.
+  Live auf tuckly.de (indexiert). Ratgeber-Artikel: Markdown mit Kopf (title, description, date) in `site/src/ratgeber/`, Seiten,
+  Sitemap und Article-JSON-LD baut `site/build.mjs`; FAQ der Startseite steht dort als Liste `FAQ` (HTML + FAQPage). Bewegung in
+  `site/src/motion.js` (kein Inline-Skript, CSP bleibt streng). Nur fertige Funktionen bewerben. Details `site/README.md`.
 - Store-Grafiken: Screenshots aus der echten App per `tools/screenshots/` (README dort), Ablage `store/screenshots/ios-6.9/de-DE/` und
   `fastlane/metadata/android/de-DE/images/` (auch Icon 512 und Feature-Grafik). App-Icon = Bügel „5 Symmetrisch“ (Dez 2026).
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
