@@ -28,6 +28,32 @@ const form = (id) => `<form class="wl" data-waitlist novalidate>
   <p class="wl-msg" role="status" aria-live="polite"></p>
 </form>`;
 
+// Häufige Fragen: einmal hier, daraus HTML (Startseite) und strukturierte Daten (FAQPage) für Suchmaschinen.
+const FAQ = [
+  ['Wann kommt Tuckly?', 'Wir planen den Start im App Store und bei Google Play Anfang 2027. Trag dich in die Warteliste ein, dann bekommst du eine Nachricht, sobald es losgeht.'],
+  ['Was kostet Tuckly?', 'Du kannst Tuckly 14 Tage kostenlos mit allen Funktionen testen. Danach geht es mit einem Abo weiter; die Preise siehst du vor dem Abschluss im Store. Kündigen geht jederzeit über App Store oder Google Play.'],
+  ['Ist Tuckly nur für Frauen?', 'Nein. Beim Start wählst du Damen, Herren oder einen individuellen Schrank. Vorschläge und Anprobe richten sich danach.'],
+  ['Muss ich meinen ganzen Schrank fotografieren?', 'Nein. Tuckly kombiniert ab dem ersten Teil. Am besten fängst du mit deinen Lieblingsteilen an und ergänzt nach und nach, auch mehrere Teile auf einem Foto.'],
+  ['Wie funktioniert die virtuelle Anprobe?', 'Jedes Teil wird einmal an das Studio-Modell angepasst. Danach wischst du dich frei durch Kombinationen und tippst auf „Anziehen“, um den Look fotorealistisch zu sehen. Wenn du möchtest, erstellt Tuckly aus einem Foto von dir ein eigenes Modell; dafür fragt die App extra um Zustimmung. Wie viele Anproben im Monat dabei sind, hängt vom Abo ab.'],
+  ['Kann ich Kleidung aus Onlineshops anprobieren?', 'Ja. Teile einen Screenshot oder den Link aus der Shop-App mit Tuckly. Du siehst, wie viele Kombinationen mit deinen Sachen möglich sind, ob du schon etwas Ähnliches hast, und kannst das Teil mit deinen eigenen Sachen anprobieren.'],
+  ['Was passiert mit meinen Fotos?', 'Dein Schrank liegt auf deinem Handy. Zur Erkennung und für die Shop-Bilder gehen Fotos mit deiner Zustimmung an unsere KI-Dienstleister, die sie nach ihren Bedingungen nicht zum Training nutzen. Eine Cloud-Sicherung gibt es nur, wenn du sie einschaltest. Alle Details stehen in der Datenschutzerklärung.'],
+  ['Auf welchen Geräten läuft Tuckly?', 'Auf iPhone und Android-Handys. Die App gibt es auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Portugiesisch und Türkisch.'],
+];
+const faqHtml = FAQ.map(([q, a], i) => `<details class="qa"${i === 0 ? ' open' : ''} data-reveal><summary><h3>${q}</h3><span class="plus" aria-hidden="true"></span></summary><p>${a.replace('Datenschutzerklärung', '<a href="/datenschutz">Datenschutzerklärung</a>')}</p></details>`).join('\n');
+const SITE_URL = 'https://tuckly.de';
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: 'Tuckly', url: `${SITE_URL}/`, logo: `${SITE_URL}/img/apple-touch-icon.png`, email: 'support@tuckly.de',
+      parentOrganization: { '@type': 'Organization', name: 'ModernMasterpieces' } },
+    { '@type': 'WebSite', '@id': `${SITE_URL}/#web`, name: 'Tuckly', url: `${SITE_URL}/`, inLanguage: 'de-DE', publisher: { '@id': `${SITE_URL}/#org` } },
+    { '@type': 'MobileApplication', name: 'Tuckly: Smarter Kleiderschrank', operatingSystem: 'iOS, Android', applicationCategory: 'LifestyleApplication',
+      description: 'Digitaler Kleiderschrank mit Outfit-Vorschlägen nach Wetter und Anlass, virtueller Anprobe am eigenen Modell und Shop-Check vor dem Kauf.',
+      inLanguage: ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl', 'pt', 'tr'], image: `${SITE_URL}/img/og.jpg`, publisher: { '@id': `${SITE_URL}/#org` } },
+    { '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ],
+}).replace(/</g, '\\u003c');
+
 /** Kleiner Markdown-Umsetzer für die Rechtstexte: Überschriften, Absätze, Listen, Tabellen, Zitate, Fett, Code, Links. */
 function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function inline(s) {
@@ -115,10 +141,10 @@ export function markdown(md) {
   return html.join('\n');
 }
 
-const page = (title, body, description = '') => `<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+const page = (title, body, description = '', path = '') => `<!doctype html>
+<html lang="${path.startsWith('/en/') ? 'en' : 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} – Tuckly</title>${description ? `<meta name="description" content="${description}">` : ''}
-${robots}<meta name="theme-color" content="#F7F4EE"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${robots}${path ? `<link rel="canonical" href="${SITE_URL}${path}">` : ''}<meta name="theme-color" content="#F7F4EE"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css"></head><body>
 <header class="top"><div class="wrap top-in"><a class="brand" href="/" aria-label="Tuckly Startseite">${LOGO}<span>Tuckly</span></a>
 <nav><a class="pill small" href="/#warteliste">Auf die Warteliste</a></nav></div></header>
@@ -129,13 +155,15 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(src, 'img'), join(out, 'img'), { recursive: true });
 cpSync(join(src, 'fonts'), join(out, 'fonts'), { recursive: true });
-for (const f of ['styles.css', 'waitlist.js', 'favicon.svg', '_headers']) cpSync(join(src, f), join(out, f));
+for (const f of ['styles.css', 'waitlist.js', 'motion.js', 'favicon.svg', '_headers']) cpSync(join(src, f), join(out, f));
 
 const home = readFileSync(join(src, 'index.html'), 'utf8')
   .replace('<!--ROBOTS-->', robots)
   .replace('<!--LOGO-->', LOGO)
   .replace('<!--FORM:hero-->', form('hero'))
   .replace('<!--FORM:cta-->', form('cta'))
+  .replace('<!--FAQ-->', faqHtml)
+  .replace('<!--JSONLD-->', `<script type="application/ld+json">${jsonLd}</script>`)
   .replace('<!--FOOTER-->', footer);
 writeFileSync(join(out, 'index.html'), home);
 
@@ -148,19 +176,25 @@ const docs = [
   ['en/terms', 'Terms of Use', join(legal, 'terms.en.md')],
 ];
 let placeholders = 0;
+// Beschreibungen für Suchergebnisse der Rechtsseiten
+const DESCRIPTIONS = {
+  'Konto löschen': 'So löschst du dein Tuckly-Konto und alle Daten auf unseren Servern.',
+  Datenschutzerklärung: 'Welche Daten die Tuckly-App und tuckly.de verarbeiten, wofür, wie lange und welche Rechte du hast.',
+  Nutzungsbedingungen: 'Nutzungsbedingungen der Tuckly-App: Testphase, Abo, Kündigung, Widerruf und Regeln für Inhalte.',
+  Impressum: 'Impressum von Tuckly, einem Angebot von ModernMasterpieces, Inhaber Andreas Eßer.',
+};
 for (const [path, title, file] of docs) {
   const md = readFileSync(file, 'utf8');
   placeholders += (md.match(/\[\[/g) ?? []).length;
   mkdirSync(join(out, path), { recursive: true });
-  writeFileSync(join(out, path, 'index.html'), page(title, markdown(md), title === 'Konto löschen' ? 'So löschst du dein Tuckly-Konto und alle Daten auf unseren Servern.' : ''));
+  writeFileSync(join(out, path, 'index.html'), page(title, markdown(md), DESCRIPTIONS[title] ?? '', `/${path}/`));
 }
 // Ziel nach Klick auf den Bestätigungslink in der Double-Opt-in-Mail (Brevo).
 mkdirSync(join(out, 'warteliste-bestaetigt'), { recursive: true });
 writeFileSync(join(out, 'warteliste-bestaetigt', 'index.html'), page('Anmeldung bestätigt', '<h1>Danke, du bist dabei</h1><p>Deine E-Mail-Adresse ist bestätigt. Wir schreiben dir einmal, sobald Tuckly im App Store und bei Google Play verfügbar ist. Abmelden kannst du dich jederzeit über den Link in unserer Mail oder per Nachricht an support@tuckly.de.</p><p><a href="/">Zur Startseite</a></p>'));
 writeFileSync(join(out, '404.html'), page('Seite nicht gefunden', '<h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht (mehr). <a href="/">Zur Startseite</a></p>'));
 // Sitemap nur für die öffentliche Domain (Bestätigungsseite und 404 bewusst nicht).
-const SITE = 'https://tuckly.de';
 const pages = ['/', '/datenschutz/', '/nutzungsbedingungen/', '/impressum/', '/konto-loeschen/', '/en/privacy/', '/en/terms/'];
-writeFileSync(join(out, 'robots.txt'), index ? `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
-if (index) writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(join(out, 'robots.txt'), index ? `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
+if (index) writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${SITE_URL}${p}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 console.log(`Seite gebaut (${index ? 'indexierbar' : 'noindex'}), offene Platzhalter in Rechtstexten: ${placeholders}`);

@@ -30,6 +30,7 @@ if(want('studio'))await shot('studio','/studio',async()=>{await p.evaluate((img)
 if(want('tagebuch'))await shot('tagebuch','/diary');
 if(want('recap'))await shot('recap','/recap/2026-11');
 if(want('style'))await shot('style','/style');
+if(want('week'))await shot('week','/week');
 const tweed=j.state.garments.find(g=>g.name.startsWith('Cremefarbene Tweed')).id;
 if(want('detail'))await shot('detail','/garment/'+tweed);
 if(want('detail2'))await shot('detail2','/garment/'+tweed,async()=>{await p.mouse.move(215,500);await p.mouse.wheel(0,700);await p.waitForTimeout(800)});

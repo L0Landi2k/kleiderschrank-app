@@ -3,103 +3,298 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tuckly – Dein smarter Kleiderschrank</title>
-<meta name="description" content="Tuckly macht aus deinem Kleiderschrank einen Onlineshop und stellt dir jeden Morgen Outfits aus deinen eigenen Sachen zusammen. Bald für iPhone und Android.">
+<title>Tuckly – Kleiderschrank-App mit Outfit-Planer und virtueller Anprobe</title>
+<meta name="description" content="Tuckly ist dein digitaler Kleiderschrank: Fotos werden zu Shop-Bildern, jeden Morgen kommen Outfits aus deinen eigenen Sachen, passend zu Wetter und Anlass. Mit Anprobe am eigenen Modell und Shop-Check vor dem Kauf.">
 <!--ROBOTS-->
+<link rel="canonical" href="https://tuckly.de/">
 <meta name="theme-color" content="#F7F4EE">
-<meta property="og:title" content="Tuckly – Dein smarter Kleiderschrank">
-<meta property="og:description" content="Nie wieder „Ich hab nichts anzuziehen“. Outfits aus deinem eigenen Schrank, jeden Morgen.">
-<meta property="og:image" content="/img/og.jpg">
+<meta property="og:site_name" content="Tuckly">
+<meta property="og:locale" content="de_DE">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://tuckly.de/">
+<meta property="og:title" content="Tuckly – Nie wieder „Ich hab nichts anzuziehen“">
+<meta property="og:description" content="Dein Kleiderschrank als Onlineshop: Outfits aus deinen eigenen Sachen, Anprobe am eigenen Modell und ein ehrlicher Check, bevor du Neues kaufst.">
+<meta property="og:image" content="https://tuckly.de/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tuckly auf zwei Handys: Kleiderschrank und Outfit-Studio">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preload" href="/fonts/DMSerifDisplay-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/img/studio.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="/styles.css">
+<script src="/motion.js"></script>
+<!--JSONLD-->
 </head>
-<body>
+<body class="home">
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
 <header class="top">
   <div class="wrap top-in">
     <a class="brand" href="/" aria-label="Tuckly Startseite"><!--LOGO--><span>Tuckly</span></a>
-    <nav>
+    <nav aria-label="Hauptnavigation">
+      <a href="#so-gehts">So geht's</a>
+      <a href="#anders">Was anders ist</a>
       <a href="#funktionen">Funktionen</a>
+      <a href="#fragen">Fragen</a>
       <a class="pill small" href="#warteliste">Auf die Warteliste</a>
     </nav>
   </div>
 </header>
 
-<main>
+<main id="inhalt">
+  <!-- Start -->
   <section class="hero">
     <div class="wrap hero-in">
       <div class="hero-text">
-        <p class="eyebrow">Bald für iPhone und Android</p>
-        <h1>Nie wieder „Ich hab nichts anzuziehen“.</h1>
-        <p class="lead">Tuckly macht aus deinem Kleiderschrank einen Onlineshop und stellt dir jeden Morgen Outfits aus deinen eigenen Sachen zusammen. Passend zu Anlass und Wetter.</p>
-        <!--FORM:hero-->
+        <p class="eyebrow rise">Kleiderschrank-App für iPhone und Android</p>
+        <h1 class="split" aria-label="Nie wieder „Ich hab nichts anzuziehen“.">Nie wieder „Ich hab nichts anzuziehen“.</h1>
+        <p class="lead rise d2">Tuckly macht aus deinem Kleiderschrank einen Onlineshop und stellt dir jeden Morgen Outfits aus deinen eigenen Sachen zusammen. Passend zu Wetter, Termin und deinem Stil.</p>
+        <div class="rise d3"><!--FORM:hero--></div>
+        <ul class="trust rise d4">
+          <li>14 Tage kostenlos testen</li>
+          <li>Dein Schrank liegt auf deinem Handy</li>
+          <li>Entwickelt in Deutschland</li>
+        </ul>
       </div>
-      <div class="hero-phones" aria-hidden="true">
-        <div class="phone back"><img src="/img/schrank.webp" alt="" width="390" height="845"></div>
-        <div class="phone front"><img src="/img/studio.webp" alt="" width="390" height="845"></div>
+      <div class="hero-stage" aria-hidden="true" data-parallax>
+        <div class="glow"></div>
+        <div class="phone back" data-depth="10"><img src="/img/schrank.webp" alt="" width="390" height="845"></div>
+        <div class="phone front" data-depth="22"><img src="/img/studio.webp" alt="" width="390" height="845" fetchpriority="high"></div>
+        <img class="float f1" data-depth="40" src="/img/items/tasche.webp" alt="" width="180" height="160">
+        <img class="float f2" data-depth="55" src="/img/items/sneaker.webp" alt="" width="180" height="120">
+        <img class="float f3" data-depth="34" src="/img/items/tweed.webp" alt="" width="170" height="200">
+        <div class="chip c1" data-depth="48"><span class="dot rain"></span>8° · Regen ab 15 Uhr</div>
+        <div class="chip c2" data-depth="30"><span class="dot cal"></span>14:00 Kundentermin · Business</div>
       </div>
     </div>
   </section>
 
-  <section class="strip">
-    <div class="wrap strip-in">
-      <div><strong>Foto machen</strong><span>am Bügel, auf dem Bett, am Boden</span></div>
-      <div><strong>Tuckly erkennt</strong><span>Art, Farbe, Marke und Anlass</span></div>
-      <div><strong>Outfits bekommen</strong><span>jeden Tag aus deinem Schrank</span></div>
+  <!-- Laufband -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <img src="/img/items/rolli.webp" alt="" width="120" height="120"><img src="/img/items/jeans.webp" alt="" width="120" height="120"><img src="/img/items/loafer.webp" alt="" width="120" height="120"><img src="/img/items/bluse.webp" alt="" width="120" height="120"><img src="/img/items/rock.webp" alt="" width="120" height="120"><img src="/img/items/parka.webp" alt="" width="120" height="120"><img src="/img/items/clutch.webp" alt="" width="120" height="120"><img src="/img/items/kleid.webp" alt="" width="120" height="120"><img src="/img/items/hemd.webp" alt="" width="120" height="120"><img src="/img/items/stiefel.webp" alt="" width="120" height="120"><img src="/img/items/jeansrock.webp" alt="" width="120" height="120"><img src="/img/items/hose.webp" alt="" width="120" height="120">
+      <img src="/img/items/rolli.webp" alt="" width="120" height="120"><img src="/img/items/jeans.webp" alt="" width="120" height="120"><img src="/img/items/loafer.webp" alt="" width="120" height="120"><img src="/img/items/bluse.webp" alt="" width="120" height="120"><img src="/img/items/rock.webp" alt="" width="120" height="120"><img src="/img/items/parka.webp" alt="" width="120" height="120"><img src="/img/items/clutch.webp" alt="" width="120" height="120"><img src="/img/items/kleid.webp" alt="" width="120" height="120"><img src="/img/items/hemd.webp" alt="" width="120" height="120"><img src="/img/items/stiefel.webp" alt="" width="120" height="120"><img src="/img/items/jeansrock.webp" alt="" width="120" height="120"><img src="/img/items/hose.webp" alt="" width="120" height="120">
+    </div>
+  </div>
+
+  <!-- So geht's -->
+  <section id="so-gehts" class="how">
+    <div class="wrap how-in">
+      <div class="how-text" data-reveal>
+        <p class="eyebrow">So geht's</p>
+        <h2>Ein Foto. Der Rest passiert von selbst.</h2>
+        <p class="sub">Fotografiere deine Sachen, wie sie gerade liegen: auf dem Bett, am Bügel, auf dem Boden. Auch mehrere Teile auf einmal. Tuckly stellt jedes Teil frei, macht daraus ein ruhiges Shop-Foto und trägt ein, was es ist.</p>
+        <ol class="steps">
+          <li><span>1</span><div><strong>Foto machen</strong>Ein Teil oder der ganze Stapel auf einem Bild.</div></li>
+          <li><span>2</span><div><strong>Tuckly erkennt</strong>Art, Farbe, Material, Passform, Saison und Anlass. Die Marke liest Tuckly vom Etikett.</div></li>
+          <li><span>3</span><div><strong>Outfits bekommen</strong>Ab dem ersten Teil kombiniert Tuckly für dich.</div></li>
+        </ol>
+      </div>
+      <div class="scan" aria-hidden="true" data-reveal>
+        <div class="scan-card">
+          <div class="scan-photo"><img src="/img/items/tweed.webp" alt="" width="300" height="350"></div>
+          <div class="scan-clean"><img src="/img/items/tweed.webp" alt="" width="300" height="350"></div>
+          <div class="scan-line"></div>
+          <span class="scan-label a">Vorher: Handyfoto</span>
+          <span class="scan-label b">Nachher: Shop-Bild</span>
+        </div>
+        <div class="tags">
+          <span class="tag t1">Bouclé-Jacke</span>
+          <span class="tag t2"><i class="sw creme"></i>Creme · Navy</span>
+          <span class="tag t3">Tweed</span>
+          <span class="tag t4">Business · Date</span>
+          <span class="tag t5">Herbst, Frühling</span>
+          <span class="tag t6">Marke vom Etikett</span>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section id="funktionen" class="features">
+  <!-- Unterschiede -->
+  <section id="anders" class="usp">
     <div class="wrap">
-      <article class="feature">
-        <div class="phone"><img src="/img/schrank.webp" alt="Kleiderschrank in Tuckly mit einheitlichen Shop-Fotos" loading="lazy" width="390" height="845"></div>
-        <div class="feature-text">
-          <p class="eyebrow">Dein Schrank</p>
-          <h2>Schön wie ein Onlineshop.</h2>
-          <p>Fotografiere deine Teile, wie sie gerade liegen. Tuckly stellt sie frei, macht daraus ruhige Shop-Fotos und sortiert alles nach Art, Farbe und Saison. Endlich siehst du, was du wirklich hast.</p>
-        </div>
-      </article>
-      <article class="feature flip">
-        <div class="phone"><img src="/img/heute.webp" alt="Outfit-Vorschläge für heute in Tuckly" loading="lazy" width="390" height="845"></div>
-        <div class="feature-text">
-          <p class="eyebrow">Jeden Morgen</p>
-          <h2>Dein Outfit steht, bevor du vor dem Schrank stehst.</h2>
-          <p>Business, Date, Feier oder einfach Alltag: Tuckly kombiniert aus deinen eigenen Sachen, achtet auf Wetter und Farben und lernt mit jedem Daumen, was dir gefällt.</p>
-        </div>
-      </article>
-      <article class="feature">
-        <div class="phone"><img src="/img/studio.webp" alt="Outfit-Studio mit Anprobe am Modell" loading="lazy" width="390" height="845"></div>
-        <div class="feature-text">
-          <p class="eyebrow">Outfit-Studio</p>
-          <h2>Erst anprobieren, dann anziehen.</h2>
-          <p>Wische dich am Modell durch Kombinationen und probiere Looks fotorealistisch an. Auch Teile aus Onlineshops: Du siehst, ob sie zu deinem Schrank passen, bevor du kaufst.</p>
-        </div>
-      </article>
-      <article class="feature flip">
-        <div class="phone"><img src="/img/recap.webp" alt="Monatsrückblick mit Lieblingsteilen" loading="lazy" width="390" height="845"></div>
-        <div class="feature-text">
-          <p class="eyebrow">Tagebuch und Rückblick</p>
-          <h2>Trag ein, was du trägst.</h2>
-          <p>Halte deine Serie, sieh deine Lieblingsteile im Monatsrückblick und entdecke Ladenhüter, die eine zweite Chance verdienen.</p>
-        </div>
-      </article>
+      <div class="section-head" data-reveal>
+        <p class="eyebrow">Was Tuckly anders macht</p>
+        <h2>Nicht noch eine Liste deiner Klamotten.</h2>
+        <p class="sub">Viele Schrank-Apps sammeln Fotos. Tuckly zieht dich an, sagt dir ehrlich, ob sich ein Kauf lohnt, und erklärt jeden Vorschlag.</p>
+      </div>
+      <div class="usp-grid">
+        <article class="usp-card big" data-reveal>
+          <div class="usp-copy">
+            <span class="num">01</span>
+            <h3>Anprobe am eigenen Modell</h3>
+            <p>Wische dich durch Kombinationen und sieh sie fotorealistisch angezogen, auf Wunsch an einem Modell, das aussieht wie du. Hemd rein oder raus, Sakko offen oder zu: Tuckly kennt die Regeln für jeden Anlass.</p>
+          </div>
+          <div class="usp-visual swipe">
+            <div class="phone mini"><img src="/img/studio.webp" alt="Outfit-Studio in Tuckly mit angezogenem Look am Modell" loading="lazy" width="390" height="845"></div>
+            <div class="swipe-hint"><span></span>wischen</div>
+          </div>
+        </article>
+        <article class="usp-card" data-reveal>
+          <span class="num">02</span>
+          <h3>Shop-Check vor dem Kauf</h3>
+          <p>Teile ein Teil aus jedem Onlineshop mit Tuckly. Du siehst sofort, wozu es in deinem Schrank passt, ob du schon etwas Ähnliches hast, und probierst es mit deinen Sachen an.</p>
+          <div class="verdict" aria-hidden="true">
+            <img src="/img/items/bomber.webp" alt="" width="96" height="96" loading="lazy">
+            <div>
+              <strong><b data-count="14">0</b> Kombinationen</strong>
+              <small>mit deinen Teilen möglich</small>
+              <small class="warn">Ähnlich: dein Khaki-Parka</small>
+            </div>
+          </div>
+        </article>
+        <article class="usp-card" data-reveal>
+          <span class="num">03</span>
+          <h3>Lernt dich kennen und sagt warum</h3>
+          <p>Jeder Daumen, jedes getragene Outfit und das Wetter an dem Tag fließen ein. Unter jedem Vorschlag steht, warum er passt, und mit „Weniger davon“ korrigierst du Tuckly in einer Sekunde.</p>
+          <div class="why" aria-hidden="true">
+            <span>Du trägst Camel gern zu Creme</span>
+            <span>Bei 8° mochtest du die Bouclé-Jacke</span>
+            <span>Zu Business steckst du das Hemd</span>
+          </div>
+        </article>
+        <article class="usp-card" data-reveal>
+          <span class="num">04</span>
+          <h3>Ohne Abtipp-Arbeit</h3>
+          <p>Mehrere Teile auf einem Foto, die Marke vom Etikett, Material und Saison automatisch. Und Tuckly schätzt, was jedes Teil heute wert ist und was es dich pro Tragen kostet.</p>
+          <div class="cpw" aria-hidden="true"><span>Bouclé-Jacke</span><strong><b data-count="5">0</b>× getragen</strong><em>19,99 € pro Tragen</em></div>
+        </article>
+      </div>
     </div>
   </section>
 
-  <section class="more">
-    <div class="wrap more-in">
-      <div class="card"><h3>Stil-Chat</h3><p>Frag deine persönliche Stylistin, was du morgen anziehen sollst. Sie kennt deinen Schrank Teil für Teil.</p></div>
-      <div class="card"><h3>Koffer packen</h3><p>Outfits für jeden Reisetag mit dem Wetter am Ziel und eine Packliste, die mitdenkt.</p></div>
-      <div class="card"><h3>Dein Schrank bleibt deiner</h3><p>Deine Fotos liegen auf deinem Handy. Cloud-Sicherung nur, wenn du sie willst, Konto jederzeit löschbar.</p></div>
+  <!-- Ein Tag mit Tuckly: festes Handy, wechselnde Ansicht -->
+  <section id="funktionen" class="story">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow">Ein Tag mit Tuckly</p>
+        <h2>Vom Wecker bis zum Monatsende.</h2>
+      </div>
+      <div class="story-in">
+        <div class="story-phone" aria-hidden="true">
+          <div class="phone">
+            <div class="screens">
+              <img class="on" data-screen="0" src="/img/heute.webp" alt="" width="390" height="845" loading="lazy">
+              <img data-screen="1" src="/img/studio.webp" alt="" width="390" height="845" loading="lazy">
+              <img data-screen="2" src="/img/detail.webp" alt="" width="390" height="845" loading="lazy">
+              <img data-screen="3" src="/img/woche.webp" alt="" width="390" height="845" loading="lazy">
+              <img data-screen="4" src="/img/recap.webp" alt="" width="390" height="845" loading="lazy">
+            </div>
+          </div>
+          <div class="progress"><span></span></div>
+        </div>
+        <div class="story-steps">
+          <article class="step" data-step="0">
+            <p class="time">7:10 Uhr</p>
+            <h3>Dein Outfit steht schon.</h3>
+            <p>Auf „Heute“ warten fertige Outfits aus deinem Schrank. Tuckly kennt das Wetter und deinen Kalender: Steht um 14 Uhr ein Kundentermin an, wird es Business, regnet es, kommen die Stiefel dazu.</p>
+            <img class="step-shot" src="/img/heute.webp" alt="Tuckly-Ansicht „Heute“ mit Outfit-Vorschlag und Wetter" width="390" height="845" loading="lazy">
+          </article>
+          <article class="step" data-step="1">
+            <p class="time">7:15 Uhr</p>
+            <h3>Kurz anprobieren.</h3>
+            <p>Unsicher, ob die Bluse zum Rock passt? Im Outfit-Studio wischst du dich am Modell durch deine Teile, pro Kategorie wie bei einer Dating-App, und tippst auf „Anziehen“ für ein fotorealistisches Bild.</p>
+            <img class="step-shot" src="/img/studio.webp" alt="Outfit-Studio mit Anprobe am Modell" width="390" height="845" loading="lazy">
+          </article>
+          <article class="step" data-step="2">
+            <p class="time">12:30 Uhr</p>
+            <h3>Alles über jedes Teil.</h3>
+            <p>Wie oft getragen, was es pro Tragen kostet, was es heute noch wert ist und zu welchen Anlässen es passt. Ein Tipp auf „Outfit mit diesem Teil“ baut den Look drumherum.</p>
+            <img class="step-shot" src="/img/detail.webp" alt="Detailansicht eines Kleidungsstücks mit Trage-Statistik" width="390" height="845" loading="lazy">
+          </article>
+          <article class="step" data-step="3">
+            <p class="time">20:30 Uhr</p>
+            <h3>Morgen schon geplant.</h3>
+            <p>Abends erinnert dich Tuckly an das Outfit für morgen. Sonntags planst du die ganze Woche in einem Rutsch: ein Look pro Tag, passend zu Wetter und Terminen, möglichst ohne Wiederholung.</p>
+            <img class="step-shot" src="/img/woche.webp" alt="Wochenplan mit einem Outfit pro Tag" width="390" height="845" loading="lazy">
+          </article>
+          <article class="step" data-step="4">
+            <p class="time">Monatsende</p>
+            <h3>Dein Monat in Kleidern.</h3>
+            <p>Der Rückblick zeigt deine Lieblingsteile, deine Farben und die Ladenhüter, die eine zweite Chance verdienen. Als Story-Bild zum Teilen, ganz ohne Preise.</p>
+            <img class="step-shot" src="/img/recap.webp" alt="Monatsrückblick mit Lieblingsteilen und Farben" width="390" height="845" loading="lazy">
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Alles drin -->
+  <section class="all">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow">Alles drin</p>
+        <h2>Für jeden Tag. Und für die besonderen.</h2>
+      </div>
+      <div class="bento">
+        <article class="tile chat" data-reveal>
+          <h3>Stil-Chat</h3>
+          <p>Frag deine persönliche Stylistin, was zur Hochzeit am Samstag passt. Sie kennt deinen Schrank Teil für Teil und antwortet mit echten Teilen daraus.</p>
+          <div class="bubbles" aria-hidden="true">
+            <span class="me">Was ziehe ich zur Gartenhochzeit an?</span>
+            <span class="bot typing"><i></i><i></i><i></i></span>
+            <span class="bot msg">Dein rosa Kleid mit den Camel-Loafern und der beigen Tasche. Leicht, festlich, nicht zu formell.</span>
+            <span class="bot items"><img src="/img/items/kleid.webp" alt="" width="56" height="56" loading="lazy"><img src="/img/items/loafer.webp" alt="" width="56" height="56" loading="lazy"><img src="/img/items/tasche.webp" alt="" width="56" height="56" loading="lazy"></span>
+          </div>
+        </article>
+        <article class="tile trip" data-reveal>
+          <h3>Koffer packen</h3>
+          <p>Ziel, Daten und Gepäckgröße eingeben: Tuckly plant Outfits für jeden Reisetag nach dem Wetter vor Ort und packt nur, was ins Handgepäck passt.</p>
+          <ul class="pack" aria-hidden="true">
+            <li>Barcelona · 4 Tage · 21°</li>
+            <li class="it">Leinenhemd</li>
+            <li class="it">Jeans</li>
+            <li class="it">Sneaker</li>
+            <li class="it">Strickjacke für den Abend</li>
+            <li class="sum">Passt ins Handgepäck</li>
+          </ul>
+        </article>
+        <article class="tile" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 11 3.5 3.5 0 0 0 7 18Z"/></svg><h3>Wetter und Termine</h3><p>Regen, Kälte und dein Kalender bestimmen den Vorschlag. Termine bleiben auf deinem Handy.</p></article>
+        <article class="tile" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><h3>Abend-Erinnerung</h3><p>Zur Uhrzeit deiner Wahl: das Outfit für morgen, damit der Morgen ruhig bleibt.</p></article>
+        <article class="tile" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><h3>Was dir fehlt</h3><p>Tuckly zeigt die zwei, drei Teile, die am meisten neue Kombinationen öffnen. Statt Spontankäufen.</p></article>
+        <article class="tile" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg><h3>Ladenhüter und Saisonwechsel</h3><p>Lange nicht getragen? Tuckly fragt nach, schlägt Kombis vor oder lagert Wintersachen dezent ein.</p></article>
+        <article class="tile" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg><h3>Stil-Quiz und „Mein Stil“</h3><p>Eine Minute zum Start, danach siehst du jederzeit, was Tuckly über deinen Stil gelernt hat.</p></article>
+        <article class="tile" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10M9 20v-6h6v6"/></svg><h3>Tagebuch und Serie</h3><p>Trag ein, was du trägst, halte deine Serie und sieh deinen Schrank in Zahlen.</p></article>
+        <article class="tile" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg><h3>Aus jedem Shop teilen</h3><p>Screenshot oder Link aus der Shop-App an Tuckly senden: anprobieren, bevor du bestellst.</p></article>
+        <article class="tile" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg><h3>Sicherung und Handywechsel</h3><p>Freiwillige Cloud-Sicherung, neues Handy mit einem Wiederherstellungscode. Ohne Passwort.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Datenschutz -->
+  <section class="privacy">
+    <div class="wrap privacy-in">
+      <div data-reveal>
+        <p class="eyebrow">Dein Schrank bleibt deiner</p>
+        <h2>Privat ab dem ersten Foto.</h2>
+      </div>
+      <ul class="privacy-list">
+        <li data-reveal><strong>Fotos auf deinem Handy</strong>Dein Schrank liegt auf deinem Gerät. In die Cloud geht er nur, wenn du die Sicherung einschaltest.</li>
+        <li data-reveal><strong>Kein Konto mit Passwort</strong>Kein Name, keine Adresse nötig. Löschen geht jederzeit in der App, mit allen Daten auf unseren Servern.</li>
+        <li data-reveal><strong>Kein Tracking, keine Werbung</strong>Wir verkaufen keine Daten und zeigen keine Anzeigen. Diese Website setzt keine Cookies.</li>
+        <li data-reveal><strong>Du entscheidest</strong>Bevor ein Foto zur Erkennung an unsere KI-Dienstleister geht, fragt Tuckly um Erlaubnis. Dein Körperfoto fürs eigene Modell nur mit extra Zustimmung.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Fragen -->
+  <section id="fragen" class="faq">
+    <div class="wrap faq-in">
+      <div class="section-head left" data-reveal>
+        <p class="eyebrow">Fragen</p>
+        <h2>Gut zu wissen.</h2>
+      </div>
+      <div class="faq-list">
+        <!--FAQ-->
+      </div>
     </div>
   </section>
 
   <section id="warteliste" class="cta">
-    <div class="wrap cta-in">
+    <div class="wrap cta-in" data-reveal>
       <h2>Sei dabei, wenn Tuckly startet.</h2>
-      <p class="lead">Trag dich ein und wir sagen dir Bescheid, sobald die App in den Stores ist. Kein Newsletter, nur die Nachricht zum Start.</p>
+      <p class="lead">Trag dich ein und wir sagen dir Bescheid, sobald die App im App Store und bei Google Play ist. Kein Newsletter, nur die Nachricht zum Start.</p>
       <!--FORM:cta-->
     </div>
   </section>
