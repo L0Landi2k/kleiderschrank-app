@@ -296,14 +296,16 @@ export function enqueueFit(ids: string[], options: { front?: boolean; side?: Fit
 /**
  * Teile ohne aktuelle Ebene vormerken (App-Start, neues persönliches Modell). Neue Teile immer, nach einem
  * Modellwechsel nur die meistgetragenen sofort, der Rest beim ersten Gebrauch im Studio (siehe refitPlan.ts).
- * Rückansichten nur auf Abruf.
+ * Rückansichten nur auf Abruf. Demo-Teile nur, wenn sie in `priority` stehen.
  */
 export function resumeFits(priority: string[] = []): void {
   if (!isStudioAvailable()) return;
   const key = studioBase().key;
   const candidates = useWardrobe
     .getState()
-    .garments.filter((g) => !g.archivedAt && !hasFit(g, key) && !g.studioPending && !g.fittedError)
+    // Demo-Teile nie vorab für den ganzen Schrank (34 Teile ≈ 2,70 $ je frischem Konto, z. B. im Rauchtest),
+    // sondern nur, was im Studio gerade zu sehen ist oder ausdrücklich angefragt wird.
+    .garments.filter((g) => !g.archivedAt && !hasFit(g, key) && !g.studioPending && !g.fittedError && (!g.demo || priority.includes(g.id)))
     .map((g) => ({ id: g.id, stale: !!g.fitted, wearCount: g.wearCount, createdAt: g.createdAt }));
   const now = eagerRefits(candidates, priority);
   // Vermerke aus einer früheren, vollständigen Warteschlange lösen: Diese Teile warten jetzt auf ihren ersten Gebrauch.
