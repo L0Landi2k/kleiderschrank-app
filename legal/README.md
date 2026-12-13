@@ -21,14 +21,32 @@ Wer eine Funktion baut, die **neue Daten erhebt, einen neuen Dienstleister nutzt
 die Datenschutzerklärung (DE + EN) und `store-datenschutzangaben.md`. Neue persistierte Daten auf dem Server = Abschnitt 5 (Speicherdauer)
 prüfen; Kontolöschung (`server/src/auth.ts`, `deleteAccount`) muss sie mit löschen.
 
-## Offene Punkte für Andreas / die Prüfung
+## Stand (13.12.2026)
 
-1. ~~Anschrift/Telefon~~ eingetragen: Tuckly läuft über ModernMasterpieces (Inhaber Andreas Eßer, Kleinunternehmer § 19 UStG), bestätigt 13.12.
-2. Auftragsverarbeitungsverträge abschließen bzw. annehmen: Cloudflare, Anthropic, Google (Gemini API), RevenueCat, Sentry, Expo.
-3. ~~Aufsichtsbehörde~~ eingetragen: BayLDA.
-4. Juristisch klären: § 25 TDDDG für Geräte-Kennung (Testphasen-Sperre) und Sentry-Schalter „an“; Widerrufsrecht/§ 356a BGB bei
-   Store-Käufen; Kostengrenze „faire Nutzung“ transparent genug; Umsatzsteuer bei Store-Verkäufen (Kleinunternehmer).
-5. Noch nicht gebaut, aber im Text angenommen: Export des Schranks (Art. 20), Löschung inaktiver Konten, Meldefunktion für öffentliche
-   Inhalte (Abstimmung/Marktplatz). Entweder bauen oder Satz anpassen. Gebaut in PR 45: „Profil → Datenschutz“/„Rechtliches“,
-   KI-Kennzeichnung mit Meldung, Widerruf Körperfoto inkl. Cloud-Sicherung, Sentry-Schalter.
-6. Kopplung: Ohne KI-Einwilligung ist die App nicht nutzbar (PR 45) – Art. 7 Abs. 4 DSGVO juristisch bestätigen lassen.
+Texte sind ohne Platzhalter und können auf tuckly.de gerendert werden. Anbieter: Andreas Eßer, ModernMasterpieces (Kleinunternehmer
+§ 19 UStG), Tuckly = Marke. Abgeglichen mit: IHK-Merkblättern zum Impressum (§ 5 DDG, Name ohne „Inhaber“, W-IdNr.), Wegfall der
+OS-Plattform (kein Link mehr seit 20.07.2025), Art. 13/21 DSGVO (Widerspruchsrecht getrennt hervorgehoben), § 309 Nr. 9 BGB
+(Verlängerung nach Store-Bedingungen statt eigener Laufzeitregel), § 327f BGB (Aktualisierungen), Vertragssprache.
+Die Shop-Texte von ModernMasterpieces sind Shopify-Standardtexte und taugten nur für die Impressumsdaten.
+
+**Keine anwaltliche Prüfung erfolgt.** Vor dem breiten Start (spätestens vor Store-Freigabe) prüfen lassen, z. B. IT-Recht Kanzlei
+(Rechtstexte für Apps mit Abmahnschutz) oder Händlerbund.
+
+## Prüfpunkte für die anwaltliche Prüfung
+
+1. § 25 Abs. 2 Nr. 2 TDDDG: reicht er für den Geräte-Hash (Testphasen-Sperre) und für Sentry mit Schalter „an“, oder braucht es
+   eine Einwilligung (dann Schalter standardmäßig aus)?
+2. Kopplungsverbot Art. 7 Abs. 4 DSGVO: App ohne KI-Einwilligung nicht nutzbar (PR 45).
+3. Widerrufsrecht und § 356a BGB (Widerrufsbutton) bei Abos über App Store/Google Play; § 309 Nr. 9 BGB bei Jahresabos.
+4. „Faire Nutzung“/Kostengrenze transparent genug (§ 307 Abs. 1 S. 2 BGB)?
+5. Umsatzsteuer: bei Store-Verkäufen ist Apple/Google meist leistender Unternehmer; Kleinunternehmergrenze inkl. Marktplatz-Gebühren
+   im Blick behalten (Steuerberatung).
+6. Wenn später Store-Probeabos (RevenueCat) automatisch in ein Abo übergehen: § 4 AGB anpassen und Übergang vor Kauf anzeigen.
+7. Marktplatz (vor Freischaltung): Art. 22 DSGVO/DSA bei automatischen Sperren, Weitergabe der Lieferanschrift, DAC7.
+
+## Noch zu erledigen (kein Rechtsrat nötig)
+
+- Andreas: Wirtschafts-Identifikationsnummer (W-IdNr.) ins Impressum, sobald das BZSt sie mitteilt.
+- Datenverarbeitungsbedingungen in den Konten bestätigen, wo sie nicht automatisch gelten (Anthropic, Google AI Studio, Cloudflare,
+  RevenueCat, Sentry, Expo, Brevo, Zoho).
+- Store-Angaben (`store-datenschutzangaben.md`) beim Einreichen mit dem dann aktuellen Code abgleichen.

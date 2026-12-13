@@ -1,17 +1,13 @@
-> **DRAFT – do not publish before legal review.** Placeholders in `[[ … ]]`. The German version (`datenschutz.de.md`) is the
-> authoritative text; this is a translation. Sections marked "(only once enabled)" cover features that are switched off at launch.
-> Draft date: 13 Dec 2026.
-
 # Privacy Policy for the Tuckly app
 
-Last updated: [[publication date]]
+Last updated: 13 December 2026
 
 This policy applies to the app "Tuckly: Smart Wardrobe" (Android, iOS, web version), the browser extension "Tuckly – Send to try-on",
-the public poll pages at `[[https://tuckly.de/p/…]]` and the website tuckly.de.
+the public poll pages of Tuckly and the website tuckly.de.
 
 ## 1. Controller
 
-ModernMasterpieces – owner Andreas Eßer (Tuckly is a brand of ModernMasterpieces), Am Schachenwald 32, 83527 Haag i. OB, Germany. Email: support@tuckly.de
+Andreas Eßer, ModernMasterpieces (Tuckly is a brand of ModernMasterpieces), Am Schachenwald 32, 83527 Haag i. OB, Germany. Email: support@tuckly.de
 
 No data protection officer has been appointed because the legal requirements (§ 38 BDSG) are not met.
 
@@ -40,7 +36,7 @@ deleting and re-creating accounts.
 
 - Purpose: providing the app, quota accounting, abuse prevention.
 - Legal basis: Art. 6(1)(b) GDPR; for the trial lock Art. 6(1)(f) GDPR (legitimate interest in protecting the free trial). Access to the
-  device identifier under § 25(2) no. 2 TDDDG (strictly necessary). [[Legal check.]]
+  device identifier under § 25(2) no. 2 TDDDG (strictly necessary).
 
 **Recovery code:** on request the app creates a code to move your account to a new device. We store only a hash of it.
 
@@ -69,7 +65,7 @@ identification**. If you prefer not to upload a photo, use the built-in default 
 
 - Legal basis: your **consent** under Art. 6(1)(a) GDPR. The app asks for two separate consents:
   1. **Photos of your clothes to the AI services** (recognition, shop photos, dressing) – on first launch. As AI is the core of the
-     app, Tuckly cannot be used without this consent. [[Legal check: Art. 7(4) GDPR.]]
+     app, Tuckly cannot be used without this consent.
   2. **Your own photo for the personal Studio model** – separately, only when you upload a photo. Insofar as the photo reveals special
      categories of data, this is also explicit consent under Art. 9(2)(a) GDPR.
 - Withdrawal: you can withdraw both at any time (Profile → Privacy). If you withdraw consent for your own photo, we delete your personal
@@ -80,7 +76,7 @@ identification**. If you prefer not to upload a photo, use the built-in default 
   - **Anthropic PBC** (USA) / Anthropic Ireland Ltd.: commercial API data is not used for training and is deleted within 30 days;
     if flagged for policy violations it may be kept for up to 2 years.
   - **Google LLC / Google Ireland Ltd.** (Gemini API, paid tier): not used for training; kept for 55 days for abuse monitoring.
-  - Data processing agreements (Art. 28 GDPR) are in place with both. [[Verify and conclude.]]
+  - Both providers' data processing terms (Art. 28 GDPR) apply.
 - Our server does **not** store images when forwarding them to the AI services; it only counts cost and quota. (Images are stored only
   in features that say so: cloud backup, shop inbox, polls, marketplace.)
 - AI-generated images (shop photos, personal model, try-ons) are labelled "AI-generated" in the app; tapping the label lets you report
@@ -91,7 +87,7 @@ identification**. If you prefer not to upload a photo, use the built-in default 
 Our backend runs on **Cloudflare, Inc.** (Workers, D1 database, R2 storage). Cloudflare necessarily processes your IP address and
 connection data. We store IP addresses **only as hashes**, for abuse prevention (e.g. limits on new accounts or requests per network and
 day). Anomalies (limit reached, rejected requests) are logged with account ID and IP hash and deleted after 90 days.
-Legal basis: Art. 6(1)(b) and (f) GDPR. Cloudflare DPA in place. [[Check D1/R2 location; prefer EU jurisdiction.]]
+Legal basis: Art. 6(1)(b) and (f) GDPR. Cloudflare's data processing terms apply; data is stored in Cloudflare's global network, including outside the EU (see section 4).
 
 ### 3.5 Subscriptions and purchases (Apple, Google, RevenueCat)
 
@@ -132,7 +128,7 @@ TDDDG. Referral codes: we store who invited whom (account IDs) and hashed device
 For buying and selling we process listings (images, description, price, attributes), orders, buyer–seller messages, complaints with
 photos, ratings, warnings and bans (with reasons). Payments and payouts run through **Stripe Payments Europe, Ltd.** (Stripe Connect),
 which collects sellers' name, address, bank details and ID documents under its own responsibility. The buyer's shipping address is
-shared with the seller for shipping. [[Define and describe.]] Legal basis: Art. 6(1)(b), (c) (DSA, tax law incl. DAC7) and (f) GDPR
+shared with the seller for shipping. You enter the shipping address yourself when buying; it is used only for that shipment. Legal basis: Art. 6(1)(b), (c) (DSA, tax law incl. DAC7) and (f) GDPR
 (fraud prevention, preventing banned persons from re-registering via device hash and payment account).
 
 ### 3.11 Weather and location
@@ -153,8 +149,8 @@ Reminders are **local notifications** on your device. We use no push service and
 To fix bugs, the app sends crash and error reports to **Sentry** (Functional Software, Inc., USA; data stored in the **EU region,
 Frankfurt**): error message, stack trace, app version, OS, device model, time and your anonymous account ID. **No photos, wardrobe
 content, text you enter or IP addresses are stored**; no screenshots, no performance tracing, no console output, URLs without
-query strings. Reports are deleted after [[90]] days. You can switch crash reports off at any
-time (consent dialog or Profile → Privacy). Legal basis: Art. 6(1)(f) GDPR. Sentry DPA. [[conclude]]
+query strings. Reports are deleted after at most 90 days. You can switch crash reports off at any
+time (consent dialog or Profile → Privacy). Legal basis: Art. 6(1)(f) GDPR. Sentry's data processing terms apply.
 
 ### 3.15 App updates
 
@@ -164,14 +160,15 @@ version and platform. Legal basis: Art. 6(1)(f) GDPR.
 ### 3.16 Support
 
 If you email us, we process your email address and message to handle your request and delete them once resolved unless retention is
-required. [[Name email provider.]]
+required. Emails to @tuckly.de are received by Cloudflare Email Routing and forwarded to our mailbox at Zoho Mail (Zoho
+Corporation B.V., Utrecht, Netherlands).
 
 ### 3.17 Website tuckly.de
 
 The website is delivered via Cloudflare (Cloudflare Workers). When you visit it, Cloudflare processes technically necessary connection
 data (IP address, time, page requested, browser identifier) to deliver the page and protect it against attacks (Art. 6(1)(f) GDPR).
 We use no cookies, no analytics or advertising tools and load no third-party content (not even fonts), so there is no consent banner.
-[[Check in the Cloudflare dashboard whether logs/analytics are enabled and how long they are kept.]]
+We do not analyse this data; Cloudflare keeps it only briefly under its own rules.
 
 #### Waitlist
 
@@ -182,22 +179,22 @@ you can withdraw at any time by emailing support@tuckly.de or via the unsubscrib
 106 boulevard Haussmann, 75008 Paris, France) as our processor (Art. 28 GDPR); Brevo processes the data in the EU. After you sign up,
 Brevo sends you a confirmation email (double opt-in). Only when you click the link does your address join our list at Brevo; Brevo
 stores the time and IP address of the confirmation as proof. If you do not confirm, we will not email you again. We delete your address when you
-unsubscribe, at the latest [[6]] months after the launch message.
+unsubscribe, at the latest 6 months after the launch message.
 
 ## 4. Recipients and international transfers
 
 Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, Apple/Google as
 stores and – marketplace only – Stripe and the other party. Some are located in or process data in the USA. Transfers are based on the
 **EU–US Data Privacy Framework adequacy decision** (Art. 45 GDPR) where the provider is certified, otherwise on **Standard Contractual
-Clauses** (Art. 46(2)(c) GDPR). [[Verify per provider.]]
+Clauses** (Art. 46(2)(c) GDPR).
 
 ## 5. Retention
 
 - Device data: until you delete it or uninstall the app.
-- Server account: until you delete it. [[Inactive accounts without subscription deleted after 24 months – build or remove.]]
+- Server account: until you delete it.
 - Cloud backup: until you delete it or your account.
 - Polls: images and votes 7 days, result 30 more days.
-- Waitlist: until you unsubscribe, at the latest [[6]] months after the launch message.
+- Waitlist: until you unsubscribe, at the latest 6 months after the launch message.
 - Abuse log: 90 days. Hashes of devices that had a trial: as long as the trial is offered.
 - AI providers: see 3.3. Billing data: statutory periods (up to 10 years).
 
@@ -208,6 +205,13 @@ processing based on legitimate interests (21 GDPR). You can withdraw consent at 
 In the app you can delete your account, delete your cloud backup and withdraw AI consent (Profile → Privacy). As we don't know your
 name, please include your account ID (Profile → Account) in email requests. You may lodge a complaint with a supervisory authority, e.g.
 the Bavarian Data Protection Authority (BayLDA), Promenade 18, 91522 Ansbach, Germany.
+
+### Right to object (Art. 21 GDPR)
+
+**Where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), e.g. abuse protection, the trial lock or crash
+reports, you may object at any time on grounds relating to your particular situation. We will then stop, unless we can demonstrate
+compelling legitimate grounds that override your interests or the processing serves legal claims. You can switch off crash reports in
+the app; for everything else, email support@tuckly.de.**
 
 ## 7. No obligation, no automated decisions
 
