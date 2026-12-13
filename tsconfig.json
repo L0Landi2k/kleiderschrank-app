@@ -20,6 +20,7 @@
   "exclude": [
     "server",
     "extension",
+    "site",
     "node_modules"
   ]
 }

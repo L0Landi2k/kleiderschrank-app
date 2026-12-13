@@ -152,6 +152,9 @@ for (const [path, title, file] of docs) {
   mkdirSync(join(out, path), { recursive: true });
   writeFileSync(join(out, path, 'index.html'), page(title, markdown(md), title === 'Konto löschen' ? 'So löschst du dein Tuckly-Konto und alle Daten auf unseren Servern.' : ''));
 }
+// Ziel nach Klick auf den Bestätigungslink in der Double-Opt-in-Mail (Brevo).
+mkdirSync(join(out, 'warteliste-bestaetigt'), { recursive: true });
+writeFileSync(join(out, 'warteliste-bestaetigt', 'index.html'), page('Anmeldung bestätigt', '<h1>Danke, du bist dabei</h1><p>Deine E-Mail-Adresse ist bestätigt. Wir schreiben dir einmal, sobald Tuckly im App Store und bei Google Play verfügbar ist. Abmelden kannst du dich jederzeit über den Link in unserer Mail oder per Nachricht an support@tuckly.de.</p><p><a href="/">Zur Startseite</a></p>'));
 writeFileSync(join(out, '404.html'), page('Seite nicht gefunden', '<h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht (mehr). <a href="/">Zur Startseite</a></p>'));
 writeFileSync(join(out, 'robots.txt'), index ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n');
 console.log(`Seite gebaut (${index ? 'indexierbar' : 'noindex'}), offene Platzhalter in Rechtstexten: ${placeholders}`);

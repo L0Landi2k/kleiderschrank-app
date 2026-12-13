@@ -8,6 +8,28 @@ interface Env {
   SITE_IP_SECRET?: string;
   /** "0" schließt die Warteliste (Formular meldet Fehler, nichts wird gespeichert). */
   WAITLIST_ENABLED?: string;
+  /** Brevo (Double-Opt-in-Mail). Ohne diese drei Werte wird nur gespeichert, keine Mail verschickt. */
+  BREVO_API_KEY?: string;
+  BREVO_LIST_ID?: string;
+  BREVO_DOI_TEMPLATE_ID?: string;
+}
+
+/** Schickt die Bestätigungsmail über Brevo. Erst nach dem Klick landet die Adresse in der Brevo-Liste. */
+async function sendDoubleOptIn(env: Env, email: string, origin: string): Promise<void> {
+  const list = Number(env.BREVO_LIST_ID);
+  const template = Number(env.BREVO_DOI_TEMPLATE_ID);
+  if (!env.BREVO_API_KEY || !list || !template) return;
+  const res = await fetch('https://api.brevo.com/v3/contacts/doubleOptinConfirmation', {
+    method: 'POST',
+    headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      email,
+      includeListIds: [list],
+      templateId: template,
+      redirectionUrl: `${origin}/warteliste-bestaetigt/`,
+    }),
+  });
+  if (!res.ok) console.error('brevo doi', res.status, (await res.text()).slice(0, 300));
 }
 
 /** Version des Einwilligungstexts im Formular (bei Textänderung hochzählen). */
@@ -25,7 +47,7 @@ async function ipHash(ip: string, secret: string): Promise<string> {
   return [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function waitlist(req: Request, env: Env): Promise<Response> {
+async function waitlist(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (req.method !== 'POST') return json(405, { error: 'method' });
   if (env.WAITLIST_ENABLED === '0') return json(503, { error: 'closed' });
   const origin = req.headers.get('origin');
@@ -50,19 +72,21 @@ async function waitlist(req: Request, env: Env): Promise<Response> {
     .first<{ n: number }>();
   if ((recent?.n ?? 0) >= MAX_PER_HOUR) return json(429, { error: 'rate' });
   // Doppelte Eintragung: still ignorieren (verrät nicht, wer schon auf der Liste steht). Wer sich abgemeldet hatte, steht wieder drauf.
-  await env.DB.prepare(
+  const result = await env.DB.prepare(
     `INSERT INTO waitlist (email, created_at, consent, source, ip_hash) VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(email) DO UPDATE SET unsubscribed_at = NULL, consent = excluded.consent WHERE waitlist.unsubscribed_at IS NOT NULL`,
   )
     .bind(email, now, CONSENT, source, hash)
     .run();
+  // Nur bei neuer (bzw. erneuter) Eintragung eine Bestätigungsmail – sonst ließe sich jemand mit Mails fluten.
+  if (result.meta.changes > 0) ctx.waitUntil(sendDoubleOptIn(env, email, new URL(req.url).origin));
   return json(200, { ok: true });
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
-    if (url.pathname === '/api/waitlist') return waitlist(req, env);
+    if (url.pathname === '/api/waitlist') return waitlist(req, env, ctx);
     return env.ASSETS.fetch(req);
   },
 } satisfies ExportedHandler<Env>;

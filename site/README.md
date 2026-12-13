@@ -13,6 +13,6 @@ mit Änderungen in `site/` oder `legal/` (`.github/workflows/site.yml`).
 - Bilder in `src/img/` stammen aus `tools/screenshots/raw/` (780 px, WebP).
 - Lokal: `node site/build.mjs`, dann `cd site && npx wrangler d1 migrations apply kleiderschrank --local && npx wrangler dev`.
 
-Vor dem Livegang auf tuckly.de: Impressum/Datenschutz ohne `[[…]]` und geprüft, Double-Opt-in-Versand eingerichtet, dann im
+Vor dem Livegang auf tuckly.de: Impressum/Datenschutz ohne `[[…]]` und geprüft, Brevo eingerichtet (Secret `BREVO_API_KEY`, `BREVO_LIST_ID` und `BREVO_DOI_TEMPLATE_ID` in `wrangler.toml`; Bestätigung landet auf `/warteliste-bestaetigt/`), dann im
 Cloudflare-Dashboard Workers → tuckly-site → Domains „tuckly.de“ + „www.tuckly.de“ hinzufügen (ersetzt die INWX-Park-Einträge) und
 `SITE_INDEX: '1'` im Workflow setzen.

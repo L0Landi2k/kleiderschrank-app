@@ -13,6 +13,9 @@ not_found_handling = "404-page"
 
 [vars]
 WAITLIST_ENABLED = "1"
+# Brevo-Liste und Double-Opt-in-Vorlage (IDs aus dem Brevo-Konto). Der API-Schlüssel kommt als Secret (GitHub-Secret BREVO_API_KEY).
+BREVO_LIST_ID = ""
+BREVO_DOI_TEMPLATE_ID = ""
 
 [[d1_databases]]
 binding = "DB"

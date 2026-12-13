@@ -178,13 +178,15 @@ We use no cookies, no analytics or advertising tools and load no third-party con
 If you join the waitlist, we store your email address, the time, the wording of your consent, the section of the page where you signed up
 and a shortened, daily rotating hash of your IP address (abuse protection: at most 5 sign-ups per hour) in our database at Cloudflare (D1).
 Purpose: to tell you when Tuckly is available in the stores; there is no newsletter. Legal basis is your consent (Art. 6(1)(a) GDPR), which
-you can withdraw at any time by emailing support@tuckly.de or via the unsubscribe link in our email. [[Double opt-in: send a confirmation
-email before the first message; choose and name the email provider (e.g. Brevo, Resend), sign a DPA.]] We delete your address when you
+you can withdraw at any time by emailing support@tuckly.de or via the unsubscribe link in our email. We send these emails via Brevo (Sendinblue SAS,
+106 boulevard Haussmann, 75008 Paris, France) as our processor (Art. 28 GDPR); Brevo processes the data in the EU. After you sign up,
+Brevo sends you a confirmation email (double opt-in). Only when you click the link does your address join our list at Brevo; Brevo
+stores the time and IP address of the confirmation as proof. If you do not confirm, we will not email you again. We delete your address when you
 unsubscribe, at the latest [[6]] months after the launch message.
 
 ## 4. Recipients and international transfers
 
-Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Apple/Google as
+Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, Apple/Google as
 stores and – marketplace only – Stripe and the other party. Some are located in or process data in the USA. Transfers are based on the
 **EU–US Data Privacy Framework adequacy decision** (Art. 45 GDPR) where the provider is certified, otherwise on **Standard Contractual
 Clauses** (Art. 46(2)(c) GDPR). [[Verify per provider.]]
