@@ -1,0 +1,157 @@
+// Baut die Landingpage (site/src → site/dist): Startseite, Rechtsseiten aus legal/*.md, Konto löschen.
+// SITE_INDEX=1 erlaubt Suchmaschinen (erst setzen, wenn Impressum/Datenschutz geprüft und ohne Platzhalter sind).
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const src = join(here, 'src');
+const out = join(here, 'dist');
+const legal = join(here, '..', 'legal');
+const index = process.env.SITE_INDEX === '1';
+
+const LOGO = readFileSync(join(src, 'logo.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, '');
+const robots = index ? '' : '<meta name="robots" content="noindex, nofollow">';
+const year = new Date().getFullYear();
+const footer = `<footer class="foot"><div class="wrap foot-in">
+  <span>© ${year} Tuckly</span>
+  <nav aria-label="Rechtliches"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/nutzungsbedingungen">Nutzungsbedingungen</a><a href="/konto-loeschen">Konto löschen</a></nav>
+</div></footer>`;
+const form = (id) => `<form class="wl" data-waitlist novalidate>
+  <div class="wl-row">
+    <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+    <input type="email" name="email" required autocomplete="email" placeholder="Deine E-Mail-Adresse" aria-label="E-Mail-Adresse" id="email-${id}">
+    <button class="pill" type="submit">Eintragen</button>
+  </div>
+  <label class="wl-consent"><input type="checkbox" name="consent" required>
+    <span>Ja, schickt mir eine E-Mail, wenn Tuckly verfügbar ist. Abmelden geht jederzeit. Mehr in der <a href="/datenschutz#warteliste">Datenschutzerklärung</a>.</span></label>
+  <p class="wl-msg" role="status" aria-live="polite"></p>
+</form>`;
+
+/** Kleiner Markdown-Umsetzer für die Rechtstexte: Überschriften, Absätze, Listen, Tabellen, Zitate, Fett, Code, Links. */
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function inline(s) {
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  s = esc(s)
+    .replace(/\[\[(.+?)\]\]/g, '<mark class="ph">[[$1]]</mark>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => `<a href="${u}">${t}</a>`)
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:])/g, '$1<a href="$2">$2</a>')
+    .replace(/(^|[\s(])([\w.+-]+@[\w-]+\.[\w.]+[\w])/g, '$1<a href="mailto:$2">$2</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${inline(esc(codes[+i])).replace(/<\/?mark[^>]*>/g, '')}</code>`.replace(/&amp;/g, '&amp;'));
+}
+function slug(s) { return s.toLowerCase().replace(/[äöüß]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[c]).replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+export function markdown(md) {
+  const lines = md.replace(/\r/g, '').split('\n');
+  const html = [];
+  let i = 0;
+  const para = [];
+  const flush = () => {
+    if (!para.length) return;
+    // Erst zusammenfügen, dann Inline-Format (Fett über Zeilenumbrüche); kurze Zeilen (Anschrift) behalten den Umbruch.
+    let s = '';
+    para.forEach((l, k) => { s += (k ? (para[k - 1].length < 70 ? '\u0001' : ' ') : '') + l.trim(); });
+    html.push(`<p>${inline(s).replace(/\u0001/g, '<br>')}</p>`);
+    para.length = 0;
+  };
+  while (i < lines.length) {
+    const l = lines[i];
+    let m;
+    if (!l.trim()) { flush(); i++; continue; }
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) {
+      flush();
+      const n = m[1].length;
+      const text = inline(m[2]);
+      html.push(`<h${n} id="${slug(m[2])}">${text}</h${n}>`);
+      i++; continue;
+    }
+    if (/^---+\s*$/.test(l)) { flush(); html.push('<hr>'); i++; continue; }
+    if (l.startsWith('>')) {
+      flush();
+      const q = [];
+      while (i < lines.length && lines[i].startsWith('>')) q.push(lines[i++].replace(/^>\s?/, ''));
+      html.push(`<blockquote>${markdown(q.join('\n'))}</blockquote>`);
+      continue;
+    }
+    if (l.startsWith('|')) {
+      flush();
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith('|')) rows.push(lines[i++]);
+      const cells = (r) => r.replace(/^\||\|\s*$/g, '').split('|').map((c) => c.trim());
+      const head = cells(rows[0]);
+      const body = rows.slice(/^\|[\s:|-]+\|?\s*$/.test(rows[1] ?? '') ? 2 : 1);
+      html.push(`<table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body
+        .map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
+      flush();
+      // Listen mit einer Verschachtelungsebene; Folgezeilen gehören zum letzten Punkt.
+      const ordered = /^\s*\d+\./.test(l);
+      const items = [];
+      while (i < lines.length && lines[i].trim() && (/^\s*([-*]|\d+\.)\s+/.test(lines[i]) || /^\s{2,}\S/.test(lines[i]))) {
+        const cur = lines[i];
+        const im = cur.match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+        if (im && im[1].length < 2) items.push({ text: im[3], sub: [] });
+        else if (im) items[items.length - 1].sub.push(im[3]);
+        else if (items.length) {
+          const last = items[items.length - 1];
+          if (last.sub.length) last.sub[last.sub.length - 1] += ' ' + cur.trim(); else last.text += ' ' + cur.trim();
+        }
+        i++;
+      }
+      const tag = ordered ? 'ol' : 'ul';
+      html.push(`<${tag}>${items.map((it) => `<li>${inline(it.text)}${it.sub.length ? `<ul>${it.sub.map((s) => `<li>${inline(s)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</${tag}>`);
+      continue;
+    }
+    para.push(l);
+    i++;
+  }
+  flush();
+  return html.join('\n');
+}
+
+const page = (title, body, description = '') => `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} – Tuckly</title>${description ? `<meta name="description" content="${description}">` : ''}
+${robots}<meta name="theme-color" content="#F7F4EE"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css"></head><body>
+<header class="top"><div class="wrap top-in"><a class="brand" href="/" aria-label="Tuckly Startseite">${LOGO}<span>Tuckly</span></a>
+<nav><a class="pill small" href="/#warteliste">Auf die Warteliste</a></nav></div></header>
+<main class="legal"><div class="wrap"><article class="doc">${body}</article></div></main>
+${footer}</body></html>`;
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+cpSync(join(src, 'img'), join(out, 'img'), { recursive: true });
+cpSync(join(src, 'fonts'), join(out, 'fonts'), { recursive: true });
+for (const f of ['styles.css', 'waitlist.js', 'favicon.svg', '_headers']) cpSync(join(src, f), join(out, f));
+
+const home = readFileSync(join(src, 'index.html'), 'utf8')
+  .replace('<!--ROBOTS-->', robots)
+  .replace('<!--LOGO-->', LOGO)
+  .replace('<!--FORM:hero-->', form('hero'))
+  .replace('<!--FORM:cta-->', form('cta'))
+  .replace('<!--FOOTER-->', footer);
+writeFileSync(join(out, 'index.html'), home);
+
+const docs = [
+  ['datenschutz', 'Datenschutzerklärung', join(legal, 'datenschutz.de.md')],
+  ['nutzungsbedingungen', 'Nutzungsbedingungen', join(legal, 'nutzungsbedingungen.de.md')],
+  ['impressum', 'Impressum', join(legal, 'impressum.de.md')],
+  ['konto-loeschen', 'Konto löschen', join(src, 'konto-loeschen.md')],
+  ['en/privacy', 'Privacy Policy', join(legal, 'privacy.en.md')],
+  ['en/terms', 'Terms of Use', join(legal, 'terms.en.md')],
+];
+let placeholders = 0;
+for (const [path, title, file] of docs) {
+  const md = readFileSync(file, 'utf8');
+  placeholders += (md.match(/\[\[/g) ?? []).length;
+  mkdirSync(join(out, path), { recursive: true });
+  writeFileSync(join(out, path, 'index.html'), page(title, markdown(md), title === 'Konto löschen' ? 'So löschst du dein Tuckly-Konto und alle Daten auf unseren Servern.' : ''));
+}
+writeFileSync(join(out, '404.html'), page('Seite nicht gefunden', '<h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht (mehr). <a href="/">Zur Startseite</a></p>'));
+writeFileSync(join(out, 'robots.txt'), index ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n');
+console.log(`Seite gebaut (${index ? 'indexierbar' : 'noindex'}), offene Platzhalter in Rechtstexten: ${placeholders}`);

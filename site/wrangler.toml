@@ -1,0 +1,21 @@
+# Landingpage tuckly.de (statische Seiten + Warteliste). Deploy: .github/workflows/site.yml
+# Eigene Domain: im Cloudflare-Dashboard unter Workers → tuckly-site → Einstellungen → Domains „tuckly.de“ und „www.tuckly.de“
+# hinzufügen, sobald Impressum und Datenschutz geprüft sind (dann im Workflow SITE_INDEX=1 setzen).
+name = "tuckly-site"
+main = "worker.ts"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+[vars]
+WAITLIST_ENABLED = "1"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kleiderschrank"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../server/migrations"

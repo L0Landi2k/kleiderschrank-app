@@ -219,8 +219,21 @@ und löschen sie, wenn die Anfrage erledigt ist und keine Aufbewahrungspflicht b
 
 ### 3.17 Website tuckly.de
 
-[[Wird mit der Landingpage ergänzt: Hosting (z. B. Cloudflare Pages), Server-Logs, keine Cookies/Tracking oder Einwilligungsbanner,
-ggf. Warteliste mit Double-Opt-in.]]
+Die Website wird über Cloudflare (Cloudflare Workers) ausgeliefert. Beim Aufruf verarbeitet Cloudflare technisch notwendige
+Verbindungsdaten (IP-Adresse, Zeitpunkt, aufgerufene Seite, Browserkennung), um die Seite auszuliefern und vor Angriffen zu schützen
+(Art. 6 Abs. 1 lit. f DSGVO). Wir setzen keine Cookies, keine Analyse- oder Werbe-Werkzeuge und laden keine Inhalte von Drittanbietern
+(auch keine Schriften); deshalb gibt es kein Einwilligungsbanner. [[Im Cloudflare-Dashboard prüfen, ob Protokolle (Logs/Analytics)
+aktiv sind und wie lange sie gespeichert werden.]]
+
+#### Warteliste
+
+Wenn du dich in die Warteliste einträgst, speichern wir deine E-Mail-Adresse, den Zeitpunkt, den Wortlaut deiner Einwilligung, den
+Bereich der Seite, in dem du dich eingetragen hast, und einen gekürzten, täglich wechselnden Hash deiner IP-Adresse (Missbrauchsbremse:
+höchstens 5 Eintragungen pro Stunde) in unserer Datenbank bei Cloudflare (D1). Zweck: dich zu benachrichtigen, wenn Tuckly in den
+Stores verfügbar ist; einen Newsletter gibt es nicht. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst
+sie jederzeit per E-Mail an support@tuckly.de oder über den Abmeldelink in unserer Mail widerrufen. [[Double-Opt-in: vor der ersten
+Nachricht eine Bestätigungsmail schicken; Versanddienst festlegen und hier nennen (z. B. Brevo, Resend), AV-Vertrag abschließen.]]
+Wir löschen deine Adresse, wenn du dich abmeldest, spätestens [[6]] Monate nach der Start-Nachricht.
 
 ## 4. Empfänger und Übermittlung in Drittländer
 
@@ -239,6 +252,7 @@ Google, Anthropic, RevenueCat, Functional Software, 650 Industries) und SCC im j
   [[Löschjob noch nicht gebaut – entweder bauen oder Satz streichen.]]
 - Cloud-Sicherung: bis du sie oder dein Konto löschst.
 - Abstimmungen: Bilder und Stimmen 7 Tage, Endergebnis weitere 30 Tage.
+- Warteliste: bis zur Abmeldung, spätestens [[6]] Monate nach der Start-Nachricht.
 - Missbrauchsprotokoll: 90 Tage. Hashes von Geräten mit beendeter Testphase: solange die Testphase angeboten wird.
 - KI-Anbieter: siehe 3.3. Abrechnungsdaten: gesetzliche Fristen (bis zu 10 Jahre).
 

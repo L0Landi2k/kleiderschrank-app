@@ -165,7 +165,19 @@ required. [[Name email provider.]]
 
 ### 3.17 Website tuckly.de
 
-[[To be added with the landing page: hosting, server logs, no cookies/tracking, waitlist if any.]]
+The website is delivered via Cloudflare (Cloudflare Workers). When you visit it, Cloudflare processes technically necessary connection
+data (IP address, time, page requested, browser identifier) to deliver the page and protect it against attacks (Art. 6(1)(f) GDPR).
+We use no cookies, no analytics or advertising tools and load no third-party content (not even fonts), so there is no consent banner.
+[[Check in the Cloudflare dashboard whether logs/analytics are enabled and how long they are kept.]]
+
+#### Waitlist
+
+If you join the waitlist, we store your email address, the time, the wording of your consent, the section of the page where you signed up
+and a shortened, daily rotating hash of your IP address (abuse protection: at most 5 sign-ups per hour) in our database at Cloudflare (D1).
+Purpose: to tell you when Tuckly is available in the stores; there is no newsletter. Legal basis is your consent (Art. 6(1)(a) GDPR), which
+you can withdraw at any time by emailing support@tuckly.de or via the unsubscribe link in our email. [[Double opt-in: send a confirmation
+email before the first message; choose and name the email provider (e.g. Brevo, Resend), sign a DPA.]] We delete your address when you
+unsubscribe, at the latest [[6]] months after the launch message.
 
 ## 4. Recipients and international transfers
 
@@ -180,6 +192,7 @@ Clauses** (Art. 46(2)(c) GDPR). [[Verify per provider.]]
 - Server account: until you delete it. [[Inactive accounts without subscription deleted after 24 months – build or remove.]]
 - Cloud backup: until you delete it or your account.
 - Polls: images and votes 7 days, result 30 more days.
+- Waitlist: until you unsubscribe, at the latest [[6]] months after the launch message.
 - Abuse log: 90 days. Hashes of devices that had a trial: as long as the trial is offered.
 - AI providers: see 3.3. Billing data: statutory periods (up to 10 years).
 
