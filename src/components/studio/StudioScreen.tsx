@@ -5,6 +5,8 @@ import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from '
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
+import { AiBadge } from '@/components/consent/AiBadge';
+import { BodyPhotoConsent } from '@/components/consent/BodyPhotoConsent';
 import { GarmentImage } from '@/components/GarmentImage';
 import { Button, EmptyState, IconButton, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
@@ -27,6 +29,7 @@ import {
   studioBase,
   useFitQueue,
 } from '@/services/studio/fit';
+import { hasBodyPhotoConsent } from '@/store/consent';
 import { useSettings } from '@/store/settings';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, radius, shadow, sizes, spacing } from '@/theme';
@@ -99,6 +102,8 @@ export function StudioScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const [photoMenu, setPhotoMenu] = useState(false);
   const [photoBusy, setPhotoBusy] = useState<string | null>(null);
+  // Körperfoto: erst eigene Einwilligung einholen, dann mit der gewählten Quelle weiter.
+  const [bodyAsk, setBodyAsk] = useState<PhotoSource | null>(null);
   const [dragGarment, setDragGarment] = useState<Garment | null>(null);
   /**
    * „Anprobe“: fotorealistische Anprobe des ganzen Outfits über den Ebenen (kostet eine Anprobe,
@@ -326,6 +331,10 @@ export function StudioScreen() {
 
   const choosePhoto = async (source: PhotoSource) => {
     setPhotoMenu(false);
+    if (!hasBodyPhotoConsent()) {
+      setBodyAsk(source);
+      return;
+    }
     try {
       const result = await pickMannequinPhoto(source, (stage) =>
         setPhotoBusy(
@@ -477,6 +486,7 @@ export function StudioScreen() {
             style={styles.topLeft}
             onPress={() => setPhotoMenu((v) => !v)}
           />
+          {profile.avatarUri && !photoMenu ? <AiBadge kind="model" style={styles.aiBadge} testID="studio-ai" /> : null}
 
           {fittedMode ? (
             <Pill
@@ -507,6 +517,14 @@ export function StudioScreen() {
             />
           ) : null}
 
+          <BodyPhotoConsent
+            visible={bodyAsk != null}
+            onDone={(accepted) => {
+              const source = bodyAsk;
+              setBodyAsk(null);
+              if (accepted && source) void choosePhoto(source);
+            }}
+          />
           {photoMenu ? (
             <View style={styles.menu} testID="studio-photo-menu">
               <MenuRow icon="images-outline" label={t('Foto auswählen')} testID="studio-photo-library" onPress={() => void choosePhoto('library')} />
@@ -817,6 +835,7 @@ const styles = StyleSheet.create({
   },
   chevron: { position: 'absolute', top: '50%', marginTop: -20, width: 40, height: 40, marginHorizontal: 2 },
   topLeft: { position: 'absolute', top: spacing.md, left: spacing.md },
+  aiBadge: { position: 'absolute', top: spacing.md + sizes.controlSmall + spacing.xs, left: spacing.md },
   topRight: { position: 'absolute', top: spacing.md, right: spacing.md },
   secondRight: { position: 'absolute', top: spacing.md + sizes.controlSmall, right: spacing.md },
   pill: {

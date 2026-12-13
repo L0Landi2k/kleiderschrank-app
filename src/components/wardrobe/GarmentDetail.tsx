@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AiBadge } from '@/components/consent/AiBadge';
 import { GarmentImage } from '@/components/GarmentImage';
 import { openTab } from '@/components/nav';
 import { Button, ColorDot, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
@@ -208,6 +209,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           <GarmentImage
             garment={face === 'back' && garment.back ? { imageUri: garment.back.uri, name: t('{name}, Rückseite', { name: garment.name }) } : garment}
           />
+          {face !== 'back' && garment.imageVariant === 'studio' ? <AiBadge kind="shop-photo" style={styles.aiBadge} testID="garment-ai" /> : null}
         </View>
         {archived || (face === 'back' && garment.back) ? null : <StudioPhotoSection garment={garment} />}
         {archived ? null : (
@@ -502,6 +504,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl * 2, gap: spacing.xl },
   reviewNotice: { paddingTop: spacing.xs },
   imageWrap: { width: '100%', maxWidth: 520, alignSelf: 'center' },
+  aiBadge: { position: 'absolute', left: spacing.sm, bottom: spacing.sm },
   backSide: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   info: { paddingHorizontal: GUTTER, gap: spacing.xs, marginTop: -spacing.xs },
   subRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },

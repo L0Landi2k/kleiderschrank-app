@@ -11,6 +11,8 @@ import {
   planFeatures,
   planRank,
   productToPlan,
+  storeProductId,
+  findStoreOffer,
   recommendedPlan,
   trialLeftLabel,
   trialStatus,
@@ -119,5 +121,19 @@ describe('Abo-Stufen', () => {
     expect(recommendedPlan(400)).toBe('premium');
     expect(planRank('free')).toBeLessThan(planRank('plus'));
     expect(planRank('plus')).toBeLessThan(planRank('premium'));
+  });
+});
+
+describe('Store-Angebote', () => {
+  it('findet die Produkt-ID zu Stufe und Laufzeit', () => {
+    expect(storeProductId('premium', 'month')).toBe('premium_monthly');
+    expect(storeProductId('free', 'month')).toBeNull();
+  });
+
+  it('wählt das passende Angebot, auch mit Play-Basisplan', () => {
+    const offers = [{ productId: 'plus_monthly:monthly' }, { productId: 'plus_yearly:yearly' }, { productId: 'premium_yearly' }, { productId: 'fremd' }];
+    expect(findStoreOffer(offers, 'plus', 'year')?.productId).toBe('plus_yearly:yearly');
+    expect(findStoreOffer(offers, 'premium', 'year')?.productId).toBe('premium_yearly');
+    expect(findStoreOffer(offers, 'premium', 'month')).toBeNull();
   });
 });

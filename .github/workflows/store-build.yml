@@ -1,0 +1,91 @@
+name: Store-Build (Play / App Store)
+
+# Baut die Store-Fassung auf den Expo-Servern (Android: AAB für Google Play, iOS: IPA für TestFlight)
+# und reicht sie auf Wunsch gleich ein. Von Hand starten unter Actions → „Store-Build“.
+#
+# Vorher einmalig (siehe docs/store-release.md):
+#  - Repo-Variablen: API_URL, REVENUECAT_ANDROID_KEY, REVENUECAT_IOS_KEY, SENTRY_DSN (alle öffentlich),
+#    optional SENTRY_ORG, SENTRY_PROJECT
+#  - Repo-Secrets: EXPO_TOKEN (vorhanden), optional SENTRY_AUTH_TOKEN (Quelltext-Zuordnung),
+#    PLAY_SERVICE_ACCOUNT_JSON (Einreichen bei Google Play), für iOS die Apple-Zugangsdaten in EAS (eas credentials)
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Plattform'
+        type: choice
+        options: [android, ios, all]
+        default: android
+      submit:
+        description: 'Nach dem Bauen einreichen (Play: interner Test als Entwurf, iOS: TestFlight)'
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Typprüfung und Tests
+        run: |
+          npx tsc --noEmit
+          npx jest --ci
+      - name: Expo-Projekt verknüpfen
+        run: npx --yes eas-cli@latest init --non-interactive --force
+
+      # Die Store-Fassung wird auf den Expo-Servern gebaut: Werte als EAS-Umgebungsvariablen (Umgebung „production“) hinterlegen.
+      - name: Umgebungsvariablen an EAS übergeben
+        env:
+          V_EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+          V_EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: ${{ vars.REVENUECAT_ANDROID_KEY }}
+          V_EXPO_PUBLIC_REVENUECAT_IOS_KEY: ${{ vars.REVENUECAT_IOS_KEY }}
+          V_EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          V_SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          V_SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          S_SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          set_env() {
+            [ -n "$2" ] || { echo "– $1 nicht gesetzt, übersprungen"; return 0; }
+            npx --yes eas-cli@latest env:create --environment production --name "$1" --value "$2" --visibility "$3" --force --non-interactive >/dev/null
+            echo "✓ $1"
+          }
+          for n in EXPO_PUBLIC_API_URL EXPO_PUBLIC_REVENUECAT_ANDROID_KEY EXPO_PUBLIC_REVENUECAT_IOS_KEY EXPO_PUBLIC_SENTRY_DSN SENTRY_ORG SENTRY_PROJECT; do
+            v="V_$n"; set_env "$n" "${!v}" plaintext
+          done
+          set_env SENTRY_AUTH_TOKEN "$S_SENTRY_AUTH_TOKEN" secret
+
+      - name: Play-Zugang für das Einreichen
+        if: inputs.submit && inputs.platform != 'ios'
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$PLAY_JSON" ] || { echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON fehlt (Google-Play-Dienstkonto)."; exit 1; }
+          mkdir -p secrets && printf '%s' "$PLAY_JSON" > secrets/play-service-account.json
+
+      - name: Bauen
+        run: npx --yes eas-cli@latest build --platform ${{ inputs.platform }} --profile production --non-interactive --wait
+
+      # Einreichen vom Runner aus (der Play-Schlüssel liegt nur hier, nie bei Expo oder im Repo).
+      # iOS braucht dafür einen App-Store-Connect-API-Schlüssel in den EAS-Zugangsdaten (eas credentials).
+      - name: Einreichen
+        if: inputs.submit
+        run: |
+          for p in android ios; do
+            if [ "${{ inputs.platform }}" = "$p" ] || [ "${{ inputs.platform }}" = "all" ]; then
+              npx --yes eas-cli@latest submit --platform $p --latest --profile production --non-interactive
+            fi
+          done
+
+      - name: Ergebnis
+        if: always()
+        run: |
+          rm -rf secrets
+          npx --yes eas-cli@latest build:list --limit 2 --json --non-interactive | grep -E '"(platform|status|buildUrl|applicationArchiveUrl|appVersion|appBuildVersion)"' || true

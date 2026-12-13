@@ -8,6 +8,7 @@ import type { Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import { shareFile, shareFileAvailable } from '@/services/shareImage';
 import { isStudioAvailable } from '@/services/studio';
+import { AiBadge } from '@/components/consent/AiBadge';
 import { createTryOn, tryOnKey, tryOnStyling, useTryOn } from '@/services/studio/tryOn';
 import { stylingKey, type StylingOptions } from '@/domain/styling';
 import { useSettings } from '@/store/settings';
@@ -136,6 +137,7 @@ export function TryOnPanel({
             onPress={() => start(true)}
           />
         ) : null}
+        {result && !running ? <AiBadge kind="try-on" style={styles.aiBadge} testID={`${testID}-ai`} /> : null}
         {shareButton}
       </View>
     );
@@ -167,6 +169,7 @@ export function TryOnPanel({
               onPress={() => start(true)}
             />
           ) : null}
+          <AiBadge kind="try-on" style={styles.aiBadge} testID={`${testID}-ai`} />
           {shareButton}
         </>
       ) : startedAt ? (
@@ -236,4 +239,5 @@ const styles = StyleSheet.create({
   ctaMuted: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   regen: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
   share: { position: 'absolute', left: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
+  aiBadge: { position: 'absolute', left: spacing.sm, top: spacing.sm },
 });

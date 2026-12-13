@@ -28,6 +28,10 @@ interface RevenueCatEvent {
   new_product_id?: string;
   expiration_at_ms?: number | null;
   event_timestamp_ms?: number;
+  /** TRANSFER: Käufe wandern von diesen Konten … */
+  transferred_from?: string[];
+  /** … zu diesen (z. B. „Käufe wiederherstellen“ nach Neuinstallation ohne Wiederherstellungscode). */
+  transferred_to?: string[];
 }
 
 /** Ereignisse, nach denen das Abo aktiv ist (Stufe und Ablaufdatum übernehmen). */
@@ -50,6 +54,8 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
   const { body } = await readJson<{ event?: RevenueCatEvent }>(request, 100_000);
   const event = body.event;
   if (!event?.type) throw new HttpError(400, 'invalid_request_error', 'Ereignis fehlt.');
+
+  if (event.type === 'TRANSFER') return transferPlan(env, event);
 
   const ids = [event.app_user_id, event.original_app_user_id, ...(event.aliases ?? [])].filter((id): id is string => !!id && id.startsWith('u_'));
   if (!ids.length) return json(200, { ignored: 'unknown user' });
@@ -101,5 +107,31 @@ export async function adminSetPlan(request: Request, env: Env): Promise<Response
   }
   // Kostenkonto von Hand aufstocken (z. B. Kulanz, Zahlung außerhalb des Stores), Nettobetrag in USD.
   if (typeof body.creditUsd === 'number') await addCredit(env, body.userId, body.creditUsd);
+  return json(200, { ok: true });
+}
+
+/**
+ * TRANSFER: Das Abo eines Store-Kontos hängt jetzt an einem anderen Tuckly-Konto (die Nutzerin hat auf
+ * einem neuen Konto „Käufe wiederherstellen“ getippt). Stufe und Ablauf ziehen mit um, das alte Konto
+ * fällt auf die Testphase-Stufe zurück. Ohne Abo am alten Konto passiert nichts.
+ */
+async function transferPlan(env: Env, event: RevenueCatEvent): Promise<Response> {
+  const from = (event.transferred_from ?? []).filter((id) => id.startsWith('u_'));
+  const to = (event.transferred_to ?? []).find((id) => id.startsWith('u_'));
+  if (!from.length || !to || from.includes(to)) return json(200, { ignored: 'transfer' });
+  const at = event.event_timestamp_ms ?? Date.now();
+  const source = await env.DB.prepare(
+    `SELECT id, plan, billing_period, plan_expires_at FROM users WHERE id IN (${from.map(() => '?').join(',')}) AND plan != 'free' ORDER BY plan_updated_at DESC LIMIT 1`,
+  )
+    .bind(...from)
+    .first<{ id: string; plan: string; billing_period: string | null; plan_expires_at: number | null }>();
+  if (!source) return json(200, { ignored: 'no plan to transfer' });
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ?
+       WHERE id = ? AND (plan_updated_at IS NULL OR plan_updated_at <= ?)`,
+    ).bind(source.plan, source.billing_period, source.plan_expires_at, at, to, at),
+    env.DB.prepare(`UPDATE users SET plan = 'free', billing_period = NULL, plan_expires_at = NULL, plan_updated_at = ? WHERE id = ?`).bind(at, source.id),
+  ]);
   return json(200, { ok: true });
 }

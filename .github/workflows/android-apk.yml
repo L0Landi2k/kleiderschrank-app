@@ -31,6 +31,13 @@ jobs:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       # Adresse des eigenen Backends (Repo-Variable API_URL). Leer = Prototyp mit eigenen Schlüsseln.
       EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      # Absturzberichte und Abo-Kauf: öffentliche Schlüssel als Repo-Variablen; leer = aus.
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+      EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: ${{ vars.REVENUECAT_ANDROID_KEY }}
+      EXPO_PUBLIC_REVENUECAT_IOS_KEY: ${{ vars.REVENUECAT_IOS_KEY }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,6 +59,9 @@ jobs:
           # Der Kanal muss existieren, sonst antwortet der Update-Server mit 404.
           npx --yes eas-cli@latest channel:create production --non-interactive || true
           npx --yes eas-cli@latest update --branch production --message "Commit ${GITHUB_SHA::7}" --non-interactive
+      - name: Quelltext-Zuordnung an Sentry
+        if: env.EXPO_TOKEN != '' && env.SENTRY_AUTH_TOKEN != ''
+        run: npx sentry-expo-upload-sourcemaps dist || echo "::warning::Upload an Sentry fehlgeschlagen"
 
   # Langsamer Weg: APK neu bauen und im Emulator testen. Ein laufender Build wird zu Ende geführt,
   # damit der Emulator-Test auch bei vielen Pushes hintereinander regelmäßig durchläuft; von den
@@ -66,6 +76,13 @@ jobs:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       # Adresse des eigenen Backends (Repo-Variable API_URL). Leer = Prototyp mit eigenen Schlüsseln.
       EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      # Absturzberichte und Abo-Kauf: öffentliche Schlüssel als Repo-Variablen; leer = aus.
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+      EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: ${{ vars.REVENUECAT_ANDROID_KEY }}
+      EXPO_PUBLIC_REVENUECAT_IOS_KEY: ${{ vars.REVENUECAT_IOS_KEY }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 

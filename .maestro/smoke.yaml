@@ -6,11 +6,21 @@ appId: app.kleiderschrank.mobile
 ---
 - launchApp:
     clearState: true
+# Einwilligung beim ersten Start (Mindestalter + Rechtstexte bestätigen).
+- extendedWaitUntil:
+    visible:
+      id: 'consent-confirm'
+    timeout: 90000
+- takeScreenshot: 00-einwilligung
+- tapOn:
+    id: 'consent-confirm'
+- tapOn:
+    id: 'consent-accept'
 - extendedWaitUntil:
     visible:
       id: 'wardrobe-type-individual'
     timeout: 90000
-- takeScreenshot: 00-schranktyp
+- takeScreenshot: 00b-schranktyp
 - tapOn:
     id: 'wardrobe-type-individual'
 - extendedWaitUntil:
