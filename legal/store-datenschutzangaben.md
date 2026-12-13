@@ -1,0 +1,78 @@
+> **ENTWURF** – Antworten für die Datenschutz-Formulare der Stores, abgeleitet aus dem Code (Stand 13.12.2026, nach PR 43).
+> Vor dem Einreichen mit dem dann aktuellen Code abgleichen (insbesondere Sentry/RevenueCat, die gerade eingebaut werden).
+
+# Store-Datenschutzangaben für Tuckly
+
+URLs für beide Stores:
+- Datenschutzerklärung: https://tuckly.de/datenschutz
+- Nutzungsbedingungen: https://tuckly.de/nutzungsbedingungen (Apple: „License Agreement“ → eigene EULA-URL oder Apple-Standard-EULA)
+- Konto löschen (Google verlangt eine **Web-Adresse**, über die man die Löschung auch ohne App anstoßen kann):
+  https://tuckly.de/konto-loeschen – **muss die Landingpage noch bekommen** (Anleitung „Profil → Konto → Konto löschen“ + Formular/Mail
+  an support@tuckly.de mit Kontokennung).
+
+## Google Play – „Datensicherheit“
+
+Allgemeine Fragen:
+| Frage | Antwort |
+|---|---|
+| Erhebt oder teilt die App erforderliche Nutzerdatentypen? | Ja |
+| Werden alle Nutzerdaten bei der Übertragung verschlüsselt? | Ja (nur HTTPS) |
+| Können Nutzer die Löschung ihrer Daten anfordern? | Ja (in der App + Web-Link oben) |
+| Konto-Erstellung | „Meine App erlaubt das Erstellen eines Kontos“ → anonymes Konto, automatisch, ohne Anmeldedaten. Methode: „Andere“ (anonym) |
+| Unabhängige Sicherheitsprüfung (MASA) | Nein |
+
+Datentypen (Erhoben = verlässt das Gerät; „Geteilt“ = an Dritte, **außer** Auftragsverarbeiter, die in unserem Auftrag handeln – nach
+Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
+
+| Kategorie → Datentyp | Erhoben | Geteilt | Optional? | Zwecke |
+|---|---|---|---|---|
+| Fotos und Videos → **Fotos** | Ja | Nein | Erforderlich für KI-Funktionen (Nutzerin kann ohne KI nur lokal arbeiten → „optional“ angeben) | App-Funktionen |
+| Personenbezogene Daten → **Sonstige Infos** (KI-Modell aus eigenem Foto) | Ja | Nein | Optional | App-Funktionen |
+| App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate) | Ja | Nein | Optional | App-Funktionen |
+| App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit |
+| Nachrichten → **E-Mails** (weitergeleitete Bestellmails, nur wenn Funktion aktiv) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
+| Finanzinformationen → **Kaufverlauf** (Abo über RevenueCat) | Ja | Nein | Optional | App-Funktionen, Kontoverwaltung |
+| Finanzinformationen → **Zahlungsinformationen** (nur Marktplatz, über Stripe) | erst mit Marktplatz | Nein | Optional | App-Funktionen |
+| Personenbezogene Daten → **Adresse** (nur Marktplatz-Versand) | erst mit Marktplatz | Ja (an Verkäuferin) | Optional | App-Funktionen |
+| Gerät oder andere IDs → **Geräte-/sonstige IDs** (anonyme Konto-ID, gehashte Android-ID) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit, Kontoverwaltung |
+| App-Infos und -Leistung → **Absturzprotokolle**, **Diagnose** (Sentry) | Ja | Nein | Optional (abschaltbar) | Analyse (Stabilität) |
+| Standort → **Ungefährer Standort** | **Nein** – keine Geräteortung; der Ort wird von Hand gewählt und direkt an Open-Meteo geschickt. [[Vorsichtshalber prüfen, ob Google den getippten Ort als „ungefähr“ wertet; wenn unsicher: „Ungefährer Standort, optional, App-Funktionen“ angeben.]] | | | |
+| Kalender | **Nein** – wird nur auf dem Gerät gelesen |
+
+Nicht erhoben: Name, E-Mail-Adresse (außer Support-Mails), Telefonnummer, Kontakte, Gesundheit, Web-Verlauf (die Erweiterung sendet nur
+die eine Seite, die man per Rechtsklick wählt → unter „Sonstige nutzergenerierte Inhalte“), Werbe-ID.
+
+Weitere Play-Formulare:
+- **Werbe-ID:** Nein. Inhalte enthalten keine Werbung.
+- **Zielgruppe:** 16+ (nicht für Kinder). Altersfreigabe-Fragebogen (IARC): keine Gewalt; Nutzer interagieren nur über Abstimmungs-Links
+  und Marktplatz (wenn aktiv) → „Nutzer können interagieren“ dann auf Ja.
+- **Berechtigungen begründen:** Kamera/Fotos (Kleidung fotografieren), Kalender lesen (Anlässe vorschlagen, nur lokal),
+  Benachrichtigungen (lokale Erinnerungen).
+- **KI-generierte Inhalte:** Play-Richtlinie für generative KI → Meldemöglichkeit für anstößige KI-Ergebnisse in der App nötig
+  („KI-Bild melden“). [[Noch nicht gebaut – Aufgabe für den Einwilligungs-/Store-Thread.]]
+
+## Apple App Store – „App-Datenschutz“ (Privacy Nutrition Label)
+
+Tracking: **Nein** (kein App Tracking Transparency nötig).
+
+| Datentyp | Mit der Identität verknüpft? | Zweck |
+|---|---|---|
+| Benutzerinhalte → **Fotos oder Videos** | Ja (anonyme Konto-ID) | App-Funktionalität |
+| Benutzerinhalte → **Andere Benutzerinhalte** (Sicherung, Chat, Abstimmung, Inserate) | Ja | App-Funktionalität |
+| Benutzerinhalte → **E-Mails oder Textnachrichten** (Bestellmails, wenn aktiv) | Ja | App-Funktionalität |
+| Kennungen → **Benutzer-ID** | Ja | App-Funktionalität |
+| Kennungen → **Geräte-ID** (Hash der iOS-Geräte-Kennung) | Ja | App-Funktionalität (Betrugsschutz Testphase) |
+| Käufe → **Kaufverlauf** | Ja | App-Funktionalität |
+| Diagnose → **Absturzdaten**, **Sonstige Diagnosedaten** | Ja (Konto-ID wird mitgeschickt) [[oder Nein, falls Sentry ohne Konto-ID konfiguriert wird]] | App-Funktionalität |
+| Kontaktinformationen → **Physische Adresse**, Finanzinfos → **Zahlungsinfo** | erst mit Marktplatz | App-Funktionalität |
+
+Nicht erhoben: Standort (Ort wird manuell gewählt; Apple: „nicht erhoben“, da keine Gerätestandortdaten), Kontakte, Gesundheit, Browserverlauf, Suchverlauf, Nutzungsdaten für Werbung.
+
+Weitere Apple-Punkte:
+- **Richtlinie 5.1.2(i) (seit Nov. 2025):** Weitergabe personenbezogener Daten an Drittanbieter-KI muss klar offengelegt und vorher
+  eingewilligt werden → der Einwilligungsdialog nennt Anthropic und Google ausdrücklich. In den Review-Notizen darauf hinweisen.
+- **5.1.1(v) Konto löschen:** in der App vorhanden (Profil → Konto).
+- **Abo-Infos (3.1.2):** Paywall muss Preis, Laufzeit, automatische Verlängerung und Links zu Datenschutz + Nutzungsbedingungen zeigen;
+  Nutzungsbedingungen-Link auch in der App-Beschreibung oder im EULA-Feld.
+- **Privacy Manifest** (`PrivacyInfo.xcprivacy`): Required-Reason-APIs (UserDefaults, Dateizeitstempel …) deklarieren; Expo erzeugt
+  das aus `app.json` → `ios.privacyManifests`. [[Mit dem Store-Build-Thread abstimmen.]]
