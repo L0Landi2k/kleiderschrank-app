@@ -1,4 +1,7 @@
 # Rauchtest auf dem Android-Emulator (läuft in GitHub Actions).
+# Der Workflow stellt den Emulator auf Deutsch; Texte sind trotzdem auch englisch erlaubt,
+# weil die App ohne deutsche Gerätesprache auf Englisch startet (seit der Mehrsprachigkeit
+# scheiterte der Test genau daran). Wo möglich über testID statt Text.
 appId: app.kleiderschrank.mobile
 ---
 - launchApp:
@@ -18,23 +21,27 @@ appId: app.kleiderschrank.mobile
 - tapOn:
     id: 'load-demo'
 - extendedWaitUntil:
-    visible: '34 Teile'
+    visible: '34 (Teile|items)'
     timeout: 120000
 - takeScreenshot: 02-schrank
-- tapOn: 'Heute'
+- tapOn:
+    id: 'tab-today'
 - waitForAnimationToEnd
 - takeScreenshot: 03-heute
-- tapOn: 'Studio'
+- tapOn:
+    id: 'tab-studio'
 - waitForAnimationToEnd
 - tapOn:
     id: 'studio-shuffle'
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 04-studio
-- tapOn: 'Tagebuch'
+- tapOn:
+    id: 'tab-diary'
 - waitForAnimationToEnd
 - takeScreenshot: 05-tagebuch
-- tapOn: 'Profil'
+- tapOn:
+    id: 'tab-profile'
 # Entwicklung: für Kundinnen verborgen, 7× auf die Version tippen schaltet sie frei (ohne Backend ist sie immer da).
 - scrollUntilVisible:
     element:
@@ -53,7 +60,7 @@ appId: app.kleiderschrank.mobile
     speed: 80
     timeout: 120000
 - tapOn:
-    text: 'Entwicklung aufklappen'
+    text: '(Entwicklung aufklappen|Expand Development)'
     optional: true
 - scrollUntilVisible:
     element:
@@ -69,4 +76,4 @@ appId: app.kleiderschrank.mobile
       id: 'diag-cutout-result'
     timeout: 240000
 - takeScreenshot: 06-diagnose
-- assertVisible: 'Freistellung funktioniert.*'
+- assertVisible: '(Freistellung funktioniert|Background removal works).*'
