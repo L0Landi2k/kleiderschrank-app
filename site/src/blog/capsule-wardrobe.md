@@ -2,6 +2,9 @@
 title: Capsule Wardrobe: So baust du sie aus deinem eigenen Schrank
 description: Eine Capsule Wardrobe ohne Neukauf: wie du aus Teilen, die du schon hast, eine kleine Garderobe zusammenstellst, die sich fast beliebig kombinieren lässt.
 date: 2026-12-13
+category: Kleiderschrank
+image: /img/blog/capsule-wardrobe/titel.webp
+imageAlt: Kleine, ruhige Auswahl an Kleidung in Creme, Camel und Navy auf Bügeln an einer offenen Kleiderstange
 ---
 # Capsule Wardrobe: So baust du sie aus deinem eigenen Schrank
 

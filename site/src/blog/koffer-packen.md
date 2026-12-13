@@ -2,6 +2,9 @@
 title: Koffer packen ohne Chaos: Outfits planen statt alles einzupacken
 description: So packst du für Urlaub und Dienstreise nur, was du wirklich trägst: Outfits pro Tag planen, Wetter am Ziel prüfen und mit Zwiebellook ins Handgepäck passen.
 date: 2026-12-13
+category: Reisen
+image: /img/blog/koffer-packen/titel.webp
+imageAlt: Geöffneter Koffer mit ordentlich gerollter Kleidung in abgestimmten Farben, daneben Schuhe und Kulturbeutel
 ---
 # Koffer packen ohne Chaos: Outfits planen statt alles einzupacken
 

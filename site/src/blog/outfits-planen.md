@@ -2,6 +2,9 @@
 title: Outfits planen: Fünf Minuten am Abend für einen ruhigen Morgen
 description: Mit einem kleinen Abendritual und einem Wochenplan entscheidest du einmal statt jeden Morgen neu, was du anziehst. So geht Outfit-Planung im Alltag.
 date: 2026-12-13
+category: Alltag
+image: /img/blog/outfits-planen/titel.webp
+imageAlt: Für den nächsten Tag bereitgelegtes Outfit auf einem Stuhl im Abendlicht
 ---
 # Outfits planen: Fünf Minuten am Abend für einen ruhigen Morgen
 

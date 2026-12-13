@@ -87,6 +87,10 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/api/waitlist') return waitlist(req, env, ctx);
+    // Der Ratgeber heißt seit Dezember 2026 Blog: alte Adressen dauerhaft umleiten (Suchmaschinen übernehmen das Ranking).
+    if (url.pathname === '/ratgeber' || url.pathname.startsWith('/ratgeber/')) {
+      return Response.redirect(`${url.origin}/blog${url.pathname.slice('/ratgeber'.length) || '/'}${url.search}`, 301);
+    }
     return env.ASSETS.fetch(req);
   },
 } satisfies ExportedHandler<Env>;
