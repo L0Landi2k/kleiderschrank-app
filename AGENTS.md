@@ -98,6 +98,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Absturzberichte `src/services/crash` (Sentry, aus ohne `EXPO_PUBLIC_SENTRY_DSN`, Schalter im Profil), Abo-Kauf `src/services/purchases`
   (RevenueCat, aus ohne `EXPO_PUBLIC_REVENUECAT_*_KEY`; Konto-ID = `app_user_id`, Server übernimmt TRANSFER). Beide nur über geschützte
   Lader. Store-Builds: Workflow `store-build.yml` + `eas.json` Profil `production`; Schritte für Konten/Schlüssel in `docs/store-release.md`.
+- Rechtstexte (Entwürfe) in `legal/` (Datenschutz, Nutzungsbedingungen, Impressum, Store-Datenschutzangaben). Neue Daten, neuer
+  Dienstleister oder längere Speicherung = im selben PR `legal/datenschutz.de.md`, `privacy.en.md` und `store-datenschutzangaben.md` anpassen.
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.
