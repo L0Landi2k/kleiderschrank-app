@@ -46,7 +46,7 @@ Die Shop-Texte von ModernMasterpieces sind Shopify-Standardtexte und taugten nur
 
 ## Noch zu erledigen (kein Rechtsrat nötig)
 
-- Andreas: Wirtschafts-Identifikationsnummer (W-IdNr.) ins Impressum, sobald das BZSt sie mitteilt.
+- Andreas: DE456191746 als USt-IdNr. eingetragen (13.12.). Falls es die W-IdNr. ist, Bezeichnung anpassen (W-IdNr. hat i. d. R. den Zusatz -00001).
 - Datenverarbeitungsbedingungen in den Konten bestätigen, wo sie nicht automatisch gelten (Anthropic, Google AI Studio, Cloudflare,
   RevenueCat, Sentry, Expo, Brevo, Zoho).
 - Store-Angaben (`store-datenschutzangaben.md`) beim Einreichen mit dem dann aktuellen Code abgleichen.
