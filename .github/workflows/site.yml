@@ -1,0 +1,85 @@
+name: Landingpage (tuckly.de)
+
+# Baut site/ (Startseite, Rechtsseiten aus legal/, Konto löschen) und deployt den Worker „tuckly-site“.
+# Ohne eigene Domain läuft die Seite unter https://tuckly-site.<konto>.workers.dev (noindex, bis SITE_INDEX=1).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'legal/**'
+      - 'server/migrations/**'
+      - '.github/workflows/site.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'legal/**'
+  workflow_dispatch:
+
+env:
+  # "1" erst setzen, wenn Impressum und Datenschutz geprüft sind und keine [[Platzhalter]] mehr enthalten.
+  SITE_INDEX: '0'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node site/build.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Gleiche Gruppe wie das Backend: beide wenden D1-Migrationen an.
+    concurrency:
+      group: server-deploy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cloudflare-Zugang vorhanden?
+        id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Secrets CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID fehlen – Deploy übersprungen." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.gate.outputs.ok == 'true'
+        run: npm ci
+        working-directory: server
+      - name: Bauen, Datenbank verbinden, Migrationen
+        if: steps.gate.outputs.ok == 'true'
+        working-directory: site
+        run: |
+          node build.mjs
+          ID=$(../server/node_modules/.bin/wrangler d1 list --json | jq -r '.[] | select(.name=="kleiderschrank") | .uuid')
+          if [ -z "$ID" ]; then echo "D1-Datenbank fehlt – erst den Backend-Workflow laufen lassen." >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
+          ../server/node_modules/.bin/wrangler d1 migrations apply kleiderschrank --remote
+      - name: Deploy
+        if: steps.gate.outputs.ok == 'true'
+        id: deploy
+        working-directory: site
+        run: |
+          ../server/node_modules/.bin/wrangler deploy | tee deploy.log
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Landingpage läuft unter: $URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Erreichbarkeit prüfen
+        if: steps.gate.outputs.ok == 'true' && steps.deploy.outputs.url != ''
+        run: |
+          curl -fsS --retry 5 --retry-delay 3 -o /dev/null "${{ steps.deploy.outputs.url }}/"
+          curl -fsS -o /dev/null "${{ steps.deploy.outputs.url }}/datenschutz/"
+          curl -fsS -o /dev/null "${{ steps.deploy.outputs.url }}/konto-loeschen/"

@@ -1,0 +1,4 @@
+// Hilfen: Zustand aus IndexedDB lesen/schreiben
+exports.getKV = (p, k) => p.evaluate((k) => new Promise((res) => { const r = indexedDB.open('kleiderschrank', 1); r.onsuccess = () => { const g = r.result.transaction('kv').objectStore('kv').get(k); g.onsuccess = () => res(g.result); }; }), k);
+exports.setKV = (p, k, v) => p.evaluate(([k, v]) => new Promise((res) => { const r = indexedDB.open('kleiderschrank', 1); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); }; }), [k, v]);
+exports.keys = (p) => p.evaluate(() => new Promise((res) => { const r = indexedDB.open('kleiderschrank', 1); r.onsuccess = () => { const g = r.result.transaction('kv').objectStore('kv').getAllKeys(); g.onsuccess = () => res(g.result); }; }));
