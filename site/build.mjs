@@ -275,6 +275,8 @@ writeFileSync(join(out, 'blog', 'index.html'), page('Blog: Outfits, Kleiderschra
 // RSS-Feed (für Feed-Reader und Pinterest/Planungs-Tools)
 const xml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 writeFileSync(join(out, 'blog', 'feed.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Tuckly Blog</title><link>${SITE_URL}/blog/</link><description>Outfits, Kleiderschrank und Stil</description><language>de-de</language><atom:link href="${SITE_URL}/blog/feed.xml" rel="self" type="application/rss+xml"/>\n${articles.slice(0, 20).map((a) => `<item><title>${xml(a.title)}</title><link>${SITE_URL}/blog/${a.slug}/</link><guid>${SITE_URL}/blog/${a.slug}/</guid><pubDate>${new Date(a.date + 'T06:00:00Z').toUTCString()}</pubDate><description>${xml(a.description)}</description>${a.image ? `<enclosure url="${SITE_URL}${a.image}" type="image/webp" length="0"/>` : ''}</item>`).join('\n')}\n</channel></rss>\n`);
+// Startseite: die drei neuesten Artikel als Karten
+writeFileSync(join(out, 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').replace('<!--BLOG-->', articles.slice(0, 3).map((a) => card(a)).join('\n')));
 console.log(`Blog: ${articles.length} veröffentlicht${scheduled.length ? `, geplant: ${scheduled.map((a) => `${a.date} ${a.slug}`).join(', ')}` : ''}`);
 for (const a of allArticles) console.log(`  ${a.date} ${a.slug}: ${a.words} Wörter`);
 writeFileSync(join(out, '404.html'), page('Seite nicht gefunden', '<h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht (mehr). <a href="/">Zur Startseite</a></p>'));
