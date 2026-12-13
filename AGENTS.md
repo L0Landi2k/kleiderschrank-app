@@ -92,6 +92,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   freigestellte Teil-Bilder + Collage-Positionen (`src/domain/collage.ts`). App: `src/services/polls`, `src/components/poll/`, Routen `/poll`.
   Schalter: `POLLS_ENABLED = "1"` (oder `POLLS_TESTERS`) **und** `LEGAL_IMPRINT_URL` + `LEGAL_PRIVACY_URL` gesetzt (sonst Status aus mit
   `reason: legal_missing`, `/p/*` = 503); Secret `POLL_IP_SECRET` für die IP-Hashes. Die App zeigt Einstiege nur, wenn `/v1/polls/status` „enabled“ meldet.
+- Rechtstexte (Entwürfe) in `legal/` (Datenschutz, Nutzungsbedingungen, Impressum, Store-Datenschutzangaben). Neue Daten, neuer
+  Dienstleister oder längere Speicherung = im selben PR `legal/datenschutz.de.md`, `privacy.en.md` und `store-datenschutzangaben.md` anpassen.
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.

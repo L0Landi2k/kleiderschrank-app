@@ -1,0 +1,211 @@
+> **DRAFT – do not publish before legal review.** Placeholders in `[[ … ]]`. The German version (`datenschutz.de.md`) is the
+> authoritative text; this is a translation. Sections marked "(only once enabled)" cover features that are switched off at launch.
+> Draft date: 13 Dec 2026.
+
+# Privacy Policy for the Tuckly app
+
+Last updated: [[publication date]]
+
+This policy applies to the app "Tuckly: Smart Wardrobe" (Android, iOS, web version), the browser extension "Tuckly – Send to try-on",
+the public poll pages at `[[https://tuckly.de/p/…]]` and the website tuckly.de.
+
+## 1. Controller
+
+[[First name Last name]], [[trading name if any]], [[Street No.]], [[Postcode City]], Germany. Email: support@tuckly.de
+
+No data protection officer has been appointed because the legal requirements (§ 38 BDSG) are not met.
+
+## 2. Summary
+
+- Tuckly needs **no account with name, email or password.** On first launch the app creates an anonymous account (random ID).
+- **Your wardrobe lives primarily on your device.** Photos, items, outfits, diary and style profile are stored locally.
+- For AI features, **photos of your clothes and – if you use the Studio with your own model – a photo of you** are sent to the AI
+  services **Anthropic (Claude)** and **Google (Gemini)**. This only happens after you have explicitly consented in the app.
+  According to their terms, these providers do **not use the data to train** their models.
+- We do not sell data, show ads or use advertising tracking.
+- You can delete your account and all data on our servers at any time in the app (Profile → Account → Delete account).
+
+## 3. What we process, why, and on what legal basis
+
+### 3.1 Anonymous account and device identifier
+
+On first launch the app creates an account with a random ID (e.g. `u_…`) and a secret access key stored in your device's secure
+storage. On our server we store: account ID, hash of the access key, creation date, subscription tier and term, trial start, usage
+counters (e.g. number of recognised items, try-ons) and the cost of AI calls.
+
+To ensure the free trial can only be used once per device, the app sends a device identifier (Android: Android ID; iOS: a random
+identifier stored only on this device). We store **only an irreversible hash** of it. This hash remains on a list "device has already
+had a trial" (without any link to account data) even after account deletion, so the trial and referral bonus cannot be reused by
+deleting and re-creating accounts.
+
+- Purpose: providing the app, quota accounting, abuse prevention.
+- Legal basis: Art. 6(1)(b) GDPR; for the trial lock Art. 6(1)(f) GDPR (legitimate interest in protecting the free trial). Access to the
+  device identifier under § 25(2) no. 2 TDDDG (strictly necessary). [[Legal check.]]
+
+**Recovery code:** on request the app creates a code to move your account to a new device. We store only a hash of it.
+
+### 3.2 Your wardrobe data on the device
+
+Photos of your clothes, cut-out images, item details (category, colour, brand, size, price, condition), outfits, wear diary, ratings,
+style profile, trips, settings and reminder times are stored **locally on your device** (in the web version: in your browser's
+storage). We have no access to them unless you use cloud backup (3.6). **Background removal** runs on your device.
+
+### 3.3 AI features (Anthropic Claude, Google Gemini)
+
+| Feature | What is sent | Service |
+|---|---|---|
+| Recognise item (category, colour, brand, condition …), label photo | photo of the item or label, brands in your wardrobe as a hint | Anthropic |
+| New-price lookup | brand, item type, women/men (no photo) | Anthropic (with web search) |
+| Shop-style photo, extracting an item from a group photo | photo of the item | Google |
+| Studio model / personal model | **a photo of you** (full body), the generated model image | Google |
+| Dressing the model, try-on | model image (default or your personal one), item images | Google |
+| Shop try-on / purchase advice | screenshot or product image from a shop, short summary of your wardrobe (categories, colours, styles – no photos) | Anthropic, Google |
+| Style chat | your messages, summary of your wardrobe and style profile | Anthropic |
+| Order email import (3.8) | text of the forwarded order email | Anthropic |
+
+**Photos of you:** a full-body photo is very personal. It may allow inferences about appearance, body shape or – e.g. through clothing
+or aids – religion or health. We use it **only** to create your personal try-on model and dress it. There is **no biometric
+identification**. If you prefer not to upload a photo, use the built-in default model.
+
+- Legal basis: your **consent** under Art. 6(1)(a) GDPR. The app asks for two separate consents:
+  1. **Photos of your clothes to the AI services** (recognition, shop photos, dressing) – before first AI use. Without it, AI features
+     are unavailable.
+  2. **Your own photo for the personal Studio model** – separately, only when you upload a photo. Insofar as the photo reveals special
+     categories of data, this is also explicit consent under Art. 9(2)(a) GDPR.
+- Withdrawal: you can withdraw both at any time (Profile → Privacy). If you withdraw consent for your own photo, we delete your personal
+  model and the app returns to the default model. If you withdraw AI consent, AI features stop; results already created stay on your
+  device until you delete them.
+- Providers:
+  - **Anthropic PBC** (USA) / Anthropic Ireland Ltd.: commercial API data is not used for training and is deleted within 30 days;
+    if flagged for policy violations it may be kept for up to 2 years.
+  - **Google LLC / Google Ireland Ltd.** (Gemini API, paid tier): not used for training; kept for 55 days for abuse monitoring.
+  - Data processing agreements (Art. 28 GDPR) are in place with both. [[Verify and conclude.]]
+- Our server does **not** store images when forwarding them to the AI services; it only counts cost and quota. (Images are stored only
+  in features that say so: cloud backup, shop inbox, polls, marketplace.)
+- AI-generated images (shop photos, model, try-ons) are labelled as AI-generated in the app.
+
+### 3.4 Our server (Cloudflare)
+
+Our backend runs on **Cloudflare, Inc.** (Workers, D1 database, R2 storage). Cloudflare necessarily processes your IP address and
+connection data. We store IP addresses **only as hashes**, for abuse prevention (e.g. limits on new accounts or requests per network and
+day). Anomalies (limit reached, rejected requests) are logged with account ID and IP hash and deleted after 90 days.
+Legal basis: Art. 6(1)(b) and (f) GDPR. Cloudflare DPA in place. [[Check D1/R2 location; prefer EU jurisdiction.]]
+
+### 3.5 Subscriptions and purchases (Apple, Google, RevenueCat)
+
+You buy subscriptions via the App Store or Google Play; Apple/Google process the payment and we receive **no payment details**. We use
+**RevenueCat, Inc.** (USA) to manage subscriptions; it receives your anonymous account ID and store receipts and tells us tier, term,
+price and refunds. Legal basis: Art. 6(1)(b) and (c) GDPR. Billing records are kept for statutory periods (up to 10 years).
+
+### 3.6 Cloud backup (optional)
+
+If you enable cloud backup, we store your wardrobe content (items, outfits, diary, style profile, trips), item images (without original
+photos) and – if present – your **personal Studio model** in Cloudflare R2, so you can move to a new device with your recovery code.
+Turning it off or "Delete backup" removes it from the server. Legal basis: Art. 6(1)(b) GDPR.
+
+### 3.7 Browser extension and shop inbox
+
+With the Chrome extension you can right-click a product image in an online shop and send it to the app: the image, the page URL and
+product details shown on the page (name, brand, price, sizes, materials). The extension reads pages **only when you trigger it** and
+stores no browsing history. The item waits in your inbox on our server until the app fetches it or you delete it. Unsaved shop try-ons
+are deleted automatically after 30 days. Legal basis: Art. 6(1)(b) GDPR.
+
+### 3.8 Forwarding order emails (only once enabled)
+
+You can forward order confirmations to your personal Tuckly address. The email is received via **Cloudflare Email Routing**, evaluated
+once (structured shop data or Anthropic Claude, to find items, images and product links) and **not stored**. We keep only a short log
+(time, shop, number of items; at most the last 20 entries) and the found product images/details in your inbox until you accept or delete
+them. Only forward emails you received yourself. Legal basis: Art. 6(1)(b) GDPR.
+
+### 3.9 "Which outfit?" polls and invitations (only once enabled)
+
+When you start a poll, we upload the **cut-out images of the selected items** (no photos of you) and your question and create a public
+page with a random URL. Anyone with the link can view and vote. After 7 days we delete images and individual votes; the result stays
+visible to you for 30 more days. Voters: the page sets one strictly necessary cookie (random ID) so each person votes once and stores a
+hash of the IP address against mass voting; no scripts, third-party content or tracking. Legal basis: Art. 6(1)(f) GDPR, § 25(2) no. 2
+TDDDG. Referral codes: we store who invited whom (account IDs) and hashed device IDs so a bonus is granted once per device.
+
+### 3.10 Marketplace (only once enabled)
+
+For buying and selling we process listings (images, description, price, attributes), orders, buyer–seller messages, complaints with
+photos, ratings, warnings and bans (with reasons). Payments and payouts run through **Stripe Payments Europe, Ltd.** (Stripe Connect),
+which collects sellers' name, address, bank details and ID documents under its own responsibility. The buyer's shipping address is
+shared with the seller for shipping. [[Define and describe.]] Legal basis: Art. 6(1)(b), (c) (DSA, tax law incl. DAC7) and (f) GDPR
+(fraud prevention, preventing banned persons from re-registering via device hash and payment account).
+
+### 3.11 Weather and location
+
+For weather-based suggestions the app requests forecasts from **Open-Meteo** (Switzerland), sending the place you chose (or its
+coordinates) and, technically, your IP address. The app does **not use GPS**. Legal basis: Art. 6(1)(b) GDPR.
+
+### 3.12 Calendar (optional)
+
+If you allow it, the app reads events from your device calendar to suggest occasions. Events are processed **only on your device**.
+
+### 3.13 Reminders
+
+Reminders are **local notifications** on your device. We use no push service and store no push tokens.
+
+### 3.14 Crash reports (Sentry)
+
+To fix bugs, the app sends crash and error reports to **Sentry** (Functional Software, Inc., USA; data stored in the **EU region,
+Frankfurt**): error message, stack trace, app version, OS, device model, time and your anonymous account ID. **No photos, wardrobe
+content, text you enter or IP addresses are stored.** Reports are deleted after [[90]] days. You can switch crash reports off at any
+time (consent dialog or Profile → Privacy). Legal basis: Art. 6(1)(f) GDPR. Sentry DPA. [[conclude]]
+
+### 3.15 App updates
+
+The app downloads updates via **Expo Application Services** (650 Industries, Inc., USA), which necessarily receives IP address, app
+version and platform. Legal basis: Art. 6(1)(f) GDPR.
+
+### 3.16 Support
+
+If you email us, we process your email address and message to handle your request and delete them once resolved unless retention is
+required. [[Name email provider.]]
+
+### 3.17 Website tuckly.de
+
+[[To be added with the landing page: hosting, server logs, no cookies/tracking, waitlist if any.]]
+
+## 4. Recipients and international transfers
+
+Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Apple/Google as
+stores and – marketplace only – Stripe and the other party. Some are located in or process data in the USA. Transfers are based on the
+**EU–US Data Privacy Framework adequacy decision** (Art. 45 GDPR) where the provider is certified, otherwise on **Standard Contractual
+Clauses** (Art. 46(2)(c) GDPR). [[Verify per provider.]]
+
+## 5. Retention
+
+- Device data: until you delete it or uninstall the app.
+- Server account: until you delete it. [[Inactive accounts without subscription deleted after 24 months – build or remove.]]
+- Cloud backup: until you delete it or your account.
+- Polls: images and votes 7 days, result 30 more days.
+- Abuse log: 90 days. Hashes of devices that had a trial: as long as the trial is offered.
+- AI providers: see 3.3. Billing data: statutory periods (up to 10 years).
+
+## 6. Your rights
+
+You have the right of access (Art. 15), rectification (16), erasure (17), restriction (18), data portability (20) and to object to
+processing based on legitimate interests (21 GDPR). You can withdraw consent at any time with effect for the future (Art. 7(3)).
+In the app you can delete your account, delete your cloud backup and withdraw AI consent (Profile → Privacy). As we don't know your
+name, please include your account ID (Profile → Account) in email requests. You may lodge a complaint with a supervisory authority, e.g.
+[[competent German state authority]].
+
+## 7. No obligation, no automated decisions
+
+You are not obliged to provide data; without AI transfers the AI features don't work, but the wardrobe itself remains usable.
+Suggestions, price estimates and purchase advice are recommendations; there is no automated decision with legal or similarly
+significant effect under Art. 22 GDPR.
+
+## 8. Children
+
+Tuckly is intended for people aged 16 and over.
+
+## 9. Security
+
+All connections are encrypted (TLS). Access keys are kept in the device's secure storage and only as hashes on the server.
+
+## 10. Changes
+
+We update this policy when the app or the law changes. The current version is always available in the app (Profile → Legal) and at
+https://tuckly.de/datenschutz.
