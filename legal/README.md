@@ -28,6 +28,7 @@ prüfen; Kontolöschung (`server/src/auth.ts`, `deleteAccount`) muss sie mit lö
 3. Zuständige Datenschutz-Aufsichtsbehörde (Bundesland) eintragen.
 4. Juristisch klären: § 25 TDDDG für Geräte-Kennung (Testphasen-Sperre) und Sentry-Schalter „an“; Widerrufsrecht/§ 356a BGB bei
    Store-Käufen; Kostengrenze „faire Nutzung“ transparent genug; Umsatzsteuer bei Store-Verkäufen (Kleinunternehmer).
-5. Noch nicht gebaut, aber im Text angenommen: Export des Schranks (Art. 20), Löschung inaktiver Konten, Meldefunktion für KI-Bilder und
-   öffentliche Inhalte, Kennzeichnung KI-generierter Bilder, Seite „Profil → Rechtliches“. Entweder bauen oder Satz anpassen.
-6. Beim Widerruf der Einwilligung „eigenes Foto“ muss das persönliche Modell auch aus der Cloud-Sicherung verschwinden.
+5. Noch nicht gebaut, aber im Text angenommen: Export des Schranks (Art. 20), Löschung inaktiver Konten, Meldefunktion für öffentliche
+   Inhalte (Abstimmung/Marktplatz). Entweder bauen oder Satz anpassen. Gebaut in PR 45: „Profil → Datenschutz“/„Rechtliches“,
+   KI-Kennzeichnung mit Meldung, Widerruf Körperfoto inkl. Cloud-Sicherung, Sentry-Schalter.
+6. Kopplung: Ohne KI-Einwilligung ist die App nicht nutzbar (PR 45) – Art. 7 Abs. 4 DSGVO juristisch bestätigen lassen.
