@@ -115,8 +115,13 @@ export function StudioScreen() {
   const studioAvailable = isStudioAvailable();
   /** Angepasste Ebenen brauchen die Bild-KI (einmal je Teil); ohne sie die einfachen Ebenen. */
   const fittedMode = studioAvailable;
-  /** Rückansicht: Modell von hinten, Teile mit ihrer Rückseite (eigenes Foto oder von der KI erschlossen). */
-  const side = fittedMode && view === 'back' ? 'back' : 'front';
+  /**
+   * Rückansicht: Modell von hinten, Teile mit ihrer Rückseite. Nur angeboten, wenn ein getragenes Teil ein eigenes
+   * Foto der Rückseite hat (Backprint, Andreas 13.12.2026): Von hinten kostet jedes Teil einmal eine Anpassung, und ohne
+   * Rückseitenfoto sieht man dort nichts Neues.
+   */
+  const backAvailable = garments.some((g) => selection[g.category] === g.id && !!g.back && showsFromBehind(g));
+  const side = fittedMode && backAvailable && view === 'back' ? 'back' : 'front';
   const frontBase = studioBase(profile);
   const backBase = studioBackBase(profile);
   const base = side === 'back' ? backBase : frontBase;
@@ -520,7 +525,7 @@ export function StudioScreen() {
           />
           {profile.avatarUri && !photoMenu ? <AiBadge kind="model" style={styles.aiBadge} testID="studio-ai" /> : null}
 
-          {fittedMode ? (
+          {fittedMode && backAvailable ? (
             <Pill
               icon="sync-outline"
               label={side === 'back' ? t('Vorderseite') : t('Rückseite')}
@@ -541,7 +546,7 @@ export function StudioScreen() {
               icon="swap-vertical-outline"
               label={tuck === 'in' ? t('Reingesteckt') : t('Drüber getragen')}
               testID="studio-tuck-toggle"
-              style={fittedMode ? styles.secondRight : styles.topRight}
+              style={fittedMode && backAvailable ? styles.secondRight : styles.topRight}
               onPress={() => {
                 useStudio.getState().setTuck({ value: tuck === 'in' ? 'out' : 'in', top: onMannequin.tops!.id, bottom: onMannequin.bottoms!.id });
                 tick('light');
