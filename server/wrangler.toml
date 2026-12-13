@@ -27,8 +27,8 @@ POLLS_TESTERS = ""
 POLLS_PUBLIC_URL = ""
 APP_URL = ""
 # Impressum/Datenschutz auf öffentlichen Seiten. Pflicht: Fehlt eines, bleiben Abstimmungen aus (Status „aus“, /p/* = 503 „noch nicht verfügbar“).
-LEGAL_IMPRINT_URL = ""
-LEGAL_PRIVACY_URL = ""
+LEGAL_IMPRINT_URL = "https://tuckly.de/impressum"
+LEGAL_PRIVACY_URL = "https://tuckly.de/datenschutz"
 # Kostenschutz (src/guard.ts): Standardwerte stehen im Code; hier als JSON überschreibbar, zur Laufzeit ohne Deploy
 # über POST /v1/admin/guard bzw. den Workflow „Server: Kostenschutz“. Beispiel: '{"globalDayUsd": 100}'
 GUARD_CONFIG = ""

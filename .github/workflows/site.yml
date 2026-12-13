@@ -18,7 +18,7 @@ on:
 
 env:
   # "1" erst setzen, wenn Impressum und Datenschutz geprüft sind und keine [[Platzhalter]] mehr enthalten.
-  SITE_INDEX: '0'
+  SITE_INDEX: '1'
 
 jobs:
   build:
