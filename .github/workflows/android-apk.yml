@@ -7,6 +7,23 @@ name: Android-Testversion (APK)
 on:
   push:
     branches: [main]
+    # Nur bei Änderungen, die die App betreffen: Jeder Lauf erzeugt im Rauchtest ein frisches Testkonto
+    # am echten Server, und Website-, Blog-, Rechtstext- oder Server-PRs brauchen weder APK noch OTA.
+    paths:
+      - '**'
+      - '!site/**'
+      - '!legal/**'
+      - '!marketing/**'
+      - '!docs/**'
+      - '!store/**'
+      - '!fastlane/**'
+      - '!server/**'
+      - '!extension/**'
+      - '!tools/**'
+      - 'tools/bgworker/**'
+      - '!**/*.md'
+      - '!.github/workflows/**'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
     inputs:
       publish:
