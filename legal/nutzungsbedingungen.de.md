@@ -1,16 +1,12 @@
-> **ENTWURF – nicht veröffentlichen, bevor eine Anwältin/ein Anwalt oder ein Rechtstext-Dienst geprüft hat.**
-> Platzhalter stehen in `[[ … ]]`. Teil C (Marktplatz) und D (Abstimmungen) erst veröffentlichen, wenn die Funktionen freigeschaltet
-> werden. Stand des Entwurfs: 13.12.2026.
-
 # Nutzungsbedingungen (AGB) für Tuckly
 
-Stand: [[Datum der Veröffentlichung]]
+Stand: 13. Dezember 2026
 
 ## Teil A – Allgemeines
 
 ### § 1 Anbieter und Geltungsbereich
 
-(1) Die App „Tuckly: Smarter Kleiderschrank“ samt Web-Version und Browser-Erweiterung („Tuckly“) bietet ModernMasterpieces, Inhaber Andreas Eßer,
+(1) Die App „Tuckly: Smarter Kleiderschrank“ samt Web-Version und Browser-Erweiterung („Tuckly“) bietet Andreas Eßer, ModernMasterpieces,
 Am Schachenwald 32, 83527 Haag i. OB, E-Mail support@tuckly.de („wir“) an.
 
 (2) Diese Bedingungen gelten für die Nutzung von Tuckly durch Verbraucherinnen und Verbraucher. Abweichende Bedingungen gelten nicht.
@@ -33,7 +29,10 @@ deiner Abo-Stufe beschriebenen Leistungen) erhalten bleibt und die Änderung fü
 dich spürbar beeinträchtigen, informieren wir dich vorher; du kannst dann nach § 327r Abs. 3 BGB innerhalb von 30 Tagen kostenfrei
 kündigen.
 
-(4) Wir bemühen uns um hohe Verfügbarkeit, schulden aber keine ununterbrochene Erreichbarkeit der Server- und KI-Funktionen,
+(4) Wir stellen dir die Aktualisierungen bereit, die nötig sind, damit Tuckly vertragsgemäß bleibt (§ 327f BGB), und informieren dich
+darüber in der App.
+
+(5) Wir bemühen uns um hohe Verfügbarkeit, schulden aber keine ununterbrochene Erreichbarkeit der Server- und KI-Funktionen,
 insbesondere nicht bei Störungen der KI-Anbieter, Wartung oder Missbrauchsschutz-Sperren. Lokale Funktionen bleiben offline nutzbar.
 
 ### § 3 Konto
@@ -52,8 +51,7 @@ Manipulation von Gerätekennungen oder automatisierte Zugriffe) ist untersagt.
 
 (1) Neue Nutzerinnen erhalten eine **kostenlose Testphase von 14 Tagen** mit begrenztem Umfang (derzeit bis zu 25 Teile sowie eine
 begrenzte Zahl an Shop-Fotos und Anproben, siehe Übersicht in der App). Die Testphase endet automatisch und **geht nicht von selbst in
-ein kostenpflichtiges Abo über.** [[Falls später Store-Testphasen über RevenueCat genutzt werden, die automatisch in ein Abo übergehen,
-diesen Absatz anpassen und den Übergang vor Kaufabschluss deutlich anzeigen.]]
+ein kostenpflichtiges Abo über.**
 
 (2) Nach Ablauf sind KI-Funktionen sowie „Heute“ und „Studio“ gesperrt. Dein Schrank, das Tagebuch und deine Daten bleiben sichtbar und
 werden nicht gelöscht.
@@ -63,11 +61,13 @@ werden nicht gelöscht.
 (1) Kostenpflichtige Abos (derzeit „Plus“ und „Premium“, monatlich oder jährlich) schließt du **über den App Store bzw. Google Play**
 ab. Vertragspartner für die Zahlung ist Apple bzw. Google; es gelten deren Zahlungs-, Verlängerungs- und Erstattungsregeln.
 Preise und Umfang (Zahl der Teile, Anproben, neue Teile je Monat, Modell-Wechsel je Jahr) werden vor dem Kauf in der App angezeigt.
-Als Kleinunternehmer nach § 19 UStG weisen wir keine Umsatzsteuer aus; die angezeigten Preise sind Endpreise.
-[[Prüfen: bei Store-Verkäufen ist Apple/Google i. d. R. umsatzsteuerlicher Leistender – Formulierung mit Steuerberatung abstimmen.]]
+Als Kleinunternehmer nach § 19 UStG weisen wir keine Umsatzsteuer aus. Die im Store angezeigten Preise sind Endpreise; Steuern
+berechnen Apple bzw. Google nach ihren Regeln.
 
-(2) Abos **verlängern sich automatisch** um die gewählte Laufzeit (Monat bzw. Jahr), wenn du sie nicht spätestens 24 Stunden vor Ende
-der Laufzeit in den Abo-Einstellungen deines Store-Kontos kündigst. Die App verlinkt dorthin (Profil → Abo → Abo verwalten).
+(2) Abos **verlängern sich automatisch**, solange du sie nicht kündigst. Laufzeit, Verlängerung und Kündigung richten sich nach den
+Bedingungen von Apple bzw. Google, über die du das Abo abgeschlossen hast. Kündigen kannst du jederzeit in den Abo-Einstellungen deines
+Store-Kontos, spätestens 24 Stunden vor Ende des laufenden Zeitraums; die App verlinkt dorthin (Profil → Abo → Abo verwalten).
+Gesetzliche Kündigungsrechte bleiben unberührt.
 
 (3) Kontingente gelten je Abrechnungszeitraum bzw. Kalenderjahr und verfallen am Ende ungenutzt. Ist ein Kontingent erschöpft, sind
 weitere KI-Aufrufe dieser Art bis zum nächsten Zeitraum nicht möglich; es wird nichts gelöscht.
@@ -75,7 +75,7 @@ weitere KI-Aufrufe dieser Art bis zum nächsten Zeitraum nicht möglich; es wird
 (4) **Faire Nutzung:** Die Abo-Preise sind so berechnet, dass sie die Kosten der KI-Dienste für eine übliche private Nutzung decken.
 Um Missbrauch zu verhindern, begrenzen wir die Zahl der Anfragen je Zeiteinheit sowie die Gesamtkosten der KI-Aufrufe eines Kontos
 (im Verhältnis zu den gezahlten Beträgen). Bei normaler Nutzung der in deiner Stufe genannten Kontingente wirst du diese Grenzen nicht
-erreichen. [[Prüfen: Transparenz der Kostengrenze (§ 307 Abs. 1 S. 2 BGB) – ggf. konkrete Zahlen nennen.]]
+erreichen.
 
 (5) Preisänderungen für laufende Abos erfolgen nur nach den Regeln des jeweiligen Stores (u. a. Zustimmung bzw. Ankündigung und
 Kündigungsmöglichkeit).
@@ -83,8 +83,7 @@ Kündigungsmöglichkeit).
 ### § 6 Widerrufsrecht
 
 (1) Für Käufe im App Store bzw. bei Google Play gilt das Widerrufs- bzw. Erstattungsverfahren des jeweiligen Stores; den Widerruf
-erklärst du gegenüber Apple bzw. Google. [[Prüfen, ob wir zusätzlich eine eigene Widerrufsbelehrung nach Art. 246a EGBGB brauchen
-und ob § 356a BGB (Widerrufsbutton) uns trifft oder den Store als Vertragspartner.]]
+erklärst du gegenüber Apple bzw. Google.
 
 (2) Bei digitalen Inhalten und Diensten kann das Widerrufsrecht vorzeitig erlöschen, wenn du ausdrücklich zustimmst, dass wir vor Ablauf
 der Widerrufsfrist mit der Leistung beginnen, und bestätigst, dass du dein Widerrufsrecht damit verlierst (§ 356 Abs. 5 BGB).
@@ -141,7 +140,7 @@ Zahlungsdienstleister – die Treuhandabwicklung bereit.
 (2) Kaufen und Verkaufen setzt ein aktives Abo voraus.
 
 (3) Verkäuferinnen handeln als Privatpersonen. Wer gewerblich verkauft, muss das angeben (Art. 30 DSA); gewerbliche Angebote sind
-[[derzeit nicht zugelassen / nur mit Angabe der Händlerdaten erlaubt]]. Bei Verkäufen unter Privatpersonen besteht in der Regel **kein
+derzeit nicht zugelassen. Bei Verkäufen unter Privatpersonen besteht in der Regel **kein
 gesetzliches Widerrufsrecht**; Verkäuferinnen können die Sachmängelhaftung im gesetzlichen Rahmen ausschließen. Unser
 Reklamationsverfahren (§ 13) gilt zusätzlich.
 
@@ -152,7 +151,6 @@ Fälschungen, gestohlene Ware und Artikel, die nicht Kleidung oder Accessoires s
 
 (2) Für einen erfolgreichen Verkauf zahlt die Verkäuferin eine **Gebühr von 10 % des Kaufpreises zuzüglich 0,50 €**, die bei der
 Auszahlung einbehalten wird. Für Käuferinnen fallen neben Kaufpreis und Versandkosten keine Gebühren an.
-[[Prüfen: Kleinunternehmergrenze (§ 19 UStG) inkl. Gebühren im Blick behalten.]]
 
 (3) Zahlungen laufen über **Stripe** (Stripe Connect). Verkäuferinnen müssen ein Stripe-Konto einrichten und dessen Bedingungen
 akzeptieren. Das Geld liegt bis zur Freigabe bei Stripe, nicht bei uns.
@@ -169,7 +167,7 @@ automatisch an die Verkäuferin freigegeben.
 Die Verkäuferin kann einen Preisnachlass anbieten oder den Artikel zurücknehmen (Rücksendung, danach Erstattung). Einigen sich beide
 nicht, entscheiden wir nach Aktenlage; die Entscheidung begründen wir. Antwortet die Verkäuferin nicht innerhalb von 48 Stunden auf
 eine Reklamation, gilt sie als anerkannt; die Käuferin sendet dann zurück und erhält nach Eingang (bzw. spätestens nach Ablauf der
-Rücksendefrist) ihr Geld. Gesetzliche Rechte bleiben unberührt. [[Abläufe mit ORDER_TIMEOUTS in src/domain/market.ts abgleichen.]]
+Rücksendefrist) ihr Geld. Gesetzliche Rechte bleiben unberührt.
 
 ### § 14 Sperren
 
@@ -194,7 +192,6 @@ im Rahmen von Abs. 2 keine Haftung. Bitte sichere wichtige Daten (Cloud-Sicherun
 
 Wir können diese Bedingungen ändern, wenn ein sachlicher Grund besteht (z. B. neue Funktionen, Rechtsänderungen). Wir informieren dich
 mindestens 6 Wochen vorher in der App. Wesentliche Änderungen an Leistung und Preis gelten nur mit deiner Zustimmung.
-[[Prüfen: Zustimmungsfiktion nach BGH-Rechtsprechung (XI ZR 26/20) möglichst vermeiden – aktive Zustimmung in der App einholen.]]
 
 ### § 17 Streitbeilegung, Recht, Gerichtsstand
 
@@ -204,4 +201,6 @@ mindestens 6 Wochen vorher in der App. Wesentliche Änderungen an Leistung und P
 (2) Es gilt deutsches Recht unter Ausschluss des UN-Kaufrechts. Zwingende Verbraucherschutzvorschriften deines gewöhnlichen
 Aufenthaltsstaats bleiben unberührt.
 
-(3) Sollte eine Bestimmung unwirksam sein, bleiben die übrigen wirksam.
+(3) Vertragssprache ist Deutsch. Übersetzungen dieser Bedingungen dienen nur der Information.
+
+(4) Sollte eine Bestimmung unwirksam sein, bleiben die übrigen wirksam.

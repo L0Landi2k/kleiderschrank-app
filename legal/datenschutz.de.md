@@ -1,18 +1,14 @@
-> **ENTWURF – nicht veröffentlichen, bevor eine Anwältin/ein Anwalt oder ein Rechtstext-Dienst geprüft hat.**
-> Platzhalter stehen in `[[ … ]]`. Abschnitte mit „(erst aktiv, wenn …)“ betreffen Funktionen, die beim Start noch ausgeschaltet sind;
-> sie können bis zur Freischaltung stehen bleiben oder herausgenommen werden. Stand des Entwurfs: 13.12.2026.
-
 # Datenschutzerklärung für die App Tuckly
 
-Stand: [[Datum der Veröffentlichung]]
+Stand: 13. Dezember 2026
 
 Diese Erklärung gilt für die App „Tuckly: Smarter Kleiderschrank“ (Android, iOS, Web-Version), die Browser-Erweiterung
-„Tuckly – An Anprobe senden“, die öffentlichen Abstimmungsseiten unter `[[https://tuckly.de/p/…]]` und die Website tuckly.de.
+„Tuckly – An Anprobe senden“, die öffentlichen Abstimmungsseiten von Tuckly und die Website tuckly.de.
 
 ## 1. Verantwortlicher
 
-ModernMasterpieces – Inhaber Andreas Eßer
-(Tuckly ist eine Marke und ein Angebot von ModernMasterpieces)
+Andreas Eßer
+ModernMasterpieces (Tuckly ist eine Marke und ein Angebot von ModernMasterpieces)
 Am Schachenwald 32
 83527 Haag i. OB, Deutschland
 E-Mail: support@tuckly.de
@@ -48,7 +44,6 @@ nicht umkehrbaren Hash**. Dieser Hash bleibt auch nach einer Kontolöschung in e
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag/Nutzung der App); für die Testphasen-Sperre Art. 6 Abs. 1 lit. f DSGVO
   (berechtigtes Interesse, die kostenlose Testphase vor Mehrfachnutzung zu schützen). Der Zugriff auf die Gerätekennung erfolgt
   nach § 25 Abs. 2 Nr. 2 TDDDG, weil er für den von dir gewünschten Dienst unbedingt erforderlich ist.
-  [[Prüfhinweis: ob § 25 Abs. 2 Nr. 2 TDDDG für die Testphasen-Sperre trägt oder eine Einwilligung nötig ist, juristisch klären.]]
 
 **Wiederherstellungscode:** Auf Wunsch erzeugt die App einen Code, mit dem du dein Konto auf ein neues Gerät mitnimmst. Wir speichern
 nur einen Hash des Codes.
@@ -84,7 +79,6 @@ Foto hochladen möchtest, kannst du das mitgelieferte Standard-Modell nutzen.
 - Rechtsgrundlage: Deine **Einwilligung** nach Art. 6 Abs. 1 lit. a DSGVO. Die App fragt zwei Einwilligungen getrennt ab:
   1. **Fotos deiner Kleidung an die KI-Dienste** (Erkennen, Shop-Fotos, Anziehen) – beim ersten Start. Weil die KI der Kern der App
      ist, lässt sich Tuckly ohne diese Einwilligung nicht nutzen.
-     [[Prüfhinweis: Kopplungsverbot Art. 7 Abs. 4 DSGVO – trägt „für den Kern der Leistung erforderlich“? Juristisch bestätigen.]]
   2. **Dein eigenes Foto für das persönliche Studio-Modell** – gesondert und erst, wenn du ein Foto hochlädst. Soweit das Foto
      besondere Kategorien von Daten erkennen lässt, ist dies zugleich eine ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO.
 - Widerruf: Beide Einwilligungen kannst du jederzeit in der App widerrufen (Profil → Datenschutz). Widerrufst du die Einwilligung zum
@@ -96,8 +90,7 @@ Foto hochladen möchtest, kannst du das mitgelieferte Standard-Modell nutzen.
     verwendet und innerhalb von 30 Tagen gelöscht; bei einem Verdacht auf Richtlinienverstöße können sie bis zu 2 Jahre gespeichert werden.
   - **Google LLC / Google Ireland Ltd.** (Gemini API, kostenpflichtige Nutzung): Eingaben und Ergebnisse werden laut Anbieter nicht zum
     Training verwendet und 55 Tage zur Missbrauchserkennung gespeichert.
-  - Mit beiden Anbietern besteht ein Auftragsverarbeitungsvertrag (Art. 28 DSGVO). [[Prüfen und abschließen: Anthropic DPA, Google
-    „Data Processing Addendum“ für die Gemini API – Rolle (Auftragsverarbeiter) bestätigen.]]
+  - Mit beiden Anbietern gelten deren Bedingungen zur Auftragsverarbeitung (Art. 28 DSGVO).
 - Unser Server speichert die Bilder bei der Weiterleitung an die KI-Dienste **nicht**; er zählt nur Kosten und Kontingent.
   (Gespeichert werden Bilder nur in den Funktionen, die das ausdrücklich beschreiben: Cloud-Sicherung, Shop-Eingang, Abstimmung, Marktplatz.)
 - KI-erzeugte Bilder (Shop-Fotos, persönliches Modell, Anproben) sind in der App als „KI-generiert“ gekennzeichnet. Über diese
@@ -113,7 +106,7 @@ automatisch nach ihrem Zeitfenster.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung), Art. 6 Abs. 1 lit. f DSGVO (Sicherheit, Kostenschutz gegen Missbrauch).
 - Mit Cloudflare besteht ein Auftragsverarbeitungsvertrag (Cloudflare Data Processing Addendum).
-  [[Speicherort D1/R2 prüfen; wenn möglich „EU jurisdiction“ für R2 bzw. Standorthinweis für D1 einstellen.]]
+  Cloudflare speichert die Daten in seinem weltweiten Netz von Rechenzentren, auch außerhalb der EU (siehe Abschnitt 4).
 
 ### 3.5 Abos und Käufe (Apple, Google, RevenueCat)
 
@@ -122,7 +115,7 @@ Zahlungsdaten** (keine Karten- oder Kontonummern). Zur Verwaltung der Abos nutze
 der App deine anonyme Kontokennung und die Kaufbelege der Stores und meldet uns Abo-Stufe, Laufzeit, Preis und Erstattungen.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag), Art. 6 Abs. 1 lit. c DSGVO (steuerliche Aufbewahrung).
-- Auftragsverarbeitungsvertrag mit RevenueCat. [[abschließen]]
+- Mit RevenueCat gelten dessen Bedingungen zur Auftragsverarbeitung (Art. 28 DSGVO).
 - Abrechnungsdaten bewahren wir nach den steuerrechtlichen Fristen (bis zu 10 Jahre, §§ 147 AO, 257 HGB) auf.
 
 ### 3.6 Cloud-Sicherung (freiwillig)
@@ -147,7 +140,7 @@ Shop-Anproben, die du nicht merkst, löscht die App nach 30 Tagen automatisch.
 
 ### 3.8 Bestellmails weiterleiten (erst aktiv, wenn die Funktion freigeschaltet ist)
 
-Du kannst Bestellbestätigungen an deine persönliche Tuckly-Adresse (z. B. `schrank-…@[[mail.tuckly.de]]`) weiterleiten. Die Mail wird
+Du kannst Bestellbestätigungen an deine persönliche Tuckly-Adresse weiterleiten. Die Mail wird
 über **Cloudflare Email Routing** empfangen, einmalig ausgewertet (strukturierte Shop-Daten bzw. Anthropic Claude, um Artikel,
 Bilder und Produktlinks zu finden) und **nicht gespeichert**. Wir behalten nur ein kurzes Protokoll (Zeit, Shop, Anzahl erkannter Teile,
 höchstens die letzten 20 Einträge) und die gefundenen Produktbilder/-angaben in deinem Eingang, bis du sie übernimmst oder löschst.
@@ -174,7 +167,7 @@ Wenn du Teile verkaufst oder kaufst, verarbeiten wir Inserate (Bilder, Beschreib
 Käufer und Verkäufer, Reklamationen samt Fotos, Bewertungen sowie Verwarnungen und Sperren (mit Begründung). Zahlungen und Auszahlungen
 laufen über **Stripe Payments Europe, Ltd.** (Stripe Connect); Stripe erhebt dafür Name, Anschrift, Bankverbindung und ggf.
 Identitätsnachweise der Verkäufer in eigener Verantwortung. Für den Versand teilen wir der verkaufenden Person die Lieferanschrift
-der kaufenden Person mit. [[Ablauf Lieferadresse festlegen und hier genau beschreiben.]]
+der kaufenden Person mit. Die Lieferanschrift gibst du beim Kauf selbst an; sie wird nur für diesen Versand genutzt.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag), Art. 6 Abs. 1 lit. c DSGVO (Pflichten nach dem Digital Services Act und
   Steuerrecht, z. B. DAC7/PStTG), Art. 6 Abs. 1 lit. f DSGVO (Betrugsabwehr, Sperren gegen erneute Anmeldung gesperrter Personen
@@ -202,14 +195,12 @@ Damit wir Fehler beheben können, sendet die App bei einem Absturz oder Fehler e
 USA; Datenspeicherung in der **EU-Region Frankfurt**): Fehlermeldung, technischer Ablauf (Stacktrace), App-Version, Betriebssystem,
 Gerätemodell, Zeitpunkt und deine anonyme Kontokennung. **Fotos, Schrankinhalte, eingegebene Texte und IP-Adressen werden nicht
 gespeichert**; es gibt keine Bildschirmfotos, keine Leistungsmessung, keine Konsolen-Ausgaben, und Adressen werden ohne Abfrageteil
-übertragen. Berichte werden nach [[90]] Tagen gelöscht.
+übertragen. Berichte werden spätestens nach 90 Tagen gelöscht.
 
 Du kannst Absturzberichte jederzeit ausschalten (Einwilligungsdialog bzw. Profil → Datenschutz → „Absturzberichte senden“).
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer stabilen, fehlerfreien App).
-  [[Prüfen, ob § 25 TDDDG hier eine Einwilligung verlangt; der Schalter ist voreingestellt „an“ – bei Einwilligungspflicht müsste er
-  „aus“ starten.]]
-- Auftragsverarbeitungsvertrag mit Sentry (Sentry DPA). [[abschließen]]
+- Mit Sentry gelten dessen Bedingungen zur Auftragsverarbeitung (Art. 28 DSGVO).
 
 ### 3.15 App-Updates
 
@@ -219,15 +210,16 @@ IP-Adresse, App-Version und Plattform übermittelt. Rechtsgrundlage: Art. 6 Abs.
 ### 3.16 Support-Anfragen
 
 Wenn du uns schreibst, verarbeiten wir deine E-Mail-Adresse und deine Nachricht zur Bearbeitung (Art. 6 Abs. 1 lit. b bzw. f DSGVO)
-und löschen sie, wenn die Anfrage erledigt ist und keine Aufbewahrungspflicht besteht. [[E-Mail-Anbieter nennen.]]
+und löschen sie, wenn die Anfrage erledigt ist und keine Aufbewahrungspflicht besteht. Mails an @tuckly.de nimmt Cloudflare Email Routing entgegen und leitet sie an unser Postfach bei Zoho Mail
+(Zoho Corporation B.V., Beneluxlaan 4B, 3527 HT Utrecht, Niederlande) weiter.
 
 ### 3.17 Website tuckly.de
 
 Die Website wird über Cloudflare (Cloudflare Workers) ausgeliefert. Beim Aufruf verarbeitet Cloudflare technisch notwendige
 Verbindungsdaten (IP-Adresse, Zeitpunkt, aufgerufene Seite, Browserkennung), um die Seite auszuliefern und vor Angriffen zu schützen
 (Art. 6 Abs. 1 lit. f DSGVO). Wir setzen keine Cookies, keine Analyse- oder Werbe-Werkzeuge und laden keine Inhalte von Drittanbietern
-(auch keine Schriften); deshalb gibt es kein Einwilligungsbanner. [[Im Cloudflare-Dashboard prüfen, ob Protokolle (Logs/Analytics)
-aktiv sind und wie lange sie gespeichert werden.]]
+(auch keine Schriften); deshalb gibt es kein Einwilligungsbanner. Wir werten diese Daten nicht aus; Cloudflare
+speichert sie nur kurzzeitig nach eigenen Regeln.
 
 #### Warteliste
 
@@ -240,7 +232,7 @@ sie jederzeit per E-Mail an support@tuckly.de oder über den Abmeldelink in unse
 Nach dem Eintragen schickt Brevo dir eine Bestätigungsmail (Double-Opt-in). Erst wenn du den Link darin anklickst, landet deine
 Adresse in unserer Liste bei Brevo; Brevo speichert dazu Zeitpunkt und IP-Adresse der Bestätigung als Nachweis. Bestätigst du nicht,
 schreiben wir dir nichts weiter.
-Wir löschen deine Adresse, wenn du dich abmeldest, spätestens [[6]] Monate nach der Start-Nachricht.
+Wir löschen deine Adresse, wenn du dich abmeldest, spätestens 6 Monate nach der Start-Nachricht.
 
 ## 4. Empfänger und Übermittlung in Drittländer
 
@@ -249,17 +241,15 @@ sowie Apple bzw. Google als Stores und – nur beim Marktplatz – Stripe und di
 
 Einige Anbieter haben ihren Sitz in den USA oder verarbeiten Daten dort. Die Übermittlung stützt sich auf den
 **Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework** (Art. 45 DSGVO), soweit der Anbieter zertifiziert ist,
-und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO). [[Je Anbieter prüfen: DPF-Zertifizierung (Cloudflare,
-Google, Anthropic, RevenueCat, Functional Software, 650 Industries) und SCC im jeweiligen DPA.]]
+und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 
 ## 5. Speicherdauer
 
 - Gerätedaten: bis du sie löschst oder die App deinstallierst.
-- Konto auf dem Server: bis du das Konto löschst. Konten, die [[24]] Monate nicht genutzt wurden und kein Abo haben, löschen wir.
-  [[Löschjob noch nicht gebaut – entweder bauen oder Satz streichen.]]
+- Konto auf dem Server: bis du das Konto löschst.
 - Cloud-Sicherung: bis du sie oder dein Konto löschst.
 - Abstimmungen: Bilder und Stimmen 7 Tage, Endergebnis weitere 30 Tage.
-- Warteliste: bis zur Abmeldung, spätestens [[6]] Monate nach der Start-Nachricht.
+- Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.
 - Missbrauchsprotokoll: 90 Tage. Hashes von Geräten mit beendeter Testphase: solange die Testphase angeboten wird.
 - KI-Anbieter: siehe 3.3. Abrechnungsdaten: gesetzliche Fristen (bis zu 10 Jahre).
 
@@ -270,19 +260,25 @@ Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art
 jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO).
 
 Viele Rechte kannst du direkt in der App ausüben: **Konto löschen** (Profil → Konto), **Cloud-Sicherung löschen**, **Einwilligung zur
-KI-Nutzung widerrufen** (Profil → Datenschutz). Kontolöschung ohne App: Anleitung unter https://tuckly.de/konto-loeschen. [[Export des Schranks (Art. 20) ist noch nicht gebaut: bis dahin per E-Mail-Anfrage
-oder Funktion ergänzen.]] Weil wir dich nicht namentlich kennen, nenne bei
+KI-Nutzung widerrufen** (Profil → Datenschutz). Kontolöschung ohne App: Anleitung unter https://tuckly.de/konto-loeschen. Eine Kopie deiner auf unserem Server gespeicherten Daten erhältst du auf Anfrage per E-Mail. Weil wir dich nicht namentlich kennen, nenne bei
 Anfragen per E-Mail bitte deine Kontokennung (Profil → Konto).
 
 Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. bei der für uns zuständigen:
 Bayerisches Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach, www.lda.bayern.de.
+
+### Widerspruchsrecht (Art. 21 DSGVO)
+
+**Verarbeiten wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO), etwa beim Missbrauchsschutz, bei der
+Testphasen-Sperre oder bei Absturzberichten, kannst du jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben,
+widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende schutzwürdige Gründe nachweisen, die deine
+Interessen überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Absturzberichte
+kannst du direkt in der App ausschalten; für alles andere genügt eine E-Mail an support@tuckly.de.**
 
 ## 7. Pflicht zur Bereitstellung, keine automatisierten Entscheidungen
 
 Du musst uns keine Daten geben. Ohne die Einwilligung zur Übermittlung an die KI-Dienste lässt sich Tuckly allerdings nicht nutzen
 (siehe 3.3); bereits gespeicherte Schrankdaten bleiben auf deinem Gerät. Outfit-Vorschläge, Preisschätzungen und Kaufberatung sind Empfehlungen; es gibt keine
 automatisierte Entscheidung mit rechtlicher oder ähnlich erheblicher Wirkung im Sinne von Art. 22 DSGVO.
-[[Marktplatz: automatische Sperren prüfen – falls automatisch, Art. 22 und DSA-Begründungspflicht beachten.]]
 
 ## 8. Kinder
 

@@ -1,13 +1,9 @@
-> **ENTWURF / VORLAGE** – Platzhalter in `[[ … ]]` ausfüllen. Die Anschrift muss ladungsfähig sein (kein Postfach).
-> Wer die Privatadresse nicht veröffentlichen möchte, kann eine ladungsfähige Geschäftsadresse (z. B. Geschäftsadress-Service mit
-> Zustellung) nutzen – vorher prüfen, ob der Dienst als ladungsfähig gilt. Stand des Entwurfs: 13.12.2026.
-
 # Impressum
 
 **Angaben gemäß § 5 DDG**
 
-ModernMasterpieces – Inhaber Andreas Eßer
-(Tuckly ist eine Marke und ein Angebot von ModernMasterpieces)
+Andreas Eßer
+ModernMasterpieces (Tuckly ist eine Marke und ein Angebot von ModernMasterpieces)
 Am Schachenwald 32
 83527 Haag i. OB
 Deutschland
@@ -34,7 +30,7 @@ Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor e
 
 **Information pursuant to § 5 DDG (German Digital Services Act)**
 
-ModernMasterpieces – owner Andreas Eßer (Tuckly is a brand of ModernMasterpieces), Am Schachenwald 32, 83527 Haag i. OB, Germany
+Andreas Eßer, ModernMasterpieces (Tuckly is a brand of ModernMasterpieces), Am Schachenwald 32, 83527 Haag i. OB, Germany
 Email: support@tuckly.de · Phone: +49 173 4522672
 
 Small business under § 19 UStG (German VAT Act); no VAT ID.

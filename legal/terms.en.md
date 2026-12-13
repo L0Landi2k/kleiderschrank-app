@@ -1,16 +1,12 @@
-> **DRAFT – do not publish before legal review.** Placeholders in `[[ … ]]`. The German version (`nutzungsbedingungen.de.md`) is
-> authoritative; this is a translation. Parts D (polls) and E (marketplace) only apply once those features are enabled.
-> Draft date: 13 Dec 2026.
-
 # Terms of Use for Tuckly
 
-Last updated: [[publication date]]
+Last updated: 13 December 2026
 
 ## Part A – General
 
 ### 1. Provider and scope
 
-(1) The app "Tuckly: Smart Wardrobe", its web version and browser extension ("Tuckly") are provided by ModernMasterpieces, owner Andreas Eßer,
+(1) The app "Tuckly: Smart Wardrobe", its web version and browser extension ("Tuckly") are provided by Andreas Eßer, ModernMasterpieces,
 Am Schachenwald 32, 83527 Haag i. OB, Germany, email support@tuckly.de ("we").
 (2) These terms apply to consumers' use of Tuckly. For purchases via the App Store or Google Play, Apple's or Google's terms also apply.
 (3) Minimum age: 16.
@@ -25,7 +21,8 @@ advice) are **suggestions and may be wrong**. Try-on images are AI-generated dep
 appearance. Prices and values are non-binding estimates.
 (3) We may change features where the core of the contract is preserved and the change is reasonable for you (§ 327r BGB). We will notify
 you in advance of changes that noticeably affect you; you may then terminate free of charge within 30 days.
-(4) We aim for high availability but do not guarantee uninterrupted server and AI functions (e.g. provider outages, maintenance, abuse
+(4) We provide the updates needed to keep Tuckly in conformity with the contract (§ 327f BGB) and inform you about them in the app.
+(5) We aim for high availability but do not guarantee uninterrupted server and AI functions (e.g. provider outages, maintenance, abuse
 protection). Local features keep working offline.
 
 ### 3. Account
@@ -41,16 +38,16 @@ is prohibited.
 ### 4. Trial
 
 (1) New users get a **free 14-day trial** with limited scope (currently up to 25 items and a limited number of shop photos and try-ons,
-see the app). The trial ends automatically and **does not convert into a paid subscription.** [[Adjust if store-managed trials are
-introduced.]]
+see the app). The trial ends automatically and **does not convert into a paid subscription.**
 (2) Afterwards, AI features as well as "Today" and "Studio" are locked. Your wardrobe, diary and data remain visible and are not deleted.
 
 ### 5. Subscriptions, prices, quotas
 
 (1) Paid subscriptions ("Plus", "Premium", monthly or yearly) are purchased **via the App Store or Google Play**; Apple or Google handles
 payment, renewal and refunds under their rules. Prices and scope are shown in the app before purchase.
-(2) Subscriptions **renew automatically** for the same term unless cancelled at least 24 hours before the end of the current term in your
-store account settings (linked in Profile → Subscription → Manage).
+(2) Subscriptions **renew automatically** until cancelled. Term, renewal and cancellation follow the terms of Apple or Google, through
+whom you subscribed. You can cancel at any time in your store account's subscription settings, at the latest 24 hours before the end of
+the current period (linked in Profile → Subscription → Manage). Statutory termination rights remain unaffected.
 (3) Quotas apply per billing period or calendar year and expire unused. When a quota is used up, further AI calls of that type are not
 possible until the next period; nothing is deleted.
 (4) **Fair use:** to prevent abuse we limit requests per time unit and the total AI cost of an account relative to the amounts paid.
@@ -61,7 +58,7 @@ Normal use within your tier's quotas will not hit these limits.
 
 For App Store / Google Play purchases, the store's withdrawal/refund process applies; you declare withdrawal to Apple or Google.
 For digital content and services, the right of withdrawal may expire early if you expressly agree that performance begins before the
-withdrawal period ends and acknowledge that you thereby lose your right (§ 356(4), (5) BGB). [[Legal check, incl. § 356a BGB.]]
+withdrawal period ends and acknowledge that you thereby lose your right (§ 356(4), (5) BGB).
 
 ### 7. End of use
 
@@ -102,8 +99,7 @@ follow the conditions shown in the app, have no cash value and cannot be paid ou
 (1) Users can sell their own second-hand clothing to other users. **Purchase contracts are concluded solely between buyer and seller.**
 We are not a party; we provide the platform and – via our payment provider – escrow handling.
 (2) Buying and selling requires an active subscription.
-(3) Sellers act as private individuals; commercial sellers must declare this (Art. 30 DSA) [[currently not admitted / only with trader
-details]]. Private sales usually carry **no statutory right of withdrawal**; sellers may exclude warranty within legal limits. Our
+(3) Sellers act as private individuals; commercial sellers must declare this (Art. 30 DSA) currently not admitted. Private sales usually carry **no statutory right of withdrawal**; sellers may exclude warranty within legal limits. Our
 complaint process (13) applies in addition.
 
 ### 12. Listings, fees
@@ -150,4 +146,5 @@ Material changes to service or price require your consent.
 (1) We are neither willing nor obliged to participate in consumer arbitration proceedings (§ 36 VSBG).
 (2) German law applies, excluding the UN Convention on Contracts for the International Sale of Goods. Mandatory consumer protection
 provisions of your country of habitual residence remain unaffected.
-(3) If any provision is invalid, the remainder stays valid.
+(3) The contract language is German; this English version is for information only.
+(4) If any provision is invalid, the remainder stays valid.
