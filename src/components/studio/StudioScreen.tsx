@@ -187,6 +187,9 @@ export function StudioScreen() {
     toastTimer.current = setTimeout(() => setToast(null), ms);
   };
 
+  // Alle Hooks vor den frühen Rückgaben (sonst Absturz, wenn der Schrank erst später geladen oder befüllt wird).
+  const tuckChoice = useStudio((s) => s.tuck);
+
   if (!hydrated) {
     return (
       <Screen>
@@ -242,7 +245,6 @@ export function StudioScreen() {
 
   const wornGarments = Object.values(onMannequin);
   // Tragweise: Hemd rein oder raus nach Förmlichkeit; eigene Wahl gilt für genau diese Kombination.
-  const tuckChoice = useStudio((s) => s.tuck);
   const tuckOverride =
     tuckChoice && tuckChoice.top === onMannequin.tops?.id && tuckChoice.bottom === onMannequin.bottoms?.id ? tuckChoice.value : undefined;
   const styling = { tuck: tuckOverride };

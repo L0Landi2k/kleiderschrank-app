@@ -1,6 +1,7 @@
 // GENERIERT: Demo-Kleiderschrank. Fotos aus dem CC0-Datensatz „clothing-dataset-small“
 // (github.com/alexeygrigorev/clothing-dataset-small), verarbeitet mit der echten App-Pipeline
-// (Freistellen + Claude-Analyse).
+// (Freistellen + Claude-Analyse). Damen-/Unisex-Teile (außer d29) seit 12/2026 als Shop-Foto (Gemini, Prompt aus
+// src/services/studio/prompt.ts, Stufe „fast“), Hintergrund entfernt; neu erzeugen: tools/screenshots/README.md.
 import type { Garment } from '@/domain/types';
 import { t } from '@/i18n';
 
@@ -49,7 +50,7 @@ export const DEMO_IMAGES: Record<string, number> = {
 export const DEMO_ITEMS: DemoItem[] = [
   {
     "key": "d01",
-    "aspect": 0.814,
+    "aspect": 0.659,
     "category": "tops",
     "subcategory": t('Schößchentop'),
     "name": t('Rosa ärmelloses Schößchentop'),
@@ -85,7 +86,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d02",
-    "aspect": 0.68,
+    "aspect": 0.583,
     "category": "dresses",
     "subcategory": t('Etuikleid'),
     "name": t('Magenta Etuikleid mit Halbarm'),
@@ -122,7 +123,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d03",
-    "aspect": 1.112,
+    "aspect": 0.594,
     "category": "dresses",
     "subcategory": t('Minikleid'),
     "name": t('Rot-weiß kariertes Vichy-Kleid mit Cut-outs'),
@@ -159,7 +160,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d04",
-    "aspect": 0.59,
+    "aspect": 0.484,
     "category": "dresses",
     "subcategory": t('Hemdblusenkleid'),
     "name": t('Blaues ärmelloses Hemdblusenkleid mit Spitzeneinsatz'),
@@ -197,7 +198,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d05",
-    "aspect": 1.753,
+    "aspect": 0.78,
     "category": "tops",
     "subcategory": t('Rollkragenpullover'),
     "name": t('Schwarzer Rollkragenpullover'),
@@ -232,7 +233,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d06",
-    "aspect": 1.088,
+    "aspect": 0.8,
     "category": "tops",
     "subcategory": t('Pullover'),
     "name": t('Dunkelgrauer Feinstrick-Pullover mit V-Ausschnitt'),
@@ -264,7 +265,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d07",
-    "aspect": 1.188,
+    "aspect": 0.738,
     "category": "outerwear",
     "subcategory": t('Blazer'),
     "name": t('Navy Strickblazer'),
@@ -299,7 +300,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d08",
-    "aspect": 0.755,
+    "aspect": 0.803,
     "category": "tops",
     "subcategory": t('Spitzenbluse'),
     "name": t('Cremefarbene Spitzenbluse mit Bubikragen'),
@@ -345,7 +346,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d09",
-    "aspect": 1.258,
+    "aspect": 0.789,
     "category": "outerwear",
     "subcategory": t('Bomberjacke'),
     "name": t('Olivgrüne Bomberjacke'),
@@ -382,7 +383,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d10",
-    "aspect": 1.003,
+    "aspect": 0.809,
     "category": "outerwear",
     "subcategory": t('Bouclé-Jacke'),
     "name": t('Cremefarbene Tweed-Jacke mit Kontrastbesatz'),
@@ -429,7 +430,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d11",
-    "aspect": 0.633,
+    "aspect": 0.662,
     "category": "outerwear",
     "subcategory": t('Übergangsjacke'),
     "name": t('Olivgrüne Nylonjacke mit Taillengürtel'),
@@ -461,7 +462,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d12",
-    "aspect": 0.448,
+    "aspect": 0.391,
     "category": "bottoms",
     "subcategory": t('Cargohose'),
     "name": t('Beige Baumwollhose mit aufgesetzten Taschen'),
@@ -493,7 +494,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d13",
-    "aspect": 0.488,
+    "aspect": 0.38,
     "category": "bottoms",
     "subcategory": t('Skinny Jeans'),
     "name": t('Blaue Skinny Jeans'),
@@ -533,7 +534,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d14",
-    "aspect": 0.536,
+    "aspect": 0.405,
     "category": "bottoms",
     "subcategory": t('Stoffhose'),
     "name": t('Graue Melange-Stoffhose'),
@@ -572,7 +573,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d15",
-    "aspect": 0.708,
+    "aspect": 0.411,
     "category": "bottoms",
     "subcategory": t('Stoffhose'),
     "name": t('Rosé Stoffhose'),
@@ -690,7 +691,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d18",
-    "aspect": 0.75,
+    "aspect": 0.686,
     "category": "shoes",
     "subcategory": t('Keilabsatzstiefel'),
     "name": t('Schwarze Leder-Keilstiefel'),
@@ -722,7 +723,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d19",
-    "aspect": 0.708,
+    "aspect": 0.978,
     "category": "shoes",
     "subcategory": t('Loafer'),
     "name": t('Camel Nubuk-Pennyloafer'),
@@ -767,7 +768,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d20",
-    "aspect": 1.224,
+    "aspect": 1.604,
     "category": "shoes",
     "subcategory": t('Sneaker'),
     "name": t('Cremeweiße Low-Top-Canvas-Sneaker'),
@@ -811,7 +812,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d21",
-    "aspect": 1.166,
+    "aspect": 1.325,
     "category": "shoes",
     "subcategory": t('Slipper'),
     "name": t('Hellgraue perforierte Slipper'),
@@ -889,7 +890,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d23",
-    "aspect": 1.493,
+    "aspect": 0.944,
     "category": "bottoms",
     "subcategory": t('Skaterrock'),
     "name": t('Schwarzer Skaterrock'),
@@ -923,7 +924,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d24",
-    "aspect": 1.113,
+    "aspect": 0.811,
     "category": "bottoms",
     "subcategory": t('Minirock'),
     "name": t('Roter Minirock'),
@@ -957,7 +958,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d25",
-    "aspect": 0.773,
+    "aspect": 0.614,
     "category": "bottoms",
     "subcategory": t('Jeansrock'),
     "name": t('Dunkelblauer Jeans-Bleistiftrock'),
@@ -998,7 +999,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d26",
-    "aspect": 0.963,
+    "aspect": 0.923,
     "category": "tops",
     "subcategory": t('Bluse'),
     "name": t('Gelbe Blusenshirt mit Raglanärmeln'),
@@ -1032,7 +1033,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d27",
-    "aspect": 1.09,
+    "aspect": 0.836,
     "category": "tops",
     "subcategory": t('T-Shirt'),
     "name": t('Weißes Basic-T-Shirt'),
@@ -1066,7 +1067,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d28",
-    "aspect": 1.015,
+    "aspect": 0.773,
     "category": "tops",
     "subcategory": t('T-Shirt'),
     "name": t('Schwarzes T-Shirt mit kleinem Logo'),
@@ -1180,7 +1181,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d31",
-    "aspect": 1.042,
+    "aspect": 1.333,
     "category": "accessories",
     "subcategory": t('Fischerhut'),
     "name": t('Blauer Fischerhut'),
@@ -1212,7 +1213,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d32",
-    "aspect": 0.912,
+    "aspect": 0.905,
     "category": "bags",
     "subcategory": t('Handtasche'),
     "name": t('Cognacfarbene Leder-Handtasche'),
@@ -1247,7 +1248,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d33",
-    "aspect": 1.38,
+    "aspect": 0.683,
     "category": "bags",
     "subcategory": t('Clutch'),
     "name": t('Schwarze Clutch mit Goldkette'),
@@ -1286,7 +1287,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     "key": "d34",
-    "aspect": 0.852,
+    "aspect": 0.85,
     "category": "bags",
     "subcategory": t('Shopper'),
     "name": t('Beiger Canvas-Shopper'),
