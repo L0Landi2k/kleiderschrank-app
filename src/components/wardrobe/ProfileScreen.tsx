@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Notice, RadioRow, Screen, StatusLine, ToggleRow, Txt } from '@/components/ui';
 import { formatPrice, WARDROBE_TYPE_INFO } from '@/domain/catalog';
@@ -17,6 +17,9 @@ import { InviteSection } from '@/components/poll/InviteSection';
 import { usePollsEnabled } from '@/services/polls';
 import { ExtensionSection } from '@/components/shop/ExtensionSection';
 import { ExpandRow } from '@/components/ExpandRow';
+import { openLegal } from '@/components/consent/LegalLinks';
+import { PrivacySection } from '@/components/consent/PrivacySection';
+import { SUPPORT_EMAIL } from '@/domain/legal';
 import { MailSection } from '@/components/mail/MailSection';
 import { useMailEnabled } from '@/services/mail/import';
 import { PlanSection } from '@/components/account/PlanSection';
@@ -110,6 +113,12 @@ export function ProfileScreen() {
           <ExpandRow testID="profile-device-data" icon="phone-portrait-outline" label={t('Daten auf diesem Gerät')} divider>
             <DeviceDataSection />
           </ExpandRow>
+          <ExpandRow testID="profile-privacy" icon="shield-checkmark-outline" label={t('Datenschutz')} divider>
+            <PrivacySection />
+          </ExpandRow>
+        </Section>
+        <Section title={t('Rechtliches')}>
+          <LegalRows />
         </Section>
         <AboutSection />
         {showDev ? (
@@ -233,6 +242,25 @@ function DevGroup({ autoOpen, children }: { autoOpen: boolean; children: ReactNo
           />
         </View>
       ) : null}
+    </>
+  );
+}
+
+/** Profil → Rechtliches: Texte auf tuckly.de und Kontakt. */
+function LegalRows() {
+  return (
+    <>
+      <LinkRow testID="legal-row-privacy" icon="shield-checkmark-outline" label={t('Datenschutzerklärung')} onPress={() => openLegal('privacy')} />
+      <LinkRow testID="legal-row-terms" icon="document-text-outline" label={t('Nutzungsbedingungen')} onPress={() => openLegal('terms')} divider />
+      <LinkRow testID="legal-row-imprint" icon="business-outline" label={t('Impressum')} onPress={() => openLegal('imprint')} divider />
+      <LinkRow
+        testID="legal-row-contact"
+        icon="mail-outline"
+        label={t('Kontakt')}
+        value={SUPPORT_EMAIL}
+        onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => undefined)}
+        divider
+      />
     </>
   );
 }

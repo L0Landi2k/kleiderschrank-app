@@ -49,3 +49,4 @@ example
 
 # Symlinks auf node_modules (Worktrees)
 node_modules
+/secrets/

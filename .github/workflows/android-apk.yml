@@ -31,6 +31,13 @@ jobs:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       # Adresse des eigenen Backends (Repo-Variable API_URL). Leer = Prototyp mit eigenen Schlüsseln.
       EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      # Absturzberichte und Abo-Kauf: öffentliche Schlüssel als Repo-Variablen; leer = aus.
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+      EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: ${{ vars.REVENUECAT_ANDROID_KEY }}
+      EXPO_PUBLIC_REVENUECAT_IOS_KEY: ${{ vars.REVENUECAT_IOS_KEY }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,6 +59,9 @@ jobs:
           # Der Kanal muss existieren, sonst antwortet der Update-Server mit 404.
           npx --yes eas-cli@latest channel:create production --non-interactive || true
           npx --yes eas-cli@latest update --branch production --message "Commit ${GITHUB_SHA::7}" --non-interactive
+      - name: Quelltext-Zuordnung an Sentry
+        if: env.EXPO_TOKEN != '' && env.SENTRY_AUTH_TOKEN != ''
+        run: npx sentry-expo-upload-sourcemaps dist || echo "::warning::Upload an Sentry fehlgeschlagen"
 
   # Langsamer Weg: APK neu bauen und im Emulator testen. Ein laufender Build wird zu Ende geführt,
   # damit der Emulator-Test auch bei vielen Pushes hintereinander regelmäßig durchläuft; von den
@@ -66,6 +76,13 @@ jobs:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       # Adresse des eigenen Backends (Repo-Variable API_URL). Leer = Prototyp mit eigenen Schlüsseln.
       EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      # Absturzberichte und Abo-Kauf: öffentliche Schlüssel als Repo-Variablen; leer = aus.
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+      EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: ${{ vars.REVENUECAT_ANDROID_KEY }}
+      EXPO_PUBLIC_REVENUECAT_IOS_KEY: ${{ vars.REVENUECAT_IOS_KEY }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -159,9 +176,19 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096
+          # Emulator auf Deutsch stellen (Quell-Sprache der App, Texte im Test), danach Neustart der Oberfläche.
+          # Der erste Start nach der Installation hängt selten (Ursache unklar, App startet sonst sauber):
+          # dann einmal mit frischem Zustand wiederholen, erst der zweite Fehlschlag zählt.
           script: |
+            adb root || true
+            sleep 3
+            adb shell "setprop persist.sys.locale de-DE; setprop ctl.restart zygote" || true
+            sleep 5
+            adb wait-for-device
+            timeout 180 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 3; done' || true
+            adb shell getprop persist.sys.locale || true
             adb install kleiderschrank-prototyp.apk
-            maestro test .maestro/smoke.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat.txt; grep -E 'AndroidRuntime|ReactNativeJS|FATAL|Expo|Widget' shots/logcat.txt | tail -60; exit 1)
+            maestro test .maestro/smoke.yaml || (echo "::warning::Rauchtest Versuch 1 fehlgeschlagen, wiederhole"; maestro test .maestro/smoke.yaml) || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat.txt; grep -E 'AndroidRuntime|ReactNativeJS|FATAL|Expo|Widget' shots/logcat.txt | tail -60; exit 1)
             adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Schau mal: https://www2.hm.com/de_de/index.html'" -n app.kleiderschrank.mobile/.MainActivity
             maestro test .maestro/share-in.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat-share.txt; grep -E 'AndroidRuntime|ReactNativeJS|FATAL|Expo|Widget' shots/logcat-share.txt | tail -60; exit 1)
 

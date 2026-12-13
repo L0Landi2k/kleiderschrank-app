@@ -429,6 +429,22 @@ test('RevenueCat-Webhook schaltet Plus frei und Ablauf zurück auf Kostenlos', a
   assert.equal((await call('/v1/me', { token })).json.user.plan, 'free');
 });
 
+test('RevenueCat-Webhook: TRANSFER zieht das Abo auf das neue Konto um', async () => {
+  mockMode = 'ok';
+  const a = await newAccount();
+  const b = await newAccount();
+  const hook = (event) => call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event } });
+  const t0 = Date.now();
+  await hook({ type: 'INITIAL_PURCHASE', app_user_id: a.userId, product_id: 'premium_yearly', expiration_at_ms: t0 + 86400_000, event_timestamp_ms: t0 });
+  assert.equal((await hook({ type: 'TRANSFER', transferred_from: [a.userId], transferred_to: [b.userId], event_timestamp_ms: t0 + 1 })).status, 200);
+  const meB = await call('/v1/me', { token: b.token });
+  assert.equal(meB.json.user.plan, 'premium');
+  assert.equal(meB.json.user.billingPeriod, 'year');
+  assert.equal((await call('/v1/me', { token: a.token })).json.user.plan, 'free');
+  // Nichts zu übertragen: bleibt ruhig
+  assert.equal((await hook({ type: 'TRANSFER', transferred_from: [a.userId], transferred_to: [b.userId], event_timestamp_ms: t0 + 2 })).json.ignored, 'no plan to transfer');
+});
+
 test('Wiederherstellungscode überträgt das Konto, altes Gerät wird abgemeldet', async () => {
   const { token, userId } = await newAccount();
   const { json } = await call('/v1/auth/recovery-code', { token, method: 'POST' });

@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { PLANS, trialStatus, type Plan, type QuotaKey, type QuotaStatus, type TrialStatus } from '@/domain/plans';
 import { t } from '@/i18n';
 import { fetchAccount, isBackendMode, releaseGarment, syncGarments, type AccountStatus } from '@/services/backend/api';
+import { connectPurchases } from '@/services/purchases';
 import { kvStorage } from '@/services/storage/kv';
 import { backupHydrated, isRestoring, useBackup } from '@/store/backup';
 
@@ -30,7 +31,10 @@ export const useAccount = create<AccountState>()(
         if (!isBackendMode() || useBackup.getState().signedOut) return;
         set({ loading: true });
         try {
-          set({ status: await fetchAccount(), error: null, loading: false });
+          const status = await fetchAccount();
+          set({ status, error: null, loading: false });
+          // Store-Käufe laufen unter der Konto-ID (auch nach einer Wiederherstellung die neue).
+          void connectPurchases(status.user.id);
         } catch (e) {
           set({ error: e instanceof Error ? e.message : t('Konto nicht erreichbar.'), loading: false });
         }
@@ -123,4 +127,17 @@ export function shopPhotosLeft(status: AccountStatus | null = useAccount.getStat
 export function dailyLookIncluded(status: AccountStatus | null = useAccount.getState().status): boolean {
   const plan = currentPlan(status);
   return !plan || plan.id !== 'free';
+}
+
+/**
+ * Nach einem Kauf: Der Server erfährt ihn per Webhook von RevenueCat, meist binnen Sekunden.
+ * Fragt einige Male nach und liefert true, sobald die Stufe angekommen ist.
+ */
+export async function waitForPlan(plan: Plan['id'], tries = 8, delayMs = 2500): Promise<boolean> {
+  for (let i = 0; i < tries; i++) {
+    await useAccount.getState().refresh();
+    if (useAccount.getState().status?.user.plan === plan) return true;
+    await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return false;
 }

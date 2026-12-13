@@ -140,6 +140,19 @@ export function productToPlan(productId: string | undefined | null): { plan: Pla
   return STORE_PRODUCTS[productId.split(':')[0]] ?? null;
 }
 
+/** Store-Produkt-ID zu Stufe und Laufzeit (ohne Play-Basisplan), z. B. „plus_yearly“. */
+export function storeProductId(plan: PlanId, period: BillingPeriod): string | null {
+  return Object.keys(STORE_PRODUCTS).find((id) => STORE_PRODUCTS[id].plan === plan && STORE_PRODUCTS[id].period === period) ?? null;
+}
+
+/** Aus den Store-Angeboten das passende heraussuchen (unabhängig davon, wie die Angebote in RevenueCat gruppiert sind). */
+export function findStoreOffer<T extends { productId: string }>(offers: readonly T[], plan: PlanId, period: BillingPeriod): T | null {
+  return offers.find((o) => {
+    const p = productToPlan(o.productId);
+    return p?.plan === plan && p.period === period;
+  }) ?? null;
+}
+
 /** Technische Obergrenzen je Teil (Wiederholungen, Pro-Nachbesserung, „neu erzeugen“). */
 export const PER_ITEM_CAPS = {
   analyses: 3,

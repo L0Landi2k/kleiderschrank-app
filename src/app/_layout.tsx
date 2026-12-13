@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ConsentScreen } from '@/components/consent/ConsentScreen';
 import { UpdateBanner, useUpdateGate } from '@/components/UpdateGate';
 import { BackgroundRemoverHost } from '@/services/background/BackgroundRemoverHost';
 import { WARDROBE_TYPES } from '@/domain/types';
@@ -16,7 +17,9 @@ import { resumePriceLookups } from '@/services/pricing/newPrice';
 import { resumeFits } from '@/services/studio/fit';
 import { initReminders, syncReminders } from '@/services/reminders';
 import { resumeStudioQueue } from '@/services/studio/queue';
+import { initCrashReporting, wrapRoot } from '@/services/crash';
 import { initAccount } from '@/store/account';
+import { useNeedsConsent } from '@/store/consent';
 import { startBackupSync } from '@/services/backup/sync';
 import { watchShopInbox } from '@/services/shop/inbox';
 import { useSettings } from '@/store/settings';
@@ -25,11 +28,19 @@ import { useWardrobe } from '@/store/wardrobe';
 import { colors, FONT_ASSETS } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// Absturzberichte so früh wie möglich (ohne DSN bzw. natives Modul passiert nichts).
+initCrashReporting();
 
-export default function RootLayout() {
+// Web-Vorschau mit „?demo=1“ (Screenshots, Sichtprüfung): ohne Einwilligungsdialog.
+const WEB_PREVIEW = Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('demo=1');
+
+export default wrapRoot(RootLayout);
+
+function RootLayout() {
   const hydrated = useWardrobe((s) => s.hydrated);
   const settingsLoaded = useSettings((s) => s.loaded);
   const update = useUpdateGate();
+  const needsConsent = useNeedsConsent() && !WEB_PREVIEW;
   // Überschriften-Schrift; bei Fehler geht es mit der Systemschrift weiter.
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
   const fontsReady = fontsLoaded || !!fontError;
@@ -149,6 +160,7 @@ export default function RootLayout() {
           <Stack.Screen name="share" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
         <BackgroundRemoverHost />
+        {needsConsent ? <ConsentScreen /> : null}
         <UpdateBanner visible={update.ready} onApply={update.apply} />
       </SafeAreaProvider>
     </GestureHandlerRootView>

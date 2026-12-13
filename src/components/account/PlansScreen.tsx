@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Badge, Button, Card, IconButton, Screen, Txt } from '@/components/ui';
+import { LegalLinks } from '@/components/consent/LegalLinks';
+import { Badge, Button, Card, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import {
   PLAN_IDS,
   PLANS,
@@ -21,7 +22,8 @@ import {
 } from '@/domain/plans';
 import { locale, t, tp } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
-import { useAccount, useTrial } from '@/store/account';
+import { loadStoreOffers, manageSubscriptionUrl, purchase, purchasesAvailable, restorePurchases, type StoreOffer } from '@/services/purchases';
+import { useAccount, useTrial, waitForPlan } from '@/store/account';
 import { useBackup } from '@/store/backup';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
@@ -31,8 +33,8 @@ import { useItemUsage, useWardrobeSummary } from './usage';
 
 /**
  * Abo-Seite: was die Nutzerin aufgebaut hat, die drei Stufen mit Empfehlung und (mit Backend)
- * der Verbrauch. Der Kauf selbst kommt mit dem Store-Start (RevenueCat); bis dahin ist der
- * Button deaktiviert und ein gemeinsamer Hinweis erklärt, warum.
+ * der Verbrauch. Gekauft wird über RevenueCat (App Store / Google Play), sobald die App aus dem Store
+ * kommt und ein SDK-Schlüssel gesetzt ist; sonst ist der Button deaktiviert und ein Hinweis erklärt, warum.
  */
 export function PlansScreen() {
   const router = useRouter();
@@ -44,6 +46,7 @@ export function PlansScreen() {
   const trial = useTrial();
   const signedOut = useBackup((s) => s.signedOut);
   const [period, setPeriod] = useState<BillingPeriod>('year');
+  const store = useStore(status?.user.id ?? null);
 
   const currentId: PlanId | null = backend ? (status?.user.plan ?? 'free') : null;
   // Empfehlung nach Schrankgröße: mit Backend die angerechneten eigenen Teile, im Prototyp der sichtbare Schrank.
@@ -109,8 +112,21 @@ export function PlansScreen() {
 
         <View style={[styles.block, { gap: spacing.md }]}>
           {PLAN_IDS.map((id) => (
-            <PlanCard key={id} plan={PLANS[id]} period={period} current={!signedOut && id === currentId && !trial?.expired} recommended={id === recommended && id !== currentId} reason={reason} />
+            <PlanCard
+              key={id}
+              plan={PLANS[id]}
+              period={period}
+              current={!signedOut && id === currentId && !trial?.expired}
+              recommended={id === recommended && id !== currentId}
+              reason={reason}
+              offer={store.offers.find((o) => o.plan === id && o.period === period)}
+              currentPeriod={status?.user.billingPeriod ?? null}
+              busy={store.busy}
+              onBuy={(offer) => void store.buy(offer, status?.user.plan ?? 'free', status?.user.billingPeriod ?? null)}
+            />
           ))}
+          {store.message ? <Notice tone={store.message.tone} text={store.message.text} /> : null}
+          {store.available ? null : (
           <View style={styles.storeNote} testID="plans-store-note">
             <Ionicons name="time-outline" size={18} color={colors.highlight} />
             <Txt variant="small" style={{ flex: 1 }}>
@@ -119,6 +135,7 @@ export function PlansScreen() {
                 : t('Das Abo startet mit der Veröffentlichung im App Store und bei Google Play. Bis dahin nutzt du alles kostenlos.')}
             </Txt>
           </View>
+          )}
         </View>
 
         <View style={[styles.block, styles.footer]}>
@@ -127,6 +144,18 @@ export function PlansScreen() {
           <Txt variant="caption" style={{ paddingLeft: spacing.xl + spacing.xs }}>
             {t('Preise inkl. MwSt. Maßgeblich ist der Preis im Store.')}
           </Txt>
+          {store.available ? (
+            <Txt variant="caption" style={{ paddingLeft: spacing.xl + spacing.xs }}>
+              {t('Das Abo verlängert sich automatisch um die gewählte Laufzeit, wenn du es nicht mindestens 24 Stunden vor Ablauf im Store kündigst.')}
+            </Txt>
+          ) : null}
+          <View style={styles.links}>
+            {store.available ? <TextLink testID="plans-restore" label={t('Käufe wiederherstellen')} disabled={store.busy} onPress={() => void store.restore()} /> : null}
+            {store.available && currentId && currentId !== 'free' ? (
+              <TextLink testID="plans-manage" label={t('Abo verwalten')} onPress={() => void manageSubscriptionUrl().then((url) => (url ? Linking.openURL(url) : undefined))} />
+            ) : null}
+          </View>
+          <LegalLinks />
         </View>
       </ScrollView>
     </Screen>
@@ -158,17 +187,101 @@ function PeriodOption({ label, selected, onPress, saving, testID }: { label: str
   );
 }
 
-function PlanCard({ plan, period, current, recommended, reason }: { plan: Plan; period: BillingPeriod; current: boolean; recommended: boolean; reason: string }) {
+/**
+ * Store-Angebote laden und kaufen. Nach dem Kauf wartet die Seite, bis der Server das Abo kennt
+ * (Webhook von RevenueCat), damit Limits sofort passen.
+ */
+function useStore(accountId: string | null) {
+  const available = purchasesAvailable() && !!accountId;
+  const [offers, setOffers] = useState<StoreOffer[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!available) return;
+    let alive = true;
+    loadStoreOffers()
+      .then((list) => alive && setOffers(list))
+      .catch(() => alive && setMessage({ tone: 'error', text: t('Die Abo-Angebote konnten gerade nicht geladen werden. Bitte später noch einmal öffnen.') }));
+    return () => {
+      alive = false;
+    };
+  }, [available, accountId]);
+
+  const buy = async (offer: StoreOffer, plan: PlanId, period: BillingPeriod | null) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await purchase(offer, { plan, period });
+      if (result.status === 'cancelled') return;
+      if (result.status === 'error') {
+        setMessage({ tone: 'error', text: result.message });
+        return;
+      }
+      setMessage({ tone: 'info', text: t('Danke! Dein Abo wird freigeschaltet …') });
+      const arrived = await waitForPlan(offer.plan);
+      setMessage(
+        arrived
+          ? { tone: 'success', text: t('{plan} ist aktiv. Viel Freude mit deinem ganzen Schrank!', { plan: PLANS[offer.plan].label }) }
+          : { tone: 'info', text: t('Der Kauf hat geklappt. Die Freischaltung dauert noch einen Moment und erscheint hier automatisch.') },
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const active = await restorePurchases();
+      if (active) await useAccount.getState().refresh();
+      setMessage(active ? { tone: 'success', text: t('Dein Abo ist wieder mit diesem Konto verbunden.') } : { tone: 'info', text: t('Zu deinem Store-Konto wurde kein aktives Abo gefunden.') });
+    } catch {
+      setMessage({ tone: 'error', text: t('Käufe konnten gerade nicht geprüft werden. Bitte später noch einmal versuchen.') });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return { available, offers, busy, message, buy, restore };
+}
+
+function PlanCard({
+  plan,
+  period,
+  current,
+  recommended,
+  reason,
+  offer,
+  currentPeriod,
+  busy,
+  onBuy,
+}: {
+  plan: Plan;
+  period: BillingPeriod;
+  current: boolean;
+  recommended: boolean;
+  reason: string;
+  offer?: StoreOffer;
+  currentPeriod: BillingPeriod | null;
+  busy: boolean;
+  onBuy: (offer: StoreOffer) => void;
+}) {
   const saving = yearlySavingPercent(plan);
   const paid = plan.priceMonthEur != null && plan.priceYearEur != null;
-  const price = !paid ? t('0 €') : period === 'year' ? (yearlyPerMonth(plan) ?? '') : formatEur(plan.priceMonthEur ?? 0);
+  const price = !paid ? t('0 €') : period === 'year' ? (yearlyPerMonth(plan) ?? '') : (offer?.priceString ?? formatEur(plan.priceMonthEur ?? 0));
+  // Mit Store-Angebot gilt dessen Preis (Landeswährung, Store-Aktionen).
+  const yearPrice = offer?.priceString ?? formatEur(plan.priceYearEur ?? 0);
   const priceNote = !paid
     ? t('{days} Tage kostenlos, danach Plus oder Premium', { days: plan.trialDays ?? 14 })
     : period === 'year'
       ? saving
-        ? t('{price} im Jahr · {saving} % günstiger als monatlich', { price: formatEur(plan.priceYearEur ?? 0), saving })
-        : t('{price} im Jahr', { price: formatEur(plan.priceYearEur ?? 0) })
+        ? t('{price} im Jahr · {saving} % günstiger als monatlich', { price: yearPrice, saving })
+        : t('{price} im Jahr', { price: yearPrice })
       : t('Monatlich kündbar');
+  // Gleiche Stufe, andere Laufzeit: Wechsel anbieten.
+  const switchPeriod = current && offer && currentPeriod && currentPeriod !== period;
   return (
     <View style={[styles.card, recommended && styles.cardRecommended, current && styles.cardCurrent]} testID={`plan-card-${plan.id}`}>
       {recommended || current ? (
@@ -207,8 +320,20 @@ function PlanCard({ plan, period, current, recommended, reason }: { plan: Plan; 
           </View>
         ))}
       </View>
-      {paid && !current ? (
-        <Button testID={`plan-buy-${plan.id}`} small variant={recommended ? 'primary' : 'outline'} label={t('Bald verfügbar')} disabled />
+      {paid && (!current || switchPeriod) ? (
+        offer ? (
+          <Button
+            testID={`plan-buy-${plan.id}`}
+            small
+            variant={recommended ? 'primary' : 'outline'}
+            label={switchPeriod ? (period === 'year' ? t('Auf jährlich wechseln') : t('Auf monatlich wechseln')) : t('{plan} wählen', { plan: plan.label })}
+            loading={busy}
+            disabled={busy}
+            onPress={() => onBuy(offer)}
+          />
+        ) : (
+          <Button testID={`plan-buy-${plan.id}`} small variant={recommended ? 'primary' : 'outline'} label={t('Bald verfügbar')} disabled />
+        )
       ) : null}
     </View>
   );
@@ -254,4 +379,5 @@ const styles = StyleSheet.create({
   feature: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   storeNote: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', backgroundColor: colors.highlightBg, borderRadius: radius.md, padding: spacing.md },
   footer: { gap: spacing.sm },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg, paddingLeft: spacing.xl + spacing.xs },
 });
