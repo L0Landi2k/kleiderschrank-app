@@ -1,0 +1,71 @@
+name: Blog veröffentlichen
+
+# Automatischer Weg für die wöchentliche Cloud-Aufgabe (marketing/redaktion/WOCHENAUFGABE.md):
+# Ein Pull Request aus diesem Repo, dessen Titel mit „Blog:“ beginnt und der NUR Blog-Dateien ändert, wird hier
+# fertiggestellt: fehlende Bilder aus bilder.json per Gemini erzeugen (Secret GEMINI_API_KEY), Qualitätsprüfung,
+# Seitenbau, dann Squash-Merge. Der Artikel erscheint am Datum aus seinem Kopf (site.yml baut täglich 05:15 UTC).
+# Alles andere (Code, Workflows, Rechtstexte) wird nie automatisch gemergt.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: blog-publish-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: >-
+      startsWith(github.event.pull_request.title, 'Blog:') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Nur Blog-Dateien geändert?
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only "$BASE"...HEAD > changed.txt
+          cat changed.txt
+          if grep -vE '^(site/src/blog/[a-z0-9-]+\.md|site/src/img/blog/[a-z0-9-]+/[a-z0-9.-]+\.(webp|json)|marketing/.+)$' changed.txt; then
+            echo "::error::Der PR ändert Dateien außerhalb des Blogs – kein automatischer Merge."
+            exit 1
+          fi
+          slugs=$(grep -oE '^site/src/(blog|img/blog)/[a-z0-9-]+' changed.txt | sed -E 's#^site/src/(blog|img/blog)/##' | sort -u | tr '\n' ' ')
+          echo "slugs=$slugs" >> "$GITHUB_OUTPUT"
+      - name: Fehlende Bilder erzeugen
+        if: steps.scope.outputs.slugs != ''
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          cd tools/blog && npm ci --no-audit --no-fund && cd ../..
+          node tools/blog/bilder-nachholen.mjs ${{ steps.scope.outputs.slugs }}
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add site/src/img/blog marketing
+            git commit -m "Blog: Bilder erzeugt (${{ steps.scope.outputs.slugs }})"
+            git push
+          fi
+      - name: Qualitätsprüfung und Seitenbau
+        run: |
+          slugs=$(ls site/src/blog | sed 's/\.md$//' | grep -xF -f <(echo "${{ steps.scope.outputs.slugs }}" | tr ' ' '\n' | sed '/^$/d') || true)
+          if [ -n "$slugs" ]; then node tools/blog/pruefen.mjs $slugs; fi
+          BLOG_DRAFTS=1 node site/build.mjs
+      - name: Mergen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr merge ${{ github.event.pull_request.number }} --squash --delete-branch --repo ${{ github.repository }}

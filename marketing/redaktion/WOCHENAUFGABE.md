@@ -1,12 +1,14 @@
 # Wochenaufgabe: nächsten Blogartikel schreiben und einplanen
 
-Dieser Text ist der Auftrag für Claude Code, der jeden **Sonntag um 10:00** auf dem 24/7-Rechner „KI-Zentrale“ läuft
-(Windows-Aufgabenplanung → `tools/blog/wochenaufgabe.ps1`). Der Artikel bekommt das Datum des **kommenden Dienstags** und
-erscheint dort automatisch um ca. 06:15 Uhr. Bis dahin kann Andreas ihn im Pull Request ansehen und stoppen.
+Dieser Text ist der Auftrag für die **geplante Cloud-Aufgabe** „Tuckly Blog Wochenartikel“ (Claude Code im Web, Projekt
+„Kleiderschrank App“), die jeden **Sonntag gegen 10:00 Uhr** in einer frischen Sitzung startet. Der Artikel bekommt das Datum
+des **kommenden Dienstags** und erscheint dort automatisch um ca. 06:15 Uhr. Gemergt wird nicht von Claude, sondern vom
+Workflow `.github/workflows/blog-publish.yml` (nur PRs mit Titel „Blog:“, die ausschließlich Blog-Dateien ändern; er erzeugt
+fehlende Bilder mit dem Repo-Secret `GEMINI_API_KEY`, prüft, baut und merged). Bis Dienstag früh kann Andreas den Artikel stoppen.
 
 ## Ablauf
 
-1. Repo aktualisieren: `git checkout main && git pull`. Neuen Zweig `blog/<JJJJ-MM-TT>-<slug>` anlegen.
+1. Repo aktualisieren: `git fetch origin main` und auf dem Zweig arbeiten, den die Sitzung vorgibt (sonst `claude/blog-<JJJJ-MM-TT>`), Stand = `origin/main`.
 2. `marketing/redaktion/LEITFADEN.md` und `marketing/redaktion/PLAN.md` vollständig lesen. Zwei bestehende Artikel aus
    `site/src/blog/` lesen (Ton, Aufbau, Länge).
 3. Thema: die erste Zeile in `PLAN.md` mit Status „offen“, deren Datum der kommende Dienstag ist. Gibt es für diesen Dienstag
@@ -18,21 +20,26 @@ erscheint dort automatisch um ca. 06:15 Uhr. Bis dahin kann Andreas ihn im Pull 
 5. Artikel schreiben: `site/src/blog/<slug>.md` nach Leitfaden (1.800–3.000 Wörter, Du-Form, keine Gedankenstriche,
    Damen und Herren, „Lieber nicht“, Kurz zusammengefasst, Quellen, 2–3 interne Links, ein Tuckly-Abschnitt nur mit fertigen Funktionen).
    Danach den Text einmal kritisch als Redakteurin gegenlesen: Wo ist er vage, wiederholt sich, verspricht zu viel? Überarbeiten.
-6. Bilder: Titelbild (`--format quer`) und 2–3 Bilder im Text (`--format hoch`) mit `node tools/blog/bild.mjs` erzeugen
-   (Schlüssel in der Umgebungsvariable `GEMINI_API_KEY`). Jedes Bild mit dem Read-Werkzeug ansehen; Fehler (Schrift, Logos,
-   doppelte oder verformte Teile, falsche Kleidung) → neu erzeugen, höchstens 3 Versuche je Bild. Pin-Bild (`--format pin`) nach
-   `marketing/social/<datum>-<slug>/pin.webp`.
+6. Bilder: Titelbild (`quer`) und 2–3 Bilder im Text (`hoch`) plus Pin-Bild (`pin`, Ziel `marketing/social/<datum>-<slug>/pin.webp`)
+   als Aufträge in `site/src/img/blog/<slug>/bilder.json` festhalten (Format siehe `tools/blog/bilder-nachholen.mjs`, Motiv auf Englisch).
+   Ist ein Gemini-Schlüssel verfügbar (Umgebungsvariable `GEMINI_API_KEY` oder wie im Auftrag der geplanten Aufgabe beschrieben),
+   die Bilder selbst erzeugen: `node tools/blog/bilder-nachholen.mjs <slug>` (vorher `cd tools/blog && npm ci`). Jedes Bild mit dem
+   Read-Werkzeug ansehen; Fehler (Schrift, Logos, doppelte oder verformte Teile, falsche Kleidung) → Datei löschen, Motiv in
+   bilder.json präzisieren, neu erzeugen (höchstens 3 Versuche je Bild). Ohne Schlüssel nur bilder.json committen: Dann erzeugt
+   der Workflow die Bilder (ungeprüft), und `pruefen.mjs` meldet lokal fehlende Bilder; das ist in diesem Fall in Ordnung.
 7. Optional: in einem passenden älteren Artikel einen Link auf den neuen Artikel ergänzen.
 8. Social-Paket `marketing/social/<datum>-<slug>/posts.md` nach `marketing/social/VORLAGE.md`.
 9. `PLAN.md`: Status „fertig“, Slug eintragen.
-10. Prüfen: `node tools/blog/pruefen.mjs <slug>` muss ✓ zeigen, `node site/build.mjs` fehlerfrei, `BLOG_DRAFTS=1 node site/build.mjs`
-    zeigt den Artikel in der Liste. Bei Fehlern korrigieren und erneut prüfen.
-11. Commit (Nachricht: „Blog: <Titel> (erscheint <TT.MM.>)“), `git push -u origin <zweig>`, Pull Request auf `main` mit
-    `gh pr create` (Titel wie Commit, Text: Zusammenfassung, Wortzahl, Quellenliste, Hinweis „Erscheint am <Dienstag> um ca. 6:15 Uhr.
-    Zum Stoppen: PR rückgängig machen oder Andreas sagt im Projekt Bescheid.“), Andreas (`L0Landi2k`) als Assignee.
-12. Wenn Prüfung und Build grün sind: `gh pr merge --squash --delete-branch`. Der Artikel liegt dann unsichtbar auf `main`
-    und erscheint am Dienstag. Wenn etwas nicht grün wird: PR als Entwurf lassen, nicht mergen, Grund in den PR schreiben.
-13. Ergebnis in `marketing/redaktion/LOG.md` anhängen (Datum, Slug, Wörter, PR-Link, Kosten der Bilder grob) und mit kurzer Zusammenfassung enden.
+10. Prüfen: `node tools/blog/pruefen.mjs <slug>` muss ✓ zeigen und `BLOG_DRAFTS=1 node site/build.mjs` fehlerfrei laufen. Ohne Schlüssel
+    (Bilder fehlen noch) darf nur „Bild fehlt“ übrig bleiben; den Seitenbau übernimmt dann der Workflow. Fehler korrigieren und erneut prüfen.
+11. Commit (Nachricht: „Blog: <Titel> (erscheint <TT.MM.>)“), pushen, Pull Request auf `main` per `gh api repos/l0landi2k/kleiderschrank-app/pulls`
+    mit **Titel „Blog: <Titel> (erscheint <TT.MM.>)“** (das „Blog:“ schaltet den automatischen Workflow frei), Text: Zusammenfassung,
+    Wortzahl, Quellenliste, „Erscheint am <Dienstag> um ca. 6:15 Uhr. Zum Stoppen den PR-Merge rückgängig machen oder im Projekt Bescheid sagen.“
+    Danach L0Landi2k als Assignee setzen. **Nicht selbst mergen.**
+12. Nach ein paar Minuten den Workflow „Blog veröffentlichen“ des PRs prüfen (`gh api repos/l0landi2k/kleiderschrank-app/actions/runs?branch=<zweig>`).
+    Rot: Ursache beheben, erneut pushen (höchstens zweimal). Grün = gemergt.
+13. Ergebnis in `marketing/redaktion/LOG.md` gehört in denselben PR (vor dem Commit eintragen: Datum, Slug, Wörter, Bemerkung).
+    Am Ende kurz zusammenfassen: Titel, Erscheinungstag, PR-Link, ob gemergt.
 
 ## Grenzen
 
