@@ -19,8 +19,15 @@ export interface StudioProvider {
   tryOn: (input: TryOnInput) => Promise<{ dataUri: string; model: string }>;
   /** Persönliches Modell aus einem eigenen Foto (gleiche Person, neutrale Pose). */
   avatar: (photo: { base64: string; mime: string }) => Promise<{ dataUri: string; model: string }>;
-  /** Rückansicht des persönlichen Modells (gleiche Person, gleiche Bildaufteilung, von hinten). */
-  avatarBack: (avatar: { base64: string; mime: string }, aspect: number) => Promise<{ dataUri: string; model: string }>;
+  /**
+   * Rückansicht des persönlichen Modells (gleiche Person, gleiche Bildaufteilung, von hinten).
+   * `backPhoto`: echtes Foto der Person von hinten (genauer); ohne erschließt die KI die Rückseite.
+   */
+  avatarBack: (
+    avatar: { base64: string; mime: string },
+    aspect: number,
+    backPhoto?: { base64: string; mime: string },
+  ) => Promise<{ dataUri: string; model: string }>;
   /** Studio-Modell mit genau diesem einen Teil angezogen, sonst unverändert (gleiche Bildaufteilung). */
   fit: (input: FitInput) => Promise<{ dataUri: string; model: string }>;
   /** Maskenbild zu einem angezogenen Bild: alles außer dem Teil reines Grün. */
@@ -78,7 +85,7 @@ export interface TryOnInput {
   /** Foto der Person (Ganzkörper). Fehlt es, erzeugt die KI ein neutrales Modell. */
   person?: { base64: string; mime: string };
   /** Einzelteile mit kurzer englischer Beschreibung für den Prompt. */
-  items: { base64: string; mime: string; label: string }[];
+  items: { base64: string; mime: string; label: string; category?: Category }[];
   wardrobeType?: WardrobeType;
   quality: ModelQuality;
   /** Zusätzliche Anweisung (z. B. Shop-Anprobe: Passform laut Shop, Model im Screenshot ignorieren). */

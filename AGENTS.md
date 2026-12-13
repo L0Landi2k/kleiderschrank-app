@@ -127,7 +127,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   RevenueCat-Webhook: `price` × (1 − Steuer − Provision), Erstattungen negativ, je Ereignis-ID einmal; Mindestwert = ein Zeitraum des
   aktuellen Abos; von Hand über `/v1/admin/plan` mit `creditUsd`). Stand eines Kontos: `GET /v1/admin/guard?user=u_…`.
 - Tragweise (`src/domain/styling.ts`, ohne KI): Hemd rein/raus nach Förmlichkeit (Anlass-Mitte, sonst Mittel der Teile) und Machart
-  (`Garment.tuck` aus der Erkennung), Sakko zu nur förmlich, Leinenhemd locker gekrempelt, Gürtel nur gesteckt zu Hose mit Schlaufen.
+  (`Garment.tuck` aus der Erkennung), Sakko zu nur förmlich, Leinenhemd locker gekrempelt; nie etwas erfinden (kein Gürtel, keine Schuhe, die nicht angezogen sind).
+  Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.
   Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (gesteckt = eigenes Bild). Studio: Oberteil-Ebene endet an der Bundlinie
   (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Kombination.
 - Marken (`src/domain/brands.ts`): Erkennung sucht Etikett/Pflegeetikett/Logo/Knöpfe und bekommt die Schrankmarken als Hinweis; unsichere

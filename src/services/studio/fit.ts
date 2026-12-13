@@ -105,15 +105,25 @@ export function baseFor(side: FitSide, profile: Profile = useWardrobe.getState()
 
 let backBaseJob: Promise<StudioBase> | null = null;
 
-/** Rückansicht des persönlichen Modells erzeugen, falls sie fehlt (einmal je Modell). */
-export function ensureBackBase(): Promise<StudioBase> {
+/** Läuft gerade eine Erzeugung der Rückansicht? (Anzeige im Studio) */
+export function isBackBaseRunning(): boolean {
+  return backBaseJob != null;
+}
+
+/**
+ * Rückansicht des persönlichen Modells erzeugen, falls sie fehlt (einmal je Modell).
+ * `backPhoto`: echtes Foto von hinten (wird nur für diesen Aufruf verwendet, nicht gespeichert).
+ * `replace`: vorhandene Rückansicht ersetzen (z. B. weil jetzt ein Foto von hinten da ist).
+ */
+export function ensureBackBase(options: { backPhoto?: { base64: string; mime: string }; replace?: boolean } = {}): Promise<StudioBase> {
   const ready = studioBackBase();
-  if (ready) return Promise.resolve(ready);
+  if (ready && !options.replace) return Promise.resolve(ready);
+  if (!useWardrobe.getState().profile.avatarUri) return Promise.reject(new StudioError(t('Für die Rückansicht fehlt dein persönliches Modell.')));
   backBaseJob ??= (async () => {
     const { profile } = useWardrobe.getState();
     const avatarUri = profile.avatarUri!;
     const avatar = await shrinkForUpload(avatarUri, BASE_SIDE);
-    const { dataUri } = await getStudioProvider().avatarBack(avatar, 3 / 4);
+    const { dataUri } = await getStudioProvider().avatarBack(avatar, 3 / 4, options.backPhoto);
     const uri = await saveImage(`${newId('ab_')}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);
     const now = useWardrobe.getState().profile;
     if (now.avatarUri !== avatarUri) {

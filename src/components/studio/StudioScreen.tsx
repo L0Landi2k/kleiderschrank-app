@@ -18,6 +18,7 @@ import {
   enqueueFit,
   ensureBackBase,
   fitError,
+  isBackBaseRunning,
   fitPending,
   hasFit,
   isFitQueued,
@@ -53,7 +54,7 @@ import { stylingPlan } from '@/domain/styling';
 
 import { FittedCanvas } from './FittedCanvas';
 import { MannequinCanvas } from './MannequinCanvas';
-import { pickMannequinPhoto, removeMannequinPhoto, type PhotoSource } from './mannequinPhoto';
+import { pickBackPhoto, pickMannequinPhoto, removeMannequinPhoto, type PhotoSource } from './mannequinPhoto';
 import { useStudio } from './studioStore';
 
 /** Platz links/rechts der Canvas für die Wechsel-Pfeile. */
@@ -120,6 +121,8 @@ export function StudioScreen() {
   const backBase = studioBackBase(profile);
   const base = side === 'back' ? backBase : frontBase;
   const [backBusy, setBackBusy] = useState<string | null>(null);
+  /** Frage nach dem Foto von hinten: 'new' = Rückansicht fehlt noch, 'replace' = vorhandene ersetzen. */
+  const [backAsk, setBackAsk] = useState<'new' | 'replace' | null>(null);
   const fitQueue = useFitQueue();
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -153,26 +156,53 @@ export function StudioScreen() {
     if (hydrated && fittedMode) resumeFits();
   }, [hydrated, fittedMode, frontBase.key]);
 
-  // Rückansicht des persönlichen Modells fehlt noch: einmal erzeugen (kein weiteres Foto nötig).
+  // Rückansicht des persönlichen Modells fehlt noch: erst fragen, ob ein Foto von hinten dazukommt
+  // (deutlich genauer als die geschätzte Rückseite). Erzeugt wird erst nach der Wahl.
   const needsBackBase = side === 'back' && !backBase;
   useEffect(() => {
-    if (!hydrated || !needsBackBase) return;
-    let alive = true;
-    setBackBusy(t('Dein Modell wird von hinten erstellt… (einmalig, ca. 15 s)'));
-    ensureBackBase()
-      .catch((e) => {
-        if (!alive) return;
-        useStudio.getState().setView('front');
-        showToast(t('Rückansicht nicht möglich: {error}', { error: describeStudioError(e) }), 4500);
-      })
-      .finally(() => {
-        if (alive) setBackBusy(null);
-      });
-    return () => {
-      alive = false;
-    };
+    if (hydrated && needsBackBase && !backBusy && !isBackBaseRunning()) setBackAsk((v) => v ?? 'new');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, needsBackBase]);
+
+  /**
+   * Rückansicht erzeugen. Die Anzeige hängt nicht am Effekt-Lebenszyklus: Früher lief das im Effekt,
+   * dessen Aufräumen beim Fertigwerden zuerst kam und das Ausblenden des Ladehinweises verhinderte.
+   */
+  const createBack = async (backPhoto?: { base64: string; mime: string }, replace = false) => {
+    setBackAsk(null);
+    setBackBusy(
+      backPhoto
+        ? t('Dein Modell wird mit deinem Foto von hinten erstellt… (einmalig, ca. 15 s)')
+        : t('Dein Modell wird von hinten erstellt… (einmalig, ca. 15 s)'),
+    );
+    try {
+      await ensureBackBase({ backPhoto, replace });
+      useStudio.getState().setView('back');
+    } catch (e) {
+      if (!studioBackBase()) useStudio.getState().setView('front');
+      showToast(t('Rückansicht nicht möglich: {error}', { error: describeStudioError(e) }), 4500);
+    } finally {
+      setBackBusy(null);
+    }
+  };
+
+  const chooseBackPhoto = async (source: PhotoSource) => {
+    const replace = backAsk === 'replace';
+    try {
+      const picked = await pickBackPhoto(source);
+      if (picked.status === 'denied') showToast(t('Kein Zugriff auf die Kamera. Bitte in den Einstellungen erlauben.'), 4000);
+      if (picked.status !== 'ok') return;
+      await createBack(picked.photo, replace);
+    } catch (error) {
+      setBackAsk(null);
+      showToast(error instanceof Error && error.message ? error.message : t('Das Foto konnte nicht übernommen werden.'), 4000);
+    }
+  };
+
+  const cancelBackAsk = () => {
+    setBackAsk(null);
+    if (!studioBackBase()) useStudio.getState().setView('front');
+  };
 
   // Getragene Teile ohne Ebene zuerst anpassen (Rückansicht nur auf Abruf, also nur getragene Teile).
   const wornKey = CATEGORIES.map((c) => selection[c] ?? '').join('|');
@@ -533,6 +563,17 @@ export function StudioScreen() {
               {Platform.OS !== 'web' ? (
                 <MenuRow icon="camera-outline" label={t('Foto aufnehmen')} testID="studio-photo-camera" onPress={() => void choosePhoto('camera')} />
               ) : null}
+              {profile.avatarUri && fittedMode ? (
+                <MenuRow
+                  icon="sync-outline"
+                  label={t('Foto von hinten ergänzen')}
+                  testID="studio-photo-back"
+                  onPress={() => {
+                    setPhotoMenu(false);
+                    setBackAsk('replace');
+                  }}
+                />
+              ) : null}
               {usePhoto ? (
                 <MenuRow
                   icon="close-outline"
@@ -545,6 +586,36 @@ export function StudioScreen() {
                   }}
                 />
               ) : null}
+            </View>
+          ) : null}
+
+          {backAsk && !backBusy ? (
+            <View style={styles.busy} testID="studio-back-ask">
+              <View style={styles.sheet}>
+                <Ionicons name="body-outline" size={28} color={colors.text} />
+                <Txt variant="title" center>
+                  {t('Rückansicht deines Modells')}
+                </Txt>
+                <Txt variant="small" center muted>
+                  {t(
+                    'Für eine genaue Rückansicht brauchen wir ein Ganzkörperfoto von dir von hinten: gerade stehen, Arme leicht vom Körper, eng anliegende Kleidung, Haare wie üblich. Das Foto wird nur einmal verwendet und nicht gespeichert.',
+                  )}
+                </Txt>
+                {Platform.OS !== 'web' ? (
+                  <Button label={t('Foto von hinten aufnehmen')} icon="camera-outline" testID="studio-back-camera" onPress={() => void chooseBackPhoto('camera')} />
+                ) : null}
+                <Button
+                  label={t('Foto von hinten auswählen')}
+                  icon="images-outline"
+                  variant={Platform.OS !== 'web' ? 'secondary' : undefined}
+                  testID="studio-back-library"
+                  onPress={() => void chooseBackPhoto('library')}
+                />
+                {backAsk === 'new' ? (
+                  <TextLink label={t('Ohne Foto (KI schätzt die Rückseite)')} testID="studio-back-guess" onPress={() => void createBack()} />
+                ) : null}
+                <TextLink label={t('Abbrechen')} testID="studio-back-cancel" onPress={cancelBackAsk} />
+              </View>
             </View>
           ) : null}
 
@@ -859,6 +930,16 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     backgroundColor: colors.bg,
     borderRadius: radius.md,
+    ...shadow.md,
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 360,
+    alignItems: 'stretch',
+    gap: spacing.sm,
+    padding: spacing.lg,
+    backgroundColor: colors.bg,
+    borderRadius: radius.lg,
     ...shadow.md,
   },
   menuRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },

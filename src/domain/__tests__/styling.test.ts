@@ -61,11 +61,12 @@ describe('Hemd rein oder raus', () => {
 });
 
 describe('Tragweise des Outfits', () => {
-  it('legt Gürtel nur zu gesteckter Hose mit Schlaufen dazu', () => {
-    expect(stylingPlan([shirt, chino], { occasionRange: BUSINESS_CASUAL }).belt).toBe(true);
-    expect(stylingPlan([shirt, item('bottoms', 'Leinenhose mit Kordelzug')], { occasionRange: BUSINESS_CASUAL }).belt).toBe(false);
-    expect(stylingPlan([shirt, item('bottoms', 'Bleistiftrock')], { occasionRange: BUSINESS_CASUAL }).belt).toBe(false);
-    expect(stylingPlan([shirt, chino, item('accessories', 'Ledergürtel')], { occasionRange: BUSINESS_CASUAL }).belt).toBe(false);
+  it('erfindet beim Reinstecken keinen Gürtel', () => {
+    const plan = stylingPlan([shirt, chino], { occasionRange: BUSINESS_CASUAL });
+    expect(plan.tuck).toBe('in');
+    const prompt = stylingPrompt(plan) ?? '';
+    expect(prompt).toContain('no belt unless a belt is one of the given items');
+    expect(prompt).not.toMatch(/add a (simple )?(slim )?(leather )?belt/i);
   });
 
   it('schließt das Sakko nur förmlich, Jacken bleiben offen', () => {

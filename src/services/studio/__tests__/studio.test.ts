@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { generateWithQuality } from '../autoQuality';
 import { pickModel } from '../models';
-import { bagStyle, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from '../prompt';
+import { bagStyle, basewearRule, buildAvatarBackPrompt, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from '../prompt';
 
 describe('pickModel', () => {
   const models = ['gemini-2.5-flash-image', 'gemini-4-pro-image-preview', 'gemini-4-pro-image', 'gemini-4.1-flash-image', 'gemini-4.1-flash-lite-image'];
@@ -113,6 +113,7 @@ describe('buildTryOnPrompt', () => {
     expect(p).toContain('Image 1 shows the person');
     expect(p).toContain('image 2: top: Bluse (cream); image 3: bottom: Stoffhose (rose)');
     expect(p).toContain('Keep the face');
+    expect(p).not.toContain('replacing their current clothes');
   });
 
   it('nimmt ohne Foto ein Modell passend zum Schranktyp', () => {
@@ -120,6 +121,39 @@ describe('buildTryOnPrompt', () => {
     expect(p).toContain('image 1: dress');
     expect(p).toContain('male model');
     expect(p).not.toContain('Image 1 shows the person');
+  });
+});
+
+describe('Anprobe: nichts erfinden, Basiskleidung bleibt', () => {
+  it('kurze Hose allein: Oberkörper behält das Unterhemd, barfuß', () => {
+    const p = buildTryOnPrompt(['bottom: Shorts (navy)'], true, 'men', undefined, ['bottoms']);
+    expect(p).toContain('upper body keeps the basewear tank top');
+    expect(p).toContain('Never show a bare torso');
+    expect(p).toContain('barefoot');
+    expect(p).not.toContain('simple neutral shoes');
+  });
+
+  it('Pullover gesteckt in Shorts: kein Gürtel, keine Schuhe erfunden', () => {
+    const p = buildTryOnPrompt(['top: Pullover (grey)', 'bottom: Shorts (navy)'], true, 'men', undefined, ['tops', 'bottoms']);
+    expect(p).toContain('no belt');
+    expect(p).toContain('There are no shoes in this outfit');
+    expect(p).not.toContain('upper body keeps the basewear');
+  });
+
+  it('erkennt die Kategorien auch aus den Bezeichnungen', () => {
+    expect(buildTryOnPrompt(['top: Bluse (cream)'], true)).toContain('the basewear shorts stay on');
+    expect(buildTryOnPrompt(['dress: Kleid (red)', 'shoes: Pumps (black)'], false)).not.toContain('basewear shorts stay on');
+  });
+
+  it('offene Jacke ohne Oberteil: Unterhemd bleibt darunter', () => {
+    expect(basewearRule(['outerwear', 'bottoms', 'shoes'], true)).toContain('under the open outer layer the basewear tank top stays on');
+  });
+});
+
+describe('Rückansicht des persönlichen Modells', () => {
+  it('nutzt das Foto von hinten nur als Vorlage für die Person', () => {
+    expect(buildAvatarBackPrompt(true)).toContain('Image 2 is a real photo of this same person taken from behind');
+    expect(buildAvatarBackPrompt()).not.toContain('Image 2');
   });
 });
 

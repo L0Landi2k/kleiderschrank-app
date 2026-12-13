@@ -30,7 +30,11 @@ export interface PhotoResult {
  * daraus per KI ein persönliches Modell erzeugen und freistellen (mit
  * Google-Schlüssel), dann Körperpunkte erkennen lassen.
  */
-export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: PhotoStage) => void): Promise<PhotoResult> {
+/** Foto auswählen/aufnehmen und auf höchstens MAX_SIDE verkleinern (JPEG, Base64). */
+async function pickPhoto(
+  source: PhotoSource,
+  onPicked?: () => void,
+): Promise<{ status: 'ok'; base64: string; width: number; height: number } | { status: 'cancelled' | 'denied' }> {
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) return { status: 'denied' };
@@ -41,7 +45,7 @@ export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: 
   const asset = picked.canceled ? undefined : picked.assets?.[0];
   if (!asset) return { status: 'cancelled' };
 
-  onStage?.('prepare');
+  onPicked?.();
   const context = ImageManipulator.manipulate(asset.uri);
   if (asset.width && asset.height) {
     if (Math.max(asset.width, asset.height) > MAX_SIDE) {
@@ -54,7 +58,26 @@ export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: 
   const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true });
   const base64 = result.base64 ?? '';
   if (!base64) throw new Error(t('Das Foto konnte nicht verarbeitet werden.'));
-  const aspect = result.width / Math.max(1, result.height);
+  return { status: 'ok', base64, width: result.width, height: result.height };
+}
+
+/**
+ * Foto von hinten für eine genaue Rückansicht des persönlichen Modells. Wird nur einmal an die
+ * Bild-KI geschickt und nicht gespeichert.
+ */
+export async function pickBackPhoto(
+  source: PhotoSource,
+): Promise<{ status: 'ok'; photo: { base64: string; mime: string } } | { status: 'cancelled' | 'denied' }> {
+  const picked = await pickPhoto(source);
+  if (picked.status !== 'ok') return picked;
+  return { status: 'ok', photo: { base64: picked.base64, mime: 'image/jpeg' } };
+}
+
+export async function pickMannequinPhoto(source: PhotoSource, onStage?: (stage: PhotoStage) => void): Promise<PhotoResult> {
+  const picked = await pickPhoto(source, () => onStage?.('prepare'));
+  if (picked.status !== 'ok') return { status: picked.status };
+  const { base64 } = picked;
+  const aspect = picked.width / Math.max(1, picked.height);
 
   const previous = useWardrobe.getState().profile;
   const photoUri = await saveImage(`${newId('m_')}.jpg`, base64);

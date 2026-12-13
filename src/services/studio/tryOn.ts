@@ -9,6 +9,7 @@ import { kvStorage } from '@/services/storage/kv';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 
+import { studioBase } from './fit';
 import { describeStudioError, getStudioProvider } from './index';
 import { shrinkForUpload } from './shrink';
 
@@ -45,6 +46,17 @@ const WEARABLE: Category[] = ['tops', 'bottoms', 'dresses', 'outerwear'];
 /** `style`: aus `stylingKey` (z. B. Hemd gesteckt); leer = Standard, damit ältere Bilder gültig bleiben. */
 export function tryOnKey(garmentIds: string[], bodyUri?: string, style = ''): string {
   return `${[...garmentIds].sort().join('+')}|${bodyUri ?? 'model'}${style ? `|${style}` : ''}`;
+}
+
+/**
+ * Schlüsselteil der Anprobe: Tragweise plus Fassung der Regeln „nichts erfinden, Basiskleidung bleibt“.
+ * Nur Outfits, die die Regel betrifft (ohne Oberteil, ohne Hose, ohne Schuhe, gesteckt), bekommen ein
+ * neues Bild; vollständige Outfits behalten ihr gespeichertes Bild (kostet nichts erneut).
+ */
+export function tryOnStyleKey(garments: Pick<Garment, 'category'>[], plan: StylingPlan): string {
+  const has = (...c: Category[]) => garments.some((g) => c.includes(g.category));
+  const affected = plan.tuck === 'in' || !has('tops', 'dresses') || !has('bottoms', 'dresses') || !has('shoes');
+  return [stylingKey(plan), affected ? 'base2' : ''].filter(Boolean).join('-');
 }
 
 /** Tragweise der Anprobe (Hemd rein/raus …) für diese Teile. */
@@ -84,7 +96,7 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
   const key = tryOnKey(
     garments.map((g) => g.id),
     bodyUri,
-    stylingKey(plan),
+    tryOnStyleKey(garments, plan),
   );
   const cached = useTryOn.getState().results[key];
   if (cached && !options.force) return cached.uri;
@@ -97,11 +109,13 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
       sorted.map(async (g) => ({
         ...(await shrinkForUpload(g.imageUri, ITEM_SIDE)),
         label: garmentLabel(g),
+        category: g.category,
       })),
     );
-    // Persönliches Modell (neutrale Pose, Basiskleidung) bevorzugt, sonst das Studio-Foto.
+    // Persönliches Modell (neutrale Pose, Basiskleidung) bevorzugt, sonst das Studio-Foto, sonst das
+    // eingebaute Studio-Modell: So zeigt die Anprobe dieselbe Person wie die Ebenen im Studio.
     const personUri = useWardrobe.getState().profile.avatarUri ?? bodyUri;
-    const person = personUri ? await shrinkForUpload(personUri, PERSON_SIDE) : undefined;
+    const person = personUri ? await shrinkForUpload(personUri, PERSON_SIDE) : await studioBase().load().catch(() => undefined);
     // Anprobe: Lite ist etwa doppelt so schnell bei gleicher Qualität im Test; „Immer Pro“ nimmt 2.1.
     const quality = useSettings.getState().studioQuality === 'best' ? 'fast' : 'lite';
     const { dataUri } = await getStudioProvider().tryOn({
