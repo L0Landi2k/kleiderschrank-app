@@ -17,7 +17,7 @@ import { checkShopItem, type ShopCheck } from '@/services/ai/shopCheck';
 import { removeBackground } from '@/services/background/remover';
 import { fieldsFromAnalysis, type GarmentFields } from '@/services/garmentPipeline';
 import { getStudioProvider, isStudioAvailable } from '@/services/studio';
-import { enqueueFit } from '@/services/studio/fit';
+import { enqueueFit, studioBase } from '@/services/studio/fit';
 import { enqueueStudio } from '@/services/studio/queue';
 import { shrinkForUpload } from '@/services/studio/shrink';
 import { garmentLabel } from '@/services/studio/tryOn';
@@ -329,11 +329,11 @@ async function dress(id: string, partnerIds?: string[]): Promise<void> {
   const pairedIds = partnerIds ?? (item.pairedIds.length ? item.pairedIds.filter((x) => owned.some((g) => g.id === x)) : pickPartners(item, owned));
   patch(id, { status: 'dressing', startedAt: Date.now(), error: undefined, pairedIds });
   const partners = pairedIds.map((x) => owned.find((g) => g.id === x)).filter((g): g is Garment => !!g);
-  const newItem = { ...(await shrinkForUpload(item.itemUri, 768)), label: `${garmentLabel(item.fields)} – the NEW item from the shop` };
-  const own = await Promise.all(partners.map(async (g) => ({ ...(await shrinkForUpload(g.imageUri, 512)), label: garmentLabel(g) })));
+  const newItem = { ...(await shrinkForUpload(item.itemUri, 768)), label: `${garmentLabel(item.fields)} – the NEW item from the shop`, category: item.fields.category };
+  const own = await Promise.all(partners.map(async (g) => ({ ...(await shrinkForUpload(g.imageUri, 512)), label: garmentLabel(g), category: g.category })));
   const { profile } = useWardrobe.getState();
   const personUri = profile.avatarUri ?? profile.mannequinUri;
-  const person = personUri ? await shrinkForUpload(personUri, 768) : undefined;
+  const person = personUri ? await shrinkForUpload(personUri, 768) : await studioBase().load().catch(() => undefined);
   const { dataUri } = await getStudioProvider().tryOn({
     person,
     items: [newItem, ...own],

@@ -139,7 +139,13 @@ function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
   const parts: RequestPart[] = [];
   if (input.person) parts.push(image(input.person));
   for (const item of input.items) parts.push(image(item));
-  parts.push({ text: buildTryOnPrompt(input.items.map((i) => i.label), !!input.person, input.wardrobeType, input.notes) });
+  parts.push({ text: buildTryOnPrompt(
+      input.items.map((i) => i.label),
+      !!input.person,
+      input.wardrobeType,
+      input.notes,
+      input.items.every((i) => i.category) ? input.items.map((i) => i.category!) : undefined,
+    ) });
   return callImageModel(parts, input.quality, { kind: 'try-on', ref: input.ref });
 }
 
@@ -182,8 +188,9 @@ function matte(input: MatteInput): Promise<{ dataUri: string; model: string }> {
 }
 
 /** Rückansicht des persönlichen Modells: einmal je Modell (Nano Banana 2.1 hält Statur und Haare im Test so gut wie Pro). */
-function avatarBack(avatar: InlineImage, aspect: number): Promise<{ dataUri: string; model: string }> {
-  return callImageModel([image(avatar), { text: buildAvatarBackPrompt() }], 'fast', { kind: 'avatar-back' }, nearestAspect(aspect));
+function avatarBack(avatar: InlineImage, aspect: number, backPhoto?: InlineImage): Promise<{ dataUri: string; model: string }> {
+  const parts = backPhoto ? [image(avatar), image(backPhoto), { text: buildAvatarBackPrompt(true) }] : [image(avatar), { text: buildAvatarBackPrompt() }];
+  return callImageModel(parts, 'fast', { kind: 'avatar-back' }, nearestAspect(aspect));
 }
 
 /** Teil aus einem Gruppenfoto lösen: ein Aufruf mit dem schnellen Modell, Ergebnis wie ein Einzelfoto auf hellem Grund. */

@@ -109,20 +109,65 @@ export function buildExtractPrompt(category: Category, label: string): string {
   ].join('\n\n');
 }
 
-/** Prompt für die virtuelle Anprobe. */
-export function buildTryOnPrompt(itemLabels: string[], hasPerson: boolean, wardrobeType?: WardrobeType, notes?: string): string {
+/**
+ * Grundregel der Anprobe (Andreas, 13.12.2026): Nur angezogene Teile zeigen, nichts erfinden (keine Schuhe,
+ * kein Gürtel). Wo kein Teil getragen wird, bleibt die neutrale Basiskleidung – nie ein nackter Oberkörper.
+ * Rechnet aus den Kategorien der Teile, welche Körperstellen frei bleiben (ohne KI, immer gleich).
+ */
+export function basewearRule(categories: readonly Category[], hasPerson: boolean): string {
+  const has = (...c: Category[]) => categories.some((x) => c.includes(x));
+  const basewear = hasPerson
+    ? 'the plain fitted basewear the person wears in image 1 (if image 1 shows other clothes instead, a plain fitted light grey tank top and plain fitted light grey shorts)'
+    : 'plain fitted light grey basewear (a simple opaque tank top and fitted shorts)';
+  const lines = [
+    `Underneath, the person always wears ${basewear}. The given items cover it only where they are worn; every body area that no item covers keeps this basewear exactly as it is. Where an item is worn, the basewear underneath is completely hidden (no basewear hem peeking out below shorts, a skirt or a top).`,
+  ];
+  if (!has('tops', 'dresses')) {
+    lines.push(
+      has('outerwear')
+        ? 'There is no top in this outfit: under the open outer layer the basewear tank top stays on and fully covers the chest and stomach.'
+        : 'There is no top in this outfit: the upper body keeps the basewear tank top, fully covering the chest and stomach. Never show a bare torso or bare chest.',
+    );
+  }
+  if (!has('bottoms', 'dresses')) lines.push('There are no trousers, shorts or skirt in this outfit: the basewear shorts stay on, never bare underwear only.');
+  lines.push(
+    has('shoes')
+      ? 'Shoes: exactly the given pair, nothing else on the feet.'
+      : 'There are no shoes in this outfit: the person is barefoot. Do not add shoes, socks or slippers.',
+  );
+  lines.push(
+    'Show ONLY the given items plus this basewear. Never invent or add anything else: no belt, no shoes, no socks, no bag, no jewellery, no watch, no hat, no glasses, no scarf, no extra layer, unless it is one of the given items.',
+  );
+  return lines.join(' ');
+}
+
+/** Prompt für die virtuelle Anprobe. `categories`: Kategorien der Teile in derselben Reihenfolge (für die Basiskleidung). */
+export function buildTryOnPrompt(itemLabels: string[], hasPerson: boolean, wardrobeType?: WardrobeType, notes?: string, categories?: readonly Category[]): string {
   const items = itemLabels.map((l, i) => `image ${i + (hasPerson ? 2 : 1)}: ${l}`).join('; ');
   const model =
     wardrobeType === 'men' ? 'a natural-looking male model' : wardrobeType === 'women' ? 'a natural-looking female model' : 'a natural-looking model whose gender fits the clothes';
   return [
     `Virtual try-on. ${hasPerson ? 'Image 1 shows the person. ' : ''}The other images each show one clothing item of the outfit (${items}).`,
     hasPerson
-      ? 'Create a photorealistic full-body fashion photo of exactly this person wearing exactly these items together, replacing their current clothes. Keep the face, hairstyle, skin tone, body shape and proportions of the person identical.'
+      ? 'Create a photorealistic full-body fashion photo of exactly this person wearing exactly these items together. Keep the face, hairstyle, skin tone, body shape and proportions of the person identical.'
       : `Create a photorealistic full-body fashion photo of ${model} (average build, friendly neutral expression) wearing exactly these items together.`,
-    'Keep every item exactly as shown: same color, pattern, fabric, cut, length, logos and details (including cut-outs, collars and buttons). The fit must look natural on this body, as if tailored. Do not add any clothing, jewellery or accessories that are not in the images; if no shoes are given, show simple neutral shoes.',
+    'Keep every item exactly as shown: same color, pattern, fabric, cut, length, logos and details (including cut-outs, collars and buttons). The fit must look natural on this body, as if tailored.',
+    basewearRule(categories ?? categoriesFromLabels(itemLabels), hasPerson),
     ...(notes ? [notes] : []),
     `Composition: head to toe fully visible, standing upright in a relaxed natural pose, facing the camera, centered, the ${hasPerson ? 'person' : 'model'} fills about 90% of the image height. Plain seamless very light grey studio background (#F3F3F3), soft even studio lighting, like an online-shop lookbook photo. No text, no other people, no props.`,
   ].join('\n\n');
+}
+
+/** Ersatz, falls keine Kategorien übergeben werden: Bezeichnungen beginnen mit „top:“, „bottom:“ … (`garmentLabel`). */
+function categoriesFromLabels(labels: readonly string[]): Category[] {
+  const prefix: [string, Category][] = [
+    ['top:', 'tops'],
+    ['bottom:', 'bottoms'],
+    ['dress:', 'dresses'],
+    ['outer layer:', 'outerwear'],
+    ['shoes:', 'shoes'],
+  ];
+  return labels.flatMap((l) => prefix.filter(([p]) => l.trim().toLowerCase().startsWith(p)).map(([, c]) => c));
 }
 
 /** Prompt für das persönliche Modell aus dem eigenen Foto. */
@@ -131,17 +176,26 @@ export function buildAvatarPrompt(): string {
     'Create a personal fitting-room avatar of exactly this person for a virtual try-on app.',
     'Keep the face, hairstyle, hair color, skin tone, body shape, height proportions and build absolutely identical to the photo; do not slim, idealize or otherwise change the body.',
     'Pose: standing upright, full body head to toe, facing the camera straight on, feet hip-width apart, arms hanging relaxed slightly away from the body so the waist is visible, neutral friendly expression.',
-    'Clothing: plain fitted light grey seamless basewear (a simple fitted tank top and fitted shorts), barefoot, no jewellery, no accessories.',
+    'Clothing: plain fitted light grey seamless basewear: a simple opaque fitted tank top with a modest scoop neckline that fully covers the chest and stomach, and opaque fitted shorts ending at mid-thigh. Barefoot, no jewellery, no accessories.',
     'Plain seamless very light grey studio background (#F3F3F3), soft even studio lighting, sharp focus, the person fills about 92% of the image height and is centered. Photorealistic, no text.',
   ].join('\n\n');
 }
 
-/** Rückansicht eines Studio-Modells: dieselbe Person, um 180° gedreht, gleiche Bildaufteilung. */
-export function buildAvatarBackPrompt(): string {
+/**
+ * Rückansicht eines Studio-Modells: dieselbe Person, um 180° gedreht, gleiche Bildaufteilung.
+ * `withPhoto`: Bild 2 ist ein echtes Foto der Person von hinten (Haare, Schultern, Statur von hinten);
+ * ohne Foto erschließt die KI die Rückseite aus der Vorderansicht (ungenauer).
+ */
+export function buildAvatarBackPrompt(withPhoto = false): string {
   return [
     'Show exactly this person from behind, as the back view of the same fitting-room photo: the person has turned around 180 degrees and we now see their back.',
-    'Keep everything else identical: same person, same body shape and proportions, same height and position in the frame (head and feet at exactly the same height, centered the same way), same image size and framing, same plain light studio background, same soft even lighting.',
-    'Same basewear, now seen from behind. Same hairstyle and hair color seen from the back. Arms hanging relaxed at the sides slightly away from the body, exactly mirroring the front pose; feet hip-width apart, heels visible, barefoot.',
+    ...(withPhoto
+      ? [
+          'Image 2 is a real photo of this same person taken from behind. Use it as the reference for how they truly look from the back: hair length, hairstyle and hair color at the back of the head, neck, shoulder width, back shape, waist, hips, legs and skin tone. Ignore the clothes, pose, camera angle, lighting and background of image 2; take only the person\'s real appearance from it.',
+        ]
+      : []),
+    'Keep everything else identical to image 1: same person, same body shape and proportions, same height and position in the frame (head and feet at exactly the same height, centered the same way), same image size and framing, same plain light studio background, same soft even lighting.',
+    'Same basewear as in image 1, now seen from behind (tank top and shorts fully on, covering the back and the seat). Arms hanging relaxed at the sides slightly away from the body, exactly mirroring the front pose; feet hip-width apart, heels visible, barefoot.',
     'No jewellery, no accessories, no text. Photorealistic, sharp focus.',
   ].join('\n\n');
 }
@@ -191,7 +245,7 @@ export function buildFitPrompt(category: Category, label: string, hint = label, 
 }
 
 const KEEP_REST =
-  'Change nothing else: identical pose, body, face, hair, framing, image size, lighting, shadows and background, pixel for pixel. Everything else the person wears stays exactly as in image 1. Photorealistic, no text.';
+  'Change nothing else: identical pose, body, face, hair, framing, image size, lighting, shadows and background, pixel for pixel. Everything else the person wears stays exactly as in image 1: the basewear stays on wherever the new item does not cover it (never a bare torso). Apart from the item in image 2, add nothing (no shoes, belt, socks or accessories). Photorealistic, no text.';
 
 /** Art der Tasche aus Art und Name (deutsch oder englisch). */
 export type BagStyle = 'backpack' | 'crossbody' | 'shoulder' | 'clutch' | 'belt' | 'handheld';

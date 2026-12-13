@@ -9,8 +9,8 @@ import { t } from '@/i18n';
 import { shareFile, shareFileAvailable } from '@/services/shareImage';
 import { isStudioAvailable } from '@/services/studio';
 import { AiBadge } from '@/components/consent/AiBadge';
-import { createTryOn, tryOnKey, tryOnStyling, useTryOn } from '@/services/studio/tryOn';
-import { stylingKey, type StylingOptions } from '@/domain/styling';
+import { createTryOn, tryOnKey, tryOnStyleKey, tryOnStyling, useTryOn } from '@/services/studio/tryOn';
+import type { StylingOptions } from '@/domain/styling';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
@@ -27,7 +27,7 @@ export function useTryOnShown(garments: Garment[], styling?: StylingOptions): bo
   const key = tryOnKey(
     garments.map((g) => g.id),
     bodyUri,
-    stylingKey(tryOnStyling(garments, styling)),
+    tryOnStyleKey(garments, tryOnStyling(garments, styling)),
   );
   const cached = useTryOn((s) => !!s.results[key] || !!s.running[key]);
   return cached || isStudioAvailable();
@@ -70,7 +70,7 @@ export function TryOnPanel({
   const key = tryOnKey(
     garments.map((g) => g.id),
     bodyUri,
-    stylingKey(tryOnStyling(garments, styling)),
+    tryOnStyleKey(garments, tryOnStyling(garments, styling)),
   );
   const result = useTryOn((s) => s.results[key]);
   const startedAt = useTryOn((s) => s.running[key]);
