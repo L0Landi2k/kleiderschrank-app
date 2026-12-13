@@ -11,10 +11,9 @@ Diese Erklärung gilt für die App „Tuckly: Smarter Kleiderschrank“ (Android
 
 ## 1. Verantwortlicher
 
-[[Vorname Nachname]]
-[[Firmenbezeichnung, falls vorhanden, z. B. „Tuckly – Inhaber Vorname Nachname“]]
-[[Straße Hausnummer]]
-[[PLZ Ort]], Deutschland
+Tuckly – Inhaber Andreas Eßer
+Am Schachenwald 32
+83527 Haag i. OB, Deutschland
 E-Mail: support@tuckly.de
 
 Eine Datenschutzbeauftragte ist nicht bestellt, weil die gesetzlichen Voraussetzungen (§ 38 BDSG) nicht vorliegen.
@@ -272,7 +271,7 @@ oder Funktion ergänzen.]] Weil wir dich nicht namentlich kennen, nenne bei
 Anfragen per E-Mail bitte deine Kontokennung (Profil → Konto).
 
 Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. bei der für uns zuständigen:
-[[Landesdatenschutzbehörde des Bundeslands von Andreas, Name und Anschrift]].
+Bayerisches Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach, www.lda.bayern.de.
 
 ## 7. Pflicht zur Bereitstellung, keine automatisierten Entscheidungen
 

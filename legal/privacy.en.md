@@ -11,7 +11,7 @@ the public poll pages at `[[https://tuckly.de/p/…]]` and the website tuckly.de
 
 ## 1. Controller
 
-[[First name Last name]], [[trading name if any]], [[Street No.]], [[Postcode City]], Germany. Email: support@tuckly.de
+Tuckly – owner Andreas Eßer, Am Schachenwald 32, 83527 Haag i. OB, Germany. Email: support@tuckly.de
 
 No data protection officer has been appointed because the legal requirements (§ 38 BDSG) are not met.
 
@@ -205,7 +205,7 @@ You have the right of access (Art. 15), rectification (16), erasure (17), restri
 processing based on legitimate interests (21 GDPR). You can withdraw consent at any time with effect for the future (Art. 7(3)).
 In the app you can delete your account, delete your cloud backup and withdraw AI consent (Profile → Privacy). As we don't know your
 name, please include your account ID (Profile → Account) in email requests. You may lodge a complaint with a supervisory authority, e.g.
-[[competent German state authority]].
+the Bavarian Data Protection Authority (BayLDA), Promenade 18, 91522 Ansbach, Germany.
 
 ## 7. No obligation, no automated decisions
 
