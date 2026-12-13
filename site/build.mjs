@@ -1,6 +1,6 @@
 // Baut die Landingpage (site/src → site/dist): Startseite, Rechtsseiten aus legal/*.md, Konto löschen.
 // SITE_INDEX=1 erlaubt Suchmaschinen (erst setzen, wenn Impressum/Datenschutz geprüft und ohne Platzhalter sind).
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,7 +15,7 @@ const robots = index ? '' : '<meta name="robots" content="noindex, nofollow">';
 const year = new Date().getFullYear();
 const footer = `<footer class="foot"><div class="wrap foot-in">
   <span>© ${year} Tuckly</span>
-  <nav aria-label="Rechtliches"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/nutzungsbedingungen">Nutzungsbedingungen</a><a href="/konto-loeschen">Konto löschen</a></nav>
+  <nav aria-label="Rechtliches"><a href="/ratgeber/">Ratgeber</a><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/nutzungsbedingungen">Nutzungsbedingungen</a><a href="/konto-loeschen">Konto löschen</a></nav>
 </div></footer>`;
 const form = (id) => `<form class="wl" data-waitlist novalidate>
   <div class="wl-row">
@@ -141,14 +141,15 @@ export function markdown(md) {
   return html.join('\n');
 }
 
-const page = (title, body, description = '', path = '') => `<!doctype html>
+const page = (title, body, description = '', path = '', { head = '', main = 'legal', og = false } = {}) => `<!doctype html>
 <html lang="${path.startsWith('/en/') ? 'en' : 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} – Tuckly</title>${description ? `<meta name="description" content="${description}">` : ''}
 ${robots}${path ? `<link rel="canonical" href="${SITE_URL}${path}">` : ''}<meta name="theme-color" content="#F7F4EE"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css"></head><body>
+${og ? `<meta property="og:site_name" content="Tuckly"><meta property="og:locale" content="de_DE"><meta property="og:type" content="article"><meta property="og:url" content="${SITE_URL}${path}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${SITE_URL}/img/og.jpg"><meta name="twitter:card" content="summary_large_image">` : ''}
+<link rel="stylesheet" href="/styles.css">${head}</head><body>
 <header class="top"><div class="wrap top-in"><a class="brand" href="/" aria-label="Tuckly Startseite">${LOGO}<span>Tuckly</span></a>
-<nav><a class="pill small" href="/#warteliste">Auf die Warteliste</a></nav></div></header>
-<main class="legal"><div class="wrap"><article class="doc">${body}</article></div></main>
+<nav><a href="/ratgeber/" class="navlink">Ratgeber</a><a class="pill small" href="/#warteliste">Auf die Warteliste</a></nav></div></header>
+<main class="${main}"><div class="wrap"><article class="doc">${body}</article></div></main>
 ${footer}</body></html>`;
 
 rmSync(out, { recursive: true, force: true });
@@ -192,9 +193,40 @@ for (const [path, title, file] of docs) {
 // Ziel nach Klick auf den Bestätigungslink in der Double-Opt-in-Mail (Brevo).
 mkdirSync(join(out, 'warteliste-bestaetigt'), { recursive: true });
 writeFileSync(join(out, 'warteliste-bestaetigt', 'index.html'), page('Anmeldung bestätigt', '<h1>Danke, du bist dabei</h1><p>Deine E-Mail-Adresse ist bestätigt. Wir schreiben dir einmal, sobald Tuckly im App Store und bei Google Play verfügbar ist. Abmelden kannst du dich jederzeit über den Link in unserer Mail oder per Nachricht an support@tuckly.de.</p><p><a href="/">Zur Startseite</a></p>'));
+// Ratgeber: Artikel aus src/ratgeber/*.md (Kopf mit title, description, date), Übersicht unter /ratgeber/
+const esc2 = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const articles = readdirSync(join(src, 'ratgeber')).filter((f) => f.endsWith('.md')).map((f) => {
+  const raw = readFileSync(join(src, 'ratgeber', f), 'utf8');
+  const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  const meta = Object.fromEntries(m[1].split('\n').map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]));
+  return { slug: f.replace(/\.md$/, ''), ...meta, body: m[2] };
+}).sort((a, b) => a.title.localeCompare(b.title, 'de'));
+const dateDe = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+const ctaBox = `<aside class="art-cta"><p><strong>Tuckly kommt Anfang 2027.</strong> Trag dich in die Warteliste ein, dann sagen wir dir Bescheid, sobald die App im App Store und bei Google Play ist.</p><a class="pill" href="/#warteliste">Auf die Warteliste</a></aside>`;
+for (const a of articles) {
+  const path = `/ratgeber/${a.slug}/`;
+  const ld = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'Article', headline: a.title, description: a.description, datePublished: a.date, dateModified: a.date, inLanguage: 'de-DE',
+        mainEntityOfPage: `${SITE_URL}${path}`, image: `${SITE_URL}/img/og.jpg`,
+        author: { '@type': 'Organization', name: 'Tuckly', url: `${SITE_URL}/` }, publisher: { '@type': 'Organization', name: 'Tuckly', logo: { '@type': 'ImageObject', url: `${SITE_URL}/img/apple-touch-icon.png` } } },
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Tuckly', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Ratgeber', item: `${SITE_URL}/ratgeber/` },
+        { '@type': 'ListItem', position: 3, name: a.title, item: `${SITE_URL}${path}` }] },
+    ],
+  }).replace(/</g, '\\u003c');
+  const body = `<p class="crumbs"><a href="/ratgeber/">Ratgeber</a> · ${dateDe(a.date)}</p>${markdown(a.body)}${ctaBox}`;
+  mkdirSync(join(out, 'ratgeber', a.slug), { recursive: true });
+  writeFileSync(join(out, 'ratgeber', a.slug, 'index.html'), page(a.title, body, esc2(a.description), path, { head: `<script type="application/ld+json">${ld}</script>`, main: 'legal article', og: true }));
+}
+const list = articles.map((a) => `<a class="art-card" href="/ratgeber/${a.slug}/"><h2>${a.title}</h2><p>${a.description}</p><span>Weiterlesen</span></a>`).join('\n');
+mkdirSync(join(out, 'ratgeber'), { recursive: true });
+writeFileSync(join(out, 'ratgeber', 'index.html'), page('Ratgeber: Kleiderschrank, Outfits und Stil', `<h1>Ratgeber</h1><p class="lead-sm">Ideen und Anleitungen rund um deinen Kleiderschrank: Outfits planen, Koffer packen, Capsule Wardrobe.</p><div class="art-list">${list}</div>`, 'Ratgeber von Tuckly: Anleitungen für Capsule Wardrobe, Koffer packen und Outfits planen, mit dem, was schon in deinem Schrank hängt.', '/ratgeber/', { main: 'legal article', og: true }));
 writeFileSync(join(out, '404.html'), page('Seite nicht gefunden', '<h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht (mehr). <a href="/">Zur Startseite</a></p>'));
 // Sitemap nur für die öffentliche Domain (Bestätigungsseite und 404 bewusst nicht).
-const pages = ['/', '/datenschutz/', '/nutzungsbedingungen/', '/impressum/', '/konto-loeschen/', '/en/privacy/', '/en/terms/'];
+const pages = ['/', '/ratgeber/', ...articles.map((a) => `/ratgeber/${a.slug}/`), '/datenschutz/', '/nutzungsbedingungen/', '/impressum/', '/konto-loeschen/', '/en/privacy/', '/en/terms/'];
 writeFileSync(join(out, 'robots.txt'), index ? `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
 if (index) writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${SITE_URL}${p}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 console.log(`Seite gebaut (${index ? 'indexierbar' : 'noindex'}), offene Platzhalter in Rechtstexten: ${placeholders}`);
