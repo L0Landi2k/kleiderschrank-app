@@ -11,6 +11,11 @@ mit Änderungen in `site/` oder `legal/` (`.github/workflows/site.yml`).
   Bremse: 5 Eintragungen je IP-Hash und Stunde, Honigtopf-Feld. Schalter `WAITLIST_ENABLED` in `wrangler.toml`.
   Liste ansehen: `npx wrangler d1 execute kleiderschrank --remote --command "SELECT email, created_at FROM waitlist WHERE unsubscribed_at IS NULL"`.
 - Bilder in `src/img/` stammen aus `tools/screenshots/raw/` (780 px, WebP).
+- Blog: `src/blog/<slug>.md` → `/blog/<slug>/`, Übersicht `/blog/`, Feed `/blog/feed.xml`. Kopf: `title`, `description` (110–165 Zeichen),
+  `date` (Zukunft = erscheint an dem Tag, der Workflow baut täglich 05:15 UTC), `category`, `image`, `imageAlt`, optional `updated`.
+  Bilder als eigene Zeile `![Alt](/img/blog/<slug>/x.webp "Unterschrift")`. Vorschau geplanter Artikel: `BLOG_DRAFTS=1 node site/build.mjs`.
+  Bilder erzeugen: `tools/blog/bild.mjs`, Qualitätsprüfung: `tools/blog/pruefen.mjs`, Redaktionsregeln: `marketing/redaktion/LEITFADEN.md`.
+  Alte `/ratgeber/…`-Adressen leitet `worker.ts` per 301 auf `/blog/…` um.
 - Lokal: `node site/build.mjs`, dann `cd site && npx wrangler d1 migrations apply kleiderschrank --local && npx wrangler dev`.
 
 Vor dem Livegang auf tuckly.de: Impressum/Datenschutz ohne `[[…]]` und geprüft, Brevo eingerichtet (Secret `BREVO_API_KEY`, `BREVO_LIST_ID` und `BREVO_DOI_TEMPLATE_ID` in `wrangler.toml`; Bestätigung landet auf `/warteliste-bestaetigt/`), dann im

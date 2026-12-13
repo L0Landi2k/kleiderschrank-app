@@ -1,0 +1,9 @@
+{
+  "name": "tuckly-blog-tools",
+  "private": true,
+  "type": "module",
+  "description": "Werkzeuge für den Tuckly-Blog (Bilder per Gemini erzeugen, Artikel prüfen).",
+  "dependencies": {
+    "sharp": "^0.34.0"
+  }
+}

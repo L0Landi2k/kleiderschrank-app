@@ -15,7 +15,7 @@ const robots = index ? '' : '<meta name="robots" content="noindex, nofollow">';
 const year = new Date().getFullYear();
 const footer = `<footer class="foot"><div class="wrap foot-in">
   <span>© ${year} Tuckly</span>
-  <nav aria-label="Rechtliches"><a href="/ratgeber/">Ratgeber</a><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/nutzungsbedingungen">Nutzungsbedingungen</a><a href="/konto-loeschen">Konto löschen</a></nav>
+  <nav aria-label="Rechtliches"><a href="/blog/">Blog</a><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/nutzungsbedingungen">Nutzungsbedingungen</a><a href="/konto-loeschen">Konto löschen</a></nav>
 </div></footer>`;
 const form = (id) => `<form class="wl" data-waitlist novalidate>
   <div class="wl-row">
@@ -69,6 +69,23 @@ function inline(s) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${inline(esc(codes[+i])).replace(/<\/?mark[^>]*>/g, '')}</code>`.replace(/&amp;/g, '&amp;'));
 }
 function slug(s) { return s.toLowerCase().replace(/[äöüß]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[c]).replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+/** Breite/Höhe einer WebP-Datei aus dem Dateikopf (VP8, VP8L, VP8X), damit der Browser Platz reserviert. */
+function webpSize(file) {
+  try {
+    const b = readFileSync(file);
+    const kind = b.toString('ascii', 12, 16);
+    if (kind === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    if (kind === 'VP8L') { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >> 14) & 0x3fff)]; }
+    if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  } catch { /* fehlt → ohne Maße */ }
+  return null;
+}
+function figure(url, alt, caption, { eager = false } = {}) {
+  const size = url.startsWith('/') ? webpSize(join(src, url)) : null;
+  if (url.startsWith('/') && !size) throw new Error(`Bild fehlt oder ist kein WebP: ${url}`);
+  const attrs = `src="${url}" alt="${esc(alt).replace(/"/g, '&quot;')}"${size ? ` width="${size[0]}" height="${size[1]}"` : ''}${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}`;
+  return `<figure class="fig"><img ${attrs}>${caption ? `<figcaption>${inline(caption)}</figcaption>` : ''}</figure>`;
+}
 export function markdown(md) {
   const lines = md.replace(/\r/g, '').split('\n');
   const html = [];
@@ -96,6 +113,12 @@ export function markdown(md) {
       i++; continue;
     }
     if (/^---+\s*$/.test(l)) { flush(); html.push('<hr>'); i++; continue; }
+    // Bild als eigene Zeile: ![Alt](/img/… "Bildunterschrift") → <figure> mit Maßen (gegen Layout-Sprünge) und Lazy Loading.
+    if ((m = l.match(/^!\[([^\]]*)\]\((\S+?)(?:\s+"([^"]*)")?\)\s*$/))) {
+      flush();
+      html.push(figure(m[2], m[1], m[3]));
+      i++; continue;
+    }
     if (l.startsWith('>')) {
       flush();
       const q = [];
@@ -141,14 +164,14 @@ export function markdown(md) {
   return html.join('\n');
 }
 
-const page = (title, body, description = '', path = '', { head = '', main = 'legal', og = false } = {}) => `<!doctype html>
+const page = (title, body, description = '', path = '', { head = '', main = 'legal', og = false, image = `${SITE_URL}/img/og.jpg` } = {}) => `<!doctype html>
 <html lang="${path.startsWith('/en/') ? 'en' : 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} – Tuckly</title>${description ? `<meta name="description" content="${description}">` : ''}
 ${robots}${path ? `<link rel="canonical" href="${SITE_URL}${path}">` : ''}<meta name="theme-color" content="#F7F4EE"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
-${og ? `<meta property="og:site_name" content="Tuckly"><meta property="og:locale" content="de_DE"><meta property="og:type" content="article"><meta property="og:url" content="${SITE_URL}${path}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${SITE_URL}/img/og.jpg"><meta name="twitter:card" content="summary_large_image">` : ''}
+${og ? `<meta property="og:site_name" content="Tuckly"><meta property="og:locale" content="de_DE"><meta property="og:type" content="article"><meta property="og:url" content="${SITE_URL}${path}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="stylesheet" href="/styles.css">${head}</head><body>
 <header class="top"><div class="wrap top-in"><a class="brand" href="/" aria-label="Tuckly Startseite">${LOGO}<span>Tuckly</span></a>
-<nav><a href="/ratgeber/" class="navlink">Ratgeber</a><a class="pill small" href="/#warteliste">Auf die Warteliste</a></nav></div></header>
+<nav><a href="/blog/" class="navlink">Blog</a><a class="pill small" href="/#warteliste">Auf die Warteliste</a></nav></div></header>
 <main class="${main}"><div class="wrap"><article class="doc">${body}</article></div></main>
 ${footer}</body></html>`;
 
@@ -193,40 +216,70 @@ for (const [path, title, file] of docs) {
 // Ziel nach Klick auf den Bestätigungslink in der Double-Opt-in-Mail (Brevo).
 mkdirSync(join(out, 'warteliste-bestaetigt'), { recursive: true });
 writeFileSync(join(out, 'warteliste-bestaetigt', 'index.html'), page('Anmeldung bestätigt', '<h1>Danke, du bist dabei</h1><p>Deine E-Mail-Adresse ist bestätigt. Wir schreiben dir einmal, sobald Tuckly im App Store und bei Google Play verfügbar ist. Abmelden kannst du dich jederzeit über den Link in unserer Mail oder per Nachricht an support@tuckly.de.</p><p><a href="/">Zur Startseite</a></p>'));
-// Ratgeber: Artikel aus src/ratgeber/*.md (Kopf mit title, description, date), Übersicht unter /ratgeber/
+// Blog: Artikel aus src/blog/*.md (Kopf: title, description, date, optional updated, category, image, imageAlt).
+// Artikel mit Datum in der Zukunft werden erst ab diesem Tag gebaut (geplante Veröffentlichung; site.yml baut täglich neu).
+// BLOG_DRAFTS=1 zeigt sie trotzdem (Vorschau beim Schreiben). Die alten /ratgeber/-Adressen leitet worker.ts dauerhaft um.
 const esc2 = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const articles = readdirSync(join(src, 'ratgeber')).filter((f) => f.endsWith('.md')).map((f) => {
-  const raw = readFileSync(join(src, 'ratgeber', f), 'utf8');
+const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+const drafts = process.env.BLOG_DRAFTS === '1';
+const allArticles = readdirSync(join(src, 'blog')).filter((f) => f.endsWith('.md')).map((f) => {
+  const raw = readFileSync(join(src, 'blog', f), 'utf8').replace(/\r/g, '');
   const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
-  const meta = Object.fromEntries(m[1].split('\n').map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]));
-  return { slug: f.replace(/\.md$/, ''), ...meta, body: m[2] };
-}).sort((a, b) => a.title.localeCompare(b.title, 'de'));
+  if (!m) throw new Error(`blog/${f}: Kopf (---) fehlt`);
+  const meta = Object.fromEntries(m[1].split('\n').filter((l) => l.includes(':')).map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]));
+  for (const k of ['title', 'description', 'date']) if (!meta[k]) throw new Error(`blog/${f}: ${k} fehlt im Kopf`);
+  if (meta.image && !webpSize(join(src, meta.image))) throw new Error(`blog/${f}: Titelbild ${meta.image} fehlt`);
+  // Eine führende H1 im Text ersetzt der Artikelkopf.
+  const body = m[2].replace(/^\s*# .*\n/, '');
+  const words = body.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').split(/\s+/).filter(Boolean).length;
+  return { slug: f.replace(/\.md$/, ''), category: 'Ratgeber', ...meta, body, words };
+}).sort((a, b) => b.date.localeCompare(a.date) || b.words - a.words);
+const articles = allArticles.filter((a) => drafts || a.date <= today);
+const scheduled = allArticles.filter((a) => !articles.includes(a));
+const lastmod = Object.fromEntries(articles.map((a) => [`/blog/${a.slug}/`, a.updated ?? a.date]));
+lastmod['/blog/'] = articles[0]?.date ?? today;
 const dateDe = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
-const ctaBox = `<aside class="art-cta"><p><strong>Tuckly kommt Anfang 2027.</strong> Trag dich in die Warteliste ein, dann sagen wir dir Bescheid, sobald die App im App Store und bei Google Play ist.</p><a class="pill" href="/#warteliste">Auf die Warteliste</a></aside>`;
+const minutes = (a) => Math.max(1, Math.round(a.words / 200));
+const ctaBox = `<aside class="art-cta"><p><strong>Tuckly kommt Anfang 2027.</strong> Der smarte Kleiderschrank für dein Handy: Outfits nach Wetter und Anlass, Anprobe am eigenen Modell, Shop-Check vor dem Kauf. Trag dich ein, dann sagen wir dir Bescheid, sobald die App da ist.</p><a class="pill" href="/#warteliste">Auf die Warteliste</a></aside>`;
+const card = (a, big = false) => `<a class="art-card${big ? ' big' : ''}" href="/blog/${a.slug}/">${a.image ? `<img src="${a.image}" alt="" loading="${big ? 'eager' : 'lazy'}"${(() => { const s = webpSize(join(src, a.image)); return s ? ` width="${s[0]}" height="${s[1]}"` : ''; })()}>` : ''}<div class="art-card-in"><p class="kicker">${a.category} · ${minutes(a)} Min.</p><h2>${a.title}</h2><p>${a.description}</p><span>Weiterlesen</span></div></a>`;
+const feedLink = '<link rel="alternate" type="application/rss+xml" title="Tuckly Blog" href="/blog/feed.xml">';
 for (const a of articles) {
-  const path = `/ratgeber/${a.slug}/`;
+  const path = `/blog/${a.slug}/`;
+  const image = a.image ? `${SITE_URL}${a.image}` : `${SITE_URL}/img/og.jpg`;
   const ld = JSON.stringify({
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'Article', headline: a.title, description: a.description, datePublished: a.date, dateModified: a.date, inLanguage: 'de-DE',
-        mainEntityOfPage: `${SITE_URL}${path}`, image: `${SITE_URL}/img/og.jpg`,
-        author: { '@type': 'Organization', name: 'Tuckly', url: `${SITE_URL}/` }, publisher: { '@type': 'Organization', name: 'Tuckly', logo: { '@type': 'ImageObject', url: `${SITE_URL}/img/apple-touch-icon.png` } } },
+      { '@type': 'BlogPosting', headline: a.title, description: a.description, datePublished: a.date, dateModified: a.updated ?? a.date, inLanguage: 'de-DE',
+        mainEntityOfPage: `${SITE_URL}${path}`, image, wordCount: a.words, articleSection: a.category,
+        author: { '@type': 'Organization', name: 'Tuckly-Redaktion', url: `${SITE_URL}/blog/` }, publisher: { '@type': 'Organization', name: 'Tuckly', logo: { '@type': 'ImageObject', url: `${SITE_URL}/img/apple-touch-icon.png` } } },
       { '@type': 'BreadcrumbList', itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Tuckly', item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: 'Ratgeber', item: `${SITE_URL}/ratgeber/` },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog/` },
         { '@type': 'ListItem', position: 3, name: a.title, item: `${SITE_URL}${path}` }] },
     ],
   }).replace(/</g, '\\u003c');
-  const body = `<p class="crumbs"><a href="/ratgeber/">Ratgeber</a> · ${dateDe(a.date)}</p>${markdown(a.body)}${ctaBox}`;
-  mkdirSync(join(out, 'ratgeber', a.slug), { recursive: true });
-  writeFileSync(join(out, 'ratgeber', a.slug, 'index.html'), page(a.title, body, esc2(a.description), path, { head: `<script type="application/ld+json">${ld}</script>`, main: 'legal article', og: true }));
+  // Weiterlesen: erst gleiche Kategorie, dann die neuesten.
+  const more = [...articles.filter((b) => b !== a && b.category === a.category), ...articles.filter((b) => b !== a && b.category !== a.category)].slice(0, 3);
+  const hero = a.image ? figure(a.image, a.imageAlt ?? '', a.imageCaption ?? 'Bild: KI-generiert', { eager: true }).replace('class="fig"', 'class="fig hero"') : '';
+  const body = `<p class="crumbs"><a href="/blog/">Blog</a> · ${a.category} · ${dateDe(a.date)}${a.updated ? ` · aktualisiert ${dateDe(a.updated)}` : ''} · ${minutes(a)} Min. Lesezeit</p>`
+    + `<h1>${inline(a.title)}</h1><p class="lead">${inline(a.description)}</p>${hero}${markdown(a.body)}`
+    + `<p class="byline">Von der Tuckly-Redaktion. Bilder in diesem Artikel sind, wo vermerkt, mit KI erstellt.</p>${ctaBox}`
+    + (more.length ? `<section class="more"><h2>Weiterlesen</h2><div class="art-list">${more.map((b) => card(b)).join('')}</div></section>` : '');
+  mkdirSync(join(out, 'blog', a.slug), { recursive: true });
+  writeFileSync(join(out, 'blog', a.slug, 'index.html'), page(a.title, body, esc2(a.description), path, { head: `${feedLink}<script type="application/ld+json">${ld}</script>`, main: 'legal article', og: true, image }));
 }
-const list = articles.map((a) => `<a class="art-card" href="/ratgeber/${a.slug}/"><h2>${a.title}</h2><p>${a.description}</p><span>Weiterlesen</span></a>`).join('\n');
-mkdirSync(join(out, 'ratgeber'), { recursive: true });
-writeFileSync(join(out, 'ratgeber', 'index.html'), page('Ratgeber: Kleiderschrank, Outfits und Stil', `<h1>Ratgeber</h1><p class="lead-sm">Ideen und Anleitungen rund um deinen Kleiderschrank: Outfits planen, Koffer packen, Capsule Wardrobe.</p><div class="art-list">${list}</div>`, 'Ratgeber von Tuckly: Anleitungen für Capsule Wardrobe, Koffer packen und Outfits planen, mit dem, was schon in deinem Schrank hängt.', '/ratgeber/', { main: 'legal article', og: true }));
+const [first, ...rest] = articles;
+const list = first ? `${card(first, true)}<div class="art-grid">${rest.map((a) => card(a)).join('\n')}</div>` : '<p>Bald geht es hier los.</p>';
+mkdirSync(join(out, 'blog'), { recursive: true });
+writeFileSync(join(out, 'blog', 'index.html'), page('Blog: Outfits, Kleiderschrank und Stil', `<h1>Der Tuckly-Blog</h1><p class="lead-sm">Jede Woche ein ausführlicher Artikel rund um deinen Kleiderschrank: Outfits für jeden Anlass und jede Jahreszeit, Ordnung im Schrank, besser einkaufen und mehr aus dem machen, was du schon hast.</p><div class="blog-list">${list}</div>`, 'Der Tuckly-Blog: ausführliche Ratgeber zu Outfits, Capsule Wardrobe, Kleiderschrank-Ordnung, Koffer packen und Stil, mit dem, was schon in deinem Schrank hängt.', '/blog/', { main: 'legal article blog', og: true, head: feedLink }));
+// RSS-Feed (für Feed-Reader und Pinterest/Planungs-Tools)
+const xml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+writeFileSync(join(out, 'blog', 'feed.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Tuckly Blog</title><link>${SITE_URL}/blog/</link><description>Outfits, Kleiderschrank und Stil</description><language>de-de</language><atom:link href="${SITE_URL}/blog/feed.xml" rel="self" type="application/rss+xml"/>\n${articles.slice(0, 20).map((a) => `<item><title>${xml(a.title)}</title><link>${SITE_URL}/blog/${a.slug}/</link><guid>${SITE_URL}/blog/${a.slug}/</guid><pubDate>${new Date(a.date + 'T06:00:00Z').toUTCString()}</pubDate><description>${xml(a.description)}</description>${a.image ? `<enclosure url="${SITE_URL}${a.image}" type="image/webp" length="0"/>` : ''}</item>`).join('\n')}\n</channel></rss>\n`);
+console.log(`Blog: ${articles.length} veröffentlicht${scheduled.length ? `, geplant: ${scheduled.map((a) => `${a.date} ${a.slug}`).join(', ')}` : ''}`);
+for (const a of allArticles) console.log(`  ${a.date} ${a.slug}: ${a.words} Wörter`);
 writeFileSync(join(out, '404.html'), page('Seite nicht gefunden', '<h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht (mehr). <a href="/">Zur Startseite</a></p>'));
 // Sitemap nur für die öffentliche Domain (Bestätigungsseite und 404 bewusst nicht).
-const pages = ['/', '/ratgeber/', ...articles.map((a) => `/ratgeber/${a.slug}/`), '/datenschutz/', '/nutzungsbedingungen/', '/impressum/', '/konto-loeschen/', '/en/privacy/', '/en/terms/'];
+const pages = ['/', '/blog/', ...articles.map((a) => `/blog/${a.slug}/`), '/datenschutz/', '/nutzungsbedingungen/', '/impressum/', '/konto-loeschen/', '/en/privacy/', '/en/terms/'];
 writeFileSync(join(out, 'robots.txt'), index ? `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
-if (index) writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${SITE_URL}${p}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+if (index) writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${SITE_URL}${p}</loc><lastmod>${lastmod[p] ?? today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 console.log(`Seite gebaut (${index ? 'indexierbar' : 'noindex'}), offene Platzhalter in Rechtstexten: ${placeholders}`);

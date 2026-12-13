@@ -15,6 +15,9 @@ on:
       - 'site/**'
       - 'legal/**'
   workflow_dispatch:
+  # Täglich 05:15 UTC (06:15/07:15 deutscher Zeit) neu bauen: Blogartikel mit Datum in der Zukunft erscheinen so an ihrem Tag.
+  schedule:
+    - cron: '15 5 * * *'
 
 env:
   # "1" erst setzen, wenn Impressum und Datenschutz geprüft sind und keine [[Platzhalter]] mehr enthalten.
