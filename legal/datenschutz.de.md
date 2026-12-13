@@ -235,13 +235,16 @@ Wenn du dich in die Warteliste einträgst, speichern wir deine E-Mail-Adresse, d
 Bereich der Seite, in dem du dich eingetragen hast, und einen gekürzten, täglich wechselnden Hash deiner IP-Adresse (Missbrauchsbremse:
 höchstens 5 Eintragungen pro Stunde) in unserer Datenbank bei Cloudflare (D1). Zweck: dich zu benachrichtigen, wenn Tuckly in den
 Stores verfügbar ist; einen Newsletter gibt es nicht. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst
-sie jederzeit per E-Mail an support@tuckly.de oder über den Abmeldelink in unserer Mail widerrufen. [[Double-Opt-in: vor der ersten
-Nachricht eine Bestätigungsmail schicken; Versanddienst festlegen und hier nennen (z. B. Brevo, Resend), AV-Vertrag abschließen.]]
+sie jederzeit per E-Mail an support@tuckly.de oder über den Abmeldelink in unserer Mail widerrufen. Für den Versand nutzen wir Brevo (Sendinblue SAS,
+106 boulevard Haussmann, 75008 Paris, Frankreich) als Auftragsverarbeiter (Art. 28 DSGVO); Brevo verarbeitet die Daten in der EU.
+Nach dem Eintragen schickt Brevo dir eine Bestätigungsmail (Double-Opt-in). Erst wenn du den Link darin anklickst, landet deine
+Adresse in unserer Liste bei Brevo; Brevo speichert dazu Zeitpunkt und IP-Adresse der Bestätigung als Nachweis. Bestätigst du nicht,
+schreiben wir dir nichts weiter.
 Wir löschen deine Adresse, wenn du dich abmeldest, spätestens [[6]] Monate nach der Start-Nachricht.
 
 ## 4. Empfänger und Übermittlung in Drittländer
 
-Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo,
+Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo,
 sowie Apple bzw. Google als Stores und – nur beim Marktplatz – Stripe und die jeweilige Vertragspartnerin.
 
 Einige Anbieter haben ihren Sitz in den USA oder verarbeiten Daten dort. Die Übermittlung stützt sich auf den

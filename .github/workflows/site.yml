@@ -77,9 +77,28 @@ jobs:
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Landingpage läuft unter: $URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Brevo-Schlüssel setzen
+        if: steps.gate.outputs.ok == 'true'
+        working-directory: site
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          if [ -n "$BREVO_API_KEY" ]; then
+            printf '%s' "$BREVO_API_KEY" | ../server/node_modules/.bin/wrangler secret put BREVO_API_KEY
+          else
+            echo "Secret BREVO_API_KEY fehlt – Warteliste speichert, verschickt aber keine Bestätigungsmail." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Erreichbarkeit prüfen
         if: steps.gate.outputs.ok == 'true' && steps.deploy.outputs.url != ''
         run: |
-          curl -fsS --retry 5 --retry-delay 3 -o /dev/null "${{ steps.deploy.outputs.url }}/"
-          curl -fsS -o /dev/null "${{ steps.deploy.outputs.url }}/datenschutz/"
-          curl -fsS -o /dev/null "${{ steps.deploy.outputs.url }}/konto-loeschen/"
+          # Eine neue workers.dev-Adresse liefert in den ersten Sekunden noch 404 – bis zu 90 s warten.
+          for path in / /datenschutz/ /konto-loeschen/; do
+            ok=""
+            for i in $(seq 1 30); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "${{ steps.deploy.outputs.url }}$path" || true)
+              if [ "$code" = "200" ]; then ok=1; break; fi
+              sleep 3
+            done
+            [ -n "$ok" ] || { echo "::error::$path liefert $code"; exit 1; }
+            echo "$path: 200"
+          done
