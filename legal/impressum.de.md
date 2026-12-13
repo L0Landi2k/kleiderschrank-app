@@ -3,7 +3,7 @@
 **Angaben gemäß § 5 DDG**
 
 Andreas Eßer
-ModernMasterpieces (Tuckly ist eine Marke und ein Angebot von ModernMasterpieces)
+ModernMasterpieces (Tuckly ist eine Marke und ein Angebot von ModernMasterpieces)\
 Am Schachenwald 32
 83527 Haag i. OB
 Deutschland

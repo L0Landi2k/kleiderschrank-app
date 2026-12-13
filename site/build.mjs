@@ -52,7 +52,9 @@ export function markdown(md) {
     if (!para.length) return;
     // Erst zusammenfügen, dann Inline-Format (Fett über Zeilenumbrüche); kurze Zeilen (Anschrift) behalten den Umbruch.
     let s = '';
-    para.forEach((l, k) => { s += (k ? (para[k - 1].length < 70 ? '\u0001' : ' ') : '') + l.trim(); });
+    // Erzwungener Umbruch wie in Markdown: Zeile endet auf „\\“ oder zwei Leerzeichen.
+    const hard = (l) => /\\$| {2}$/.test(l);
+    para.forEach((l, k) => { s += (k ? (para[k - 1].length < 70 || hard(para[k - 1]) ? '\u0001' : ' ') : '') + l.trim().replace(/\\$/, ''); });
     html.push(`<p>${inline(s).replace(/\u0001/g, '<br>')}</p>`);
     para.length = 0;
   };
