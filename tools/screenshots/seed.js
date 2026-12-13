@@ -1,6 +1,7 @@
 // Füllt den Demo-Schrank mit realistischer Trage-Historie (Nov + Dez 2026), Marken und Favoriten
 module.exports = function seed(s) {
-  s.garments = s.garments.filter((g) => !/Baskenmütze|Baseballcap/.test(g.name));
+  // Teile, die in Werbebildern unpassend wirken (Keilstiefel, Herren-Schnürschuhe, Kappen), bleiben draußen
+  s.garments = s.garments.filter((g) => !/Baskenmütze|Baseballcap|Keilstiefel|Schnürschuhe/.test(g.name));
   const by = (n) => s.garments.find((g) => g.name.startsWith(n));
   // Reihenfolge im Schrank: Kleidung vorne, Taschen hinten
   const order = ['Cremefarbene Tweed','Schwarzer Rollkragen','Beige Baumwollhose','Cognacfarbene','Navy Strickblazer','Blaue Skinny','Camel Nubuk','Cremefarbene Spitzenbluse','Magenta Etuikleid','Graue Melange','Olivgrüne Bomberjacke','Weißes Basic','Schwarzer Skaterrock','Schwarze Leder-Keil','Dunkelgrauer Feinstrick','Rosé Stoffhose'];
@@ -8,12 +9,12 @@ module.exports = function seed(s) {
   s.garments.forEach((g, i) => { g.createdAt = base - 60000 * (100 + i); });
   order.forEach((n, i) => { const g = by(n); if (g) g.createdAt = base - 60000 * i; });
   const outfits = [
-    ['Schwarzer Rollkragen','Beige Baumwollhose','Schwarze Leder-Keil','Cognacfarbene'],
+    ['Schwarzer Rollkragen','Beige Baumwollhose','Camel Nubuk','Cognacfarbene'],
     ['Navy Strickblazer','Weißes Basic','Blaue Skinny','Cremeweiße Low-Top'],
-    ['Cremefarbene Tweed','Schwarzer Rollkragen','Schwarzer Skaterrock','Schwarze Leder-Keil'],
+    ['Cremefarbene Tweed','Schwarzer Rollkragen','Schwarzer Skaterrock','Camel Nubuk'],
     ['Dunkelgrauer Feinstrick','Graue Melange','Camel Nubuk','Cognacfarbene'],
     ['Olivgrüne Bomberjacke','Weißes Basic','Blaue Skinny','Cremeweiße Low-Top'],
-    ['Magenta Etuikleid','Schwarze Leder-Keil','Schwarze Clutch'],
+    ['Magenta Etuikleid','Hellgraue perforierte','Schwarze Clutch'],
     ['Cremefarbene Spitzenbluse','Dunkelblauer Jeans-Bleistift','Camel Nubuk'],
     ['Schwarzer Rollkragen','Rosé Stoffhose','Camel Nubuk','Beiger Canvas'],
   ];
