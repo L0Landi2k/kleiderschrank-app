@@ -343,7 +343,7 @@ nav a:not(.pill):hover { color: var(--ink); }
   .story-in { grid-template-columns: 1fr; gap: 0; }
   .story-phone { display: none; }
   .step { min-height: 0; opacity: 1; padding: 0 0 72px; }
-  .step-shot { display: block; width: 260px; margin: 28px auto 0; border-radius: 30px; border: 9px solid #121212; box-shadow: 0 24px 50px rgba(60,45,25,.18); }
+  .step-shot { display: block; width: 260px; height: auto; margin: 28px auto 0; border-radius: 30px; border: 9px solid #121212; box-shadow: 0 24px 50px rgba(60,45,25,.18); }
   .top nav a:not(.pill):not(.navlink) { display: none; }
   .top nav a.navlink { display: inline-flex; }
   .top nav { gap: 14px; }
