@@ -168,7 +168,7 @@ export function markdown(md) {
 const page = (title, body, description = '', path = '', { head = '', main = 'legal', og = false, image = `${SITE_URL}/img/og.jpg` } = {}) => `<!doctype html>
 <html lang="${path.startsWith('/en/') ? 'en' : 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} – Tuckly</title>${description ? `<meta name="description" content="${description}">` : ''}
-${robots}${path ? `<link rel="canonical" href="${SITE_URL}${path}">` : ''}<meta name="theme-color" content="#F7F4EE"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${robots}${path ? `<link rel="canonical" href="${SITE_URL}${path}">` : ''}<meta name="theme-color" content="#F7F4EE"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/img/icon-192.png" type="image/png" sizes="192x192">
 ${og ? `<meta property="og:site_name" content="Tuckly"><meta property="og:locale" content="de_DE"><meta property="og:type" content="article"><meta property="og:url" content="${SITE_URL}${path}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="stylesheet" href="/styles.css">${head}</head><body>
 <header class="top"><div class="wrap top-in"><a class="brand" href="/" aria-label="Tuckly Startseite">${LOGO}<span>Tuckly</span></a>
@@ -180,7 +180,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(src, 'img'), join(out, 'img'), { recursive: true });
 cpSync(join(src, 'fonts'), join(out, 'fonts'), { recursive: true });
-for (const f of ['styles.css', 'waitlist.js', 'motion.js', 'favicon.svg', '_headers']) cpSync(join(src, f), join(out, f));
+for (const f of ['styles.css', 'waitlist.js', 'motion.js', 'favicon.svg', 'favicon.ico', '_headers']) cpSync(join(src, f), join(out, f));
 
 const home = readFileSync(join(src, 'index.html'), 'utf8')
   .replace('<!--ROBOTS-->', robots)
