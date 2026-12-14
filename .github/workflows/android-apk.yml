@@ -166,6 +166,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
     steps:
       - uses: actions/checkout@v4
 
@@ -205,6 +207,8 @@ jobs:
             timeout 180 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 3; done' || true
             adb shell getprop persist.sys.locale || true
             adb install kleiderschrank-prototyp.apk
+            # Kein KI-Guthaben für Rauchtests: Emulator sperrt unseren Server (siehe .maestro/block-api.sh).
+            sh .maestro/block-api.sh
             maestro test .maestro/smoke.yaml || (echo "::warning::Rauchtest Versuch 1 fehlgeschlagen, wiederhole"; maestro test .maestro/smoke.yaml) || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat.txt; grep -E 'AndroidRuntime|ReactNativeJS|FATAL|Expo|Widget' shots/logcat.txt | tail -60; exit 1)
             adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Schau mal: https://www2.hm.com/de_de/index.html'" -n app.kleiderschrank.mobile/.MainActivity
             maestro test .maestro/share-in.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat-share.txt; grep -E 'AndroidRuntime|ReactNativeJS|FATAL|Expo|Widget' shots/logcat-share.txt | tail -60; exit 1)
