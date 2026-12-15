@@ -12,6 +12,7 @@ import { HabitCard } from '@/components/outfit/HabitCard';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { ReminderOffer, useReminderOfferDue } from '@/components/outfit/ReminderOffer';
 import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
+import { ConnectionNotice } from '@/components/network/ConnectionNotice';
 import { SuggestionCard } from '@/components/outfit/SuggestionCard';
 import { StyleQuizTeaser, useStyleQuizDue } from '@/components/style/StyleQuizTeaser';
 import { openPollCreator } from '@/components/poll/PollCreateScreen';
@@ -303,6 +304,7 @@ export default function TodayScreen() {
         {/* Statusband: Wetter und Serie in derselben ruhigen Fläche, eng gestapelt. */}
         <View style={styles.status}>
           <TrialNotice />
+          <ConnectionNotice testID="today-connection" />
           <WeatherRow
             city={weatherCity}
             day={todayWeather}

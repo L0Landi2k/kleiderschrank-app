@@ -64,8 +64,8 @@ function upstreamError(status: number, text: string, contentType: string | null)
   return passThrough(status, text, contentType);
 }
 
-function passThrough(status: number, text: string, contentType: string | null): Response {
-  return new Response(text, { status, headers: { 'content-type': contentType ?? 'application/json', ...CORS } });
+function passThrough(status: number, text: string, contentType: string | null, extra: Record<string, string> = {}): Response {
+  return new Response(text, { status, headers: { 'content-type': contentType ?? 'application/json', ...CORS, ...extra } });
 }
 
 /** POST /v1/anthropic/v1/messages – kompatibel zum Anthropic-SDK (baseURL = …/v1/anthropic). */
@@ -142,6 +142,7 @@ export async function proxyGemini(request: Request, env: Env, user: User, model:
   const estimate = await validateGemini(env, user, model, body as Record<string, unknown>);
   const { spend, release } = await begin(request, env, user, kind, ref, estimate, ctx);
   let upstream: Response;
+  const started = Date.now();
   try {
     upstream = await fetch(`${env.GEMINI_BASE_URL}/v1beta/models/${model}:generateContent`, {
       method: 'POST',
@@ -154,6 +155,7 @@ export async function proxyGemini(request: Request, env: Env, user: User, model:
     throw new HttpError(502, 'api_error', 'Bilddienst nicht erreichbar.');
   }
   const text = await upstream.text();
+  const upstreamMs = Date.now() - started;
   if (!upstream.ok) {
     await release();
     await spend.finish(0);
@@ -173,5 +175,6 @@ export async function proxyGemini(request: Request, env: Env, user: User, model:
     // Antwort ohne verwertbaren Verbrauch: Reservierung (Obergrenze) bleibt stehen.
   }
   ctx.waitUntil(Promise.all([spend.finish(cost), logUsage(env, user, kind, model, cost, ref)]));
-  return passThrough(200, text, upstream.headers.get('content-type'));
+  // Rechenzeit beim Bilddienst: Die App zieht sie von der Gesamtdauer ab und sieht so, was die Verbindung kostet.
+  return passThrough(200, text, upstream.headers.get('content-type'), { 'x-ks-upstream-ms': String(upstreamMs) });
 }

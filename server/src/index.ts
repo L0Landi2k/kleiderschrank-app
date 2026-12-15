@@ -104,6 +104,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (method === 'DELETE') return deleteAccount(env, user);
   }
   if (method === 'POST' && path === '/v1/auth/recovery-code') return createRecoveryCode(env, user);
+  if (method === 'POST' && path === '/v1/net/probe') return netProbe(request);
 
   if (method === 'POST' && path === '/v1/anthropic/v1/messages') return proxyClaude(request, env, user, ctx);
   if (method === 'GET' && path === '/v1/gemini/v1beta/models') return geminiModels(env);
@@ -210,3 +211,18 @@ export default {
     await receiveMail(message, env);
   },
 } satisfies ExportedHandler<Env>;
+
+/** Höchstgröße der Verbindungsprobe (die App schickt ca. 160 KB). */
+const NET_PROBE_MAX = 300_000;
+
+/**
+ * POST /v1/net/probe – Verbindungsanzeige der App: liest den Körper ganz (damit die gemessene Zeit den Upload
+ * enthält) und antwortet sofort. Kein KI-Aufruf, nichts wird gespeichert.
+ */
+async function netProbe(request: Request): Promise<Response> {
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (declared > NET_PROBE_MAX) throw new HttpError(413, 'request_too_large', 'Anfrage zu groß.');
+  const body = await request.arrayBuffer();
+  if (body.byteLength > NET_PROBE_MAX) throw new HttpError(413, 'request_too_large', 'Anfrage zu groß.');
+  return json(200, { bytes: body.byteLength }, { 'cache-control': 'no-store' });
+}

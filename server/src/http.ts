@@ -49,6 +49,8 @@ export const CORS: Record<string, string> = {
   'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
   'access-control-allow-headers': '*',
   'access-control-max-age': '86400',
+  // Rechenzeit beim Bilddienst: Die App trennt damit Verbindung und Dienst (Verbindungsanzeige).
+  'access-control-expose-headers': 'x-ks-upstream-ms',
 };
 
 export function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {

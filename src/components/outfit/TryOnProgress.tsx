@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ConnectionHint } from '@/components/network/ConnectionNotice';
 import { Txt } from '@/components/ui';
 import { t } from '@/i18n';
+import { connectionExtraSeconds, useNetQuality } from '@/services/network/quality';
 import { expectedTryOnSeconds } from '@/services/studio/tryOn';
 import { colors, spacing } from '@/theme';
 
@@ -17,7 +19,9 @@ export function TryOnProgress({ startedAt, light = false, testID }: { startedAt:
     return () => clearInterval(timer);
   }, []);
   const seconds = Math.max(0, (now - startedAt) / 1000);
-  const expected = expectedTryOnSeconds();
+  // Langsame Verbindung: ehrliche Zeit statt eines Balkens, der lange bei „Gleich fertig“ hängt.
+  useNetQuality((s) => s.level);
+  const expected = expectedTryOnSeconds() + connectionExtraSeconds();
   // Bis zur erwarteten Dauer linear auf 90 %, danach langsam weiter Richtung 99 %.
   const share = seconds <= expected ? (seconds / expected) * 0.9 : 0.9 + 0.09 * (1 - Math.exp(-(seconds - expected) / expected));
   const text = light ? colors.onAccent : colors.text;
@@ -29,6 +33,7 @@ export function TryOnProgress({ startedAt, light = false, testID }: { startedAt:
       <Txt variant="caption" center style={{ color: text }}>
         {seconds < expected ? t('Wird angezogen … {seconds} s', { seconds: Math.ceil(expected - seconds) }) : t('Gleich fertig …')}
       </Txt>
+      <ConnectionHint light={light} />
     </View>
   );
 }

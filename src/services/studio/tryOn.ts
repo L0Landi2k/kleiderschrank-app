@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Category, Garment } from '@/domain/types';
 import { fitPhrase, stylingKey, stylingPlan, stylingPrompt, type StylingOptions, type StylingPlan } from '@/domain/styling';
 import { t } from '@/i18n';
+import { checkConnection } from '@/services/network/quality';
 import { deleteImage, saveImage } from '@/services/storage/images';
 import { kvStorage } from '@/services/storage/kv';
 import { useSettings } from '@/store/settings';
@@ -103,6 +104,8 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
   if (useTryOn.getState().running[key]) throw new Error(t('Die Anprobe wird bereits erzeugt.'));
 
   useTryOn.setState((s) => ({ running: { ...s.running, [key]: Date.now() }, errors: omit(s.errors, key) }));
+  // Verbindung nebenbei prüfen (höchstens alle paar Minuten), damit die Anzeige erklären kann, falls es dauert.
+  void checkConnection();
   try {
     const sorted = [...garments].sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category));
     const items = await Promise.all(
