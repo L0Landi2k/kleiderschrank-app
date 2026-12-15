@@ -17,10 +17,13 @@ import {
   planTripDays,
   tripDates,
   tripLength,
+  tripLat,
   tripPieces,
   type CapsuleOptions,
 } from '@/domain/trip';
-import type { Garment, OccasionId, StylePrefs, Trip } from '@/domain/types';
+import { reserveSuggestions, type ReserveKind, type ReserveSuggestion } from '@/domain/tripReserve';
+import { combineForecasts, datesForPlace, sanitizeStops, tripPlaces } from '@/domain/tripStops';
+import type { Garment, OccasionId, StylePrefs, Trip, TripLeg, TripStop } from '@/domain/types';
 import type { DayWeather, WeatherCity } from '@/domain/weather';
 import { LUGGAGE_LITERS, luggageCaps, OTHER_SHARE_VALUE, type TripKind, type TripLuggage } from '@/domain/packing';
 import { fetchForecast } from '@/services/weather';
@@ -68,6 +71,24 @@ async function forecastFor(city: Pick<WeatherCity, 'lat' | 'lon'>, dates: readon
   return fetchForecast(city, days);
 }
 
+/**
+ * Vorhersage für eine Reise mit einem oder mehreren Orten: je Ort nur seine Tage, am Wechseltag beide.
+ * null = offline (nichts geladen).
+ */
+async function tripForecast(
+  trip: Pick<Trip, 'city' | 'start' | 'stops'>,
+  dates: readonly string[],
+): Promise<{ weather: DayWeather[]; legs: Record<string, TripLeg[]> } | null> {
+  const places = tripPlaces(trip);
+  if (places.length === 1) {
+    const f = await forecastFor(trip.city, dates);
+    return f ? { weather: f, legs: {} } : null;
+  }
+  const per = await Promise.all(places.map((p, i) => forecastFor(p.city, datesForPlace(trip, i, dates))));
+  if (per.every((f) => f === null)) return null;
+  return combineForecasts(trip, dates, per);
+}
+
 /** Legt eine Reise an und packt den Koffer. Ohne Netz geht es nach Jahreszeit weiter. */
 export async function createTrip(input: {
   city: WeatherCity;
@@ -78,9 +99,12 @@ export async function createTrip(input: {
   fixedOccasions?: Record<string, OccasionId>;
   luggage?: TripLuggage;
   kinds?: TripKind[];
+  /** Weitere Orte (München → Salzburg), je ab ihrem Datum. */
+  stops?: TripStop[];
 }): Promise<Trip> {
   const dates = tripDates(input.start, input.end);
-  const forecast = await forecastFor(input.city, dates);
+  const stops = sanitizeStops(input.stops, input.start, input.end);
+  const forecast = await tripForecast({ city: input.city, start: input.start, stops }, dates);
   const base: Trip = {
     id: newId('t_'),
     createdAt: Date.now(),
@@ -88,13 +112,14 @@ export async function createTrip(input: {
     start: input.start,
     end: input.end,
     occasions: input.occasions.length ? input.occasions : ['casual'],
-    days: planTripDays(dates, input.occasions, forecast ?? [], input.fixedOccasions, repeatFor(input.kinds)),
+    days: planTripDays(dates, input.occasions, forecast?.weather ?? [], input.fixedOccasions, repeatFor(input.kinds), forecast?.legs),
     packed: [],
     extras: [],
-    weatherAt: forecast?.length ? Date.now() : undefined,
+    weatherAt: forecast?.weather.length ? Date.now() : undefined,
     seed: 1,
     luggage: input.luggage,
     kinds: input.kinds?.length ? input.kinds : undefined,
+    ...(stops ? { stops } : {}),
   };
   const { pool, prefs, opts } = context();
   const trip = fillTrip(base, pool, prefs, opts);
@@ -165,6 +190,8 @@ function luggageRank(l: TripLuggage): number {
 /** Neue Vorhersage, die den Koffer betrifft – die Nutzerin entscheidet, ob angepasst wird. */
 export interface ForecastUpdate {
   fresh: DayWeather[];
+  /** Einzelwetter je Ort an Tagen mit Ortswechsel. */
+  legs?: Record<string, TripLeg[]>;
   /** Tage, an denen sich der Rat ändert. */
   changed: string[];
   /** Erste echte Vorhersage für diese Tage oder eine Änderung einer früheren. */
@@ -184,32 +211,34 @@ export async function checkTripForecast(trip: Trip, options?: { force?: boolean 
     (d) => d.date >= today && d.date <= reach && (d.source !== 'forecast' || !trip.weatherAt || Date.now() - trip.weatherAt > REFRESH_MS),
   );
   if (!needed && !options?.force) return null;
-  const fresh = await forecastFor(
-    trip.city,
+  const loaded = await tripForecast(
+    trip,
     trip.days.map((d) => d.date),
   );
+  const fresh = loaded?.weather;
+  const legs = loaded?.legs;
   if (!fresh?.length) return null;
-  const changed = changedDays(trip.days, fresh, trip.city.lat);
+  const changed = changedDays(trip.days, fresh, tripLat(trip));
   let action = changed.length ? forecastAction(trip, today) : 'apply';
   if (action === 'ask') {
     // Nur fragen, wenn „Anpassen“ wirklich etwas am Koffer ändern würde.
     const { pool, prefs, opts } = context();
-    const adapted = adaptTripToForecast(trip, fresh, changed, pool, prefs, opts);
+    const adapted = adaptTripToForecast(trip, fresh, changed, pool, prefs, opts, legs);
     const same = adapted.days.every((d, i) => d.garmentIds.join('|') === trip.days[i]?.garmentIds.join('|'));
     if (same) action = 'apply';
   }
   if (action === 'apply') {
-    useTrips.getState().updateTripWeather(trip.id, applyForecast(trip.days, fresh), Date.now());
+    useTrips.getState().updateTripWeather(trip.id, applyForecast(trip.days, fresh, legs), Date.now());
     return null;
   }
   if (action === 'wait') return null;
   useTrips.getState().markTrip(trip.id, { askedOn: today });
-  return { fresh, changed, news: forecastNews(trip.days, changed) };
+  return { fresh, legs, changed, news: forecastNews(trip.days, changed) };
 }
 
 /** „So lassen“: Wetter übernehmen, Outfits bleiben. */
 export function keepTripAsIs(trip: Trip, update: ForecastUpdate) {
-  useTrips.getState().updateTripWeather(trip.id, applyForecast(trip.days, update.fresh), Date.now());
+  useTrips.getState().updateTripWeather(trip.id, applyForecast(trip.days, update.fresh, update.legs), Date.now());
 }
 
 /** „Anpassen“: Wetter übernehmen und betroffene Tage neu packen (feste Tage und Abgehaktes bleiben). */
@@ -217,7 +246,7 @@ export function adaptTrip(trip: Trip, update: ForecastUpdate): { added: string[]
   const { pool, prefs, opts } = context();
   // Nur Tage, deren Outfit nicht mehr zum Wetter passt, werden neu gewählt.
   const next: Trip = {
-    ...adaptTripToForecast(trip, update.fresh, update.changed, pool, prefs, opts),
+    ...adaptTripToForecast(trip, update.fresh, update.changed, pool, prefs, opts, update.legs),
     weatherAt: Date.now(),
   };
   commit(trip, next);
@@ -276,4 +305,39 @@ export function adoptTripPlans(trip: Trip): number {
   // Ab jetzt ziehen Änderungen an der Reise die Pläne nach.
   if (n) useTrips.getState().markTrip(trip.id, { adoptedAt: Date.now() });
   return n;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FÜR ALLE FÄLLE
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Vorschläge „Für alle Fälle“ für eine Reise (aus dem Schrank, passend zum Schrank-Typ). */
+export function tripReserve(trip: Trip): ReserveSuggestion[] {
+  const { pool, prefs } = context();
+  return reserveSuggestions(trip, pool, isoDate(), prefs);
+}
+
+/** Vorschlag annehmen: Teil kommt als Reserve in den Koffer, ein Extra auf „Nichts vergessen“. */
+export function acceptReserve(trip: Trip, s: ReserveSuggestion) {
+  const next: Trip = s.garment
+    ? { ...trip, reserveIds: [...new Set([...(trip.reserveIds ?? []), s.garment.id])] }
+    : s.extra && !trip.extras.some((e) => e.id === s.extra!.id)
+      ? { ...trip, extras: [...trip.extras, { id: s.extra.id, label: s.extra.label, packed: false, group: 'basics', liters: s.extra.liters }] }
+      : trip;
+  useTrips.getState().saveTrip(next);
+}
+
+/** „Nicht nötig“: diese Art kommt für die Reise nicht wieder. */
+export function skipReserve(trip: Trip, kind: ReserveKind) {
+  useTrips.getState().saveTrip({ ...trip, reserveSkipped: [...new Set([...(trip.reserveSkipped ?? []), kind])] });
+}
+
+/** Reserve-Teil wieder aus dem Koffer nehmen (zählt als „nicht nötig“ für seine Art). */
+export function removeReserve(trip: Trip, garmentId: string, kind?: ReserveKind) {
+  useTrips.getState().saveTrip({
+    ...trip,
+    reserveIds: (trip.reserveIds ?? []).filter((id) => id !== garmentId),
+    packed: trip.packed.filter((id) => id !== garmentId || tripPieces({ ...trip, reserveIds: [] }).includes(id)),
+    ...(kind ? { reserveSkipped: [...new Set([...(trip.reserveSkipped ?? []), kind])] } : {}),
+  });
 }

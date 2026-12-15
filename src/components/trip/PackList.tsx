@@ -41,6 +41,7 @@ export function PackList({
   onToggleExtra,
   onAddExtra,
   onRemoveExtra,
+  onRemoveReserve,
 }: {
   trip: Trip;
   garments: Garment[];
@@ -49,6 +50,8 @@ export function PackList({
   onToggleExtra: (id: string) => void;
   onAddExtra: (label: string) => void;
   onRemoveExtra: (id: string) => void;
+  /** „Für alle Fälle“-Teil wieder rausnehmen. */
+  onRemoveReserve?: (id: string) => void;
 }) {
   const [draft, setDraft] = useState('');
   const groups = packGroups(trip, garments);
@@ -104,16 +107,18 @@ export function PackList({
           <Txt variant="label" style={styles.groupTitle}>
             {categoryLabel(group.category, wardrobeType)}
           </Txt>
-          {group.items.map(({ garment, days, packed, layer }) => {
+          {group.items.map(({ garment, days, packed, layer, reserve }) => {
             const base = garment.archivedAt
               ? t('Aussortiert')
               : layer
                 ? t('Zum Drüberziehen, passt über deine Oberteile')
+                : reserve
+                  ? t('Für alle Fälle, falls das Wetter umschlägt')
                 : days === n && n > 1
                   ? tp(n, 'Alle {count} Tage', 'Alle {count} Tage')
                   : daysLabel(days);
             const note = worn.has(garment.id) ? t('{note} · am Reisetag anziehen', { note: base }) : base;
-            return (
+            const row = (
               <Pressable
                 key={garment.id}
                 testID={`pack-item-${garment.id}`}
@@ -124,7 +129,7 @@ export function PackList({
                 })}
                 accessibilityState={{ checked: packed }}
                 onPress={() => onTogglePiece(garment.id)}
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+                style={({ pressed }) => [styles.row, reserve && styles.rowFlex, pressed && styles.rowPressed]}>
                 <Check on={packed} />
                 <View style={[styles.thumb, packed && styles.thumbDone]}>
                   <GarmentImage garment={garment} aspect={1} padding="10%" />
@@ -138,6 +143,19 @@ export function PackList({
                   </Txt>
                 </View>
               </Pressable>
+            );
+            if (!reserve || !onRemoveReserve) return row;
+            return (
+              <View key={garment.id} style={styles.reserveRow}>
+                {row}
+                <IconButton
+                  testID={`pack-reserve-remove-${garment.id}`}
+                  icon="close"
+                  size={16}
+                  label={t('{name} nicht mitnehmen', { name: garment.name })}
+                  onPress={() => onRemoveReserve(garment.id)}
+                />
+              </View>
             );
           })}
         </View>
@@ -226,6 +244,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   rowPressed: { opacity: 0.6 },
+  rowFlex: { flex: 1 },
+  reserveRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   thumb: { width: 52, height: 52, borderRadius: radius.sm, overflow: 'hidden' },
   rowText: { flex: 1, minWidth: 0, gap: spacing.xxs },
   doneText: { color: colors.textMuted },

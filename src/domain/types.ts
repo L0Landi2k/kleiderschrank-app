@@ -448,6 +448,23 @@ export interface TripDay {
   source: TripWeatherSource;
   /** Von Hand gewählt („Anderes Outfit“, anderer Anlass): Neu mischen und Anpassen lassen den Tag stehen. */
   locked?: boolean;
+  /**
+   * Ortswechsel an diesem Tag (z. B. München → Salzburg): Wetter je Ort für die Anzeige. `weather`
+   * ist dann die vorsichtige Mischung aus beiden (kühlere Temperatur, Regen, wenn es irgendwo regnet).
+   */
+  legs?: TripLeg[];
+}
+
+/** Wetter an einem Ort eines Reisetags (nur an Tagen mit Ortswechsel gespeichert). */
+export interface TripLeg {
+  name: string;
+  weather: DayWeather;
+}
+
+/** Weiterer Ort einer Reise mit mehreren Stationen: ab `from` (YYYY-MM-DD) ist man dort. */
+export interface TripStop {
+  city: WeatherCity;
+  from: string;
 }
 
 /** Zusätzliche Dinge auf der Packliste (Unterwäsche, Kulturbeutel, Eigenes). */
@@ -489,4 +506,10 @@ export interface Trip {
   adoptedAt?: number;
   /** Tag (YYYY-MM-DD), an dem zuletzt „Koffer anpassen?“ gefragt wurde – höchstens einmal täglich. */
   askedOn?: string;
+  /** Weitere Stationen nach `city` (aufsteigend nach `from`); fehlt = nur ein Ort. */
+  stops?: TripStop[];
+  /** „Für alle Fälle“ eingepackte Teile (Regenjacke, feste Schuhe, Strick) ohne festen Tag. */
+  reserveIds?: string[];
+  /** Abgelehnte „Für alle Fälle“-Vorschläge (Art, z. B. `rain`), damit sie nicht wiederkommen. */
+  reserveSkipped?: string[];
 }
