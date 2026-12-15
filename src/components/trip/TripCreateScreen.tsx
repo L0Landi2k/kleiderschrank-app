@@ -12,8 +12,9 @@ import { tripCalendarDays, type TripCalendarDay } from '@/domain/calendarOccasio
 import { occasionLabel } from '@/domain/occasions';
 import { addDays } from '@/domain/rotation';
 import { TRIP_MAX_DAYS, tripDates, tripLength } from '@/domain/trip';
+import { MAX_STOPS } from '@/domain/tripStops';
 import { DEFAULT_LUGGAGE, TRIP_KIND_ICON, TRIP_KIND_OCCASIONS, TRIP_KINDS, tripKindLabel, type TripKind, type TripLuggage } from '@/domain/packing';
-import type { OccasionId } from '@/domain/types';
+import type { OccasionId, TripStop } from '@/domain/types';
 import { cityRegion, type WeatherCity } from '@/domain/weather';
 import { t } from '@/i18n';
 import { calendarAvailable, calendarPermission, eventsBetween } from '@/services/calendar';
@@ -39,6 +40,9 @@ export function TripCreateScreen() {
   const [busy, setBusy] = useState(false);
   const [kinds, setKinds] = useState<TripKind[]>([]);
   const [luggage, setLuggage] = useState<TripLuggage>(DEFAULT_LUGGAGE);
+  // Weitere Orte (München → Salzburg): je ab einem Reisetag.
+  const [stops, setStops] = useState<TripStop[]>([]);
+  const [addingStop, setAddingStop] = useState(false);
 
   const customOccasions = useWardrobe((s) => s.customOccasions);
   const calendarOn = useSettings((s) => s.calendarHints);
@@ -104,6 +108,20 @@ export function TripCreateScreen() {
   };
 
   const length = range.start ? tripLength(range.start, range.end ?? range.start) : 0;
+  const dates = range.start ? tripDates(range.start, range.end ?? range.start) : [];
+  // Ab dem zweiten Tag kann man woanders sein; Stationen außerhalb eines geänderten Zeitraums fallen weg.
+  const stopDates = dates.slice(1);
+  const validStops = stops.filter((st) => stopDates.includes(st.from)).sort((a, b) => (a.from < b.from ? -1 : 1));
+
+  const addStop = (c: WeatherCity) => {
+    setAddingStop(false);
+    const last = validStops[validStops.length - 1]?.from ?? '';
+    const free = stopDates.filter((d) => d > last && !validStops.some((st) => st.from === d));
+    const from = free[Math.floor((free.length - 1) / 2)] ?? stopDates.find((d) => !validStops.some((st) => st.from === d));
+    if (from) setStops([...validStops, { city: c, from }]);
+  };
+  const moveStop = (i: number, from: string) => setStops(validStops.map((st, k) => (k === i ? { ...st, from } : st)));
+  const removeStop = (i: number) => setStops(validStops.filter((_, k) => k !== i));
   const ready = !!city && !!range.start && !busy;
 
   const submit = async () => {
@@ -120,6 +138,7 @@ export function TripCreateScreen() {
         fixedOccasions,
         kinds,
         luggage,
+        stops: validStops,
       });
       router.replace(`/trip/${trip.id}` as never);
     } finally {
@@ -165,6 +184,48 @@ export function TripCreateScreen() {
                 : `${formatRange(range.start, range.end)} · ${daysLabel(length)}`}
           </Txt>
         </View>
+        {city && stopDates.length ? (
+          <>
+            <SectionTitle style={styles.section}>{t('Weitere Orte?')}</SectionTitle>
+            {validStops.map((st, i) => (
+              <View key={`${st.city.name}-${i}`} style={styles.stop} testID={`trip-stop-${i}`}>
+                <View style={styles.stopHead}>
+                  <Ionicons name="navigate-outline" size={16} color={colors.highlight} />
+                  <Txt variant="title" numberOfLines={1} style={{ flex: 1 }}>
+                    {st.city.name}
+                  </Txt>
+                  <TextLink testID={`trip-stop-remove-${i}`} label={t('Entfernen')} color={colors.textMuted} onPress={() => removeStop(i)} />
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stopDates}>
+                  {stopDates.map((d) => {
+                    const taken = validStops.some((o, k) => k !== i && o.from === d);
+                    return (
+                      <Chip
+                        key={d}
+                        testID={`trip-stop-${i}-from-${d}`}
+                        label={t('ab {day} {date}.', { day: weekdayShort(d), date: Number(d.slice(8)) })}
+                        selected={st.from === d}
+                        onPress={() => (taken ? undefined : moveStop(i, d))}
+                        style={taken ? styles.chipTaken : undefined}
+                      />
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ))}
+            {addingStop ? (
+              <CitySearch testPrefix="trip-stop-city" label={t('Weiteren Ort suchen')} placeholder={t('Stadt, z. B. Salzburg')} onChoose={addStop} autoFocus />
+            ) : validStops.length < MAX_STOPS && validStops.length < stopDates.length ? (
+              <View style={styles.rangeLine}>
+                <TextLink testID="trip-stop-add" label={validStops.length ? t('Noch ein Ort') : t('Weiteren Ort hinzufügen')} onPress={() => setAddingStop(true)} />
+              </View>
+            ) : null}
+            <Txt variant="caption">
+              {t('Optional, z. B. erst München, dann Salzburg. Wir packen für das Wetter an jedem Ort, am Tag der Weiterfahrt für beide.')}
+            </Txt>
+          </>
+        ) : null}
+
         {length > TRIP_MAX_DAYS ? (
           <Notice
             tone="info"
@@ -282,4 +343,8 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   submit: { marginTop: spacing.lg },
   flush: { marginHorizontal: 0 },
+  stop: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
+  stopHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  stopDates: { gap: spacing.sm },
+  chipTaken: { opacity: 0.35 },
 });

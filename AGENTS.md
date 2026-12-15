@@ -51,6 +51,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Stufen leer/dünn/voll, keine Geldbeträge im teilbaren Teil. Hinweis in der ersten Monatswoche (`recapSeen` im Schrank-Store).
 - Koffer packen (`src/domain/trip.ts`, `src/services/trip`, Store `src/store/trips.ts` = eigener Schlüssel `trips-v1`, Routen `/trip`):
   Kapsel aus der Outfit-Engine je Reisetag, Wetter am Ziel (Open-Meteo, bis 16 Tage, sonst Jahreszeit), Packliste mit Extras.
+  Mehrere Orte (`Trip.stops`, `src/domain/tripStops.ts`): Wetter je Ort, am Wechseltag vorsichtige Mischung (`legs` für die Anzeige).
+  „Für alle Fälle“ (`src/domain/tripReserve.ts`): möglicher Regen/Kälte, die die Kapsel nicht abdeckt → höchstens 2 begründete Reserve-Teile (`reserveIds`).
 - „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit sichtbar bleibt.
 - Stil-Lernen (`StylePrefs`, `applyFeedback` in `outfitEngine.ts`): Signale = Daumen, Getragen (jeder Weg über `logWear`, mit Temperatur),
   gespeicherte Outfits, „Weniger davon“ (`lessOf`), Stil-Quiz (`src/domain/styleProfile.ts`, ersetzt beim Wiederholen seine Startwerte).

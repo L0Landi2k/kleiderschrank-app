@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Button, EmptyState, Screen, Txt } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { packProgress, sortTrips, tripLength } from '@/domain/trip';
+import { tripTitle } from '@/domain/tripStops';
 import type { Trip } from '@/domain/types';
 import { t as tr } from '@/i18n';
 import { useTrips } from '@/store/trips';
@@ -20,7 +21,7 @@ function TripRow({ trip, today, past }: { trip: Trip; today: string; past?: bool
     <Pressable
       testID={`trip-row-${trip.id}`}
       accessibilityRole="button"
-      accessibilityLabel={tr('{name}, {status}, {done} von {total} gepackt', { name: trip.city.name, status, done: p.done, total: p.total })}
+      accessibilityLabel={tr('{name}, {status}, {done} von {total} gepackt', { name: tripTitle(trip), status, done: p.done, total: p.total })}
       onPress={() => router.push(`/trip/${trip.id}` as never)}
       style={({ pressed }) => [styles.row, past && styles.rowPast, pressed && { backgroundColor: colors.surfacePressed }]}>
       <View style={styles.rowIcon}>
@@ -28,7 +29,7 @@ function TripRow({ trip, today, past }: { trip: Trip; today: string; past?: bool
       </View>
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <Txt variant="title" numberOfLines={1}>
-          {trip.city.name}
+          {tripTitle(trip)}
         </Txt>
         <Txt variant="caption" numberOfLines={1}>
           {past ? `${status} · ${daysLabel(tripLength(trip.start, trip.end))}` : status}

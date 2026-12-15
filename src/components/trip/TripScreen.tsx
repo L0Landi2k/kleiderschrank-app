@@ -10,19 +10,24 @@ import { isoDate } from '@/domain/catalog';
 import { outfitKey } from '@/domain/outfitEngine';
 import { occasionLabel } from '@/domain/occasions';
 import { addDays } from '@/domain/rotation';
-import { capsuleCombos, FORECAST_DAYS, forecastHeadline, forecastReach, tripDayAdvice, tripLength, TRIP_MAX_DAYS } from '@/domain/trip';
+import { capsuleCombos, FORECAST_DAYS, forecastHeadline, forecastReach, tripDayAdvice, tripLat, tripLength, TRIP_MAX_DAYS, type TripLat } from '@/domain/trip';
+import { placeOn, tripTitle } from '@/domain/tripStops';
 import type { Garment, OccasionId, StylePrefs, Trip, TripDay } from '@/domain/types';
-import { seasonName, weatherIcon, weatherSummary, type DayWeather } from '@/domain/weather';
+import { seasonName, weatherIcon, weatherLabel, weatherSummary, type DayWeather } from '@/domain/weather';
 import { t, tp } from '@/i18n';
 import {
+  acceptReserve,
   adaptTrip,
   adoptTripPlans,
   checkTripForecast,
   keepTripAsIs,
+  removeReserve,
   repackTrip,
   reshuffleTrip,
+  skipReserve,
   swapTripDay,
   tripPlanConflicts,
+  tripReserve,
   type ForecastUpdate,
 } from '@/services/trip';
 import { useTrip, useTrips } from '@/store/trips';
@@ -32,6 +37,7 @@ import { colors, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
 import { countdown, dayMonth, daysLabel, formatRange, shortDate, weekdayShort } from './format';
 import { LuggageCard } from './LuggageCard';
 import { PackList } from './PackList';
+import { ReserveCard } from './ReserveCard';
 import type { TripLuggage } from '@/domain/packing';
 import { TripTopBar } from './TripTopBar';
 
@@ -46,8 +52,8 @@ const SEASON_ICON = {
 function sourceLabel(trip: Trip, today: string): string {
   if (trip.end < today) return t('Wetter während der Reise');
   const forecast = trip.days.filter((d) => d.source === 'forecast');
-  if (forecast.length === trip.days.length) return t('Vorhersage für {city}', { city: trip.city.name });
-  const season = seasonName(tripDayAdvice(trip.days[trip.days.length - 1], trip.city.lat).season);
+  if (forecast.length === trip.days.length) return t('Vorhersage für {city}', { city: tripTitle(trip) });
+  const season = seasonName(tripDayAdvice(trip.days[trip.days.length - 1], tripLat(trip)).season);
   if (forecast.length)
     return t('Vorhersage bis {date}, danach nach Jahreszeit ({season})', {
       date: dayMonth(forecast[forecast.length - 1].date),
@@ -63,8 +69,13 @@ function sourceLabel(trip: Trip, today: string): string {
   return t('Wetter folgt, geplant nach Jahreszeit ({season})', { season });
 }
 
-/** Wetterzeile in einer Tageskarte. */
-function dayWeatherLine(day: TripDay, lat: number): { icon: string; text: string } {
+/** Wetterzeile in einer Tageskarte; am Tag mit Ortswechsel je Ort („München 26° Sonnig → Salzburg 15° Regen“). */
+function dayWeatherLine(day: TripDay, lat: TripLat): { icon: string; text: string } {
+  if (day.weather && day.legs?.length)
+    return {
+      icon: weatherIcon(day.weather.code),
+      text: day.legs.map((l) => `${l.name} ${Math.round(l.weather.tempMax)}° ${weatherLabel(l.weather.code)}`).join(' → '),
+    };
   if (day.weather)
     return {
       icon: weatherIcon(day.weather.code),
@@ -78,24 +89,33 @@ function dayWeatherLine(day: TripDay, lat: number): { icon: string; text: string
 }
 
 function WeatherStrip({ trip }: { trip: Trip }) {
+  const lat = tripLat(trip);
+  const multi = !!trip.stops?.length;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} testID="trip-weather">
       {trip.days.map((d) => {
         const w: DayWeather | undefined = d.weather;
-        const season = tripDayAdvice(d, trip.city.lat).season;
+        const season = tripDayAdvice(d, lat).season;
+        // Mehrere Orte: Ort je Tag, am Wechseltag mit Pfeil.
+        const place = multi ? (d.legs?.length || trip.stops?.some((s) => s.from === d.date) ? '→ ' : '') + placeOn(trip, d.date).name : '';
         return (
           <View
             key={d.date}
             style={styles.stripDay}
             accessible
-            accessibilityLabel={`${shortDate(d.date)}: ${w ? weatherSummary(w) : t('nach Jahreszeit {season}', { season: seasonName(season) })}`}>
+            accessibilityLabel={`${shortDate(d.date)}${place ? `, ${place}` : ''}: ${w ? weatherSummary(w) : t('nach Jahreszeit {season}', { season: seasonName(season) })}`}>
             <Txt variant="caption" style={styles.stripLabel}>
               {weekdayShort(d.date)} {Number(d.date.slice(8))}.
             </Txt>
             <Ionicons name={(w ? weatherIcon(w.code) : SEASON_ICON[season]) as IconName} size={20} color={w ? colors.text : colors.textFaint} />
             <Txt variant={w ? 'small' : 'caption'} style={w ? styles.stripTemp : styles.stripSeason}>
-              {w ? `${Math.round(w.tempMax)}°` : seasonName(season)}
+              {d.legs?.length ? d.legs.map((l) => `${Math.round(l.weather.tempMax)}°`).join('→') : w ? `${Math.round(w.tempMax)}°` : seasonName(season)}
             </Txt>
+            {place ? (
+              <Txt variant="caption" numberOfLines={1} style={styles.stripPlace}>
+                {place}
+              </Txt>
+            ) : null}
           </View>
         );
       })}
@@ -316,7 +336,7 @@ export function TripScreen({ id }: { id: string }) {
     setMenuOpen(false);
     const ok = await confirmAction(
       t('Reise löschen?'),
-      t('Packliste und Outfits für {city} werden gelöscht. Pläne im Kalender bleiben.', { city: trip.city.name }),
+      t('Packliste und Outfits für {city} werden gelöscht. Pläne im Kalender bleiben.', { city: tripTitle(trip) }),
       t('Löschen'),
     );
     if (!ok) return;
@@ -353,6 +373,8 @@ export function TripScreen({ id }: { id: string }) {
   };
 
   const changed = update ? update.fresh.filter((d) => update.changed.includes(d.date)) : [];
+  // „Für alle Fälle“: was wäre, wenn das Wetter umschlägt (nur vor und während der Reise).
+  const reserve = tripReserve(trip);
 
   return (
     <Screen>
@@ -397,8 +419,8 @@ export function TripScreen({ id }: { id: string }) {
           <Txt variant="label" style={{ color: colors.highlight }}>
             {countdown(trip.start, trip.end, today)}
           </Txt>
-          <Txt variant="display" numberOfLines={1} testID="trip-title">
-            {trip.city.name}
+          <Txt variant="display" numberOfLines={2} testID="trip-title">
+            {tripTitle(trip)}
           </Txt>
           <Txt variant="small" muted>
             {formatRange(trip.start, trip.end)} · {daysLabel(fullLength)}
@@ -415,6 +437,22 @@ export function TripScreen({ id }: { id: string }) {
         <View style={styles.block}>
           <LuggageCard trip={trip} garments={garments} onChange={repack} />
         </View>
+
+        {reserve.length ? (
+          <View style={styles.block}>
+            <ReserveCard
+              suggestions={reserve}
+              onAccept={(s) => {
+                acceptReserve(trip, s);
+                announce({
+                  tone: 'success',
+                  text: t('Eingepackt: {name}. Steht auf der Packliste, für alle Fälle.', { name: s.garment?.name ?? s.extra?.label ?? '' }),
+                });
+              }}
+              onSkip={(s) => skipReserve(trip, s.kind)}
+            />
+          </View>
+        ) : null}
 
         {fullLength > TRIP_MAX_DAYS ? (
           <Notice
@@ -501,12 +539,13 @@ export function TripScreen({ id }: { id: string }) {
               onToggleExtra={(e) => toggleExtra(trip.id, e)}
               onAddExtra={(l) => addExtra(trip.id, l)}
               onRemoveExtra={(e) => removeExtra(trip.id, e)}
+              onRemoveReserve={(g) => removeReserve(trip, g)}
             />
           </View>
         ) : (
           <View style={styles.days}>
             {trip.days.map((d, i) => {
-              const line = dayWeatherLine(d, trip.city.lat);
+              const line = dayWeatherLine(d, tripLat(trip));
               return (
                 <PlannedCard
                   key={d.date}
@@ -610,6 +649,7 @@ const styles = StyleSheet.create({
   stripLabel: { color: colors.textMuted },
   stripTemp: { fontWeight: '600' },
   stripSeason: { color: colors.textMuted },
+  stripPlace: { color: colors.textMuted, maxWidth: 88 },
   source: { paddingHorizontal: spacing.lg },
   block: { marginHorizontal: spacing.lg, marginTop: spacing.lg },
   noticeActions: { gap: spacing.sm, alignItems: 'flex-end' },
