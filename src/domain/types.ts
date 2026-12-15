@@ -151,6 +151,8 @@ export interface FittedLayer {
   source?: string;
   /** Maskenbild der KI (alles außer dem Teil grün) zu `source`. */
   matte?: string;
+  /** Hosen/Röcke: Oberkante des Bunds, normiert (y im Basisbild). Dort endet ein reingestecktes Oberteil. */
+  waist?: number;
 }
 
 export interface Garment {

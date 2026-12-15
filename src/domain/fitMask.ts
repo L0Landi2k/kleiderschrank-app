@@ -353,6 +353,7 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
   // Saum ergänzen: Wo im Basisbild Körper war, im angezogenen Bild aber Hintergrund ist
   // (das Teil sitzt schmaler als der Körper), wird der Hintergrund mit übernommen.
   // Sonst schaut beim Übereinanderlegen ein Rand der Basiskleidung heraus.
+  // (Nackte Zehen neben Schuhen deckt refineLayer ab.)
   const ring = morph(mask, w, h, 8 * scale, true);
   for (let i = 0; i < mask.length; i++) {
     if (!mask[i] && ring[i] && person[i] && dressedBg[i] <= PERSON_THRESHOLD) mask[i] = 1;
@@ -386,4 +387,319 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
     box: count ? [bx0, by0, bx1 + 1, by1 + 1] : null,
     coverage: personCount ? count / personCount : 0,
   };
+}
+
+/* ---------- Feinschliff der Ebene: weiche Kanten ohne Farbsaum, echte Schatten ---------- */
+
+export interface RefinedLayer {
+  /** RGBA des ganzen Bildes (w×h×4): Teil mit weicher Kante, darum der Schatten (schwarz, halbdurchsichtig). */
+  rgba: Uint8ClampedArray;
+  /** Rahmen inkl. Schatten [x0, y0, x1, y1). */
+  box: [number, number, number, number] | null;
+  /** Nur Hosen/Röcke: Oberkante des Bunds in Pixeln (dort endet ein reingestecktes Oberteil). */
+  waist?: number;
+}
+
+/**
+ * Oberkante des Bunds: erste Zeile, in der die Hose mindestens 60 % der typischen Breite im oberen Bereich hat.
+ * Einzelne höhere Pixel (Gürtelschlaufe, Knopf) zählen so nicht; sonst bliebe beim Reinstecken eine Lücke.
+ */
+export function waistRow(m: Uint8Array, w: number, h: number): number | undefined {
+  const rows: number[] = [];
+  let top = -1;
+  let bottom = -1;
+  for (let y = 0; y < h; y++) {
+    let k = 0;
+    for (let x = 0; x < w; x++) k += m[y * w + x];
+    rows.push(k);
+    if (k > 0) {
+      if (top < 0) top = y;
+      bottom = y;
+    }
+  }
+  if (top < 0) return undefined;
+  const span = Math.max(1, Math.round((bottom - top) * 0.15));
+  const sample = rows.slice(top, top + span).filter((k) => k > 0).sort((a, b) => a - b);
+  const typical = sample[Math.floor(sample.length * 0.75)] ?? 0;
+  for (let y = top; y <= bottom; y++) if (rows[y] >= typical * 0.6) return y;
+  return top;
+}
+
+/** Breite des Kantenbands (Pixel bei 768 px Bildbreite). */
+const EDGE_BAND = 3;
+/**
+ * Reichweite des Schattens um das Teil (Anteil der Bildbreite). Klein bei Schuhen und Taschen: Dort verschiebt die
+ * Bild-KI gern Beine oder Hände, das sähe sonst wie ein Fleck aus. Schmuck wirft keinen sichtbaren Schatten.
+ */
+const SHADOW_REACH: Record<Category, number> = {
+  tops: 0.025,
+  bottoms: 0.025,
+  dresses: 0.025,
+  outerwear: 0.025,
+  shoes: 0.008,
+  bags: 0.01,
+  jewelry: 0,
+  accessories: 0.01,
+};
+/** Stärkster Schatten (Deckkraft), damit nichts schwarz absäuft. */
+const SHADOW_MAX = 0.55;
+/** Farbton-Toleranz: Schatten ändern die Helligkeit, nicht die Farbe (normiertes RGB). */
+const SHADOW_CHROMA = 0.035;
+
+/** Mittelwert der Farben unter `weight` (0/1) im Fenster r, je Pixel; `count` = Gewichtssumme. */
+function maskedMean(img: Rgba, weight: Uint8Array, w: number, h: number, r: number): { mean: Float32Array; count: Float32Array } {
+  const n = w * h;
+  const tmp = new Float32Array(n * 4);
+  const out = new Float32Array(n * 4);
+  for (let y = 0; y < h; y++) {
+    const acc = [0, 0, 0, 0];
+    const at = (x: number, c: number) => (c === 3 ? weight[y * w + x] : img[(y * w + x) * 4 + c] * weight[y * w + x]);
+    for (let x = 0; x <= Math.min(w - 1, r); x++) for (let c = 0; c < 4; c++) acc[c] += at(x, c);
+    for (let x = 0; x < w; x++) {
+      for (let c = 0; c < 4; c++) tmp[(y * w + x) * 4 + c] = acc[c];
+      const add = x + r + 1;
+      const sub = x - r;
+      for (let c = 0; c < 4; c++) {
+        if (add < w) acc[c] += at(add, c);
+        if (sub >= 0) acc[c] -= at(sub, c);
+      }
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    const acc = [0, 0, 0, 0];
+    for (let y = 0; y <= Math.min(h - 1, r); y++) for (let c = 0; c < 4; c++) acc[c] += tmp[(y * w + x) * 4 + c];
+    for (let y = 0; y < h; y++) {
+      for (let c = 0; c < 4; c++) out[(y * w + x) * 4 + c] = acc[c];
+      const add = y + r + 1;
+      const sub = y - r;
+      for (let c = 0; c < 4; c++) {
+        if (add < h) acc[c] += tmp[(add * w + x) * 4 + c];
+        if (sub >= 0) acc[c] -= tmp[(sub * w + x) * 4 + c];
+      }
+    }
+  }
+  const mean = new Float32Array(n * 3);
+  const count = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const k = out[i * 4 + 3];
+    count[i] = k;
+    if (k > 0) for (let c = 0; c < 3; c++) mean[i * 3 + c] = out[i * 4 + c] / k;
+  }
+  return { mean, count };
+}
+
+const luma = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+
+/**
+ * Macht aus der harten Maske eine Ebene, die sich wie ein Foto einfügt:
+ * 1. Kante: Randpixel des angezogenen Bilds sind eine Mischung aus Teil und Basisbild. Weil das Basisbild
+ *    bekannt ist, lässt sich die Mischung auflösen: echte Deckkraft und reine Teilfarbe, ohne hellen oder
+ *    hautfarbenen Saum.
+ * 2. Schatten: Wo das angezogene Bild neben dem Teil dunkler ist als das Basisbild (bei gleicher Farbe),
+ *    hat die Bild-KI einen Schatten gemalt (Jacke auf Hose, Rock auf Beine). Der wird als schwarze,
+ *    halbdurchsichtige Fläche mitgenommen und fällt so auch auf andere Ebenen.
+ * Kostet nichts: Rechnet nur mit den gespeicherten Bildern.
+ */
+export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray | Uint8Array, w: number, h: number, category: Category): RefinedLayer {
+  const n = w * h;
+  const scale = Math.max(1, Math.round(w / 768));
+  const m = new Uint8Array(n);
+  for (let i = 0; i < n; i++) m[i] = mask[i] > 127 ? 1 : 0;
+  const Bb = blurRgb(base, w, h, scale);
+  const Db = blurRgb(dressed, w, h, scale);
+
+  // Gesamthelligkeit: Die Bild-KI ändert die Belichtung oft leicht; Median des Verhältnisses fern vom Teil.
+  const reach = Math.round(w * SHADOW_REACH[category]);
+  const far = morph(m, w, h, Math.max(12, reach * 3), true);
+  const ratios: number[] = [];
+  for (let i = 0; i < n; i += 7) {
+    if (far[i]) continue;
+    const lb = luma(Bb[i * 3], Bb[i * 3 + 1], Bb[i * 3 + 2]);
+    if (lb > 30) ratios.push(luma(Db[i * 3], Db[i * 3 + 1], Db[i * 3 + 2]) / lb);
+  }
+  ratios.sort((p, q) => p - q);
+  const gain = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1;
+  /** Schattenstärke (0 = keiner): dunkler als das Basisbild bei gleichem Farbton. */
+  const shade = (i: number): number => {
+    const lb = luma(Bb[i * 3], Bb[i * 3 + 1], Bb[i * 3 + 2]);
+    if (lb < 20) return 0;
+    const s = 1 - luma(Db[i * 3], Db[i * 3 + 1], Db[i * 3 + 2]) / (lb * gain);
+    const sb = Bb[i * 3] + Bb[i * 3 + 1] + Bb[i * 3 + 2];
+    const sd = Db[i * 3] + Db[i * 3 + 1] + Db[i * 3 + 2];
+    if (sb <= 0 || sd <= 0) return 0;
+    let chroma = 0;
+    for (let c = 0; c < 2; c++) chroma = Math.max(chroma, Math.abs(Bb[i * 3 + c] / sb - Db[i * 3 + c] / sd));
+    // Dunkle Hauttöne werden im Schatten etwas satter: Toleranz wächst mit der Schattenstärke.
+    if (chroma > SHADOW_CHROMA + 0.12 * Math.max(0, s)) return 0;
+    return Math.max(0, s);
+  };
+
+  // Rand der Maske, der in Wahrheit Basisbild ist (das Maskenbild sitzt nie pixelgenau): Hat das Pixel den
+  // Farbton des Basisbilds und ist weit weg von der Farbe des Teils daneben, ist es Basis bzw. ihr Schatten
+  // (z. B. dunkle Linie unter dem Saum auf der hellen Basiskleidung). Dann Schatten statt Stoff.
+  const edgeShade = new Float32Array(n);
+  // Nur bei Kleidung am Körper: Leder (Henkel, Stiefel) über Haut sähe sonst wie Schatten aus.
+  const worn = category === 'tops' || category === 'bottoms' || category === 'dresses' || category === 'outerwear';
+  if (worn) {
+    const deep = morph(m, w, h, 5 * scale, false);
+    const rim = morph(m, w, h, 4 * scale, false);
+    const { mean: G, count: gk } = maskedMean(dressed, deep, w, h, 8 * scale);
+    for (let i = 0; i < n; i++) {
+      if (!m[i] || rim[i] || !gk[i]) continue;
+      const toGarment = Math.hypot(Db[i * 3] - G[i * 3], Db[i * 3 + 1] - G[i * 3 + 1], Db[i * 3 + 2] - G[i * 3 + 2]);
+      const toBase = Math.hypot(Db[i * 3] - Bb[i * 3] * gain, Db[i * 3 + 1] - Bb[i * 3 + 1] * gain, Db[i * 3 + 2] - Bb[i * 3 + 2] * gain);
+      const baseToGarment = Math.hypot(Bb[i * 3] - G[i * 3], Bb[i * 3 + 1] - G[i * 3 + 1], Bb[i * 3 + 2] - G[i * 3 + 2]);
+      // Nur wo Teil und Basis sich klar unterscheiden (beiges Teil auf beiger Basis bleibt Stoff).
+      if (baseToGarment < 45 || toGarment < 40) continue;
+      const s = shade(i);
+      if (s > 0 || toBase < 18) {
+        m[i] = 0;
+        edgeShade[i] = Math.min(SHADOW_MAX, s);
+      }
+    }
+  }
+  const band = EDGE_BAND * scale;
+  const inner = morph(m, w, h, band, false);
+  const outer = morph(m, w, h, band, true);
+  const { mean: F, count } = maskedMean(dressed, inner, w, h, 3 * band);
+
+  const alpha = new Float32Array(n);
+  const rgba = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    if (inner[i]) {
+      alpha[i] = 1;
+      // Belichtung an das Basisbild angleichen (die Bild-KI hellt oder dunkelt das ganze Bild leicht ab).
+      rgba[o] = dressed[o] / gain;
+      rgba[o + 1] = dressed[o + 1] / gain;
+      rgba[o + 2] = dressed[o + 2] / gain;
+      continue;
+    }
+    if (!outer[i]) continue;
+    // Taschen, Schmuck, Accessoires: dünne Henkel und Ketten bestehen fast nur aus Rand; dort bleibt die Maske hart.
+    if (!worn && category !== 'shoes') {
+      if (!m[i]) continue;
+      alpha[i] = 1;
+      for (let c = 0; c < 3; c++) rgba[o + c] = dressed[o + c] / gain;
+      continue;
+    }
+    // Kantenband: C = a·F + (1−a)·B nach a auflösen (Projektion auf die Strecke B→F).
+    const C = [dressed[o], dressed[o + 1], dressed[o + 2]];
+    const Bc = [base[o], base[o + 1], base[o + 2]];
+    let a: number;
+    let contrast = 0;
+    if (count[i] > 0) {
+      const Fc = [F[i * 3], F[i * 3 + 1], F[i * 3 + 2]];
+      const fb = [Fc[0] - Bc[0], Fc[1] - Bc[1], Fc[2] - Bc[2]];
+      const len2 = fb[0] ** 2 + fb[1] ** 2 + fb[2] ** 2;
+      contrast = Math.sqrt(len2);
+      if (len2 < 25 * 25) a = m[i];
+      else a = Math.max(0, Math.min(1, ((C[0] - Bc[0]) * fb[0] + (C[1] - Bc[1]) * fb[1] + (C[2] - Bc[2]) * fb[2]) / len2));
+    } else {
+      a = m[i];
+    }
+    // Innerhalb der Maske nie ganz durchsichtig (Muster mit basisähnlichen Farben), außerhalb nur echte Ausläufer.
+    // Bei starkem Kontrast (schwarzer Stiefel über Haut) schiene das Basisbild sonst als farbiger Saum durch.
+    // Liegt das Pixel nah an der Stofffarbe daneben, ist es Stoff (Struktur dünner Teile wie Henkel oder Riemen).
+    const nearF = count[i] > 0 && Math.hypot(C[0] - F[i * 3], C[1] - F[i * 3 + 1], C[2] - F[i * 3 + 2]) < 25;
+    // Zeigt das KI-Bild dort eindeutig das Basisbild (Maske etwas zu breit), bleibt es frei.
+    const onBase = contrast > 45 && Math.hypot(C[0] - Bc[0] * gain, C[1] - Bc[1] * gain, C[2] - Bc[2] * gain) < 22;
+    if (m[i]) a = nearF ? 1 : onBase ? 0 : Math.max(a, contrast > 90 ? 0.85 : 0.35);
+    else if (a < 0.15) a = 0;
+    if (a <= 0) continue;
+    alpha[i] = a;
+    // Farbe am Rand: die des Teils daneben. Die Randpixel der Bild-KI tragen oft einen fremden Farbstich
+    // (dunkelbraune Linie zwischen Navy und Beige), aufgelöst blieben sie als Saum sichtbar.
+    if (nearF) for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(C[c] / gain);
+    else if (count[i] > 0) for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(F[i * 3 + c] / gain);
+    else for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(Bc[c] + (C[c] - Bc[c]) / a);
+  }
+
+  // Schatten neben dem Teil: dunkler als das Basisbild bei gleichem Farbton (sonst hat sich dort etwas
+  // anderes verändert, z. B. Haut statt Hintergrund oder ein verschobener Arm).
+  // Schuhe: Schatten und freigelegter Boden nur im unteren Teil (Füße), sonst träfe es am Schaftende das Knie.
+  let feet = 0;
+  if (category === 'shoes') {
+    let top = h;
+    let bottom = 0;
+    for (let i = 0; i < n; i++) {
+      if (!m[i]) continue;
+      const y = (i / w) | 0;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+    feet = Math.floor(top + (bottom - top) * 0.6);
+  }
+  const zone = reach > 0 ? morph(m, w, h, reach, true) : new Uint8Array(n);
+  const shadow = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (alpha[i] > 0) continue;
+    if (edgeShade[i] > 0) {
+      shadow[i] = edgeShade[i];
+      continue;
+    }
+    if (!zone[i] || i < feet * w) continue;
+    const s = shade(i);
+    if (s >= 0.03) shadow[i] = Math.min(SHADOW_MAX, s);
+  }
+  // Weich auslaufen lassen (kleiner Kastenfilter) und mit dem Abstand zum Teil abschwächen.
+  const soft = new Float32Array(n);
+  const r = 2 * scale;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      let k = 0;
+      for (let dy = -r; dy <= r; dy += r) {
+        for (let dx = -r; dx <= r; dx += r) {
+          const yy = y + dy;
+          const xx = x + dx;
+          if (yy < 0 || yy >= h || xx < 0 || xx >= w) continue;
+          sum += shadow[yy * w + xx];
+          k++;
+        }
+      }
+      soft[y * w + x] = k ? sum / k : 0;
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (alpha[i] > 0 || soft[i] < 0.02) continue;
+    alpha[i] = soft[i];
+    rgba[i * 4] = 0;
+    rgba[i * 4 + 1] = 0;
+    rgba[i * 4 + 2] = 0;
+  }
+
+  // Freigelegter Boden: Schuhe sind oft schmaler als die nackten Füße des Basisbilds. Wo das KI-Bild neben
+  // dem Schuh grauen Boden zeigt (farblos, hell), das Basisbild aber Haut (farbig), deckt die Ebene den Fuß ab.
+  if (category === 'shoes') {
+    const near = morph(m, w, h, Math.round(w * 0.03), true);
+    const chroma = (img: Float32Array, i: number) =>
+      Math.max(img[i * 3], img[i * 3 + 1], img[i * 3 + 2]) - Math.min(img[i * 3], img[i * 3 + 1], img[i * 3 + 2]);
+    for (let k = feet * w; k < n; k++) {
+      if (!near[k] || alpha[k] >= 0.99) continue;
+      if (chroma(Db, k) > 16 || chroma(Bb, k) < 20) continue;
+      if (luma(Db[k * 3], Db[k * 3 + 1], Db[k * 3 + 2]) < 110) continue;
+      alpha[k] = 1;
+      for (let c = 0; c < 3; c++) rgba[k * 4 + c] = Math.round(dressed[k * 4 + c] / gain);
+    }
+  }
+
+  const waist = category === 'bottoms' ? waistRow(m, w, h) : undefined;
+  let bx0 = w;
+  let by0 = h;
+  let bx1 = -1;
+  let by1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const a = Math.round(alpha[i] * 255);
+      rgba[i * 4 + 3] = a;
+      if (!a) continue;
+      if (x < bx0) bx0 = x;
+      if (x > bx1) bx1 = x;
+      if (y < by0) by0 = y;
+      if (y > by1) by1 = y;
+    }
+  }
+  return { rgba, box: bx1 >= 0 ? [bx0, by0, bx1 + 1, by1 + 1] : null, waist };
 }

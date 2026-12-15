@@ -40,6 +40,8 @@ export interface FitResult {
   png: string;
   /** Lage im Basisbild, normiert [x0, y0, x1, y1]. */
   box: [number, number, number, number];
+  /** Hosen/Röcke: Oberkante des Bunds, normiert. */
+  waist?: number;
   /** Anteil des Teils an der Körperfläche. */
   coverage: number;
   /** false: Maske passt nicht zum Bild, Ebene besser nicht zeigen. */
@@ -93,7 +95,7 @@ export function handleWorkerMessage(raw: string): void {
       if (!job) return;
       fitJobs.delete(msg.id);
       clearTimeout(job.timer);
-      job.resolve({ png: msg.png, box: msg.box, coverage: msg.coverage ?? 0, reliable: msg.reliable !== false });
+      job.resolve({ png: msg.png, box: msg.box, waist: typeof msg.waist === 'number' ? msg.waist : undefined, coverage: msg.coverage ?? 0, reliable: msg.reliable !== false });
       break;
     }
     case 'error': {

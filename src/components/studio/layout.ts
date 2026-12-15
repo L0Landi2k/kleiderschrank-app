@@ -290,8 +290,10 @@ export function layerOrderFor(garments: Partial<Record<Category, Pick<Garment, '
  * Reingesteckt: Das Oberteil endet knapp unter der Oberkante der Hose (Bund liegt darüber und verdeckt die
  * Kante). Alle Ebenen sind deckungsgleich zum Basisbild, die Oberkante der Hosen-Ebene ist also der Bund.
  */
-export function tuckLine(bottomsBox: readonly [number, number, number, number]): number {
+export function tuckLine(bottomsBox: readonly [number, number, number, number], waist?: number): number {
   const [, y0, , y1] = bottomsBox;
+  // Gemessener Bund (neuere Ebenen): knapp darunter, damit kein Streifen Haut zwischen Oberteil und Bund bleibt.
+  if (waist != null && waist >= y0 && waist < y1) return waist + Math.min(0.012, (y1 - y0) * 0.03);
   return y0 + Math.min(0.02, (y1 - y0) * 0.035);
 }
 
