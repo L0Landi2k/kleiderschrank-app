@@ -210,7 +210,7 @@ jobs:
             # Kein KI-Guthaben für Rauchtests: Emulator sperrt unseren Server (siehe .maestro/block-api.sh).
             sh .maestro/block-api.sh
             maestro test .maestro/smoke.yaml || (echo "::warning::Rauchtest Versuch 1 fehlgeschlagen, wiederhole"; maestro test .maestro/smoke.yaml) || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat.txt; grep -E 'AndroidRuntime|ReactNativeJS|FATAL|Expo|Widget' shots/logcat.txt | tail -60; exit 1)
-            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Schau mal: https://www2.hm.com/de_de/index.html'" -n app.kleiderschrank.mobile/.MainActivity
+            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Schau mal: https://www2.hm.com/de_de/index.html'" -n de.tuckly.app/.MainActivity
             maestro test .maestro/share-in.yaml || (mkdir -p shots; adb logcat -d -t 400 > shots/logcat-share.txt; grep -E 'AndroidRuntime|ReactNativeJS|FATAL|Expo|Widget' shots/logcat-share.txt | tail -60; exit 1)
 
       - name: Screenshots einsammeln

@@ -18,7 +18,7 @@ Wirkt ab dem nächsten Push auf `main` (Update + APK). Abschaltbar für Nutzerin
 ## 2. Abo-Kauf (RevenueCat)
 
 1. Konto auf https://www.revenuecat.com, Projekt „Tuckly“.
-2. Apps hinzufügen: Google Play (Package `app.kleiderschrank.mobile`, bzw. die endgültige Kennung) und App Store (Bundle-ID).
+2. Apps hinzufügen: Google Play (Package `de.tuckly.app`) und App Store (Bundle-ID).
 3. In beiden Stores die Abos anlegen, **Produkt-IDs genau so**: `plus_monthly`, `plus_yearly`, `premium_monthly`, `premium_yearly`
    (Google Play: je Abo ein Basisplan, Name egal). Preise: Plus 6,99 €/59,99 €, Premium 10,99 €/99,99 €.
 4. In RevenueCat die vier Produkte importieren und einem Angebot (Offering „default“) zuordnen; Pakettypen egal, die App sucht nach Produkt-ID.
@@ -32,7 +32,7 @@ Die App kauft unter der anonymen Konto-ID (`u_…`); „Käufe wiederherstellen�
 
 Workflow **Actions → „Store-Build (Play / App Store)“** von Hand starten (Plattform wählen, optional „einreichen“).
 
-- **Vor dem ersten Upload** Bundle-ID/Package endgültig festlegen (`app.json`, z. B. `de.tuckly.app`); danach nie mehr ändern.
+- Bundle-ID/Package ist `de.tuckly.app` (festgelegt 15.12.2026, Play-App angelegt) und darf nie mehr geändert werden.
 - **Android**: Play-Konsole → App anlegen. Den ersten AAB einmal von Hand hochladen (Play verlangt das), danach geht „einreichen“
   automatisch: Dienstkonto mit Play-Zugriff anlegen, JSON-Schlüssel als Secret `PLAY_SERVICE_ACCOUNT_JSON`. Ziel: interner Test, als Entwurf.
   Den Upload-Schlüssel verwaltet EAS (Play App Signing).

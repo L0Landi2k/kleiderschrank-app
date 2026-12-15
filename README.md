@@ -80,7 +80,7 @@ npm run build:bgworker  # Freisteller-Worker neu bauen
 
 ## Weg in die Stores
 
-Die App ist von Beginn an für beide Stores angelegt: gemeinsame Codebasis, Safe-Areas, Bundle-IDs (`app.kleiderschrank.mobile`), Berechtigungstexte und `eas.json` mit Profilen für Entwicklung, Vorschau und Produktion.
+Die App ist von Beginn an für beide Stores angelegt: gemeinsame Codebasis, Safe-Areas, Bundle-IDs (`de.tuckly.app`), Berechtigungstexte und `eas.json` mit Profilen für Entwicklung, Vorschau und Produktion.
 
 Offen bis zur Veröffentlichung:
 
