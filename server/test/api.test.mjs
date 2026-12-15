@@ -321,6 +321,24 @@ test('Claude-Proxy leitet weiter und zählt das Teil', async () => {
   assert.equal(model.status, 400);
 });
 
+test('Verbindungsanzeige: Probe liest den Upload, Bildaufruf meldet die Rechenzeit beim Dienst', async () => {
+  const { token } = await newAccount();
+  assert.equal((await call('/v1/net/probe', { method: 'POST', body: 'x'.repeat(1000) })).status, 401);
+  const probe = await call('/v1/net/probe', { token, method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'x'.repeat(160000) });
+  assert.equal(probe.status, 200);
+  assert.equal(probe.json.bytes, 160000);
+  assert.equal((await call('/v1/net/probe', { token, method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'x'.repeat(400000) })).status, 413);
+  const res = await worker.fetch('/v1/gemini/v1beta/models/gemini-nano-banana-2.1-image:generateContent', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'x-ks-kind': 'try-on' },
+    body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: 'AAAA' } }, { text: 'x' }] }] }),
+  });
+  await res.text();
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('x-ks-upstream-ms') ?? '', /^\d+$/);
+  assert.match(res.headers.get('access-control-expose-headers') ?? '', /x-ks-upstream-ms/);
+});
+
 test('Schrank voll: Testphase nimmt höchstens 25 Teile auf', async () => {
   mockMode = 'ok';
   const { token } = await newAccount();

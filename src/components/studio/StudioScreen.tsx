@@ -49,6 +49,7 @@ import {
   selectionIds,
   shuffleFill,
 } from './layout';
+import { ConnectionNotice } from '@/components/network/ConnectionNotice';
 import { TryOnPanel } from '@/components/outfit/TryOnPanel';
 import { stylingPlan } from '@/domain/styling';
 
@@ -56,6 +57,23 @@ import { FittedCanvas } from './FittedCanvas';
 import { MannequinCanvas } from './MannequinCanvas';
 import { pickBackPhoto, pickMannequinPhoto, removeMannequinPhoto, type PhotoSource } from './mannequinPhoto';
 import { useStudio } from './studioStore';
+
+/** So viele Teile links und rechts des getragenen werden vorab geladen und angepasst. */
+const NEIGHBOR_PREFIT = 3;
+/** Erst anpassen, wenn die Auswahl so lange stehen bleibt (ms). */
+const PREFIT_DELAY_MS = 1200;
+
+/** Nachbarn im Kreis: erst ±1, dann ±2 … (nächste zuerst), ohne Doppelte und ohne das Teil selbst. */
+function neighborsOf<T extends { id: string }>(list: T[], at: number, reach: number): T[] {
+  const out: T[] = [];
+  for (let d = 1; d <= reach; d++) {
+    for (const dir of [1, -1]) {
+      const g = list[(((at + dir * d) % list.length) + list.length) % list.length];
+      if (g && g.id !== list[at]?.id && !out.includes(g)) out.push(g);
+    }
+  }
+  return out;
+}
 
 /** Platz links/rechts der Canvas für die Wechsel-Pfeile. */
 const SIDE = 44;
@@ -149,12 +167,32 @@ export function StudioScreen() {
     const list = garments.filter((g) => g.category === activeCategory);
     if (list.length < 2) return;
     const at = Math.max(0, list.findIndex((g) => g.id === selection[activeCategory]));
-    const near = [-2, -1, 1, 2]
-      .map((d) => list[(at + d + list.length) % list.length])
-      .flatMap((g) => [g?.imageUri, g?.fitted?.uri])
+    const near = neighborsOf(list, at, NEIGHBOR_PREFIT)
+      .flatMap((g) => [g.imageUri, g.fitted?.uri])
       .filter((u): u is string => !!u);
     Image.prefetch([...new Set(near)]).catch(() => undefined);
   }, [garments, activeCategory, selection]);
+
+  // Nachbarn ohne Ebene vorab anpassen (je 3 links und rechts), sobald die Auswahl kurz stehen bleibt: Wer
+  // weiterwischt, sieht sie dann ohne Wartezeit. Kostet nichts extra, denn jedes Teil wird ohnehin genau einmal
+  // angepasst; schnelles Durchwischen löst nichts aus. Demo-Teile nur direkt am Modell (Kosten neuer Konten).
+  const activeSelected = selection[activeCategory] ?? '';
+  useEffect(() => {
+    if (!hydrated || !fittedMode || side !== 'front') return;
+    const timer = setTimeout(() => {
+      const list = garments.filter((g) => g.category === activeCategory);
+      const at = list.findIndex((g) => g.id === activeSelected);
+      if (at < 0 || list.length < 2) return;
+      const key = studioBase().key;
+      const queue = useFitQueue.getState();
+      const ids = neighborsOf(list, at, NEIGHBOR_PREFIT)
+        .filter((g) => !g.demo && !hasFit(g, key) && !fitError(g) && !g.studioPending && !isFitQueued(queue, g.id))
+        .map((g) => g.id);
+      if (ids.length) enqueueFit(ids);
+    }, PREFIT_DELAY_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, fittedMode, side, activeCategory, activeSelected, frontBase.key]);
 
   // Neues Basisbild (eigenes Modell) oder App-Start: fehlende Ebenen im Hintergrund anpassen.
   useEffect(() => {
@@ -437,6 +475,7 @@ export function StudioScreen() {
             </>
           }
         />
+        <ConnectionNotice style={styles.netNotice} testID="studio-connection" />
 
         <View ref={areaRef} style={styles.area} onLayout={onAreaLayout} collapsable={false}>
           {canvas.width > 0 && fittedMode && base ? (
@@ -878,6 +917,7 @@ function MenuRow({ icon, label, onPress, testID }: { icon: IconName; label: stri
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  netNotice: { marginHorizontal: spacing.lg, marginBottom: spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: {
     minHeight: 60,

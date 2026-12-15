@@ -3,11 +3,13 @@ import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { FittedPreview, usePreviewReady } from '@/components/studio/FittedPreview';
 import { IconButton, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import { shareFile, shareFileAvailable } from '@/services/shareImage';
 import { isStudioAvailable } from '@/services/studio';
+import { enqueueFit, fitError, hasFit, isFitQueued, studioBase, useFitQueue } from '@/services/studio/fit';
 import { AiBadge } from '@/components/consent/AiBadge';
 import { createTryOn, tryOnKey, tryOnStyleKey, tryOnStyling, useTryOn } from '@/services/studio/tryOn';
 import type { StylingOptions } from '@/domain/styling';
@@ -77,6 +79,10 @@ export function TryOnPanel({
   const running = !!startedAt;
   const error = useTryOn((s) => s.errors[key]);
   const available = isStudioAvailable();
+  const plan = tryOnStyling(garments, styling);
+  // Sofort-Vorschau aus den Studio-Ebenen (kostenlos), bis die echte Anprobe da ist.
+  const fitted = usePreviewReady(garments);
+  const previewReady = !overlay && fitted;
 
   const start = (force = false) => {
     createTryOn(garments, { force, ...styling }).catch(() => undefined);
@@ -106,6 +112,18 @@ export function TryOnPanel({
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart, autoDelayMs, available, key, !!result, running, !!error]);
+
+  // Fehlende Ebenen dieser Teile anpassen (jedes Teil nur einmal, das passiert ohnehin beim ersten Gebrauch):
+  // Danach erscheint das Outfit hier sofort. Demo-Teile nicht (Kosten neuer Konten).
+  const missingKey = previewReady || overlay || !available ? '' : garments.map((g) => g.id).join(',');
+  useEffect(() => {
+    if (!missingKey) return;
+    const key = studioBase().key;
+    const queue = useFitQueue.getState();
+    const ids = garments.filter((g) => !g.demo && !hasFit(g, key) && !fitError(g) && !g.studioPending && !isFitQueued(queue, g.id)).map((g) => g.id);
+    if (ids.length) enqueueFit(ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingKey]);
 
   if (overlay) {
     return (
@@ -172,6 +190,32 @@ export function TryOnPanel({
           <AiBadge kind="try-on" style={styles.aiBadge} testID={`${testID}-ai`} />
           {shareButton}
         </>
+      ) : previewReady ? (
+        <>
+          <FittedPreview garments={garments} tuck={plan.tuck} testID={`${testID}-preview`} />
+          {startedAt ? (
+            <View style={[styles.pill, styles.pillPreview]} pointerEvents="none" testID={`${testID}-status`}>
+              <TryOnProgress startedAt={startedAt} light testID={`${testID}-progress`} />
+            </View>
+          ) : available ? (
+            <Pressable
+              testID={`${testID}-generate`}
+              accessibilityRole="button"
+              accessibilityLabel={t('Anprobe erzeugen: Outfit angezogen zeigen')}
+              onPress={() => start()}
+              style={({ pressed }) => [styles.pill, styles.pillButton, pressed && { opacity: 0.7 }]}>
+              <Ionicons name="sparkles" size={14} color={colors.onAccent} />
+              <Txt variant="caption" style={{ color: colors.onAccent, fontWeight: '600' }} numberOfLines={2}>
+                {error ?? t('Echt anziehen')}
+              </Txt>
+            </Pressable>
+          ) : null}
+          <View style={[styles.previewTag]} pointerEvents="none">
+            <Txt variant="caption" style={{ color: colors.textMuted }}>
+              {t('Vorschau')}
+            </Txt>
+          </View>
+        </>
       ) : startedAt ? (
         <View style={styles.center}>
           <Ionicons name="body-outline" size={28} color={colors.textFaint} />
@@ -231,6 +275,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay,
   },
   pillWide: { width: '60%', paddingVertical: spacing.sm },
+  pillPreview: { width: '90%', paddingVertical: spacing.sm, paddingHorizontal: spacing.sm },
+  pillButton: { minHeight: 44, backgroundColor: colors.accent, paddingHorizontal: spacing.md },
+  previewTag: {
+    position: 'absolute',
+    left: spacing.sm,
+    top: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+    borderRadius: 999,
+    backgroundColor: colors.overlayLight,
+  },
   box: { backgroundColor: colors.tile, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.md },
