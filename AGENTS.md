@@ -2,7 +2,7 @@
 
 Virtueller Kleiderschrank für iOS und Android (Expo SDK 58, React Native 0.88, TypeScript, Expo Router).
 App-Name: **Tuckly** (Store-Titel „Tuckly: Smarter Kleiderschrank“). Wo die App sich selbst nennt, steht „Tuckly“; „Kleiderschrank“ nur als Wort für den Schrank.
-Interne Kennungen (Bundle-ID/Package `app.kleiderschrank.mobile`, Expo-Slug, Scheme `kleiderschrank`, Repo) bleiben vorerst; Bundle-ID/Package erst direkt vor dem ersten Store-Upload ändern.
+Bundle-ID/Package = `de.tuckly.app` (seit 15.12.2026, in Play angelegt, nie mehr ändern). Expo-Slug, Scheme `kleiderschrank` und Repo bleiben.
 Quell-Sprache der UI ist Deutsch (übersetzt in 8 weitere Sprachen, siehe „Mehrsprachigkeit“). Code-Bezeichner Englisch, Kommentare Deutsch.
 
 ## Expo hat sich geändert – nicht aus dem Gedächtnis arbeiten
@@ -64,7 +64,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Mail wird nie gespeichert; JSON-LD oder Haiku liefern nur Indizes für Bilder/Links. Teile landen im Shop-Eingang (`source='mail'`)
   und erst nach Bestätigung über `enqueueQuickImport` mit `preset` im Schrank. Produktseite in `Garment.sourceUrl` (nur über `safeSourceUrl`).
 - Native Module der APK-Runde 0.2.0 (`expo-sharing`, `expo-calendar`, `react-native-view-shot`) nur über die geschützten Lader in
-  `src/services/shareIn`, `shareImage`, `calendar` (nie oben importieren); Teilen in die App (Android-Intent, iOS-Share-Extension mit App-Group `group.app.kleiderschrank.mobile`) über
+  `src/services/shareIn`, `shareImage`, `calendar` (nie oben importieren); Teilen in die App (Android-Intent, iOS-Share-Extension mit App-Group `group.de.tuckly.app`) über
   `src/app/+native-intent.ts` → `/share`: Bild → Anprobe/Schrank, Shop-Link → Bild aus der Seite, sonst Screenshot wählen.
   Shop-Anproben ohne Merken räumt `src/domain/shopRetention.ts` nach 30 Tagen weg (gemerkte bleiben).
   Kalender liest nur (READ_CALENDAR), Termine bleiben auf dem Gerät (`src/domain/calendarOccasion.ts`).

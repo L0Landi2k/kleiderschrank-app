@@ -2,7 +2,7 @@
 # Der Workflow stellt den Emulator auf Deutsch; Texte sind trotzdem auch englisch erlaubt,
 # weil die App ohne deutsche Gerätesprache auf Englisch startet (seit der Mehrsprachigkeit
 # scheiterte der Test genau daran). Wo möglich über testID statt Text.
-appId: app.kleiderschrank.mobile
+appId: de.tuckly.app
 ---
 - launchApp:
     clearState: true

@@ -8,7 +8,7 @@
     "scheme": "kleiderschrank",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "app.kleiderschrank.mobile",
+      "bundleIdentifier": "de.tuckly.app",
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -44,7 +44,7 @@
       }
     },
     "android": {
-      "package": "app.kleiderschrank.mobile",
+      "package": "de.tuckly.app",
       "adaptiveIcon": {
         "backgroundColor": "#F5F4F1",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
