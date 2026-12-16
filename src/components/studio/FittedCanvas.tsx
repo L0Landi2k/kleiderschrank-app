@@ -42,7 +42,7 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
   const active = useStudio((s) => s.active);
   const dragX = useSharedValue(0);
   const bottomsLayer = garments.bottoms ? layerOf(garments.bottoms) : undefined;
-  const tuckedAt = tuck === 'in' && garments.tops && bottomsLayer ? tuckLine(bottomsLayer.box) : null;
+  const tuckedAt = tuck === 'in' && garments.tops && bottomsLayer ? tuckLine(bottomsLayer.box, bottomsLayer.waist) : null;
   const order = tuckedAt != null ? tuckedOrder(layerOrderFor(garments)) : layerOrderFor(garments);
 
   const visible: FittedBox[] = [];

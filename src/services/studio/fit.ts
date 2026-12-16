@@ -27,10 +27,11 @@ import { describeStudioError, StudioError } from './types';
 
 /**
  * Version des Verfahrens. Erhöhen, wenn Prompt/Freisteller deutlich besser werden.
- * 1 = erste Fassung, 2 = Schatten unter offenen Teilen, 3 = Maskenbild der KI (auch hautfarbene Teile sauber).
+ * 1 = erste Fassung, 2 = Schatten unter offenen Teilen, 3 = Maskenbild der KI (auch hautfarbene Teile sauber),
+ * 4 = weiche Kanten ohne Farbsaum, Schatten aus dem KI-Bild, gemessener Bund (refineLayer).
  * Ebenen mit gespeicherten KI-Bildern (`source`, `matte`) werden dann ohne neue Anprobe neu freigestellt.
  */
-export const FIT_VERSION = 3;
+export const FIT_VERSION = 4;
 
 /** Upload-Größe der Teile (das Modell rechnet ohnehin mit fester Auflösung). */
 const ITEM_SIDE = 768;
@@ -246,7 +247,7 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
     void deleteImage(uri);
     return;
   }
-  useWardrobe.getState().updateGarment(g.id, marks(side, { layer: { base: base.key, uri, box: result.box, version: FIT_VERSION, source, matte: matteUri } }));
+  useWardrobe.getState().updateGarment(g.id, marks(side, { layer: { base: base.key, uri, box: result.box, waist: result.waist, version: FIT_VERSION, source, matte: matteUri } }));
   const old = layerFor(current, side);
   if (old && old.uri !== uri) void deleteImage(old.uri);
   if (old?.source && old.source !== source) void deleteImage(old.source);
@@ -316,7 +317,9 @@ export function resumeFits(priority: string[] = []): void {
     // Demo-Teile nie vorab für den ganzen Schrank (34 Teile ≈ 2,70 $ je frischem Konto, z. B. im Rauchtest),
     // sondern nur, was im Studio gerade zu sehen ist oder ausdrücklich angefragt wird.
     .garments.filter((g) => !g.archivedAt && !hasFit(g, key) && !g.studioPending && !g.fittedError && (!g.demo || priority.includes(g.id)))
-    .map((g) => ({ id: g.id, stale: !!g.fitted, wearCount: g.wearCount, createdAt: g.createdAt }));
+    // Neue Anpass-Version am selben Basisbild mit gespeicherten KI-Bildern: nur neu freistellen, kostet nichts,
+    // also wie neue Teile sofort (sonst sähe man alte und neue Ebenen gemischt).
+    .map((g) => ({ id: g.id, stale: !!g.fitted && !(g.fitted.base === key && g.fitted.source && g.fitted.matte), wearCount: g.wearCount, createdAt: g.createdAt }));
   const now = eagerRefits(candidates, priority);
   // Vermerke aus einer früheren, vollständigen Warteschlange lösen: Diese Teile warten jetzt auf ihren ersten Gebrauch.
   const queued = useFitQueue.getState();

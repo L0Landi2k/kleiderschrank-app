@@ -34,7 +34,7 @@ export function FittedPreview({ garments, tuck, style, testID }: { garments: Gar
   const byCategory: Partial<Record<Category, Garment>> = {};
   for (const g of garments) if (hasFit(g, base.key)) byCategory[g.category] = g;
   const bottoms = byCategory.bottoms?.fitted;
-  const tuckedAt = tuck === 'in' && byCategory.tops && bottoms ? tuckLine(bottoms.box) : null;
+  const tuckedAt = tuck === 'in' && byCategory.tops && bottoms ? tuckLine(bottoms.box, bottoms.waist) : null;
   const order = tuckedAt != null ? tuckedOrder(layerOrderFor(byCategory)) : layerOrderFor(byCategory);
   const { width: W, height: H } = fitCanvas(area.width, area.height, base.aspect);
   return (

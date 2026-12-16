@@ -2,7 +2,7 @@
 // Lädt onnxruntime-web (WASM) + U²-Net-p, segmentiert das Kleidungsstück und
 // liefert ein eng beschnittenes, transparentes PNG plus dominante Farben.
 import * as ort from 'onnxruntime-web/wasm';
-import { fitMask } from '../../src/domain/fitMask.ts';
+import { fitMask, refineLayer } from '../../src/domain/fitMask.ts';
 
 const SIZE = 320;
 const MEAN = [0.485, 0.456, 0.406];
@@ -268,12 +268,22 @@ async function fitImage(msg) {
   }
   const result = fitMask(base, dressed.data, w, h, msg.category, matte);
   if (!result.box) throw new Error('Das Teil wurde im Bild nicht gefunden');
-  const [x0, y0, x1, y1] = result.box;
-  for (let i = 0; i < result.alpha.length; i++) dressed.data[i * 4 + 3] = result.alpha[i];
-  dctx.putImageData(dressed, 0, 0);
+  // Weiche Kante ohne Farbsaum und Schatten aus dem KI-Bild (siehe refineLayer).
+  const refined = refineLayer(base, dressed.data, result.alpha, w, h, msg.category);
+  const [x0, y0, x1, y1] = refined.box || result.box;
+  const layer = new ImageData(refined.rgba, w, h);
+  dctx.putImageData(layer, 0, 0);
   const out = canvas(x1 - x0, y1 - y0);
   out.getContext('2d').drawImage(dc, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
-  post({ type: 'fit-result', id: msg.id, png: out.toDataURL('image/png'), box: [x0 / w, y0 / h, x1 / w, y1 / h], coverage: result.coverage, reliable: result.reliable });
+  post({
+    type: 'fit-result',
+    id: msg.id,
+    png: out.toDataURL('image/png'),
+    box: [x0 / w, y0 / h, x1 / w, y1 / h],
+    waist: refined.waist != null ? refined.waist / h : undefined,
+    coverage: result.coverage,
+    reliable: result.reliable,
+  });
 }
 
 function onMessage(ev) {

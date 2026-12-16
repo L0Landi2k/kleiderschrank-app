@@ -314,5 +314,8 @@ describe('Bundlinie', () => {
   it('liegt knapp unter der Oberkante der Hose', () => {
     expect(tuckLine([0.3, 0.5, 0.7, 0.9])).toBeCloseTo(0.514);
     expect(tuckLine([0.3, 0.5, 0.7, 1.2])).toBeCloseTo(0.52);
+    // Gemessener Bund liegt unter einzelnen höheren Pixeln (Gürtelschlaufe): Linie knapp darunter.
+    expect(tuckLine([0.3, 0.38, 0.7, 0.67], 0.395)).toBeCloseTo(0.4037, 3);
+    expect(tuckLine([0.3, 0.38, 0.7, 0.67], 0.9)).toBeCloseTo(0.39);
   });
 });
