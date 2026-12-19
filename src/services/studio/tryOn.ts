@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { EMPTY_AUTO_LOG, type AutoTryOnLog } from '@/domain/autoTryOn';
 import type { Category, Garment } from '@/domain/types';
 import { fitPhrase, stylingKey, stylingPlan, stylingPrompt, type StylingOptions, type StylingPlan } from '@/domain/styling';
 import { t } from '@/i18n';
@@ -72,17 +73,20 @@ interface TryOnEntry {
 
 interface TryOnState {
   results: Record<string, TryOnEntry>;
+  /** Automatisches Foto auf „Heute“: höchstens eines am Tag, Pause ohne Hinschauen (domain/autoTryOn.ts). */
+  auto: AutoTryOnLog;
   /** Laufende Erzeugungen mit Startzeit (nicht persistiert). */
   running: Record<string, number>;
   errors: Record<string, string>;
 }
 
 export const useTryOn = create<TryOnState>()(
-  persist(() => ({ results: {}, running: {}, errors: {} }) as TryOnState, {
+  persist(() => ({ results: {}, running: {}, errors: {}, auto: EMPTY_AUTO_LOG }) as TryOnState, {
     name: 'tryon-v1',
     version: 1,
     storage: createJSONStorage(() => kvStorage),
-    partialize: ({ results }) => ({ results }) as TryOnState,
+    partialize: ({ results, auto }) => ({ results, auto }) as TryOnState,
+    merge: (persisted, current) => ({ ...current, ...(persisted as Partial<TryOnState>), auto: (persisted as Partial<TryOnState>)?.auto ?? EMPTY_AUTO_LOG }),
   }),
 );
 

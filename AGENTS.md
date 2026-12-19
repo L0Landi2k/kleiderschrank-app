@@ -38,7 +38,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Outfits/Plänen, heute vorgeschlagene (`fitSoon` auf „Heute“) und zur Saison getragene; alles andere beim ersten Gebrauch. Heute-Karte ohne
   Ebenen wartet auf die laufende Anpassung (Collage), statt ein bezahltes Foto zu starten (`previewComing`).
 - Ladezeiten: Heute-Karten zeigen das Outfit sofort aus den Studio-Ebenen (`FittedPreview`), das Anprobe-Foto blendet danach
-  darüber, auf der ersten Karte erst nach 2,5 s Verweilen (`src/domain/autoTryOn.ts`, ohne Ebenen sofort); nie bezahlt vorab rendern (Kontingent/Kosten). Studio passt je 3 Nachbarteile vorab an (einmal je Teil, nach kurzem Verweilen).
+  darüber, auf der ersten Karte erst nach 2,5 s Verweilen (`src/domain/autoTryOn.ts`), höchstens ein automatisches Foto am Tag (danach Knopf „Echt anziehen“),
+  Pause nach 5 Tagen ungesehen (< 3 s), Tippen schaltet wieder ein, Probezeit immer automatisch (`useTryOn.auto`); nie bezahlt vorab rendern (Kontingent/Kosten). Studio passt je 3 Nachbarteile vorab an (einmal je Teil, nach kurzem Verweilen).
   Verbindungsanzeige `src/services/network/quality.ts` + `src/domain/netQuality.ts`: Probe `/v1/net/probe`, Server meldet
   `x-ks-upstream-ms` (Rechenzeit Bilddienst), Anzeige `ConnectionNotice`/`ConnectionHint` nur bei langsam/offline/ausgelastet.
 - Anlässe: eingebaute und eigene laufen als `OccasionRule` durch dieselbe Engine (`src/domain/occasions.ts`): Formalität,

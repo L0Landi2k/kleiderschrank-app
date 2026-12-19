@@ -13,7 +13,8 @@ import { isStudioAvailable } from '@/services/studio';
 import { enqueueFit, fitError, hasFit, isFitQueued, studioBase, useFitQueue } from '@/services/studio/fit';
 import { AiBadge } from '@/components/consent/AiBadge';
 import { createTryOn, tryOnKey, tryOnStyleKey, tryOnStyling, useTryOn } from '@/services/studio/tryOn';
-import { autoTryOnDelay } from '@/domain/autoTryOn';
+import { AUTO_TRY_ON_SEEN_MS, autoTryOnAllowed, autoTryOnDelay, autoTryOnResumed, autoTryOnSeen, autoTryOnStarted } from '@/domain/autoTryOn';
+import { isoDate } from '@/domain/catalog';
 import type { StylingOptions } from '@/domain/styling';
 import { tryOnsLeft, useAccount, useFeature } from '@/store/account';
 import { useSettings } from '@/store/settings';
@@ -96,6 +97,8 @@ export function TryOnPanel({
   const previewReady = !overlay && fitted;
 
   const start = (force = false) => {
+    // Wer selbst tippt, will die Fotos: automatische Anprobe wieder an (falls pausiert).
+    useTryOn.setState((s) => ({ auto: autoTryOnResumed(s.auto) }));
     createTryOn(garments, { force, ...styling }).catch(() => undefined);
   };
 
@@ -122,15 +125,34 @@ export function TryOnPanel({
   const fitStopped = useFitQueue((s) => !!s.stopped);
   const baseKey = studioBase().key;
   const previewComing = !fitted && studioIncluded && !fitStopped && garments.every((g) => hasFit(g, baseKey) || (!g.demo && !fitError(g)));
-  const delay = autoTryOnDelay({ autoStart, autoDelayMs, previewReady: fitted, focused, requested: overlay, previewComing });
+  // Heute: höchstens ein automatisches Foto am Tag; nach Neumischen/Anlasswechsel der Knopf; Pause ohne Hinschauen.
+  // In der Probezeit bleibt alles automatisch.
+  const autoLog = useTryOn((s) => s.auto);
+  const trial = !!accountStatus?.user.storeTrial || !!accountStatus?.user.introTrial;
+  const today = isoDate();
+  const dailyAuto = !!autoStart && autoDelayMs == null && !overlay;
+  const autoOk = !dailyAuto || autoTryOnAllowed(autoLog, { today, key, trial });
+  const delay = autoTryOnDelay({ autoStart: !!autoStart && autoOk, autoDelayMs, previewReady: fitted, focused, requested: overlay, previewComing });
   useEffect(() => {
     if (delay == null || !available || result || running || error || garments.length === 0) return;
     const timer = setTimeout(() => {
+      if (dailyAuto && !trial) {
+        const next = autoTryOnStarted(useTryOn.getState().auto, { today, key });
+        useTryOn.setState({ auto: next });
+        if (next.paused) return;
+      }
       createTryOn(garments, styling).catch(() => undefined);
     }, delay);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [delay, available, key, !!result, running, !!error]);
+
+  // Angesehen = das fertige Foto des Tages stand mindestens 3 s im Blick.
+  useEffect(() => {
+    if (!dailyAuto || !result || !focused || autoLog.day !== today || autoLog.key !== key || autoLog.seen) return;
+    const timer = setTimeout(() => useTryOn.setState((s) => ({ auto: autoTryOnSeen(s.auto, today) })), AUTO_TRY_ON_SEEN_MS);
+    return () => clearTimeout(timer);
+  }, [dailyAuto, !!result, focused, autoLog.day, autoLog.key, autoLog.seen, today, key]);
 
   // Fehlende Ebenen dieser Teile anpassen (jedes Teil nur einmal, das passiert ohnehin beim ersten Gebrauch):
   // Danach erscheint das Outfit hier sofort. Demo-Teile nicht (Kosten neuer Konten).
