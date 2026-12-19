@@ -53,7 +53,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Kapsel aus der Outfit-Engine je Reisetag, Wetter am Ziel (Open-Meteo, bis 16 Tage, sonst Jahreszeit), Packliste mit Extras.
   Mehrere Orte (`Trip.stops`, `src/domain/tripStops.ts`): Wetter je Ort, am Wechseltag vorsichtige Mischung (`legs` für die Anzeige).
   „Für alle Fälle“ (`src/domain/tripReserve.ts`): möglicher Regen/Kälte, die die Kapsel nicht abdeckt → höchstens 2 begründete Reserve-Teile (`reserveIds`).
-- „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit sichtbar bleibt.
+- Einstieg: Einwilligung → Willkommen mit Schranktyp (`EmptyWardrobe`) → kurze Tour über die fünf Reiter (`src/domain/tour.ts`, `src/components/tour/AppTour.tsx`
+  im Reiter-Layout; einmal, `profile.tourSeen`, erneut über Profil → „Kurze Tour ansehen“). Hooks nie hinter einen frühen Rücksprung setzen.
+- „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit sichtbar bleibt; solange der Hinweis auf den Wetter-Ort steht, wartet das Stil-Quiz.
 - Stil-Lernen (`StylePrefs`, `applyFeedback` in `outfitEngine.ts`): Signale = Daumen, Getragen (jeder Weg über `logWear`, mit Temperatur),
   gespeicherte Outfits, „Weniger davon“ (`lessOf`), Stil-Quiz (`src/domain/styleProfile.ts`, ersetzt beim Wiederholen seine Startwerte).
   Gelernt: Teil, Farbpaar, Einzelfarbe, Stil-Tag, je Anlass Teil + Formalität, je Teil Wohlfühl-Temperatur; Halbwertszeit 120 Tage.

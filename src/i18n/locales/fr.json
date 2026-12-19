@@ -3067,5 +3067,17 @@
  "Bei Wind eine dünne Mütze.": "Un bonnet fin s'il y a du vent.",
  "Ab {temp} °C die Mittagszeit drinnen oder im Schatten verbringen.": "À partir de {temp} °C, passe la mi-journée à l'intérieur ou à l'ombre.",
  "Unter {temp} °C Aufenthalte draußen kurz halten.": "En dessous de {temp} °C, limite le temps passé dehors.",
- "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Parce que tu as indiqué {temp} °C ressentis dehors."
+ "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Parce que tu as indiqué {temp} °C ressentis dehors.",
+ "{step} von {total}": "{step} sur {total}",
+ "Tour überspringen": "Passer la visite",
+ "Kurze Tour ansehen": "Voir la visite rapide",
+ "Fotografiere deine Teile. Tuckly stellt sie frei und erkennt Art, Farbe und Anlass.": "Photographie tes pièces. Tuckly les détoure et reconnaît le type, la couleur et l'occasion.",
+ "Jeden Tag ein Outfit": "Une tenue chaque jour",
+ "Vorschläge aus deinen eigenen Sachen. Mit Daumen hoch oder runter lernt Tuckly deinen Stil.": "Des idées avec tes propres vêtements. Pouce levé ou baissé : Tuckly apprend ton style.",
+ "Erst anprobieren": "Essayer d'abord",
+ "Wische Teile am Modell durch und sieh dein Outfit, bevor du vor dem Schrank stehst.": "Fais défiler les pièces sur le modèle et vois ta tenue avant d'être devant le dressing.",
+ "Was du wirklich trägst": "Ce que tu portes vraiment",
+ "Trag ein, was du anhast. So siehst du, was oft dran ist und was nur hängt.": "Note ce que tu portes. Tu vois ce qui sort souvent et ce qui reste sur le cintre.",
+ "Alles Weitere": "Tout le reste",
+ "Dein Stil, dein Abo, Sicherung und Datenschutz findest du im Profil.": "Ton style, ton abonnement, la sauvegarde et la confidentialité sont dans le profil."
 }

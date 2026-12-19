@@ -3067,5 +3067,17 @@
  "Bei Wind eine dünne Mütze.": "A thin hat if it's windy.",
  "Ab {temp} °C die Mittagszeit drinnen oder im Schatten verbringen.": "From {temp} °C, spend midday indoors or in the shade.",
  "Unter {temp} °C Aufenthalte draußen kurz halten.": "Below {temp} °C, keep time outdoors short.",
- "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Because you entered a feels-like temperature of {temp} °C outside."
+ "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Because you entered a feels-like temperature of {temp} °C outside.",
+ "{step} von {total}": "{step} of {total}",
+ "Tour überspringen": "Skip tour",
+ "Kurze Tour ansehen": "Take the short tour",
+ "Fotografiere deine Teile. Tuckly stellt sie frei und erkennt Art, Farbe und Anlass.": "Photograph your pieces. Tuckly cuts them out and recognises type, colour and occasion.",
+ "Jeden Tag ein Outfit": "An outfit every day",
+ "Vorschläge aus deinen eigenen Sachen. Mit Daumen hoch oder runter lernt Tuckly deinen Stil.": "Suggestions from your own clothes. With thumbs up or down, Tuckly learns your style.",
+ "Erst anprobieren": "Try it on first",
+ "Wische Teile am Modell durch und sieh dein Outfit, bevor du vor dem Schrank stehst.": "Swipe pieces onto the model and see your outfit before you're standing at the wardrobe.",
+ "Was du wirklich trägst": "What you really wear",
+ "Trag ein, was du anhast. So siehst du, was oft dran ist und was nur hängt.": "Log what you're wearing. You'll see what gets worn often and what just hangs there.",
+ "Alles Weitere": "Everything else",
+ "Dein Stil, dein Abo, Sicherung und Datenschutz findest du im Profil.": "You'll find your style, your subscription, backup and privacy in your profile."
 }

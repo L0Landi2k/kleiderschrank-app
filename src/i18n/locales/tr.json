@@ -3067,5 +3067,17 @@
  "Bei Wind eine dünne Mütze.": "Rüzgâr varsa ince bir bere.",
  "Ab {temp} °C die Mittagszeit drinnen oder im Schatten verbringen.": "{temp} °C ve üzerinde öğle saatlerini içeride veya gölgede geçir.",
  "Unter {temp} °C Aufenthalte draußen kurz halten.": "{temp} °C altında dışarıda kısa kal.",
- "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Çünkü dışarısı için hissedilen {temp} °C girdin."
+ "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Çünkü dışarısı için hissedilen {temp} °C girdin.",
+ "{step} von {total}": "{step} / {total}",
+ "Tour überspringen": "Turu atla",
+ "Kurze Tour ansehen": "Kısa tura göz at",
+ "Fotografiere deine Teile. Tuckly stellt sie frei und erkennt Art, Farbe und Anlass.": "Parçalarını fotoğrafla. Tuckly arka planı siler; türü, rengi ve ortamı tanır.",
+ "Jeden Tag ein Outfit": "Her gün bir kombin",
+ "Vorschläge aus deinen eigenen Sachen. Mit Daumen hoch oder runter lernt Tuckly deinen Stil.": "Kendi kıyafetlerinden öneriler. Beğen ya da beğenme; Tuckly tarzını öğrenir.",
+ "Erst anprobieren": "Önce dene",
+ "Wische Teile am Modell durch und sieh dein Outfit, bevor du vor dem Schrank stehst.": "Parçaları modelin üzerinde kaydır ve gardırobun önüne geçmeden kombinini gör.",
+ "Was du wirklich trägst": "Gerçekten ne giyiyorsun",
+ "Trag ein, was du anhast. So siehst du, was oft dran ist und was nur hängt.": "Ne giydiğini kaydet. Böylece neyi sık giydiğini ve neyin sadece asılı durduğunu görürsün.",
+ "Alles Weitere": "Diğer her şey",
+ "Dein Stil, dein Abo, Sicherung und Datenschutz findest du im Profil.": "Tarzını, aboneliğini, yedeklemeyi ve gizliliği profilde bulursun."
 }
