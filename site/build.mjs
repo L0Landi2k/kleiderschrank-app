@@ -32,7 +32,9 @@ const form = (id) => `<form class="wl" data-waitlist novalidate>
 // Häufige Fragen: einmal hier, daraus HTML (Startseite) und strukturierte Daten (FAQPage) für Suchmaschinen.
 const FAQ = [
   ['Wann kommt Tuckly?', 'Wir planen den Start im App Store und bei Google Play Anfang 2027. Trag dich in die Warteliste ein, dann bekommst du eine Nachricht, sobald es losgeht.'],
-  ['Was kostet Tuckly?', 'Tuckly ist dauerhaft kostenlos nutzbar: mit Platz für 40 Teile und jeden Tag einem Outfit-Vorschlag aus deinem Schrank. Studio mit Anprobe, Vorschläge nach dem Wetter von heute, Koffer packen und Platz für den ganzen Schrank gibt es im Abo; die Preise siehst du vor dem Abschluss im Store. Kündigen geht jederzeit über App Store oder Google Play.'],
+  ['Was kostet Tuckly?', 'Tuckly ist dauerhaft kostenlos: mit Platz für 40 Teile, jeden Tag einem Outfit aus deinem Schrank, Tagebuch und Monatsrückblick, dazu 3 Shop-Fotos und 2 Anproben zum Ausprobieren. Plus kostet 6,99 € im Monat oder 59,99 € im Jahr und lässt sich 14 Tage gratis testen, Premium 10,99 € bzw. 99,99 €, das Familien-Abo für zwei Erwachsene und ein Kind 12,99 € bzw. 109,99 €. Es gilt der Preis, den dir der Store vor dem Abschluss zeigt. Kündigen geht jederzeit über App Store oder Google Play.'],
+  ['Kann ich Tuckly mit meinem Partner nutzen?', 'Ja. Mit einem Einladungscode verknüpft ihr eure Schränke, stellt euch gegenseitig Outfits zusammen und seht unter „Passend zu mir“ zwei Looks nebeneinander. Zum Einladen braucht eine Person ein Abo, wer eingeladen wird, zahlt nichts. Geteilt werden nur die freigestellten Bilder deiner Teile und ihre Angaben, keine Preise und kein Tagebuch.'],
+  ['Gibt es Tuckly für die ganze Familie?', 'Ja. Im Familien-Abo nutzen zwei Erwachsene alle Abo-Funktionen, dazu kommen Kinderprofile: eine Stückliste mit Größen, „Mitwachsen“ zeigt, was in der nächsten Größe noch fehlt, und der Koffer packt für alle mit. Ein Kind ist inklusive, jedes weitere kostet 4 € im Monat, bis zu vier. Premium enthält ebenfalls ein Kinderprofil. Für Kinder gibt es kein Foto, kein Konto und keine KI.'],
   ['Ist Tuckly nur für Frauen?', 'Nein. Beim Start wählst du Damen, Herren oder einen individuellen Schrank. Vorschläge und Anprobe richten sich danach.'],
   ['Muss ich meinen ganzen Schrank fotografieren?', 'Nein. Tuckly kombiniert ab dem ersten Teil. Am besten fängst du mit deinen Lieblingsteilen an und ergänzt nach und nach, auch mehrere Teile auf einem Foto.'],
   ['Wie funktioniert die virtuelle Anprobe?', 'Jedes Teil wird einmal an das Studio-Modell angepasst. Danach wischst du dich frei durch Kombinationen und tippst auf „Anziehen“, um den Look fotorealistisch zu sehen. Wenn du möchtest, erstellt Tuckly aus einem Foto von dir ein eigenes Modell; dafür fragt die App extra um Zustimmung. Wie viele Anproben im Monat dabei sind, hängt vom Abo ab.'],
@@ -49,8 +51,8 @@ const jsonLd = JSON.stringify({
       parentOrganization: { '@type': 'Organization', name: 'ModernMasterpieces' } },
     { '@type': 'WebSite', '@id': `${SITE_URL}/#web`, name: 'Tuckly', url: `${SITE_URL}/`, inLanguage: 'de-DE', publisher: { '@id': `${SITE_URL}/#org` } },
     { '@type': 'MobileApplication', name: 'Tuckly: Smarter Kleiderschrank', operatingSystem: 'iOS, Android', applicationCategory: 'LifestyleApplication',
-      description: 'Digitaler Kleiderschrank mit Outfit-Vorschlägen nach Wetter und Anlass, virtueller Anprobe am eigenen Modell und Shop-Check vor dem Kauf.',
-      inLanguage: ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl', 'pt', 'tr'], image: `${SITE_URL}/img/og.jpg`, publisher: { '@id': `${SITE_URL}/#org` } },
+      description: 'Kostenloser digitaler Kleiderschrank mit täglichem Outfit-Vorschlag; im Abo virtuelle Anprobe am eigenen Modell, Shop-Check, Partner verknüpfen und Kinderprofile.',
+      inLanguage: ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl', 'pt', 'tr'], image: `${SITE_URL}/img/og.jpg`, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, publisher: { '@id': `${SITE_URL}/#org` } },
     { '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ],
 }).replace(/</g, '\\u003c');
