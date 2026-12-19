@@ -77,6 +77,8 @@ export interface FitInput {
   view?: 'front' | 'back';
   /** Das Teilbild zeigt die Rückseite (eigenes Foto). */
   itemBack?: boolean;
+  /** Korrektur aus der Prüfung eines früheren Versuchs (`fitCorrection`). */
+  correction?: string;
   /** ID des Teils (Kontingent, Kosten-Protokoll). */
   ref: string;
 }

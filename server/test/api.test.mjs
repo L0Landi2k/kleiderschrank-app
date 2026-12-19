@@ -345,6 +345,21 @@ test('Stil-Chat: festes Modell, begrenzte Antwortlänge und Anfragegröße', asy
   assert.equal((await claude(token, 'garment-analysis', 'g_pin1')).status, 200);
 });
 
+test('Anpassung prüfen: festes Modell, kurze Antwort, zählt am Teil', async () => {
+  mockMode = 'ok';
+  const { token } = await paidAccount();
+  const ask = (body, ref = 'g_fc1') => claudeBody(token, 'fit-check', ref, body);
+  const msg = [{ role: 'user', content: 'x' }];
+  assert.equal((await ask({ model: 'claude-opus-5-5', max_tokens: 1000, messages: msg })).status, 400);
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 1201, messages: msg })).status, 400);
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 1200, messages: msg }, null)).status, 400); // Teil-ID fehlt
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 1200, messages: msg })).status, 200);
+  // Prüfung und Anpassung teilen sich die Obergrenze je Teil.
+  for (let i = 0; i < 29; i++) assert.equal((await gemini(token, 'garment-fit', 'g_fc1')).status, 200);
+  assert.equal((await ask({ model: 'claude-sonnet-5-5', max_tokens: 1200, messages: msg })).status, 429);
+  assert.equal((await quota(token, 'tryOns')).used, 0);
+});
+
 test('Code-Eingaben (Vorschau und Übernahme): IP-Bremse', async () => {
   const headers = { 'cf-connecting-ip': '198.51.100.9' };
   for (let i = 0; i < 10; i++) assert.equal((await call('/v1/backup/peek', { method: 'POST', headers, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
@@ -497,8 +512,8 @@ test('Anpassen ans Studio-Modell zählt zum Teil, nicht zu den Anproben; Obergre
   mockMode = 'ok';
   const { token } = await paidAccount();
   assert.equal((await gemini(token, 'garment-fit')).status, 400); // Teil-ID fehlt
-  // Je Anpassung zwei Bilder (angezogen + Maske), Vorder- und Rückansicht: Obergrenze 20 Aufrufe je Teil.
-  for (let i = 0; i < 20; i++) assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 200);
+  // Je Anpassung zwei Bilder (angezogen + Maske), Prüfung, ggf. Korrektur, Vorder- und Rückansicht: Obergrenze 30 Aufrufe je Teil.
+  for (let i = 0; i < 30; i++) assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 200);
   assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 429);
   assert.equal((await gemini(token, 'garment-fit', 'g_fit1', 'gemini-3-pro-image')).status, 400);
   assert.equal((await quota(token, 'items')).used, 1);
