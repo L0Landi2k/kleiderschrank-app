@@ -23,6 +23,19 @@ appId: de.tuckly.app
 - takeScreenshot: 00b-schranktyp
 - tapOn:
     id: 'wardrobe-type-individual'
+# Kurze Tour über die Reiter startet direkt nach der Schranktyp-Wahl (leerer Schrank) und
+# liegt mit Schleier über allem; ohne Überspringen landen alle weiteren Tipps im Schleier.
+- extendedWaitUntil:
+    visible:
+      id: 'tour-skip'
+    timeout: 20000
+- takeScreenshot: 00c-tour
+- tapOn:
+    id: 'tour-skip'
+- extendedWaitUntil:
+    notVisible:
+      id: 'app-tour'
+    timeout: 10000
 - extendedWaitUntil:
     visible:
       id: 'load-demo'
