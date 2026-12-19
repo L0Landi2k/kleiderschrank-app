@@ -9,6 +9,7 @@ Themen dürfen getauscht werden, wenn etwas Aktuelleres ansteht (dann hier verme
 | Datum | Thema (Arbeitstitel) | Kategorie | Status | Slug |
 |---|---|---|---|---|
 | 2026-12-13 | Weihnachtsoutfit aus dem eigenen Schrank (6 Anlässe) | Anlässe | fertig | weihnachtsoutfit-aus-dem-eigenen-schrank |
+| 2026-12-19 | Kinderkleidung organisieren: Größen, Grundausstattung, Mitwachsen (Sonderartikel zum Start von Partner & Familie) | Kleiderschrank | fertig | kinderkleidung-organisieren |
 | 2026-12-22 | Silvester-Outfit: Glanz, der auch draußen funktioniert | Anlässe | fertig | silvester-outfit |
 | 2026-12-29 | Kleiderschrank ausmisten: die Methode, die wirklich hält (Neujahrsvorsatz, Spenden/Verkaufen/Recycling) | Kleiderschrank | offen | |
 | 2027-01-05 | Zwiebellook mit Stil: Winter-Layering, das nicht nach Wandern aussieht | Stilwissen | offen | |
