@@ -42,6 +42,8 @@ export interface FitResult {
   box: [number, number, number, number];
   /** Hosen/Röcke: Oberkante des Bunds, normiert. */
   waist?: number;
+  /** Hosen/Röcke: Breite des Bunds, normiert [x0, x1]. */
+  waistSpan?: [number, number];
   /** Jacken/Sakkos: Saum neben dem Umriss (siehe `outerwearHalo`). */
   halo?: { png: string; box: [number, number, number, number] };
   /** Anteil des Teils an der Körperfläche. */
@@ -97,7 +99,7 @@ export function handleWorkerMessage(raw: string): void {
       if (!job) return;
       fitJobs.delete(msg.id);
       clearTimeout(job.timer);
-      job.resolve({ png: msg.png, box: msg.box, waist: typeof msg.waist === 'number' ? msg.waist : undefined, halo: msg.halo && typeof msg.halo.png === 'string' ? msg.halo : undefined, coverage: msg.coverage ?? 0, reliable: msg.reliable !== false });
+      job.resolve({ png: msg.png, box: msg.box, waist: typeof msg.waist === 'number' ? msg.waist : undefined, waistSpan: Array.isArray(msg.waistSpan) ? msg.waistSpan : undefined, halo: msg.halo && typeof msg.halo.png === 'string' ? msg.halo : undefined, coverage: msg.coverage ?? 0, reliable: msg.reliable !== false });
       break;
     }
     case 'error': {

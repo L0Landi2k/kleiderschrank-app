@@ -250,7 +250,7 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
     if (halo) void deleteImage(halo.uri);
     return;
   }
-  useWardrobe.getState().updateGarment(g.id, marks(side, { layer: { base: base.key, uri, box: result.box, waist: result.waist, halo, version: FIT_VERSION, source, matte: matteUri } }));
+  useWardrobe.getState().updateGarment(g.id, marks(side, { layer: { base: base.key, uri, box: result.box, waist: result.waist, waistSpan: result.waistSpan, halo, version: FIT_VERSION, source, matte: matteUri } }));
   const old = layerFor(current, side);
   if (old && old.uri !== uri) void deleteImage(old.uri);
   if (old?.halo && old.halo.uri !== halo?.uri) void deleteImage(old.halo.uri);

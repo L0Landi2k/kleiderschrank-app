@@ -246,6 +246,41 @@ function bodyExtent(person: Uint8Array, w: number, h: number): [number, number] 
 }
 
 /**
+ * Ergänzt die Maske um veränderte Pixel (`diff`), deren Farbe im Teil häufig vorkommt und die zusammenhängend
+ * an die Maske grenzen. Farbhistogramm mit 16 Stufen je Kanal, damit auch gemusterte Teile passen.
+ */
+function repairMask(mask: Uint8Array, diff: Uint8Array, D: Float32Array, w: number, h: number): Uint8Array {
+  const n = w * h;
+  const bin = (i: number) => ((D[i * 3] >> 4) << 8) | ((D[i * 3 + 1] >> 4) << 4) | (D[i * 3 + 2] >> 4);
+  const hist = new Uint32Array(4096);
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    if (!mask[i]) continue;
+    hist[bin(i)]++;
+    total++;
+  }
+  if (!total) return mask;
+  const minCount = Math.max(3, total * 0.002);
+  const out = new Uint8Array(mask);
+  const queue = new Int32Array(n);
+  let head = 0;
+  let tail = 0;
+  for (let i = 0; i < n; i++) if (mask[i]) queue[tail++] = i;
+  while (head < tail) {
+    const i = queue[head++];
+    const x = i % w;
+    for (const j of [i - 1, i + 1, i - w, i + w]) {
+      if (j < 0 || j >= n || out[j] || !diff[j]) continue;
+      if ((j === i - 1 && x === 0) || (j === i + 1 && x === w - 1)) continue;
+      if (hist[bin(j)] < minCount) continue;
+      out[j] = 1;
+      queue[tail++] = j;
+    }
+  }
+  return out;
+}
+
+/**
  * Maske des angezogenen Teils.
  *
  * Mit Maskenbild (`matte`, empfohlen): Die Bild-KI hat im angezogenen Bild alles außer dem
@@ -318,6 +353,16 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
     if (!FINE[category]) mask = open(mask, w, h, scale);
     mask = close(mask, w, h, scale);
     mask = keepAbove(mask, w, h, (FINE[category] ? 3 : 30) * scale * scale);
+    // Maskenbild reparieren: Manchmal färbt die KI Teile des Kleidungsstücks mit grün (z. B. die Ärmel
+    // eines Hemds). Veränderte Flächen in den Farben des Teils, die an die Maske grenzen, gehören dazu.
+    if (!FINE[category] && category !== 'shoes' && category !== 'bags') {
+      mask = repairMask(mask, diff, D, w, h);
+      // Kleine Löcher im Teil (Hautflecken im Ärmel, wo Maske und Unterschied beide lückenhaft sind) schließen.
+      const holes = new Uint8Array(w * h);
+      for (let i = 0; i < holes.length; i++) holes[i] = mask[i] ? 0 : 1;
+      const keep = keepAbove(holes, w, h, Math.round(w * h * 0.003));
+      for (let i = 0; i < holes.length; i++) if (holes[i] && !keep[i]) mask[i] = 1;
+    }
     // Große unveränderte Flächen (z. B. Basiskleidung, die die KI mit maskiert hat) entfernen.
     let total = 0;
     for (let i = 0; i < mask.length; i++) total += mask[i];
@@ -356,7 +401,11 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
   // (Nackte Zehen neben Schuhen deckt refineLayer ab.)
   const ring = morph(mask, w, h, 8 * scale, true);
   for (let i = 0; i < mask.length; i++) {
-    if (!mask[i] && ring[i] && person[i] && dressedBg[i] <= PERSON_THRESHOLD) mask[i] = 1;
+    if (!mask[i] && ring[i] && person[i] && dressedBg[i] <= PERSON_THRESHOLD) {
+      // Schuhe: nur wo im Basisbild Haut war, nicht der Fußschatten auf dem Boden (sonst helle Flecken neben der Sohle).
+      if (category === 'shoes' && Math.max(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]) - Math.min(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]) < 20) continue;
+      mask[i] = 1;
+    }
   }
 
   let count = 0;
@@ -398,6 +447,8 @@ export interface RefinedLayer {
   box: [number, number, number, number] | null;
   /** Nur Hosen/Röcke: Oberkante des Bunds in Pixeln (dort endet ein reingestecktes Oberteil). */
   waist?: number;
+  /** Nur Hosen/Röcke: linke und rechte Kante des Bunds in Pixeln (Breite, in der ein reingestecktes Oberteil endet). */
+  waistSpan?: [number, number];
 }
 
 /**
@@ -519,6 +570,35 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
   }
   ratios.sort((p, q) => p - q);
   const gain = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1;
+
+  // Kante nach Farbe nachziehen: Das Maskenbild sitzt oft ein paar Pixel zu weit (grauer Saum der
+  // Basiskleidung im Jackenausschnitt, Hintergrund an der Kante, Treppenstufen). Randpixel, die praktisch
+  // die Farbe direkt außerhalb haben, fallen weg.
+  if (category !== 'jewelry' && category !== 'bags') {
+    const zone = 6 * scale;
+    const deep = morph(m, w, h, zone, false);
+    const ring = morph(m, w, h, zone, true);
+    const outside = new Uint8Array(n);
+    for (let i = 0; i < n; i++) outside[i] = ring[i] && !m[i] ? 1 : 0;
+    const { mean: G, count: gk } = maskedMean(dressed, deep, w, h, 10 * scale);
+    const { mean: O, count: ok } = maskedMean(dressed, outside, w, h, 10 * scale);
+    for (let pass = 0; pass < zone; pass++) {
+      for (let i = 0; i < n; i++) {
+        if (!m[i] || deep[i] || !gk[i] || !ok[i]) continue;
+        const o = i * 4;
+        const k = i * 3;
+        const sep = Math.hypot(G[k] - O[k], G[k + 1] - O[k + 1], G[k + 2] - O[k + 2]);
+        if (sep < 40) continue;
+        const dg = Math.hypot(dressed[o] - G[k], dressed[o + 1] - G[k + 1], dressed[o + 2] - G[k + 2]);
+        const dout = Math.hypot(dressed[o] - O[k], dressed[o + 1] - O[k + 1], dressed[o + 2] - O[k + 2]);
+        // Nur, wenn ein Nachbar schon außen liegt: die Kante wandert von außen nach innen, keine Löcher.
+        const x = i % w;
+        const edge = (x > 0 && !m[i - 1]) || (x < w - 1 && !m[i + 1]) || (i >= w && !m[i - w]) || (i + w < n && !m[i + w]);
+        // Nur, was praktisch wie das Außen aussieht (Besätze und Paspeln in anderer Farbe bleiben).
+        if (edge && dout < 22 && dout < dg * 0.6) m[i] = 0;
+      }
+    }
+  }
   /** Schattenstärke (0 = keiner): dunkler als das Basisbild bei gleichem Farbton. */
   const shade = (i: number): number => {
     const lb = luma(Bb[i * 3], Bb[i * 3 + 1], Bb[i * 3 + 2]);
@@ -562,6 +642,8 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
   const inner = morph(m, w, h, band, false);
   const outer = morph(m, w, h, band, true);
   const { mean: F, count } = maskedMean(dressed, inner, w, h, 3 * band);
+  // Ausgefressene Lichter der Bild-KI (reinweißer Fleck auf hellem Stoff) durch die Stofffarbe daneben ersetzen.
+  const { mean: HG, count: hk } = maskedMean(dressed, inner, w, h, 16 * scale);
 
   const alpha = new Float32Array(n);
   const rgba = new Uint8ClampedArray(n * 4);
@@ -570,6 +652,10 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
     if (inner[i]) {
       alpha[i] = 1;
       // Belichtung an das Basisbild angleichen (die Bild-KI hellt oder dunkelt das ganze Bild leicht ab).
+      if (hk[i] && luma(dressed[o], dressed[o + 1], dressed[o + 2]) >= 249 && luma(HG[i * 3], HG[i * 3 + 1], HG[i * 3 + 2]) <= luma(dressed[o], dressed[o + 1], dressed[o + 2]) - 10) {
+        for (let c = 0; c < 3; c++) rgba[o + c] = HG[i * 3 + c] / gain;
+        continue;
+      }
       rgba[o] = dressed[o] / gain;
       rgba[o + 1] = dressed[o + 1] / gain;
       rgba[o + 2] = dressed[o + 2] / gain;
@@ -613,6 +699,31 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
     if (nearF) for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(C[c] / gain);
     else if (count[i] > 0) for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(F[i * 3 + c] / gain);
     else for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(Bc[c] + (C[c] - Bc[c]) / a);
+  }
+
+  // Kantenglättung: Die Maske stammt aus einem gröber gerasterten Maskenbild (Treppenstufen). Ein kleiner
+  // Weichzeichner nur auf der Deckkraft an der Kante, nur nach innen.
+  {
+    const a2 = new Float32Array(n);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        const s =
+          alpha[i] * 4 +
+          (alpha[i - 1] + alpha[i + 1] + alpha[i - w] + alpha[i + w]) * 2 +
+          alpha[i - w - 1] + alpha[i - w + 1] + alpha[i + w - 1] + alpha[i + w + 1];
+        a2[i] = s / 16;
+      }
+    }
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        if (a2[i] === alpha[i]) continue;
+        // Nur nach innen weich machen: kein neuer Saum außen (der wirkte als grauer Schleier).
+        if (alpha[i] === 0 || a2[i] >= alpha[i]) continue;
+        alpha[i] = a2[i];
+      }
+    }
   }
 
   // Schatten neben dem Teil: dunkler als das Basisbild bei gleichem Farbton (sonst hat sich dort etwas
@@ -678,6 +789,9 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
     for (let k = feet * w; k < n; k++) {
       if (!near[k] || alpha[k] >= 0.99) continue;
       if (chroma(Db, k) > 16 || chroma(Bb, k) < 20) continue;
+      // Nur echte Haut im Basisbild (ungeglättet), sonst entstehen helle Bodenflecken neben der Sohle.
+      const bo = k * 4;
+      if (Math.max(base[bo], base[bo + 1], base[bo + 2]) - Math.min(base[bo], base[bo + 1], base[bo + 2]) < 25) continue;
       if (luma(Db[k * 3], Db[k * 3 + 1], Db[k * 3 + 2]) < 110) continue;
       alpha[k] = 1;
       for (let c = 0; c < 3; c++) rgba[k * 4 + c] = Math.round(dressed[k * 4 + c] / gain);
@@ -715,6 +829,20 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
   }
 
   const waist = category === 'bottoms' ? waistRow(m, w, h) : undefined;
+  let waistSpan: [number, number] | undefined;
+  if (waist != null) {
+    // Breiteste Stelle der ersten Zeilen am Bund (die oberste Zeile ist oft schräg angeschnitten).
+    let sx0 = w;
+    let sx1 = -1;
+    for (let y = waist; y < Math.min(h, waist + 3 * scale); y++) {
+      for (let x = 0; x < w; x++) {
+        if (!m[y * w + x]) continue;
+        if (x < sx0) sx0 = x;
+        if (x > sx1) sx1 = x;
+      }
+    }
+    if (sx1 > sx0) waistSpan = [sx0, sx1 + 1];
+  }
   let bx0 = w;
   let by0 = h;
   let bx1 = -1;
@@ -731,7 +859,7 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
       if (y > by1) by1 = y;
     }
   }
-  return { rgba, box: bx1 >= 0 ? [bx0, by0, bx1 + 1, by1 + 1] : null, waist };
+  return { rgba, box: bx1 >= 0 ? [bx0, by0, bx1 + 1, by1 + 1] : null, waist, waistSpan };
 }
 
 /** Ergebnis von `outerwearHalo`: Pixel des KI-Bilds seitlich neben Jacke/Sakko, eng beschnitten. */
@@ -742,7 +870,7 @@ export interface HaloLayer {
 
 /** Breite des Saums neben der Jacke (Anteil der Bildbreite) und wie tief er reicht (Anteil der Jackenhöhe). */
 const HALO_REACH = 0.08;
-const HALO_DEPTH = 0.5;
+const HALO_DEPTH = 0.9;
 
 /**
  * Überlappung im Studio: Ein Oberteil wurde allein angezogen und ist oft breiter als die Jacke darüber

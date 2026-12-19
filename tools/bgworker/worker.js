@@ -294,6 +294,7 @@ async function fitImage(msg) {
     png: out.toDataURL('image/png'),
     box: [x0 / w, y0 / h, x1 / w, y1 / h],
     waist: refined.waist != null ? refined.waist / h : undefined,
+    waistSpan: refined.waistSpan ? [refined.waistSpan[0] / w, refined.waistSpan[1] / w] : undefined,
     halo,
     coverage: result.coverage,
     reliable: result.reliable,

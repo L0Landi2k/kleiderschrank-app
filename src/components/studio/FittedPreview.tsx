@@ -9,7 +9,8 @@ import { hasFit, studioBase } from '@/services/studio/fit';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors } from '@/theme';
 
-import { fitCanvas, layerOrderFor, tuckedOrder, tuckLine } from './layout';
+import { fitCanvas, layerOrderFor, tuckedOrder, tuckLine, tuckSpan } from './layout';
+import { TuckedClip } from './TuckedClip';
 
 /** true, wenn jedes Teil eine aktuelle Studio-Ebene hat: Dann gibt es das Outfit sofort als Vorschau. */
 export function usePreviewReady(garments: Garment[]): boolean {
@@ -45,19 +46,24 @@ export function FittedPreview({ garments, tuck, style, testID }: { garments: Gar
           {order.map((category) => {
             const layer = byCategory[category]?.fitted;
             if (!layer) return null;
-            const [x0, y0, x1, y1] = layer.box;
-            const clip = category === 'tops' && tuckedAt != null;
-            return (
-              <View key={category} style={clip ? [styles.clip, { width: W, height: tuckedAt * H }] : StyleSheet.absoluteFill} pointerEvents="none">
+            const content = (
+              <>
                 {layer.halo ? (
                   <Image source={{ uri: layer.halo.uri }} style={boxStyle(layer.halo.box, W, H)} contentFit="fill" transition={120} />
                 ) : null}
-                <Image
-                  source={{ uri: layer.uri }}
-                  style={{ position: 'absolute', left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H }}
-                  contentFit="fill"
-                  transition={120}
-                />
+                <Image source={{ uri: layer.uri }} style={boxStyle(layer.box, W, H)} contentFit="fill" transition={120} />
+              </>
+            );
+            if (category === 'tops' && tuckedAt != null && bottoms) {
+              return (
+                <TuckedClip key={category} W={W} H={H} line={tuckedAt} span={tuckSpan(bottoms.box, bottoms.waistSpan)}>
+                  {content}
+                </TuckedClip>
+              );
+            }
+            return (
+              <View key={category} style={StyleSheet.absoluteFill} pointerEvents="none">
+                {content}
               </View>
             );
           })}
@@ -74,5 +80,4 @@ export function boxStyle([x0, y0, x1, y1]: [number, number, number, number], W: 
 
 const styles = StyleSheet.create({
   box: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tile, overflow: 'hidden' },
-  clip: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
 });

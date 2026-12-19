@@ -77,10 +77,21 @@ describe('fitMask', () => {
 
   it('Maskenbild, das das Teil größtenteils verfehlt, gilt als unzuverlässig', () => {
     const base = scene();
-    const dressed = scene({ x0: 40, y0: 50, x1: 80, y1: 130, rgb: [30, 60, 160] });
+    // Zweifarbiges Teil: Die Maske trifft nur den blauen Streifen oben, der rote Rest fehlt.
+    const dressed = scene({ x0: 40, y0: 50, x1: 80, y1: 130, rgb: [200, 40, 40] });
+    for (let y = 50; y < 62; y++) for (let x = 40; x < 80; x++) dressed.set([30, 60, 160], (y * W + x) * 4);
     const matte = greenMatte(40, 50, 80, 62, dressed);
     const r = fitMask(base, dressed, W, H, 'tops', matte);
     expect(r.reliable).toBe(false);
+  });
+
+  it('Lückenhaftes Maskenbild wird in den Farben des Teils ergänzt (z. B. grün gefärbte Ärmel)', () => {
+    const base = scene();
+    const dressed = scene({ x0: 40, y0: 50, x1: 80, y1: 130, rgb: [30, 60, 160] });
+    const matte = greenMatte(40, 50, 80, 62, dressed);
+    const r = fitMask(base, dressed, W, H, 'tops', matte);
+    expect(r.alpha[110 * W + 60]).toBe(255);
+    expect(r.reliable).toBe(true);
   });
 });
 
