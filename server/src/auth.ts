@@ -1,3 +1,4 @@
+import { leaveHousehold } from './household';
 import { PLANS, type BillingPeriod, type PlanId } from '../../src/domain/plans';
 
 import { guardConfig, logEvent } from './guard';
@@ -240,6 +241,8 @@ export async function recover(request: Request, env: Env): Promise<Response> {
 
 /** DELETE /v1/me – Konto mit allen Daten löschen (Pflicht in beiden Stores). */
 export async function deleteAccount(env: Env, user: User): Promise<Response> {
+  // Haushalt verlassen (geteilter Schrank und Vorschläge weg), bevor das Konto verschwindet.
+  await leaveHousehold(env, user.id);
   let cursor: string | undefined;
   do {
     const list = await env.BACKUP.list({ prefix: `${user.id}/`, cursor });

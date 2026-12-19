@@ -55,7 +55,8 @@ function check(status: number, body: string): void {
   throw new TransferError(status, message, type);
 }
 
-export async function upload(uri: string, name: string): Promise<void> {
+/** `route`: Zielweg auf dem Server (Sicherung oder geteilter Schrank im Haushalt). */
+export async function upload(uri: string, name: string, route = '/v1/backup/files'): Promise<void> {
   let source = uri;
   if (uri.startsWith('data:')) {
     // Data-URIs (selten auf dem Gerät) erst als Datei ablegen.
@@ -64,7 +65,7 @@ export async function upload(uri: string, name: string): Promise<void> {
   }
   let result: FileSystem.FileSystemUploadResult;
   try {
-    result = await FileSystem.uploadAsync(`${BACKEND_URL}/v1/backup/files/${encodeURIComponent(name)}`, source, {
+    result = await FileSystem.uploadAsync(`${BACKEND_URL}${route}/${encodeURIComponent(name)}`, source, {
       httpMethod: 'PUT',
       uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
       headers: { authorization: `Bearer ${await token()}`, 'content-type': mimeOf(name) },

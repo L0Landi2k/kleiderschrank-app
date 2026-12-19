@@ -92,7 +92,7 @@ Foto hochladen möchtest, kannst du das mitgelieferte Standard-Modell nutzen.
     Training verwendet und 55 Tage zur Missbrauchserkennung gespeichert.
   - Mit beiden Anbietern gelten deren Bedingungen zur Auftragsverarbeitung (Art. 28 DSGVO).
 - Unser Server speichert die Bilder bei der Weiterleitung an die KI-Dienste **nicht**; er zählt nur Kosten und Kontingent.
-  (Gespeichert werden Bilder nur in den Funktionen, die das ausdrücklich beschreiben: Cloud-Sicherung, Shop-Eingang, Abstimmung, Marktplatz.)
+  (Gespeichert werden Bilder nur in den Funktionen, die das ausdrücklich beschreiben: Cloud-Sicherung, Shop-Eingang, Abstimmung, Marktplatz, Partner-Verknüpfung.)
 - KI-erzeugte Bilder (Shop-Fotos, persönliches Modell, Anproben) sind in der App als „KI-generiert“ gekennzeichnet. Über diese
   Kennzeichnung kannst du ein unpassendes oder anstößiges Ergebnis per E-Mail an support@tuckly.de melden.
 
@@ -234,10 +234,29 @@ Adresse in unserer Liste bei Brevo; Brevo speichert dazu Zeitpunkt und IP-Adress
 schreiben wir dir nichts weiter.
 Wir löschen deine Adresse, wenn du dich abmeldest, spätestens 6 Monate nach der Start-Nachricht.
 
+### 3.18 Partner verknüpfen (freiwillig)
+
+Du kannst deinen Kleiderschrank mit **einer** weiteren Person verbinden („Partner & Familie“). Dafür erzeugt eine von euch einen
+Einladungscode (7 Tage gültig, einmal einlösbar; wir speichern nur einen Hash davon), die andere gibt ihn ein. Dabei verarbeiten wir:
+
+- den **Namen**, den du für die Verknüpfung angibst (Vorname oder Spitzname, frei wählbar), und deine Freigaben,
+- deinen **geteilten Schrank**, solange du „Meinen Schrank teilen“ eingeschaltet hast: die freigestellten Bilder deiner Teile und die
+  Angaben, die ein Outfit braucht (Art, Farben, Muster, Passform, Jahreszeit, Anlässe, wie oft getragen). **Nicht** geteilt werden Tagebuch,
+  Preise, Marken, Notizen, Originalfotos und aussortierte Teile. Dein persönliches Studio-Modell (ein KI-Bild von dir) wird nur
+  geteilt, wenn du den eigenen Schalter „Mein Modell teilen“ einschaltest; dann auch die daran angepassten Teil-Ebenen,
+- **Outfit-Vorschläge** zwischen euch (Kennungen der Teile, optional eine kurze Nachricht).
+
+Empfänger ist ausschließlich die Person, mit der du dich verbunden hast. Die Daten liegen auf unserem Server bei Cloudflare.
+Schaltest du das Teilen aus, löschen wir deinen geteilten Schrank sofort vom Server; löst eine von euch die Verknüpfung oder löscht
+ihr Konto, löschen wir zusätzlich alle Vorschläge. Bilder, die die App der anderen Person schon geladen hat, entfernt sie beim
+nächsten Abgleich aus ihrem Zwischenspeicher. Vorschläge löschen wir spätestens nach 30 Tagen.
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Funktion, die du selbst einschaltest).
+
 ## 4. Empfänger und Übermittlung in Drittländer
 
 Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo,
-sowie Apple bzw. Google als Stores und – nur beim Marktplatz – Stripe und die jeweilige Vertragspartnerin.
+sowie Apple bzw. Google als Stores und – nur beim Marktplatz – Stripe und die jeweilige Vertragspartnerin. Wenn du deinen Schrank
+mit einer Person verknüpfst (3.18), sieht diese Person, was du für sie freigibst.
 
 Einige Anbieter haben ihren Sitz in den USA oder verarbeiten Daten dort. Die Übermittlung stützt sich auf den
 **Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework** (Art. 45 DSGVO), soweit der Anbieter zertifiziert ist,
@@ -249,6 +268,7 @@ und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 - Konto auf dem Server: bis du das Konto löschst.
 - Cloud-Sicherung: bis du sie oder dein Konto löschst.
 - Abstimmungen: Bilder und Stimmen 7 Tage, Endergebnis weitere 30 Tage.
+- Partner-Verknüpfung: geteilter Schrank, bis du das Teilen ausschaltest oder die Verknüpfung endet; Vorschläge höchstens 30 Tage; Einladungscode 7 Tage.
 - Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.
 - Missbrauchsprotokoll: 90 Tage. Hashes bekannter Geräte: solange es kostenlose Kontingente gibt.
 - KI-Anbieter: siehe 3.3. Abrechnungsdaten: gesetzliche Fristen (bis zu 10 Jahre).

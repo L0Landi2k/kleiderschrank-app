@@ -57,9 +57,10 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-export async function upload(uri: string, name: string): Promise<void> {
+/** `route`: Zielweg auf dem Server (Sicherung oder geteilter Schrank im Haushalt). */
+export async function upload(uri: string, name: string, route = '/v1/backup/files'): Promise<void> {
   const blob = await (await fetch(uri)).blob();
-  const res = await send(`${BACKEND_URL}/v1/backup/files/${encodeURIComponent(name)}`, {
+  const res = await send(`${BACKEND_URL}${route}/${encodeURIComponent(name)}`, {
     method: 'PUT',
     body: blob,
     headers: { authorization: `Bearer ${await token()}`, 'content-type': blob.type || 'application/octet-stream' },

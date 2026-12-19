@@ -1,3 +1,4 @@
+import { useHouseholdStore } from '@/store/household';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -58,6 +59,7 @@ export function AccountSection() {
           ) {
             await run('delete', async () => {
               await deleteAccount();
+              useHouseholdStore.getState().reset();
               useAccount.getState().clear();
               // Sicherung lag im Konto und ist mit gelöscht.
               useBackup.getState().reset();

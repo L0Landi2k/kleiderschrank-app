@@ -1,3 +1,6 @@
+import { PartnerTeaser } from '@/components/household/PartnerTeaser';
+import { useHousehold } from '@/services/household';
+import { useHouseholdStore } from '@/store/household';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -122,6 +125,9 @@ export default function TodayScreen() {
     if (running) void checkTripForecast(running);
   });
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // Neuer Outfit-Vorschlag vom Partner: geht Reise, Rückblick und Serie vor (persönlich und selten).
+  const household = useHousehold();
+  const partnerNews = useHouseholdStore((s) => s.incoming.filter((x) => x.status === 'new').length);
 
   const [occasion, setOccasion] = useState<OccasionId>(() => defaultOccasion(now));
   const rule = resolveOccasion(occasion, customOccasions);
@@ -324,6 +330,8 @@ export default function TodayScreen() {
               ein abgemeldetes Handy (Konto umgezogen) geht allem vor. */}
           {planning ? null : signedOut ? (
             <SignedOutNotice flat />
+          ) : partnerNews && household?.partner ? (
+            <PartnerTeaser name={household.partner.name} count={partnerNews} />
           ) : teaserTrip ? (
             <TripTeaser trip={teaserTrip} />
           ) : recapMonth ? (
