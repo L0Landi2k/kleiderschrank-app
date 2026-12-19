@@ -54,7 +54,7 @@ Logik: `src/domain/offers.ts`, Kauf: `src/services/purchases`, Server-Belohnunge
    - App Store: Rückgewinnungsangebot (Win-back Offer) für `plus_monthly`, Kennung `rueckkehr`, 1,99 € für 1 Monat.
 5. **Kündigungsangebot** (2 Monate zum halben Preis): RevenueCat → Customer Center einrichten (Kündigungs-Umfrage mit „Zu teuer“ →
    Werbeangebot). Google: Angebot mit Tag `halbpreis`, App Store: Werbeangebot `halbpreis`, je 50 % für 2 Monate an den Monatsabos.
-   Die App öffnet das Customer Center unter Abo → „Abo verwalten“ (ab der nächsten App-Version mit `react-native-purchases-ui`;
+   Die App öffnet das Customer Center unter Abo → „Abo verwalten“ (ab der nächsten App-Version mit `react-native-purchases-ui` 11.1, passend zu `react-native-purchases`;
    ältere Apps landen wie bisher in der Store-Verwaltung).
 
 Kostproben (erster Koffer, drei Vorschläge, Wochenplan, Schrankwert) und die 8 Hinweise brauchen nichts im Store.
