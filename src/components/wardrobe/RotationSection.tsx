@@ -7,8 +7,10 @@ import { ExpandRow } from '@/components/ExpandRow';
 import { Button, Notice, RadioRow, TextLink, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import { formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
+import { VALUE_TOTAL_MIN_ITEMS } from '@/domain/tasters';
+import { NUDGE_KINDS, nudgeLabel } from '@/domain/nudges';
 import { activeGarments, archivedGarments, STALE_DAY_OPTIONS, staleGarments } from '@/domain/rotation';
-import { t, tp } from '@/i18n';
+import { locale, t, tp } from '@/i18n';
 import { calendarAvailable, calendarPermission, requestCalendar } from '@/services/calendar';
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
 import { PlusRow } from '@/components/account/PlusRow';
@@ -33,6 +35,23 @@ export function ValueSection() {
   const withPrice = active.filter((g) => g.price != null && g.price > 0);
   const paid = withPrice.reduce((sum, g) => sum + (g.price ?? 0), 0);
   const valueIncluded = useFeature('value');
+  if (!valueIncluded && active.length >= VALUE_TOTAL_MIN_ITEMS && value.mid > 0) {
+    // Kostprobe ohne KI-Kosten: die Gesamtsumme aus der Erkennung. Werte je Teil und Verkaufen gibt es mit Plus.
+    const rounded = Math.max(10, Math.round(value.mid / 10) * 10);
+    return (
+      <>
+        <View>
+          <Txt variant="display" testID="wardrobe-value-total">
+            {t('rund {value}', { value: rounded.toLocaleString(locale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) })}
+          </Txt>
+          <Txt variant="caption">
+            {tp(active.length, 'So viel ist dein Teil aus zweiter Hand ungefähr wert.', 'So viel sind deine {count} Teile aus zweiter Hand ungefähr wert.')}
+          </Txt>
+        </View>
+        <PlusRow feature="value" testID="wardrobe-value-locked" text={t('Was jedes einzelne Teil wert ist und wie du Aussortiertes verkaufst, zeigt dir Plus.')} />
+      </>
+    );
+  }
   if (!valueIncluded) {
     return (
       <PlusRow
@@ -130,7 +149,7 @@ export function RotationSection() {
 
 /** Profil: Benachrichtigungen (Outfit des Tages, Outfit für morgen, Ladenhüter) mit Uhrzeit. */
 export function RemindersSection() {
-  const { staleNotify, dailyNotify, dailyHour, eveningNotify, eveningHour, set } = useReminders();
+  const { staleNotify, dailyNotify, dailyHour, eveningNotify, eveningHour, nudgeOff, set } = useReminders();
 
   const update = (patch: Parameters<typeof set>[0]) => {
     set(patch);
@@ -195,6 +214,26 @@ export function RemindersSection() {
         value={staleNotify}
         onChange={(on) => void toggle('staleNotify', on)}
       />
+      <ExpandRow testID="notify-more" icon="notifications-outline" label={t('Weitere Hinweise')} value={t('{on} von {all}', { on: NUDGE_KINDS.length - nudgeOff.length, all: NUDGE_KINDS.length })} divider>
+        <Txt variant="small" muted>
+          {t('Nur wenn sich etwas lohnt, höchstens einer am Tag und vier in der Woche, nie zwischen 21 und 7 Uhr. Öffnest du eine Art dreimal nicht, kommt sie seltener.')}
+        </Txt>
+        {NUDGE_KINDS.map((kind) => (
+          <ToggleRow
+            key={kind}
+            testID={`notify-nudge-${kind}`}
+            label={nudgeLabel(kind)}
+            value={!nudgeOff.includes(kind)}
+            onChange={(on) => {
+              if (on && !nudgeOff.includes(kind)) return;
+              void (async () => {
+                if (on && !(await requestReminderPermission())) return;
+                update({ asked: true, nudgeOff: on ? nudgeOff.filter((k) => k !== kind) : [...nudgeOff, kind] });
+              })();
+            }}
+          />
+        ))}
+      </ExpandRow>
     </>
   );
 }

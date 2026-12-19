@@ -28,6 +28,37 @@ Wirkt ab dem nächsten Push auf `main` (Update + APK). Abschaltbar für Nutzerin
 
 Die App kauft unter der anonymen Konto-ID (`u_…`); „Käufe wiederherstellen“ zieht ein Abo auf ein neues Konto um (Server: Ereignis TRANSFER).
 
+### 2a. Abo-Angebote (Jahresabo-Wechsel, Einladung, Rückkehr, Kündigung)
+
+Alles ist gebaut und bleibt unsichtbar, bis das jeweilige Angebot im Store existiert (die App fragt RevenueCat, ob es das Angebot gibt).
+Logik: `src/domain/offers.ts`, Kauf: `src/services/purchases`, Server-Belohnungen: `server/src/rewards.ts`.
+
+1. **Jahresabo-Wechsel** (nach Monat 1 und 3, Karte auf „Heute“ + Hinweis, danach nur auf der Abo-Seite): erstes Jahr 11 Monate zum
+   Preis von Plus 49,99 € bzw. Premium 84,99 €.
+   - Google Play: an `plus_yearly` und `premium_yearly` je ein Angebot mit Tag `jahreswechsel` (Einführungspreis für einen Zeitraum,
+     Berechtigung „Entwickler-bestimmt“).
+   - App Store: Werbeangebot (Promotional Offer) mit Kennung `jahreswechsel` an beiden Jahresabos; in RevenueCat den
+     In-App-Purchase-Schlüssel (`.p8`) hinterlegen, sonst kann das SDK Werbeangebote nicht signieren.
+2. **Einladung** (Eingeladene: 1 Monat Plus gratis; Einladende: 1 Gratismonat, sobald die Freundin zahlt, höchstens 10-mal):
+   - Google Play: an `plus_monthly` ein Angebot mit Tag `einladung` (kostenloser Zeitraum 1 Monat, „Entwickler-bestimmt“).
+   - App Store: eigener Angebotscode (Custom Offer Code) für `plus_monthly`, 1 Monat gratis. Den Code als `INVITE_OFFER_CODE_IOS`
+     und die numerische App-ID als `APPLE_APP_ID` in `server/wrangler.toml` eintragen.
+   - Gratismonat der Einladenden: Der Server verlängert ein laufendes Abo über die RevenueCat-API (Google: `defer`, Apple: `extend`,
+     höchstens zweimal im Jahr) oder schenkt einen Monat Plus, wenn kein Abo läuft. Dafür den **geheimen** RevenueCat-API-Schlüssel
+     (v1, `sk_…`) als GitHub-Secret `REVENUECAT_API_KEY` setzen (Workflow „Server“ überträgt ihn).
+   - Danach `REFERRAL_GIFT_MONTH = "1"` in `server/wrangler.toml` (Einladungen selbst brauchen `POLLS_ENABLED = "1"`, siehe Abstimmung).
+3. **Partner-Geschenk**: Wer kostenlos einem Haushalt beitritt, bekommt einmal (je Gerät) einen Monat Plus mit Probe-Mengen.
+   Braucht nichts im Store, läuft mit `HOUSEHOLD_ENABLED`.
+4. **Rückkehr** (30 Tage nach Abo-Ende, Abo-Seite): erster Monat Plus für 1,99 €.
+   - Google Play: an `plus_monthly` ein Angebot mit Tag `rueckkehr` (Einführungspreis 1,99 € für 1 Monat, Berechtigung „Rückgewinnung“).
+   - App Store: Rückgewinnungsangebot (Win-back Offer) für `plus_monthly`, Kennung `rueckkehr`, 1,99 € für 1 Monat.
+5. **Kündigungsangebot** (2 Monate zum halben Preis): RevenueCat → Customer Center einrichten (Kündigungs-Umfrage mit „Zu teuer“ →
+   Werbeangebot). Google: Angebot mit Tag `halbpreis`, App Store: Werbeangebot `halbpreis`, je 50 % für 2 Monate an den Monatsabos.
+   Die App öffnet das Customer Center unter Abo → „Abo verwalten“ (ab der nächsten App-Version mit `react-native-purchases-ui`;
+   ältere Apps landen wie bisher in der Store-Verwaltung).
+
+Kostproben (erster Koffer, drei Vorschläge, Wochenplan, Schrankwert) und die 8 Hinweise brauchen nichts im Store.
+
 ## 3. Store-Builds (EAS)
 
 Workflow **Actions → „Store-Build (Play / App Store)“** von Hand starten (Plattform wählen, optional „einreichen“).

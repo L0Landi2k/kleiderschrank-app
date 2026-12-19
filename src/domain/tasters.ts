@@ -15,6 +15,9 @@ export type TasterKind = (typeof TASTER_KINDS)[number];
 /** Gesamtwert des Schranks ab so vielen Teilen auch ohne Abo. */
 export const VALUE_TOTAL_MIN_ITEMS = 15;
 
+/** So viele Vorschläge zeigt die Kostprobe „mehr Vorschläge“. */
+export const TASTER_SUGGESTIONS = 3;
+
 /** Merker je Kostprobe: Tag des Starts (YYYY-MM-DD) und ggf. die Reise, die damit gepackt wurde. */
 export interface TasterUse {
   date: string;
@@ -24,23 +27,38 @@ export type TasterLog = Partial<Record<TasterKind, TasterUse>>;
 
 export type TasterState = 'available' | 'active' | 'used';
 
+type TripLite = { id: string; createdAt: number };
+
+function localIso(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Die Reise der Kostprobe: gemerkt, sonst die erste, die ab dem Start der Kostprobe angelegt wurde. */
+export function tasterTripId(log: TasterLog | undefined, trips: readonly TripLite[]): string | undefined {
+  const use = log?.trip;
+  if (!use) return undefined;
+  if (use.tripId) return use.tripId;
+  return [...trips].filter((t) => localIso(t.createdAt) >= use.date).sort((a, b) => a.createdAt - b.createdAt)[0]?.id;
+}
+
 /**
  * Stand einer Kostprobe. Vorschläge und Wochenplan gelten den ganzen Tag, an dem sie begonnen wurden;
  * der Koffer gilt für die eine Reise, die damit angelegt wurde (bis sie gelöscht ist).
  */
-export function tasterState(kind: TasterKind, log: TasterLog | undefined, today: string, tripIds: readonly string[] = []): TasterState {
+export function tasterState(kind: TasterKind, log: TasterLog | undefined, today: string, trips: readonly TripLite[] = []): TasterState {
   const use = log?.[kind];
   if (!use) return 'available';
-  if (kind === 'trip') return !use.tripId || tripIds.includes(use.tripId) ? 'active' : 'used';
+  if (kind === 'trip') {
+    const id = tasterTripId(log, trips);
+    return !id || trips.some((t) => t.id === id) ? 'active' : 'used';
+  }
   return use.date === today ? 'active' : 'used';
 }
 
-/** Darf diese Reise mit der Kostprobe angesehen werden? (Weitere Reisen brauchen das Abo.) */
-export function tripCoveredByTaster(log: TasterLog | undefined, tripId: string | undefined, tripIds: readonly string[]): boolean {
-  const use = log?.trip;
-  if (!use) return false;
-  if (!use.tripId) return !tripId || tripIds.length === 0;
-  return !tripId || use.tripId === tripId;
+/** Darf mit der Kostprobe noch eine Reise angelegt werden? (Nur die erste; weitere brauchen das Abo.) */
+export function tasterAllowsNewTrip(log: TasterLog | undefined, trips: readonly TripLite[]): boolean {
+  return !!log?.trip && !tasterTripId(log, trips);
 }
 
 /** Knopftext auf der Sperrseite. */
@@ -49,7 +67,7 @@ export function tasterButton(kind: TasterKind): string {
     case 'trip':
       return t('Ersten Koffer gratis packen');
     case 'moreSuggestions':
-      return t('Heute alle Vorschläge ansehen');
+      return t('Heute drei Vorschläge ansehen');
     case 'weekPlan':
       return t('Eine Woche gratis planen');
   }

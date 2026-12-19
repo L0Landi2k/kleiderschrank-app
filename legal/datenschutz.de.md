@@ -160,7 +160,9 @@ abstimmt, und speichern einen Hash der IP-Adresse gegen Massenklicks. Die Seite 
 Dritter und setzt keine Tracking-Cookies. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO, § 25 Abs. 2 Nr. 2 TDDDG.
 
 Einladungscode: Wir speichern, wer wen eingeladen hat (Kontokennungen) und gehashte Gerätekennungen, damit ein Bonus je Gerät nur einmal
-vergeben wird.
+vergeben wird. Für den Gratismonat der Einladenden merken wir uns, wann die eingeladene Person zum ersten Mal ein Abo bezahlt hat
+(nur Datum, kein Betrag), und verlängern ein laufendes Abo über RevenueCat beim jeweiligen Store um einen Monat. Wer kostenlos
+einem Haushalt beitritt, bekommt einmal je Gerät einen Monat Plus; dafür speichern wir eine gehashte Gerätekennung.
 
 ### 3.10 Marktplatz (erst aktiv, wenn freigeschaltet)
 
@@ -187,7 +189,8 @@ deinem Gerät** ausgewertet und nicht an uns oder Dritte übertragen. Den Zugrif
 
 ### 3.13 Erinnerungen
 
-Erinnerungen (z. B. abends „Was ziehst du morgen an?“) sind **lokale Benachrichtigungen** auf deinem Gerät. Wir nutzen keinen
+Erinnerungen und Hinweise (z. B. abends „Was ziehst du morgen an?“, vor einer Reise oder einem Wetterumschwung) sind
+**lokale Benachrichtigungen** auf deinem Gerät; sie werden aus den Daten auf dem Gerät geplant, Termine aus dem Kalender verlassen es nicht. Wir nutzen keinen
 Push-Dienst und speichern keine Push-Token.
 
 ### 3.14 Absturz- und Fehlerberichte (Sentry)

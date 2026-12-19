@@ -123,6 +123,9 @@ page with a random URL. Anyone with the link can view and vote. After 7 days we 
 visible to you for 30 more days. Voters: the page sets one strictly necessary cookie (random ID) so each person votes once and stores a
 hash of the IP address against mass voting; no scripts, third-party content or tracking. Legal basis: Art. 6(1)(f) GDPR, § 25(2) no. 2
 TDDDG. Referral codes: we store who invited whom (account IDs) and hashed device IDs so a bonus is granted once per device.
+For the inviter's free month we note when the invited person first paid for a subscription (date only, no amount) and extend a running
+subscription by one month at the store via RevenueCat. Anyone who joins a household for free gets one month of Plus once per device; for
+this we store a hashed device ID.
 
 ### 3.10 Marketplace (only once enabled)
 
@@ -143,7 +146,8 @@ If you allow it, the app reads events from your device calendar to suggest occas
 
 ### 3.13 Reminders
 
-Reminders are **local notifications** on your device. We use no push service and store no push tokens.
+Reminders and tips (e.g. before a trip or a change in the weather) are **local notifications** on your device, planned from the data on
+the device; calendar events never leave it. We use no push service and store no push tokens.
 
 ### 3.14 Crash reports (Sentry)
 

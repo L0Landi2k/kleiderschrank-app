@@ -1,3 +1,5 @@
+import type { TasterLog } from './tasters';
+
 /**
  * Zentrales Datenmodell der App. Alle Schichten (Store, KI, Outfit-Engine, UI)
  * arbeiten ausschließlich mit diesen Typen.
@@ -418,6 +420,10 @@ export interface Profile {
   styleQuizDismissed?: boolean;
   /** Zuletzt beantwortete Saisonwechsel-Nachfrage (Kennung wie „2026-winter“). */
   seasonPromptDone?: string;
+  /** Genutzte Kostproben von Abo-Funktionen (kostenlose Stufe, je einmal), siehe `tasters.ts`. */
+  tasters?: TasterLog;
+  /** Jahresabo-Angebote (Stufe 1 bzw. 3), die schon gezeigt und weggeklickt wurden. */
+  yearlyOfferSeen?: number[];
 }
 
 /** Ergebnis eines Outfit-Vorschlags der Engine. */

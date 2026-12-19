@@ -32,6 +32,12 @@ MARKET_ENABLED = "0"
 MARKET_TESTERS = ""
 # Freundinnen-Abstimmung „Welches Outfit?“ + Einladungsbonus: aus bis zum Store-Start ("1" = an). Tester: Konto-IDs kommagetrennt.
 POLLS_ENABLED = "0"
+# Einladen: "1" = Freundin bekommt 1 Monat Plus gratis über das Store-Angebot „einladung“ (erst nach Einrichtung in
+# Play Console/App Store Connect, siehe docs/store-release.md). Die Einladende bekommt ihren Monat, sobald die Freundin zahlt.
+REFERRAL_GIFT_MONTH = "0"
+# Apple: eigener Angebotscode für die Eingeladene und die App-Store-ID (Zahl) für den Einlöse-Link.
+INVITE_OFFER_CODE_IOS = ""
+APPLE_APP_ID = ""
 POLLS_TESTERS = ""
 # Öffentliche Adresse der Abstimmungsseiten /p/<id> (leer = Adresse des Workers). Store-Link für Einladungen (leer = ohne).
 POLLS_PUBLIC_URL = ""

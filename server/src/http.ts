@@ -56,6 +56,8 @@ export interface Env {
   REVENUECAT_API_KEY?: string;
   /** Nur Tests: andere Adresse für die RevenueCat-API. */
   REVENUECAT_BASE_URL?: string;
+  /** "1" = Einladungen versprechen „1 Monat Plus gratis“ (erst einschalten, wenn die Store-Angebote eingerichtet sind). */
+  REFERRAL_GIFT_MONTH?: string;
   /** Einladungs-Angebot im App Store: eigener Angebotscode (Offer Code) für „1 Monat Plus gratis“; leer = nur Google. */
   INVITE_OFFER_CODE_IOS?: string;
   /** App-Store-ID der App (Zahl), für den Einlöse-Link des Angebotscodes. */

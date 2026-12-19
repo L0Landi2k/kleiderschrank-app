@@ -4,9 +4,12 @@ import { View } from 'react-native';
 
 import { Button, EmptyState, Header, IconButton, Screen, TextLink } from '@/components/ui';
 import { featureLabel, STORE_TRIAL_DAYS, type PlanFeature } from '@/domain/plans';
+import { tasterButton, tasterNote, type TasterKind } from '@/domain/tasters';
 import { t } from '@/i18n';
 import { useFeature } from '@/store/account';
 import { spacing } from '@/theme';
+
+import { useTaster } from './useTaster';
 
 type IconName = Parameters<typeof EmptyState>[0]['icon'];
 
@@ -38,8 +41,11 @@ export function useOpenPlans(): (feature?: PlanFeature) => void {
   return (feature) => router.push((feature ? `/plans?from=${feature}` : '/plans') as never);
 }
 
-/** Inhalt der Sperre: Symbol, Nutzen, Angebot. Deine Teile und alles Kostenlose bleiben. */
-export function FeatureLocked({ feature, icon = 'sparkles-outline' }: { feature: PlanFeature; icon?: IconName }) {
+/**
+ * Inhalt der Sperre: Symbol, Nutzen, Angebot. Deine Teile und alles Kostenlose bleiben.
+ * Mit `onTaster` steht die einmalige Kostprobe als erster Knopf da (kostet uns nichts, zeigt den Nutzen).
+ */
+export function FeatureLocked({ feature, icon = 'sparkles-outline', taster, onTaster }: { feature: PlanFeature; icon?: IconName; taster?: TasterKind; onTaster?: () => void }) {
   const router = useRouter();
   const openPlans = useOpenPlans();
   return (
@@ -47,12 +53,16 @@ export function FeatureLocked({ feature, icon = 'sparkles-outline' }: { feature:
       <EmptyState
         icon={icon}
         title={t('{what} gibt es mit Plus', { what: featureLabel(feature) })}
-        text={featurePitch(feature)}
+        text={taster && onTaster ? `${featurePitch(feature)}\n\n${tasterNote(taster)}` : featurePitch(feature)}
         action={
           <View style={{ gap: spacing.sm, alignItems: 'center' }}>
+            {taster && onTaster ? (
+              <Button testID="feature-locked-taster" icon="gift-outline" label={tasterButton(taster)} onPress={onTaster} />
+            ) : null}
             <Button
               testID="feature-locked-plans"
               icon="sparkles-outline"
+              variant={taster && onTaster ? 'secondary' : undefined}
               label={t('{days} Tage gratis testen', { days: STORE_TRIAL_DAYS })}
               onPress={() => openPlans(feature)}
             />
@@ -68,10 +78,30 @@ export function FeatureLocked({ feature, icon = 'sparkles-outline' }: { feature:
  * Ganzer Bildschirm hinter einer Abo-Funktion. Ohne die Funktion steht statt des Inhalts die Sperre;
  * `back` für Seiten außerhalb der Reiter (Zurück-Pfeil oben links).
  */
-export function FeatureGate({ feature, title, icon, back, children }: { feature: PlanFeature; title: string; icon?: IconName; back?: boolean; children: ReactNode }) {
+export function FeatureGate({
+  feature,
+  title,
+  icon,
+  back,
+  taster,
+  newTrip,
+  children,
+}: {
+  feature: PlanFeature;
+  title: string;
+  icon?: IconName;
+  back?: boolean;
+  /** Einmalige Kostprobe für die kostenlose Stufe (siehe `tasters.ts`). */
+  taster?: TasterKind;
+  /** Reise anlegen: mit der Kostprobe nur die erste. */
+  newTrip?: boolean;
+  children: ReactNode;
+}) {
   const router = useRouter();
   const allowed = useFeature(feature);
-  if (allowed) return children;
+  const tasting = useTaster(taster ?? 'trip');
+  const tasterOpen = !!taster && tasting.state === 'active' && (!newTrip || tasting.allowsNewTrip);
+  if (allowed || tasterOpen) return children;
   return (
     <Screen>
       <Header
@@ -88,7 +118,7 @@ export function FeatureGate({ feature, title, icon, back, children }: { feature:
           ) : undefined
         }
       />
-      <FeatureLocked feature={feature} icon={icon} />
+      <FeatureLocked feature={feature} icon={icon} taster={taster} onTaster={taster && tasting.state === 'available' ? tasting.start : undefined} />
     </Screen>
   );
 }

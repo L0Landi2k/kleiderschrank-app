@@ -46,6 +46,7 @@ import { currentUpdate } from '@/services/updates';
 import { LinkRow, OccasionsSection, RemindersSection, RotationSection, ValueSection } from './RotationSection';
 import { useDemoLoader } from './useDemoLoader';
 import { WardrobeTypeChooser } from './WardrobeTypeChooser';
+import { useTaster } from '@/components/account/useTaster';
 
 type TestState = { status: 'idle' } | { status: 'running' } | { status: 'ok'; text: string } | { status: 'error'; text: string };
 
@@ -203,6 +204,7 @@ function WeatherSection() {
   // Kostenlose Stufe: ehrlich dazusagen, dass beides zum Abo gehört (die Seiten zeigen dann das Angebot).
   const weatherIncluded = useFeature('liveWeather');
   const tripIncluded = useFeature('trip');
+  const tripTaster = useTaster('trip').state;
   return (
     <Section title={t('Wetter und Reisen')}>
       <LinkRow
@@ -212,7 +214,7 @@ function WeatherSection() {
         value={!weatherIncluded ? t('mit Plus') : city ? city.name : t('festlegen')}
         onPress={() => router.push('/weather' as never)}
       />
-      <LinkRow testID="profile-trips" icon="briefcase-outline" label={t('Koffer packen')} value={tripIncluded ? t('Outfits und Packliste') : t('mit Plus')} onPress={openTripPlanner} divider />
+      <LinkRow testID="profile-trips" icon="briefcase-outline" label={t('Koffer packen')} value={tripIncluded || tripTaster === 'active' ? t('Outfits und Packliste') : tripTaster === 'available' ? t('einmal gratis') : t('mit Plus')} onPress={openTripPlanner} divider />
     </Section>
   );
 }

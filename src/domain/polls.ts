@@ -250,9 +250,11 @@ export const referralDue = (input: { garments: number; credited: boolean; invite
   !input.credited && input.garments >= REFERRAL.minGarments && (input.now ?? Date.now()) >= referralReadyAt(input.inviteeCreatedAt);
 
 /** Text zum Weitergeben des eigenen Codes. */
-export function referralShareText(code: string, appUrl?: string | null): string {
+export function referralShareText(code: string, appUrl?: string | null, giftMonth = false): string {
   const lines = [
-    t('Ich plane meine Outfits mit der App „Kleiderschrank“. Mit meinem Code {code} bekommen wir beide {bonus} Anproben extra.', { code, bonus: REFERRAL.bonusTryOns }),
+    giftMonth
+      ? t('Ich plane meine Outfits mit Tuckly. Mit meinem Code {code} bekommst du einen Monat Plus gratis.', { code })
+      : t('Ich plane meine Outfits mit der App „Kleiderschrank“. Mit meinem Code {code} bekommen wir beide {bonus} Anproben extra.', { code, bonus: REFERRAL.bonusTryOns }),
     t('Einlösen im Profil unter „Einladungscode eingeben“.'),
   ];
   if (appUrl) lines.push(appUrl);

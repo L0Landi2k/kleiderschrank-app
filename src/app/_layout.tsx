@@ -18,7 +18,7 @@ import { resumeFits } from '@/services/studio/fit';
 import { initReminders, syncReminders } from '@/services/reminders';
 import { resumeStudioQueue } from '@/services/studio/queue';
 import { initCrashReporting, wrapRoot } from '@/services/crash';
-import { initAccount } from '@/store/account';
+import { initAccount, useAccount } from '@/store/account';
 import { useNeedsConsent } from '@/store/consent';
 import { startBackupSync } from '@/services/backup/sync';
 import { startFamilySync } from '@/services/family';
@@ -120,14 +120,23 @@ function RootLayout() {
     void syncReminders();
     // Nach Änderungen am Schrank neu planen (gebündelt, da z. B. „Getragen“ mehrere Teile ändert).
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const unsubscribe = useWardrobe.subscribe((state, prev) => {
-      if (state.garments === prev.garments) return;
+    const later = () => {
       clearTimeout(timer);
       timer = setTimeout(() => void syncReminders(), 3000);
+    };
+    const unsubscribe = useWardrobe.subscribe((state, prev) => {
+      // Getragen (Serie), Kostproben und Pläne ändern die Hinweise ebenso.
+      if (state.garments === prev.garments && state.wearLog === prev.wearLog && state.profile === prev.profile) return;
+      later();
     });
+    // Reisen und Abo-Stand (Probezeit, Jahresabo-Angebot) ändern die Hinweise.
+    const unsubTrips = useTrips.subscribe((state, prev) => state.trips !== prev.trips && later());
+    const unsubAccount = useAccount.subscribe((state, prev) => state.status !== prev.status && later());
     return () => {
       clearTimeout(timer);
       unsubscribe();
+      unsubTrips();
+      unsubAccount();
     };
   }, [hydrated]);
 
