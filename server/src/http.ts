@@ -15,6 +15,10 @@ export interface Env {
   HOUSEHOLD_ENABLED?: string;
   /** "0" schaltet Kinderprofile ab (Status „aus“). */
   FAMILY_ENABLED?: string;
+  /** "1" schaltet den Baby-Modus für alle frei (erst nach ärztlicher Prüfung der Regeln). */
+  BABY_ENABLED?: string;
+  /** Konto-IDs (kommagetrennt), die den Baby-Modus vorab sehen. */
+  BABY_TESTERS?: string;
   ANTHROPIC_BASE_URL: string;
   GEMINI_BASE_URL: string;
   /** Marktplatz: "1" = für alle an. Sonst nur für die Konto-IDs in MARKET_TESTERS (kommagetrennt). */

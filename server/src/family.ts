@@ -21,11 +21,21 @@ interface DocRow {
 }
 
 const enabled = (env: Env) => env.FAMILY_ENABLED !== '0';
+
+/** Konten, die den Baby-Modus vor der Freigabe sehen (fachliche Prüfung, Demokonto). */
+const isBabyTester = (env: Env, userId: string) =>
+  (env.BABY_TESTERS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .includes(userId);
+/** Baby-Modus („Was zieht das Baby an?“): aus, bis die Regeln ärztlich geprüft sind (BABY_ENABLED = "1"). */
+const babyOn = (env: Env, userId: string) => env.BABY_ENABLED === '1' || isBabyTester(env, userId);
 const soloScope = (userId: string) => `u:${userId}`;
 
 async function context(env: Env, user: User): Promise<{ scope: string; householdId: string | null; maxChildren: number }> {
   const me = await env.DB.prepare('SELECT household_id FROM household_members WHERE user_id = ?').bind(user.id).first<{ household_id: string }>();
-  let max = childProfilesFor(user.plan, user.familyChildren);
+  // Prüf-Konten bekommen ein Kinderprofil, damit sich der Baby-Modus ohne Abo ansehen lässt.
+  let max = Math.max(childProfilesFor(user.plan, user.familyChildren), isBabyTester(env, user.id) ? 1 : 0);
   if (me) {
     const other = await env.DB.prepare('SELECT user_id FROM household_members WHERE household_id = ? AND user_id != ?').bind(me.household_id, user.id).first<{ user_id: string }>();
     const partner = other ? await getUser(env, other.user_id) : null;
@@ -76,7 +86,7 @@ async function status(env: Env, user: User): Promise<Response> {
   if (!enabled(env)) return json(200, { enabled: false });
   const { scope, householdId, maxChildren } = await context(env, user);
   const { doc, rev } = await load(env, user, scope, householdId);
-  return json(200, { enabled: true, maxChildren, itemsPerChild: FAMILY.itemsPerChild, shared: !!householdId, rev, doc });
+  return json(200, { enabled: true, maxChildren, itemsPerChild: FAMILY.itemsPerChild, shared: !!householdId, baby: babyOn(env, user.id), babyDemo: isBabyTester(env, user.id), rev, doc });
 }
 
 async function put(request: Request, env: Env, user: User): Promise<Response> {
