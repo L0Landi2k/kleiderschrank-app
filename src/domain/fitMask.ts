@@ -249,7 +249,7 @@ function bodyExtent(person: Uint8Array, w: number, h: number): [number, number] 
  * Ergänzt die Maske um veränderte Pixel (`diff`), deren Farbe im Teil häufig vorkommt und die zusammenhängend
  * an die Maske grenzen. Farbhistogramm mit 16 Stufen je Kanal, damit auch gemusterte Teile passen.
  */
-function repairMask(mask: Uint8Array, diff: Uint8Array, D: Float32Array, w: number, h: number): Uint8Array {
+function repairMask(mask: Uint8Array, diff: Uint8Array, D: Float32Array, B: Float32Array, w: number, h: number): Uint8Array {
   const n = w * h;
   const bin = (i: number) => ((D[i * 3] >> 4) << 8) | ((D[i * 3 + 1] >> 4) << 4) | (D[i * 3 + 2] >> 4);
   const hist = new Uint32Array(4096);
@@ -260,7 +260,49 @@ function repairMask(mask: Uint8Array, diff: Uint8Array, D: Float32Array, w: numb
     total++;
   }
   if (!total) return mask;
+  // Nachbarstufen mitzählen: Schattierte Ärmel liegen oft genau an einer Stufengrenze.
+  const near = new Uint32Array(4096);
+  for (let r = 0; r < 16; r++) {
+    for (let g = 0; g < 16; g++) {
+      for (let b = 0; b < 16; b++) {
+        let sum = 0;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dg = -1; dg <= 1; dg++) {
+            for (let db = -1; db <= 1; db++) {
+              const rr = r + dr;
+              const gg = g + dg;
+              const bb = b + db;
+              if (rr < 0 || gg < 0 || bb < 0 || rr > 15 || gg > 15 || bb > 15) continue;
+              sum += hist[(rr << 8) | (gg << 4) | bb];
+            }
+          }
+        }
+        near[(r << 8) | (g << 4) | b] = sum;
+      }
+    }
+  }
   const minCount = Math.max(3, total * 0.002);
+  // Farbton (normiertes RGB) des Teils, für die Nachbarstufen.
+  const tone = (img: Float32Array, i: number): [number, number] => {
+    const sum = img[i * 3] + img[i * 3 + 1] + img[i * 3 + 2] || 1;
+    return [img[i * 3] / sum, img[i * 3 + 2] / sum];
+  };
+  let tr = 0;
+  let tb = 0;
+  for (let i = 0; i < n; i++) {
+    if (!mask[i]) continue;
+    const [r, b] = tone(D, i);
+    tr += r;
+    tb += b;
+  }
+  tr /= total;
+  tb /= total;
+  /** Liegt der Farbton deutlich näher am Teil als am Basisbild an dieser Stelle? */
+  const garmentTone = (i: number) => {
+    const [r, b] = tone(D, i);
+    const [br, bb] = tone(B, i);
+    return Math.hypot(r - tr, b - tb) < 0.5 * Math.hypot(r - br, b - bb);
+  };
   const out = new Uint8Array(mask);
   const queue = new Int32Array(n);
   let head = 0;
@@ -272,7 +314,9 @@ function repairMask(mask: Uint8Array, diff: Uint8Array, D: Float32Array, w: numb
     for (const j of [i - 1, i + 1, i - w, i + w]) {
       if (j < 0 || j >= n || out[j] || !diff[j]) continue;
       if ((j === i - 1 && x === 0) || (j === i + 1 && x === w - 1)) continue;
-      if (hist[bin(j)] < minCount) continue;
+      // Genau getroffene Stufe genügt; Nachbarstufen nur, wenn der Farbton klar der des Teils ist und nicht der des
+      // Basisbilds (blauer Ärmel über Haut), sonst wüchse die Maske in beschattete Basiskleidung gleichen Tons.
+      if (hist[bin(j)] < minCount && (near[bin(j)] < minCount || !garmentTone(j))) continue;
       out[j] = 1;
       queue[tail++] = j;
     }
@@ -356,7 +400,7 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
     // Maskenbild reparieren: Manchmal färbt die KI Teile des Kleidungsstücks mit grün (z. B. die Ärmel
     // eines Hemds). Veränderte Flächen in den Farben des Teils, die an die Maske grenzen, gehören dazu.
     if (!FINE[category] && category !== 'shoes' && category !== 'bags') {
-      mask = repairMask(mask, diff, D, w, h);
+      mask = repairMask(mask, diff, D, B, w, h);
       // Kleine Löcher im Teil (Hautflecken im Ärmel, wo Maske und Unterschied beide lückenhaft sind) schließen.
       const holes = new Uint8Array(w * h);
       for (let i = 0; i < holes.length; i++) holes[i] = mask[i] ? 0 : 1;
@@ -571,6 +615,32 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
   ratios.sort((p, q) => p - q);
   const gain = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1;
 
+  // Abdeckung: Wo das Teil schmaler sitzt als der Körper des Basisbilds, zeigt das KI-Bild dort Hintergrund
+  // (fitMask nimmt diese Pixel mit). Sie müssen voll decken, sonst scheint Haut als Saum durch, und ihre
+  // Farbe kommt aus dem Hintergrund des Basisbilds daneben (das KI-Bild malt den Boden oft heller: heller Hof
+  // um Schuhe). Den Schattenverlauf des KI-Bilds behält sie (Verhältnis zum Hintergrund daneben).
+  const distB = distToBg(Bb, rowBackground(Bb, w, h), w, h);
+  const distD = distToBg(Db, rowBackground(Db, w, h), w, h);
+  const cover = new Uint8Array(n);
+  const backdrop = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    backdrop[i] = !m[i] && distB[i] <= PERSON_THRESHOLD && distD[i] <= PERSON_THRESHOLD ? 1 : 0;
+    cover[i] = m[i] && distD[i] <= PERSON_THRESHOLD && distB[i] > PERSON_THRESHOLD * 2 ? 1 : 0;
+  }
+  const { mean: BGb, count: bgk } = maskedMean(base, backdrop, w, h, 16 * scale);
+  const { mean: BGd } = maskedMean(dressed, backdrop, w, h, 16 * scale);
+  /** Farbe eines Abdeckungs-Pixels (oder des freigelegten Bodens neben Schuhen). */
+  const fillBackdrop = (i: number, out: Uint8ClampedArray) => {
+    const o = i * 4;
+    if (!bgk[i]) {
+      for (let c = 0; c < 3; c++) out[o + c] = Math.round(dressed[o + c] / gain);
+      return;
+    }
+    const ld = luma(BGd[i * 3], BGd[i * 3 + 1], BGd[i * 3 + 2]);
+    const shadeRatio = ld > 20 ? Math.max(0.93, Math.min(1.02, luma(Db[i * 3], Db[i * 3 + 1], Db[i * 3 + 2]) / ld)) : 1;
+    for (let c = 0; c < 3; c++) out[o + c] = Math.round(BGb[i * 3 + c] * shadeRatio);
+  };
+
   // Kante nach Farbe nachziehen: Das Maskenbild sitzt oft ein paar Pixel zu weit (grauer Saum der
   // Basiskleidung im Jackenausschnitt, Hintergrund an der Kante, Treppenstufen). Randpixel, die praktisch
   // die Farbe direkt außerhalb haben, fallen weg.
@@ -584,7 +654,7 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
     const { mean: O, count: ok } = maskedMean(dressed, outside, w, h, 10 * scale);
     for (let pass = 0; pass < zone; pass++) {
       for (let i = 0; i < n; i++) {
-        if (!m[i] || deep[i] || !gk[i] || !ok[i]) continue;
+        if (!m[i] || deep[i] || cover[i] || !gk[i] || !ok[i]) continue;
         const o = i * 4;
         const k = i * 3;
         const sep = Math.hypot(G[k] - O[k], G[k + 1] - O[k + 1], G[k + 2] - O[k + 2]);
@@ -638,6 +708,32 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
       }
     }
   }
+  // Umriss glätten (Mehrheit im Fenster): Das Maskenbild ist gröber gerastert, Treppenstufen an Säumen fielen
+  // sonst als Zacken auf. Nicht bei Schuhen (helle Sohlen auf hellem Boden zerfielen), Taschen und Schmuck.
+  if (worn) {
+    const r = 2 * scale;
+    const area = (2 * r + 1) * (2 * r + 1);
+    const rows = new Uint16Array(n);
+    for (let y = 0; y < h; y++) {
+      let run = 0;
+      for (let x = -r; x < w; x++) {
+        if (x + r < w) run += m[y * w + x + r];
+        if (x - r - 1 >= 0) run -= m[y * w + x - r - 1];
+        if (x >= 0) rows[y * w + x] = run;
+      }
+    }
+    const smooth = new Uint8Array(n);
+    for (let x = 0; x < w; x++) {
+      let run = 0;
+      for (let y = -r; y < h; y++) {
+        if (y + r < h) run += rows[(y + r) * w + x];
+        if (y - r - 1 >= 0) run -= rows[(y - r - 1) * w + x];
+        if (y >= 0) smooth[y * w + x] = run * 2 > area ? 1 : 0;
+      }
+    }
+    // Nur Abdeckung bleibt, wie sie ist (sie schließt an das Basisbild an).
+    for (let i = 0; i < n; i++) if (!cover[i]) m[i] = smooth[i];
+  }
   const band = EDGE_BAND * scale;
   const inner = morph(m, w, h, band, false);
   const outer = morph(m, w, h, band, true);
@@ -645,10 +741,51 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
   // Ausgefressene Lichter der Bild-KI (reinweißer Fleck auf hellem Stoff) durch die Stofffarbe daneben ersetzen.
   const { mean: HG, count: hk } = maskedMean(dressed, inner, w, h, 16 * scale);
 
+  // Farbe am Rand: die des nächsten Stoffpixels innen (von innen nach außen weitergereicht). Ein Mittelwert
+  // über ein Fenster mischte an Besätzen Schwarz und Creme zu einem grauen Band.
+  const edgeColor = new Float32Array(n * 3);
+  const hasEdgeColor = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (!inner[i]) continue;
+    hasEdgeColor[i] = 1;
+    for (let c = 0; c < 3; c++) edgeColor[i * 3 + c] = dressed[i * 4 + c];
+  }
+  for (let pass = 0; pass < 2 * band + 1; pass++) {
+    const next: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (hasEdgeColor[i] || !outer[i]) continue;
+      const x = i % w;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let k = 0;
+      for (const j of [i - 1, i + 1, i - w, i + w]) {
+        if (j < 0 || j >= n || hasEdgeColor[j] !== 1) continue;
+        if ((j === i - 1 && x === 0) || (j === i + 1 && x === w - 1)) continue;
+        r += edgeColor[j * 3];
+        g += edgeColor[j * 3 + 1];
+        b += edgeColor[j * 3 + 2];
+        k++;
+      }
+      if (!k) continue;
+      edgeColor[i * 3] = r / k;
+      edgeColor[i * 3 + 1] = g / k;
+      edgeColor[i * 3 + 2] = b / k;
+      next.push(i);
+    }
+    if (!next.length) break;
+    for (const i of next) hasEdgeColor[i] = 1;
+  }
+
   const alpha = new Float32Array(n);
   const rgba = new Uint8ClampedArray(n * 4);
   for (let i = 0; i < n; i++) {
     const o = i * 4;
+    if (cover[i]) {
+      alpha[i] = 1;
+      fillBackdrop(i, rgba);
+      continue;
+    }
     if (inner[i]) {
       alpha[i] = 1;
       // Belichtung an das Basisbild angleichen (die Bild-KI hellt oder dunkelt das ganze Bild leicht ab).
@@ -697,6 +834,7 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
     // Farbe am Rand: die des Teils daneben. Die Randpixel der Bild-KI tragen oft einen fremden Farbstich
     // (dunkelbraune Linie zwischen Navy und Beige), aufgelöst blieben sie als Saum sichtbar.
     if (nearF) for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(C[c] / gain);
+    else if (hasEdgeColor[i]) for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(edgeColor[i * 3 + c] / gain);
     else if (count[i] > 0) for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(F[i * 3 + c] / gain);
     else for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(Bc[c] + (C[c] - Bc[c]) / a);
   }
@@ -786,6 +924,7 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
     const near = morph(m, w, h, Math.round(w * 0.03), true);
     const chroma = (img: Float32Array, i: number) =>
       Math.max(img[i * 3], img[i * 3 + 1], img[i * 3 + 2]) - Math.min(img[i * 3], img[i * 3 + 1], img[i * 3 + 2]);
+    const revealed = new Uint8Array(n);
     for (let k = feet * w; k < n; k++) {
       if (!near[k] || alpha[k] >= 0.99) continue;
       if (chroma(Db, k) > 16 || chroma(Bb, k) < 20) continue;
@@ -794,7 +933,25 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
       if (Math.max(base[bo], base[bo + 1], base[bo + 2]) - Math.min(base[bo], base[bo + 1], base[bo + 2]) < 25) continue;
       if (luma(Db[k * 3], Db[k * 3 + 1], Db[k * 3 + 2]) < 110) continue;
       alpha[k] = 1;
-      for (let c = 0; c < 3; c++) rgba[k * 4 + c] = Math.round(dressed[k * 4 + c] / gain);
+      revealed[k] = 1;
+      fillBackdrop(k, rgba);
+    }
+    // Den Rand der Zehen mitnehmen: sonst bleibt eine feine hautfarbene Linie um die freigelegte Fläche.
+    for (let pass = 0; pass < 2 * scale; pass++) {
+      const add: number[] = [];
+      for (let k = feet * w; k < n; k++) {
+        if (!near[k] || alpha[k] >= 0.99) continue;
+        const bo = k * 4;
+        if (Math.max(base[bo], base[bo + 1], base[bo + 2]) - Math.min(base[bo], base[bo + 1], base[bo + 2]) < 18) continue;
+        const x = k % w;
+        const next = (x > 0 && revealed[k - 1]) || (x < w - 1 && revealed[k + 1]) || revealed[k - w] || (k + w < n && revealed[k + w]);
+        if (next) add.push(k);
+      }
+      for (const k of add) {
+        revealed[k] = 1;
+        alpha[k] = 1;
+        fillBackdrop(k, rgba);
+      }
     }
   }
 
@@ -824,6 +981,39 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
         rgba[o] = 0;
         rgba[o + 1] = 0;
         rgba[o + 2] = 0;
+      }
+    }
+  }
+
+  // Offene Jacke: Die Vorderkanten werfen einen weichen Schatten nach innen auf das, was darunter liegt
+  // (Bluse, Kleid). Ohne ihn wirkt die Jacke wie aufgeklebt. Nur in Lücken zwischen zwei Jackenteilen derselben Zeile.
+  if (category === 'outerwear') {
+    const R = Math.max(3, Math.round(w * 0.014));
+    const put = (i: number, strength: number) => {
+      if (alpha[i] >= strength) return;
+      if (alpha[i] > 0 && (rgba[i * 4] | rgba[i * 4 + 1] | rgba[i * 4 + 2]) !== 0) return;
+      alpha[i] = strength;
+      rgba[i * 4] = 0;
+      rgba[i * 4 + 1] = 0;
+      rgba[i * 4 + 2] = 0;
+    };
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      let x = 0;
+      while (x < w && alpha[row + x] < 0.5) x++;
+      while (x < w) {
+        // Ende eines Jackenstücks suchen, dann die Lücke bis zum nächsten.
+        while (x < w && alpha[row + x] >= 0.5) x++;
+        const gap0 = x;
+        while (x < w && alpha[row + x] < 0.5) x++;
+        const gap1 = x;
+        if (gap1 >= w || gap1 - gap0 < 2 || gap1 - gap0 > w * 0.4) continue;
+        const reachIn = Math.min(R, Math.floor((gap1 - gap0) / 2));
+        for (let k = 0; k < reachIn; k++) {
+          const strength = 0.2 * (1 - k / (reachIn + 1));
+          put(row + gap0 + k, strength);
+          put(row + gap1 - 1 - k, strength);
+        }
       }
     }
   }
@@ -898,6 +1088,9 @@ export function outerwearHalo(dressed: Rgba, layer: Rgba, w: number, h: number):
     }
   }
   if (top < 0) return null;
+  // Schmale Zeilen (nur eine Kragenspitze) nicht: Der Saum läge sonst nach innen auf dem Hals.
+  let widest = 0;
+  for (let y = top; y <= bottom; y++) if (left[y] >= 0) widest = Math.max(widest, right[y] - left[y]);
   const last = Math.min(bottom, top + Math.round((bottom - top) * HALO_DEPTH));
   const fade = Math.max(2, Math.round(reach * 0.35));
   const rgba = new Uint8ClampedArray(w * h * 4);
@@ -906,7 +1099,7 @@ export function outerwearHalo(dressed: Rgba, layer: Rgba, w: number, h: number):
   let by0 = h;
   let by1 = -1;
   for (let y = top; y <= last; y++) {
-    if (left[y] < 0) continue;
+    if (left[y] < 0 || right[y] - left[y] < widest * 0.5) continue;
     // Nach unten weich auslaufen, damit keine Kante quer über den Arm läuft.
     const down = Math.min(1, (last - y) / fade);
     for (const [from, to, edge] of [

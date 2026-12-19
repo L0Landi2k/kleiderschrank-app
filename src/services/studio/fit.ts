@@ -30,10 +30,12 @@ import { describeStudioError, StudioError } from './types';
  * Version des Verfahrens. Erhöhen, wenn Prompt/Freisteller deutlich besser werden.
  * 1 = erste Fassung, 2 = Schatten unter offenen Teilen, 3 = Maskenbild der KI (auch hautfarbene Teile sauber),
  * 4 = weiche Kanten ohne Farbsaum, Schatten aus dem KI-Bild, gemessener Bund (refineLayer),
- * 5 = Saum neben Jacken (`halo`) gegen herausschauende Oberteile, Kontaktschatten unter dem Saum.
+ * 5 = Saum neben Jacken (`halo`) gegen herausschauende Oberteile, Kontaktschatten unter dem Saum,
+ * 6 = Ärmel trotz lückenhaftem Maskenbild, deckende Abdeckung statt Hautsaum, Kantenfarbe vom nächsten Stoffpixel,
+ *     geglätteter Umriss, Schatten an offenen Jackenkanten, Boden neben Schuhen aus dem Basisbild.
  * Ebenen mit gespeicherten KI-Bildern (`source`, `matte`) werden dann ohne neue Anprobe neu freigestellt.
  */
-export const FIT_VERSION = 5;
+export const FIT_VERSION = 6;
 
 /** Upload-Größe der Teile (das Modell rechnet ohnehin mit fester Auflösung). */
 const ITEM_SIDE = 768;
