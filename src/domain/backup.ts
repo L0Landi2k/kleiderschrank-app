@@ -129,6 +129,7 @@ function mapLayer(l: FittedLayer | undefined, fn: UriFn, skip: boolean): FittedL
     ...l,
     base: fn(l.base) ?? l.base,
     uri: fn(l.uri) ?? l.uri,
+    halo: l.halo && { ...l.halo, uri: fn(l.halo.uri) ?? l.halo.uri },
     // Große, neu berechenbare Zwischenstände der Bild-KI werden nicht gesichert.
     source: skip ? undefined : l.source && (fn(l.source) ?? l.source),
     matte: skip ? undefined : l.matte && (fn(l.matte) ?? l.matte),
@@ -169,6 +170,8 @@ export function collectUris(w: WardrobeData): string[] {
     add(g.back?.uri);
     add(g.fitted?.uri);
     add(g.fittedBack?.uri);
+    add(g.fitted?.halo?.uri);
+    add(g.fittedBack?.halo?.uri);
   }
   add(w.profile.mannequinUri);
   add(w.profile.avatarUri);
@@ -253,13 +256,18 @@ const MISSING = '';
  */
 export function dropMissing(g: Garment): Garment {
   const variant = <T extends { uri: string }>(v: T | undefined) => (v && v.uri !== MISSING ? v : undefined);
+  // Fehlender Jacken-Saum: Ebene bleibt, nur ohne Saum.
+  const layer = (l: FittedLayer | undefined) => {
+    const v = variant(l);
+    return v?.halo && v.halo.uri === MISSING ? { ...v, halo: undefined } : v;
+  };
   const out: Garment = {
     ...g,
     cutout: variant(g.cutout),
     studio: variant(g.studio),
     back: variant(g.back),
-    fitted: variant(g.fitted),
-    fittedBack: variant(g.fittedBack),
+    fitted: layer(g.fitted),
+    fittedBack: layer(g.fittedBack),
   };
   if (out.imageUri === MISSING) {
     const fallback = out.imageVariant === 'studio' ? (out.studio ?? out.cutout) : (out.cutout ?? out.studio);

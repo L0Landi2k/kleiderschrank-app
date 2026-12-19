@@ -153,6 +153,8 @@ export interface FittedLayer {
   matte?: string;
   /** Hosen/Röcke: Oberkante des Bunds, normiert (y im Basisbild). Dort endet ein reingestecktes Oberteil. */
   waist?: number;
+  /** Jacken/Sakkos: Saum aus dem KI-Bild neben dem Umriss, liegt unter der Jacke über dem Oberteil. */
+  halo?: { uri: string; box: [number, number, number, number] };
 }
 
 export interface Garment {

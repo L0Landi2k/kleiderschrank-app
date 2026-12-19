@@ -684,6 +684,36 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
     }
   }
 
+  // Kontaktschatten unter dem Saum: Oberteile, Kleider und Jacken werfen einen schmalen, weichen Schatten
+  // auf das, was darunter liegt (Rock, Hose, Beine). Nur auf dem Körper, nicht auf dem Hintergrund, und
+  // nie schwächer als der aus dem KI-Bild gemessene.
+  if (category === 'tops' || category === 'dresses' || category === 'outerwear') {
+    const R = Math.max(3, Math.round(w * 0.012));
+    for (let x = 0; x < w; x++) {
+      let low = -1;
+      for (let y = h - 1; y >= 0; y--) {
+        if (alpha[y * w + x] >= 0.5) {
+          low = y;
+          break;
+        }
+      }
+      if (low < 0) continue;
+      for (let k = 1; k <= R && low + k < h; k++) {
+        const i = (low + k) * w + x;
+        const strength = 0.22 * (1 - k / (R + 1));
+        if (alpha[i] >= strength) continue;
+        if (alpha[i] > 0 && (rgba[i * 4] | rgba[i * 4 + 1] | rgba[i * 4 + 2]) !== 0) continue;
+        const o = i * 4;
+        const cb = Math.max(base[o], base[o + 1], base[o + 2]) - Math.min(base[o], base[o + 1], base[o + 2]);
+        if (cb < 14 && luma(base[o], base[o + 1], base[o + 2]) > 170) continue;
+        alpha[i] = strength;
+        rgba[o] = 0;
+        rgba[o + 1] = 0;
+        rgba[o + 2] = 0;
+      }
+    }
+  }
+
   const waist = category === 'bottoms' ? waistRow(m, w, h) : undefined;
   let bx0 = w;
   let by0 = h;
@@ -702,4 +732,75 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
     }
   }
   return { rgba, box: bx1 >= 0 ? [bx0, by0, bx1 + 1, by1 + 1] : null, waist };
+}
+
+/** Ergebnis von `outerwearHalo`: Pixel des KI-Bilds seitlich neben Jacke/Sakko, eng beschnitten. */
+export interface HaloLayer {
+  rgba: Uint8ClampedArray;
+  box: [number, number, number, number];
+}
+
+/** Breite des Saums neben der Jacke (Anteil der Bildbreite) und wie tief er reicht (Anteil der Jackenhöhe). */
+const HALO_REACH = 0.08;
+const HALO_DEPTH = 0.5;
+
+/**
+ * Überlappung im Studio: Ein Oberteil wurde allein angezogen und ist oft breiter als die Jacke darüber
+ * (Puffärmel, weite Schultern), und die Bild-KI zeichnet die Jacke oft schmaler als die Schultern des
+ * Basisbilds. Damit nichts seitlich unter Jacke/Sakko herausschaut, liegt zwischen Oberteil und Jacke ein
+ * Saum aus dem KI-Bild der Jacke (dort ist neben ihr Hintergrund): in jeder Zeile links und rechts neben dem Umriss der
+ * Jacke, nur in der oberen Hälfte (Schultern, Oberarme; Hände und Hüfte bleiben frei). Innerhalb der
+ * Jacke (Revers-Ausschnitt) bleibt das Oberteil sichtbar. Rechnet ohne KI aus Basisbild und Ebene.
+ */
+export function outerwearHalo(dressed: Rgba, layer: Rgba, w: number, h: number): HaloLayer | null {
+  const reach = Math.max(4, Math.round(w * HALO_REACH));
+  const left = new Int32Array(h).fill(-1);
+  const right = new Int32Array(h).fill(-1);
+  let top = -1;
+  let bottom = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (layer[(y * w + x) * 4 + 3] < 128) continue;
+      if (left[y] < 0) left[y] = x;
+      right[y] = x;
+    }
+    if (left[y] >= 0) {
+      if (top < 0) top = y;
+      bottom = y;
+    }
+  }
+  if (top < 0) return null;
+  const last = Math.min(bottom, top + Math.round((bottom - top) * HALO_DEPTH));
+  const fade = Math.max(2, Math.round(reach * 0.35));
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  let bx0 = w;
+  let bx1 = -1;
+  let by0 = h;
+  let by1 = -1;
+  for (let y = top; y <= last; y++) {
+    if (left[y] < 0) continue;
+    // Nach unten weich auslaufen, damit keine Kante quer über den Arm läuft.
+    const down = Math.min(1, (last - y) / fade);
+    for (const [from, to, edge] of [
+      [Math.max(0, left[y] - reach), left[y] - 1, Math.max(0, left[y] - reach)],
+      [right[y] + 1, Math.min(w - 1, right[y] + reach), Math.min(w - 1, right[y] + reach)],
+    ] as const) {
+      for (let x = from; x <= to; x++) {
+        const o = (y * w + x) * 4;
+        const out = Math.min(1, Math.abs(x - edge) / fade);
+        const a = Math.round(255 * out * down);
+        if (!a) continue;
+        rgba[o] = dressed[o];
+        rgba[o + 1] = dressed[o + 1];
+        rgba[o + 2] = dressed[o + 2];
+        rgba[o + 3] = a;
+        if (x < bx0) bx0 = x;
+        if (x > bx1) bx1 = x;
+        if (y < by0) by0 = y;
+        if (y > by1) by1 = y;
+      }
+    }
+  }
+  if (bx1 < 0) return null;
+  return { rgba, box: [bx0, by0, bx1 + 1, by1 + 1] };
 }

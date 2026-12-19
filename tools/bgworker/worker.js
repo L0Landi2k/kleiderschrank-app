@@ -2,7 +2,7 @@
 // Lädt onnxruntime-web (WASM) + U²-Net-p, segmentiert das Kleidungsstück und
 // liefert ein eng beschnittenes, transparentes PNG plus dominante Farben.
 import * as ort from 'onnxruntime-web/wasm';
-import { fitMask, refineLayer } from '../../src/domain/fitMask.ts';
+import { fitMask, outerwearHalo, refineLayer } from '../../src/domain/fitMask.ts';
 
 const SIZE = 320;
 const MEAN = [0.485, 0.456, 0.406];
@@ -270,6 +270,19 @@ async function fitImage(msg) {
   if (!result.box) throw new Error('Das Teil wurde im Bild nicht gefunden');
   // Weiche Kante ohne Farbsaum und Schatten aus dem KI-Bild (siehe refineLayer).
   const refined = refineLayer(base, dressed.data, result.alpha, w, h, msg.category);
+  // Jacken/Sakkos: Saum aus dem KI-Bild neben dem Umriss (verdeckt breitere Oberteile und Schultern).
+  let halo;
+  if (msg.category === 'outerwear') {
+    const hl = outerwearHalo(dressed.data, refined.rgba, w, h);
+    if (hl) {
+      const [hx0, hy0, hx1, hy1] = hl.box;
+      const hc = canvas(w, h);
+      hc.getContext('2d').putImageData(new ImageData(hl.rgba, w, h), 0, 0);
+      const ho = canvas(hx1 - hx0, hy1 - hy0);
+      ho.getContext('2d').drawImage(hc, hx0, hy0, hx1 - hx0, hy1 - hy0, 0, 0, hx1 - hx0, hy1 - hy0);
+      halo = { png: ho.toDataURL('image/png'), box: [hx0 / w, hy0 / h, hx1 / w, hy1 / h] };
+    }
+  }
   const [x0, y0, x1, y1] = refined.box || result.box;
   const layer = new ImageData(refined.rgba, w, h);
   dctx.putImageData(layer, 0, 0);
@@ -281,6 +294,7 @@ async function fitImage(msg) {
     png: out.toDataURL('image/png'),
     box: [x0 / w, y0 / h, x1 / w, y1 / h],
     waist: refined.waist != null ? refined.waist / h : undefined,
+    halo,
     coverage: result.coverage,
     reliable: result.reliable,
   });

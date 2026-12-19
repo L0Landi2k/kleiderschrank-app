@@ -49,6 +49,9 @@ export function FittedPreview({ garments, tuck, style, testID }: { garments: Gar
             const clip = category === 'tops' && tuckedAt != null;
             return (
               <View key={category} style={clip ? [styles.clip, { width: W, height: tuckedAt * H }] : StyleSheet.absoluteFill} pointerEvents="none">
+                {layer.halo ? (
+                  <Image source={{ uri: layer.halo.uri }} style={boxStyle(layer.halo.box, W, H)} contentFit="fill" transition={120} />
+                ) : null}
                 <Image
                   source={{ uri: layer.uri }}
                   style={{ position: 'absolute', left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H }}
@@ -62,6 +65,11 @@ export function FittedPreview({ garments, tuck, style, testID }: { garments: Gar
       ) : null}
     </View>
   );
+}
+
+/** Lage einer Ebene im Basisbild (normiert) in Punkten. */
+export function boxStyle([x0, y0, x1, y1]: [number, number, number, number], W: number, H: number) {
+  return { position: 'absolute' as const, left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H };
 }
 
 const styles = StyleSheet.create({

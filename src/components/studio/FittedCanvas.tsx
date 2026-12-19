@@ -152,9 +152,13 @@ function LayerView({
     opacity: fade.value,
     transform: [{ translateX: enter.value + (dragX ? dragX.value : 0) }],
   }));
+  // Jacken: Saum neben dem Umriss liegt unter der Jacke und wandert beim Wischen mit (siehe `outerwearHalo`).
   return (
-    <Animated.View style={[boxStyle(layer.box, W, H), style]} testID={`fitted-${category}`}>
-      <Image source={{ uri: layer.uri }} style={styles.fill} contentFit="fill" accessibilityLabel={garment.name} />
+    <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
+      {layer.halo ? <Image source={{ uri: layer.halo.uri }} style={boxStyle(layer.halo.box, W, H)} contentFit="fill" /> : null}
+      <View style={boxStyle(layer.box, W, H)} testID={`fitted-${category}`}>
+        <Image source={{ uri: layer.uri }} style={styles.fill} contentFit="fill" accessibilityLabel={garment.name} />
+      </View>
     </Animated.View>
   );
 }
