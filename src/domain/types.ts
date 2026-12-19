@@ -406,6 +406,8 @@ export interface Profile {
   heightCm?: number;
   /** Übliche Konfektionsgröße, z. B. „M“ oder „38“. */
   usualSize?: string;
+  /** Kurze Tour durch die Reiter gesehen oder übersprungen (kommt dann nie mehr von selbst). */
+  tourSeen?: boolean;
   /** Antworten des Stil-Quiz (beim Wiederholen werden die alten Startwerte ersetzt). */
   styleQuiz?: StyleQuizAnswers;
   /** Hinweis auf das Stil-Quiz unter „Heute“ weggeklickt. */

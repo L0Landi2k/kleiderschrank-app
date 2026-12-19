@@ -339,7 +339,10 @@ export default function TodayScreen() {
           ) : reminderDue ? (
             <ReminderOffer show />
           ) : calendarOfferDue ? null : quizDue ? (
-            <StyleQuizTeaser />
+            // Eine Frage nach der anderen: Solange der Hinweis auf den Wetter-Ort steht, wartet das Stil-Quiz.
+            weatherPrompt && !travelling ? null : (
+              <StyleQuizTeaser />
+            )
           ) : (
             <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
           )}

@@ -3067,5 +3067,17 @@
  "Bei Wind eine dünne Mütze.": "Con viento, un gorro fino.",
  "Ab {temp} °C die Mittagszeit drinnen oder im Schatten verbringen.": "A partir de {temp} °C, pasa el mediodía dentro o a la sombra.",
  "Unter {temp} °C Aufenthalte draußen kurz halten.": "Por debajo de {temp} °C, salidas cortas.",
- "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Porque has indicado una sensación térmica de {temp} °C fuera."
+ "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Porque has indicado una sensación térmica de {temp} °C fuera.",
+ "{step} von {total}": "{step} de {total}",
+ "Tour überspringen": "Saltar el recorrido",
+ "Kurze Tour ansehen": "Ver el recorrido rápido",
+ "Fotografiere deine Teile. Tuckly stellt sie frei und erkennt Art, Farbe und Anlass.": "Fotografía tus prendas. Tuckly las recorta y reconoce tipo, color y ocasión.",
+ "Jeden Tag ein Outfit": "Un look cada día",
+ "Vorschläge aus deinen eigenen Sachen. Mit Daumen hoch oder runter lernt Tuckly deinen Stil.": "Propuestas con tu propia ropa. Con pulgar arriba o abajo, Tuckly aprende tu estilo.",
+ "Erst anprobieren": "Primero pruébatelo",
+ "Wische Teile am Modell durch und sieh dein Outfit, bevor du vor dem Schrank stehst.": "Desliza prendas sobre el modelo y ve tu look antes de plantarte ante el armario.",
+ "Was du wirklich trägst": "Lo que de verdad te pones",
+ "Trag ein, was du anhast. So siehst du, was oft dran ist und was nur hängt.": "Apunta lo que llevas. Así ves qué te pones a menudo y qué solo cuelga.",
+ "Alles Weitere": "Todo lo demás",
+ "Dein Stil, dein Abo, Sicherung und Datenschutz findest du im Profil.": "Tu estilo, tu suscripción, la copia de seguridad y la privacidad están en el perfil."
 }

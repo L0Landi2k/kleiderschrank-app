@@ -3311,5 +3311,17 @@
  "Bei Wind eine dünne Mütze.": "Przy wietrze cienka czapka.",
  "Ab {temp} °C die Mittagszeit drinnen oder im Schatten verbringen.": "Od {temp} °C południe spędzaj w domu lub w cieniu.",
  "Unter {temp} °C Aufenthalte draußen kurz halten.": "Poniżej {temp} °C skracaj pobyt na dworze.",
- "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Bo podano {temp} °C temperatury odczuwalnej na dworze."
+ "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Bo podano {temp} °C temperatury odczuwalnej na dworze.",
+ "{step} von {total}": "{step} z {total}",
+ "Tour überspringen": "Pomiń przewodnik",
+ "Kurze Tour ansehen": "Zobacz krótki przewodnik",
+ "Fotografiere deine Teile. Tuckly stellt sie frei und erkennt Art, Farbe und Anlass.": "Sfotografuj swoje ubrania. Tuckly wytnie je z tła i rozpozna rodzaj, kolor i okazję.",
+ "Jeden Tag ein Outfit": "Codziennie jedna stylizacja",
+ "Vorschläge aus deinen eigenen Sachen. Mit Daumen hoch oder runter lernt Tuckly deinen Stil.": "Propozycje z twoich własnych ubrań. Kciuk w górę lub w dół uczy Tuckly twojego stylu.",
+ "Erst anprobieren": "Najpierw przymierz",
+ "Wische Teile am Modell durch und sieh dein Outfit, bevor du vor dem Schrank stehst.": "Przesuwaj ubrania na modelu i zobacz stylizację, zanim staniesz przed szafą.",
+ "Was du wirklich trägst": "Co naprawdę nosisz",
+ "Trag ein, was du anhast. So siehst du, was oft dran ist und was nur hängt.": "Zapisuj, co masz na sobie. Zobaczysz, co nosisz często, a co tylko wisi.",
+ "Alles Weitere": "Cała reszta",
+ "Dein Stil, dein Abo, Sicherung und Datenschutz findest du im Profil.": "Swój styl, subskrypcję, kopię zapasową i prywatność znajdziesz w profilu."
 }

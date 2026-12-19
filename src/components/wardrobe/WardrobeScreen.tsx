@@ -121,7 +121,6 @@ export function WardrobeScreen() {
       <TopBar
         count={garments.length}
         shown={items.length}
-        onAdd={add}
         onShelf={() => router.push('/shelf')}
         shelfBadge={staleCount}
         onShop={openShop}
@@ -247,7 +246,8 @@ function TopBar({
   count: number;
   /** Anzahl nach Suche/Filter; weicht sie ab, steht „12 von 31“ unter dem Titel. */
   shown?: number;
-  onAdd: () => void;
+  /** Nur im leeren Schrank: sonst übernimmt der schwebende Knopf unten rechts. */
+  onAdd?: () => void;
   onShelf?: () => void;
   shelfBadge?: number;
   /** Merkliste und zuletzt anprobierte Shop-Teile. */
@@ -299,7 +299,7 @@ function TopBar({
           ) : null}
         </View>
       ) : null}
-      <IconButton testID="add-header" icon="add" size={24} label={t('Teil hinzufügen')} filled onPress={onAdd} />
+      {onAdd ? <IconButton testID="add-header" icon="add" size={24} label={t('Teil hinzufügen')} filled onPress={onAdd} /> : null}
     </View>
   );
 }

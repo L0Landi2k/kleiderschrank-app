@@ -28,6 +28,9 @@ function figures(s: WardrobeSummary, showValue: boolean): { key: string; value: 
  */
 export function SummaryCard({ showValue = true, hideWhenEmpty, title = t('Dein Schrank') }: { showValue?: boolean; hideWhenEmpty?: boolean; title?: string }) {
   const s = useWardrobeSummary();
+  // Der Wert gehört zum Abo: ohne ihn hier nichts verraten, was das Profil hinter „Plus“ zeigt.
+  // (Hook vor dem frühen Rücksprung: sonst stürzt das Profil ab, sobald das erste Teil dazukommt.)
+  const valueIncluded = useFeature('value');
   if (s.items === 0) {
     if (hideWhenEmpty) return null;
     return (
@@ -43,8 +46,6 @@ export function SummaryCard({ showValue = true, hideWhenEmpty, title = t('Dein S
     );
   }
   const since = s.since ? new Date(s.since).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) : null;
-  // Der Wert gehört zum Abo: ohne ihn hier nichts verraten, was das Profil hinter „Plus“ zeigt.
-  const valueIncluded = useFeature('value');
   const list = figures(s, showValue && valueIncluded);
   return (
     <Card testID="summary-card">

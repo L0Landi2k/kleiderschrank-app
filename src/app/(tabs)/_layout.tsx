@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router/js-tabs';
 
+import { AppTour } from '@/components/tour/AppTour';
 import type { IconName } from '@/components/ui';
 import { t } from '@/i18n';
 import { colors, sizes } from '@/theme';
@@ -22,36 +23,39 @@ export default function TabsLayout() {
   // Feste Höhe plus Safe-Area unten, damit Symbol und Beschriftung überall Platz haben.
   const insets = useSafeAreaInsets();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.text,
-        tabBarInactiveTintColor: colors.textFaint,
-        tabBarStyle: {
-          backgroundColor: colors.bg,
-          borderTopColor: colors.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          elevation: 0,
-          height: sizes.tabBar + insets.bottom,
-          paddingTop: 2,
-          paddingBottom: insets.bottom,
-        },
-        tabBarLabelStyle: { fontSize: LONG_LABELS ? 10 : 11, lineHeight: 14, letterSpacing: LONG_LABELS ? 0 : 0.2, fontWeight: '600' },
-        sceneStyle: { backgroundColor: colors.bg },
-      }}>
-      {TABS.map((tab) => (
-        <Tabs.Screen
-          key={tab.name}
-          name={tab.name}
-          options={{
-            title: tab.title,
-            tabBarButtonTestID: `tab-${tab.name}`,
-            tabBarIcon: ({ color, focused, size }) => (
-              <Ionicons name={focused ? tab.iconActive : tab.icon} size={(size ?? 22) - 1} color={String(color ?? colors.text)} />
-            ),
-          }}
-        />
-      ))}
-    </Tabs>
+    <View style={{ flex: 1 }}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.text,
+          tabBarInactiveTintColor: colors.textFaint,
+          tabBarStyle: {
+            backgroundColor: colors.bg,
+            borderTopColor: colors.border,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            elevation: 0,
+            height: sizes.tabBar + insets.bottom,
+            paddingTop: 2,
+            paddingBottom: insets.bottom,
+          },
+          tabBarLabelStyle: { fontSize: LONG_LABELS ? 10 : 11, lineHeight: 14, letterSpacing: LONG_LABELS ? 0 : 0.2, fontWeight: '600' },
+          sceneStyle: { backgroundColor: colors.bg },
+        }}>
+        {TABS.map((tab) => (
+          <Tabs.Screen
+            key={tab.name}
+            name={tab.name}
+            options={{
+              title: tab.title,
+              tabBarButtonTestID: `tab-${tab.name}`,
+              tabBarIcon: ({ color, focused, size }) => (
+                <Ionicons name={focused ? tab.iconActive : tab.icon} size={(size ?? 22) - 1} color={String(color ?? colors.text)} />
+              ),
+            }}
+          />
+        ))}
+      </Tabs>
+      <AppTour />
+    </View>
   );
 }

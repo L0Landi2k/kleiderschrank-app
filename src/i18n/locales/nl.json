@@ -490,7 +490,7 @@
  "Dein Outfit für heute": "Je outfit voor vandaag",
  "Dein Outfit-Studio": "Jouw Outfitstudio",
  "Dein Rekord liegt bei {longest} Tagen. Heute beginnt eine neue Serie.": "Je record staat op {longest} dagen. Vandaag begint een nieuwe reeks.",
- "Dein Schrank": "Je kast",
+ "Dein Schrank": "Jouw kast",
  "Dein Schrank bleibt bei dir": "Je kast blijft bij jou",
  "Dein Schrank hat {teile}. Mit {plan} ist Platz für {max}, also genug Luft für alles, was noch dazukommt.": "Je kast heeft {teile}. Met {plan} is er ruimte voor {max}, dus genoeg plek voor alles wat er nog bijkomt.",
  "Dein Schrank in Zahlen": "Je kast in cijfers",
@@ -3067,5 +3067,17 @@
  "Bei Wind eine dünne Mütze.": "Bij wind een dunne muts.",
  "Ab {temp} °C die Mittagszeit drinnen oder im Schatten verbringen.": "Vanaf {temp} °C de middag binnen of in de schaduw doorbrengen.",
  "Unter {temp} °C Aufenthalte draußen kurz halten.": "Onder {temp} °C kort buiten blijven.",
- "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Omdat je buiten een gevoelstemperatuur van {temp} °C hebt opgegeven."
+ "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Omdat je buiten een gevoelstemperatuur van {temp} °C hebt opgegeven.",
+ "{step} von {total}": "{step} van {total}",
+ "Tour überspringen": "Rondleiding overslaan",
+ "Kurze Tour ansehen": "Korte rondleiding bekijken",
+ "Fotografiere deine Teile. Tuckly stellt sie frei und erkennt Art, Farbe und Anlass.": "Fotografeer je kledingstukken. Tuckly maakt ze vrijstaand en herkent soort, kleur en gelegenheid.",
+ "Jeden Tag ein Outfit": "Elke dag een outfit",
+ "Vorschläge aus deinen eigenen Sachen. Mit Daumen hoch oder runter lernt Tuckly deinen Stil.": "Suggesties uit je eigen kleding. Met duim omhoog of omlaag leert Tuckly je stijl.",
+ "Erst anprobieren": "Eerst passen",
+ "Wische Teile am Modell durch und sieh dein Outfit, bevor du vor dem Schrank stehst.": "Swipe kledingstukken op het model en zie je outfit voordat je voor de kast staat.",
+ "Was du wirklich trägst": "Wat je echt draagt",
+ "Trag ein, was du anhast. So siehst du, was oft dran ist und was nur hängt.": "Noteer wat je aanhebt. Zo zie je wat je vaak draagt en wat alleen maar hangt.",
+ "Alles Weitere": "Al het andere",
+ "Dein Stil, dein Abo, Sicherung und Datenschutz findest du im Profil.": "Je stijl, je abonnement, back-up en privacy vind je in je profiel."
 }

@@ -4,7 +4,8 @@ import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Notice, RadioRow, Screen, StatusLine, ToggleRow, Txt } from '@/components/ui';
+import { Button, Card, Notice, RadioRow, Screen, StatusLine, TextLink, ToggleRow, Txt } from '@/components/ui';
+import { replayTour } from '@/components/tour/AppTour';
 import { formatPrice, WARDROBE_TYPE_INFO } from '@/domain/catalog';
 import { styleOverview } from '@/domain/styleProfile';
 import { describeAiError, getAiClient } from '@/services/ai/client';
@@ -747,6 +748,9 @@ function AboutSection() {
           </Txt>
         ) : null}
       </Pressable>
+      <View style={{ alignSelf: 'flex-start' }}>
+        <TextLink testID="tour-replay" label={t('Kurze Tour ansehen')} color={colors.textMuted} onPress={replayTour} />
+      </View>
       <Txt variant="small" muted>
         {t('Deine Fotos bleiben auf deinem Gerät. Für die Erkennung wird nur eine verkleinerte Kopie des Fotos an die KI gesendet; das Freistellen passiert direkt auf dem Gerät.')}
       </Txt>

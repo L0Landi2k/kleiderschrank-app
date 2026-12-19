@@ -490,7 +490,7 @@
  "Dein Outfit für heute": "O seu look de hoje",
  "Dein Outfit-Studio": "O seu Estúdio de looks",
  "Dein Rekord liegt bei {longest} Tagen. Heute beginnt eine neue Serie.": "Seu recorde é de {longest} dias. Hoje começa uma nova sequência.",
- "Dein Schrank": "Seu guarda-roupa",
+ "Dein Schrank": "O teu guarda-roupa",
  "Dein Schrank bleibt bei dir": "Seu guarda-roupa fica com você",
  "Dein Schrank hat {teile}. Mit {plan} ist Platz für {max}, also genug Luft für alles, was noch dazukommt.": "Seu guarda-roupa tem {teile}. Com {plan}, há espaço para {max}, ou seja, folga de sobra para tudo o que ainda vier.",
  "Dein Schrank in Zahlen": "Seu guarda-roupa em números",
@@ -3067,5 +3067,17 @@
  "Bei Wind eine dünne Mütze.": "Com vento, um gorro fino.",
  "Ab {temp} °C die Mittagszeit drinnen oder im Schatten verbringen.": "A partir de {temp} °C, passa o meio-dia dentro de casa ou à sombra.",
  "Unter {temp} °C Aufenthalte draußen kurz halten.": "Abaixo de {temp} °C, saídas curtas.",
- "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Porque indicaste uma sensação térmica de {temp} °C na rua."
+ "Weil du {temp} °C gefühlte Temperatur draußen angegeben hast.": "Porque indicaste uma sensação térmica de {temp} °C na rua.",
+ "{step} von {total}": "{step} de {total}",
+ "Tour überspringen": "Saltar a visita",
+ "Kurze Tour ansehen": "Ver a visita rápida",
+ "Fotografiere deine Teile. Tuckly stellt sie frei und erkennt Art, Farbe und Anlass.": "Fotografa as tuas peças. A Tuckly recorta-as e reconhece tipo, cor e ocasião.",
+ "Jeden Tag ein Outfit": "Um look por dia",
+ "Vorschläge aus deinen eigenen Sachen. Mit Daumen hoch oder runter lernt Tuckly deinen Stil.": "Sugestões com a tua própria roupa. Com polegar para cima ou para baixo, a Tuckly aprende o teu estilo.",
+ "Erst anprobieren": "Primeiro experimenta",
+ "Wische Teile am Modell durch und sieh dein Outfit, bevor du vor dem Schrank stehst.": "Desliza peças no modelo e vê o teu look antes de estares em frente ao guarda-roupa.",
+ "Was du wirklich trägst": "O que usas de verdade",
+ "Trag ein, was du anhast. So siehst du, was oft dran ist und was nur hängt.": "Regista o que tens vestido. Assim vês o que usas muito e o que fica só pendurado.",
+ "Alles Weitere": "Tudo o resto",
+ "Dein Stil, dein Abo, Sicherung und Datenschutz findest du im Profil.": "O teu estilo, a tua subscrição, a cópia de segurança e a privacidade estão no perfil."
 }
