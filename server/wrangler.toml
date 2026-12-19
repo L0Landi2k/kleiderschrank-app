@@ -46,6 +46,9 @@ GUARD_CONFIG = ""
 GUARD_DEV_ACCOUNTS = "u_VO1nQM_-4LLYtIim"
 # Bestellmails: Domain der persönlichen Adressen (schrank-xxxxxxxx@MAIL_DOMAIN). Leer = Funktion aus, die App zeigt nichts.
 MAIL_DOMAIN = ""
+# Prüfer-Zugang für die Store-Prüfung (src/review.ts): SHA-256 des Codes (ohne Bindestriche, Großbuchstaben), mehrere kommagetrennt.
+# Der Code selbst steht nur in Play Console/App Store Connect („Anmeldedaten“ bzw. Review-Notizen). Leer = aus.
+REVIEW_CODE_SHA256 = "4ce06cc10f0ddde240b3edc520f10cc8c40380a848886f3fbcd522fa8489ec9a"
 
 # Zeitjob für Marktplatz-Fristen und Ablauf der Abstimmungen (tut nichts, solange es nichts zu tun gibt)
 [triggers]

@@ -9,6 +9,8 @@ export interface Env {
   REVENUECAT_WEBHOOK_AUTH?: string;
   /** Für Support/Test: Stufe einer Nutzerin von Hand setzen (POST /v1/admin/plan). */
   ADMIN_TOKEN?: string;
+  /** Prüfer-Zugang (review.ts): SHA-256 der gültigen Codes, kommagetrennt. Leer = aus. */
+  REVIEW_CODE_SHA256?: string;
   /** Tage Einstiegs-Probezeit ohne Store (leer/0 = aus). */
   AUTO_TRIAL_DAYS?: string;
   /** Haushalt (Partner verknüpfen): "0" = aus. */

@@ -10,6 +10,7 @@ import { useBackup } from '@/store/backup';
 import { spacing } from '@/theme';
 
 import { OfflineLine, QuotaBar } from './QuotaBar';
+import { RedeemCode } from './RedeemCode';
 import { useItemUsage } from './usage';
 
 /**
@@ -74,6 +75,7 @@ export function PlanSection() {
         </Txt>
       )}
       <Button testID="open-plans" variant="secondary" small icon="sparkles-outline" label={t('Abo ansehen')} onPress={() => router.push('/plans' as never)} />
+      {backend ? <RedeemCode /> : null}
     </View>
   );
 }

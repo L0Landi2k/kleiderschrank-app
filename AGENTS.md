@@ -174,6 +174,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Marken (`src/domain/brands.ts`): Erkennung sucht Etikett/Pflegeetikett/Logo/Knöpfe und bekommt die Schrankmarken als Hinweis; unsichere
   Marke landet als `brandGuess` (Vorschlag), nicht als `brand`. Etikett-Foto (`src/services/labelScan.ts`) nur auf Wunsch, Art
   `garment-analysis` am selben Teil. Der feste Erkennungs-Prompt ist per `cache_control` zwischengespeichert.
+- Prüfer-Zugang (`server/src/review.ts`, `src/components/account/RedeemCode.tsx`): Store-Prüfer dürfen weder kaufen noch Testphasen nutzen →
+  Profil → Abo → „Code einlösen“ (`POST /v1/redeem`) schaltet Premium für 30 Tage frei (+ einmalig Kostenrahmen). Im Repo nur der SHA-256
+  (`REVIEW_CODE_SHA256` in `server/wrangler.toml`), der Code selbst steht nur in Play Console „Anmeldedaten“ bzw. App-Review-Notizen.
 - Modell-Wechsel (`avatars`) zählen bei Abos je Kalenderjahr (`quotaPeriod`). Nach einem Wechsel passt `resumeFits` nur neue und die
   meistgetragenen Teile sofort neu an (`src/domain/refitPlan.ts`), den Rest beim ersten Gebrauch im Studio. Gleiche Qualität, nur später.
 
