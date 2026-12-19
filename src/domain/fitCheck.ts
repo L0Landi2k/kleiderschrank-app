@@ -86,7 +86,7 @@ export function sanitizeFitCheck(raw: unknown): FitCheckResult {
 export function fitCorrection(result: FitCheckResult | null | undefined): string | null {
   if (!result || result.ok || !result.issues.length) return null;
   return [
-    'Correction from a quality check of a previous attempt, follow image 2 exactly (but never copy labels, hangers or mannequin parts from it):',
+    'Correction from a quality check of a previous attempt. Match these design details of image 2, while she still wears it naturally on her body (no flat product-photo look, nothing copied from the mannequin or labels):',
     ...result.issues.map((i) => `- ${i.fix}`),
   ].join('\n');
 }
