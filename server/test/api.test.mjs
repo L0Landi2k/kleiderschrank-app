@@ -1599,6 +1599,92 @@ async function withWorker(vars, fn) {
   }
 }
 
+test('Familie: Stufe gilt für beide Erwachsenen, Kinderprofile als gemeinsames Dokument mit Grenzen', async () => {
+  const anna = await paidAccount('family');
+  const ben = await newAccount();
+  const solo = await paidAccount('premium');
+  const plus = await paidAccount('plus');
+  const now = Date.now();
+  const child = (id, name) => ({ id, name, birth: '2026-06-01', size: 68, updatedAt: now });
+  const item = (id, childId, count = 1, extra = {}) => ({ id, childId, kind: 'body_long', size: 68, warmth: 2, count, updatedAt: now, ...extra });
+  const put = (acc, rev, doc) => call('/v1/family', { token: acc.token, method: 'PUT', body: { rev, doc } });
+
+  // Plus hat keine Kinderprofile, Premium eines, Familie so viele wie gebucht
+  const none = await call('/v1/family', { token: plus.token });
+  assert.equal(none.json.enabled, true);
+  assert.equal(none.json.maxChildren, 0);
+  assert.equal((await put(plus, 0, { v: 1, children: [child('c1', 'Mia')], items: [] })).status, 402);
+  assert.equal((await call('/v1/family', { token: solo.token })).json.maxChildren, 1);
+  assert.equal((await put(solo, 0, { v: 1, children: [child('c1', 'Mia'), child('c2', 'Tom')], items: [] })).status, 402);
+  const soloSaved = await put(solo, 0, { v: 1, children: [child('s1', 'Lia <b>')], items: [item('i1', 's1', 3), item('ix', 'fremd')] });
+  assert.equal(soloSaved.status, 200);
+  assert.equal(soloSaved.json.rev, 1);
+  assert.equal(soloSaved.json.doc.children[0].name, 'Lia b');
+  assert.equal(soloSaved.json.doc.items.length, 1, 'Teile ohne Kind fallen weg');
+
+  // Familie: Ben tritt bei und hat ohne eigenes Abo dieselbe Stufe
+  assert.equal((await call('/v1/me', { token: ben.token })).json.user.plan, 'free');
+  await call('/v1/household', { token: anna.token, method: 'POST', body: { name: 'Anna' } });
+  const invite = await call('/v1/household/invite', { token: anna.token, method: 'POST' });
+  assert.equal((await call('/v1/household/join', { token: ben.token, method: 'POST', body: { code: invite.json.invite.code, name: 'Ben' } })).status, 200);
+  const benMe = await call('/v1/me', { token: ben.token });
+  assert.equal(benMe.json.user.plan, 'family');
+  assert.equal(benMe.json.user.sharedFrom, anna.userId);
+  assert.equal(benMe.json.user.storeTrial, false);
+  assert.equal(benMe.json.plan.id, 'family');
+
+  // Ein Kind gebucht: zweites wird abgelehnt, bis mehr gebucht ist
+  const first = await put(ben, 0, { v: 1, children: [child('c1', 'Mia')], items: [item('i1', 'c1', 4, { tog: 9 }), { ...item('i2', 'c1'), kind: 'sleeping_bag', tog: 2.5 }] });
+  assert.equal(first.status, 200);
+  assert.equal(first.json.doc.items[0].tog, undefined, 'TOG nur am Schlafsack');
+  assert.equal(first.json.doc.items[1].tog, 2.5);
+  const seen = await call('/v1/family', { token: anna.token });
+  assert.equal(seen.json.shared, true);
+  assert.equal(seen.json.rev, 1);
+  assert.equal(seen.json.doc.children[0].name, 'Mia');
+  const two = { v: 1, children: [child('c1', 'Mia'), child('c2', 'Tom')], items: first.json.doc.items };
+  const tooMany = await put(anna, 1, two);
+  assert.equal(tooMany.status, 402);
+  assert.equal(tooMany.json.error.reason, 'children');
+  assert.equal((await admin({ userId: anna.userId, plan: 'family', children: 2 })).status, 200);
+  assert.equal((await call('/v1/family', { token: ben.token })).json.maxChildren, 2);
+  assert.equal((await put(anna, 1, two)).status, 200);
+
+  // Alter Stand: 409 mit dem aktuellen Dokument
+  const stale = await put(ben, 1, { v: 1, children: [child('c1', 'Mia')], items: [] });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.json.rev, 2);
+  assert.equal(stale.json.doc.children.length, 2);
+  // Gelöschtes Kind (Vermerk) zählt nicht mit, 150 Teile je Kind, Aussortiertes zählt nicht
+  const tomGone = { ...child('c2', 'Tom'), deletedAt: now };
+  assert.equal((await put(ben, 2, { v: 1, children: [child('c1', 'Mia'), tomGone, child('c3', 'Ole')], items: [] })).status, 200);
+  const full = Array.from({ length: 6 }, (_, i) => item(`f${i}`, 'c1', 30));
+  const over = await put(ben, 3, { v: 1, children: [child('c1', 'Mia')], items: full });
+  assert.equal(over.status, 409);
+  assert.equal(over.json.error.reason, 'items');
+  full[5].archivedAt = now;
+  assert.equal((await put(ben, 3, { v: 1, children: [child('c1', 'Mia')], items: full })).status, 200);
+
+  // Ben verlässt den Haushalt: Stufe weg, Kopie der Liste bleibt lesbar, Ändern gesperrt
+  assert.equal((await call('/v1/household/me', { token: ben.token, method: 'DELETE' })).status, 200);
+  const benAlone = await call('/v1/me', { token: ben.token });
+  assert.equal(benAlone.json.user.plan, 'free');
+  assert.equal(benAlone.json.user.sharedFrom, undefined);
+  const copy = await call('/v1/family', { token: ben.token });
+  assert.equal(copy.json.shared, false);
+  assert.equal(copy.json.maxChildren, 0);
+  assert.equal(copy.json.doc.children[0].name, 'Mia');
+  assert.equal((await put(ben, copy.json.rev, copy.json.doc)).status, 402);
+  assert.equal((await call('/v1/family', { token: anna.token })).json.doc.items.length, 6);
+
+  // Premium mit eigenem Kind tritt einem Haushalt bei: ihre Liste wandert in den Haushalt
+  const invite2 = await call('/v1/household/invite', { token: anna.token, method: 'POST' });
+  assert.equal((await call('/v1/household/join', { token: solo.token, method: 'POST', body: { code: invite2.json.invite.code, name: 'Sol' } })).status, 200);
+  const joined = await call('/v1/family', { token: solo.token });
+  assert.deepEqual(joined.json.doc.children.map((c) => c.name).sort(), ['Lia b', 'Mia']);
+  assert.equal((await call('/v1/me', { token: solo.token })).json.user.plan, 'premium', 'eigenes Premium geht vor');
+});
+
 test('Haushalt: einladen, beitreten, Schrank teilen, vorschlagen; nur wer zahlt, darf im Schrank des anderen bauen', async () => {
   const anna = await paidAccount('plus');
   const ben = await newAccount();

@@ -94,6 +94,14 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   „Passend zu mir“ = `pairScore`/`rankPairs` (Förmlichkeit + Farben, ohne KI); Anzeige über `Look`/`LayerStack` (Modell nur, wenn alle
   Ebenen da sind, sonst Collage). Fremde Daten vom Partner immer über `sanitizeSharedWardrobe`. Kein eigener Reiter: eine Zeile im Profil,
   neuer Vorschlag als Karte auf „Heute“ (geht Reise/Rückblick/Serie vor).
+- Familie und Kinderprofile: Stufe `family` (`plans.ts`: `FAMILY`, `childProfilesFor`, `familyPriceEur`, Store-Produkte `family[2-4]_monthly|yearly`
+  mit `children`) gilt für beide Erwachsenen im Haushalt (`withFamilyPlan` in `server/src/auth.ts`, `User.sharedFrom`; eigene Mengen je Person,
+  gemeinsames Kostenkonto in `creditStatus`). Kinderprofile (Premium 1, Familie 1–4 je nach `users.family_children`): Regeln in
+  `src/domain/children.ts` (App **und** Server): Stückliste mit Größe und Wärmeklasse, `growthCheck` („Mitwachsen“), `childPackList`
+  (Familien-Koffer), `mergeFamilyDocs`. Server `server/src/family.ts` (Migration 0015, `/v1/family`, ein Dokument je Haushalt bzw. Konto mit `rev`,
+  409 = in der App zusammenführen; Schalter `FAMILY_ENABLED = "0"`). App: `src/services/family`, Store `family-v1` (nicht in der Sicherung),
+  `src/components/family/` (Routen `/household/child/…`). Kein Foto, kein Konto, keine KI für Kinder. Sichtbar nur im Zusammenhang: Abschnitt
+  „Kinder“ auf „Partner & Familie“, `PersonSwitcher` im Schrank und Packkarte im Koffer erscheinen erst, wenn es Kinder gibt.
 - Marktplatz (ausgeschaltet bis genug Nutzer): Regeln, Gebühren (10 % + 0,50 € vom Verkäufer) und Fristen der Treuhand in
   `src/domain/market.ts` (App **und** Server), Matching nur in der App (`src/domain/marketMatch.ts`). Server: `server/src/market.ts`
   (Inserate, Kauf, Reklamation, Sperren, Zeitjob alle 15 Min.) + `server/src/stripe.ts` (Stripe Connect, Geld liegt nie bei uns).

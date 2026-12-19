@@ -28,6 +28,10 @@ export interface User {
   storeTrial: boolean;
   /** Einstiegs-Probezeit ohne Store (endet von selbst in der kostenlosen Stufe). */
   introTrial: boolean;
+  /** Gebuchte Kinderprofile (nur Stufe „family“ wertet sie aus). */
+  familyChildren: number;
+  /** Stufe „family“ kommt vom Partner im Haushalt (dessen Konto zahlt). */
+  sharedFrom?: string;
 }
 
 interface UserRow {
@@ -39,6 +43,7 @@ interface UserRow {
   trial_started_at: number | null;
   device_hash: string | null;
   store_trial?: number | null;
+  family_children?: number | null;
 }
 
 /**
@@ -64,10 +69,11 @@ export function toUser(row: UserRow, env?: Pick<Env, 'AUTO_TRIAL_DAYS'>, now = D
     hasDevice: !!row.device_hash,
     storeTrial: intro || (active && !!row.store_trial),
     introTrial: intro,
+    familyChildren: row.family_children ?? 1,
   };
 }
 
-const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash, store_trial';
+const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash, store_trial, family_children';
 
 /** Neue Konten je IP-Adresse und Tag, ab denen keine neue Testphase mehr vergeben wird (WLAN-Haushalte bleiben weit darunter). */
 export const SIGNUPS_PER_IP_DAY = 20;
@@ -124,12 +130,35 @@ export async function authenticate(request: Request, env: Env): Promise<User> {
   if (!token.startsWith('ks_')) throw new HttpError(401, 'authentication_error', 'Nicht angemeldet.');
   const row = await env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE token_hash = ?`).bind(await sha256(token)).first<UserRow>();
   if (!row) throw new HttpError(401, 'authentication_error', 'Anmeldung abgelaufen. Bitte die App neu starten.');
-  return toUser(row, env);
+  return withFamilyPlan(env, toUser(row, env));
+}
+
+/**
+ * Familie gilt für beide Erwachsenen im Haushalt: Zahlt der Partner „family“, bekommt dieses Konto dieselbe Stufe
+ * (eigene Mengen je Person, gemeinsames Kostenkonto, siehe `creditStatus`). Ein eigenes Premium- oder Familien-Abo geht vor.
+ */
+export async function withFamilyPlan(env: Env, user: User): Promise<User> {
+  if (env.HOUSEHOLD_ENABLED === '0' || ((user.plan === 'premium' || user.plan === 'family') && !user.introTrial)) return user;
+  const row = await env.DB.prepare(
+    `SELECT ${USER_COLUMNS.split(', ')
+      .map((c) => `u.${c}`)
+      .join(', ')}
+     FROM household_members me
+     JOIN household_members o ON o.household_id = me.household_id AND o.user_id != me.user_id
+     JOIN users u ON u.id = o.user_id
+     WHERE me.user_id = ? AND u.plan = 'family'`,
+  )
+    .bind(user.id)
+    .first<UserRow>();
+  if (!row) return user;
+  const payer = toUser(row);
+  if (payer.plan !== 'family') return user;
+  return { ...user, plan: 'family', billingPeriod: payer.billingPeriod, planExpiresAt: payer.planExpiresAt, storeTrial: payer.storeTrial, introTrial: false, trialExpired: false, familyChildren: payer.familyChildren, sharedFrom: payer.id };
 }
 
 export async function getUser(env: Env, id: string): Promise<User | null> {
   const row = await env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).bind(id).first<UserRow>();
-  return row ? toUser(row, env) : null;
+  return row ? withFamilyPlan(env, toUser(row, env)) : null;
 }
 
 /**
@@ -243,6 +272,7 @@ export async function recover(request: Request, env: Env): Promise<Response> {
 export async function deleteAccount(env: Env, user: User): Promise<Response> {
   // Haushalt verlassen (geteilter Schrank und Vorschläge weg), bevor das Konto verschwindet.
   await leaveHousehold(env, user.id);
+  await env.DB.prepare('DELETE FROM family_docs WHERE scope = ?').bind(`u:${user.id}`).run();
   let cursor: string | undefined;
   do {
     const list = await env.BACKUP.list({ prefix: `${user.id}/`, cursor });

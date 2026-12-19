@@ -1,4 +1,4 @@
-import { PLANS, productToPlan } from '../../src/domain/plans';
+import { childProfilesFor, PLANS, productToPlan } from '../../src/domain/plans';
 
 import { addCredit } from './guard';
 import { HttpError, json, readJson, safeEqual, type Env } from './http';
@@ -74,10 +74,10 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
     if (!product) return json(200, { ignored: 'unknown product' });
     // Gratis-Probezeit: Stufe gilt, aber mit Probe-Kontingenten, bis eine bezahlte Meldung kommt.
     await env.DB.prepare(
-      `UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ?, store_trial = ?
+      `UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ?, store_trial = ?, family_children = ?
        WHERE id = ? AND (plan_updated_at IS NULL OR plan_updated_at <= ?)`,
     )
-      .bind(product.plan, product.period, event.expiration_at_ms ?? null, at, event.period_type === 'TRIAL' ? 1 : 0, userId, at)
+      .bind(product.plan, product.period, event.expiration_at_ms ?? null, at, event.period_type === 'TRIAL' ? 1 : 0, product.children ?? 1, userId, at)
       .run();
   } else if (event.type === 'EXPIRATION') {
     await env.DB.prepare(
@@ -92,19 +92,21 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
 }
 
 /**
- * POST /v1/admin/plan {userId, plan, period?, expiresAt?, trialStartedAt?, creditUsd?, storeTrial?} – Stufe von Hand setzen
+ * POST /v1/admin/plan {userId, plan, period?, expiresAt?, trialStartedAt?, creditUsd?, storeTrial?, children?} – Stufe von Hand setzen
  * (Tester, Kulanz); `trialStartedAt` (ms) verschiebt den Beginn der Testphase, z. B. `Date.now()` für einen Neustart. Geschützt durch das Secret ADMIN_TOKEN.
  */
 export async function adminSetPlan(request: Request, env: Env): Promise<Response> {
   const given = request.headers.get('authorization') ?? '';
   if (!env.ADMIN_TOKEN || !safeEqual(given, `Bearer ${env.ADMIN_TOKEN}`)) throw new HttpError(401, 'authentication_error', 'Nicht erlaubt.');
-  const { body } = await readJson<{ userId?: string; plan?: string; period?: string; expiresAt?: number | null; trialStartedAt?: number; creditUsd?: number; storeTrial?: boolean }>(request, 2000);
+  const { body } = await readJson<{ userId?: string; plan?: string; period?: string; expiresAt?: number | null; trialStartedAt?: number; creditUsd?: number; storeTrial?: boolean; children?: number }>(request, 2000);
   if (!body.userId || !body.plan || !(body.plan in PLANS)) throw new HttpError(400, 'invalid_request_error', 'userId und plan nötig.');
   const period = body.plan === 'free' ? null : body.period === 'month' ? 'month' : 'year';
   const res = await env.DB.prepare('UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ?, store_trial = ? WHERE id = ?')
     .bind(body.plan, period, body.expiresAt ?? null, Date.now(), body.plan !== 'free' && body.storeTrial ? 1 : 0, body.userId)
     .run();
   if (!(res.meta.changes ?? 0)) throw new HttpError(404, 'not_found_error', 'Konto unbekannt.');
+  // Familie: gebuchte Kinderprofile (1–4).
+  if (typeof body.children === 'number') await env.DB.prepare('UPDATE users SET family_children = ? WHERE id = ?').bind(childProfilesFor('family', body.children), body.userId).run();
   if (typeof body.trialStartedAt === 'number') {
     await env.DB.prepare('UPDATE users SET trial_started_at = ? WHERE id = ?').bind(body.trialStartedAt, body.userId).run();
   }
@@ -124,16 +126,16 @@ async function transferPlan(env: Env, event: RevenueCatEvent): Promise<Response>
   if (!from.length || !to || from.includes(to)) return json(200, { ignored: 'transfer' });
   const at = event.event_timestamp_ms ?? Date.now();
   const source = await env.DB.prepare(
-    `SELECT id, plan, billing_period, plan_expires_at, store_trial FROM users WHERE id IN (${from.map(() => '?').join(',')}) AND plan != 'free' ORDER BY plan_updated_at DESC LIMIT 1`,
+    `SELECT id, plan, billing_period, plan_expires_at, store_trial, family_children FROM users WHERE id IN (${from.map(() => '?').join(',')}) AND plan != 'free' ORDER BY plan_updated_at DESC LIMIT 1`,
   )
     .bind(...from)
-    .first<{ id: string; plan: string; billing_period: string | null; plan_expires_at: number | null; store_trial: number | null }>();
+    .first<{ id: string; plan: string; billing_period: string | null; plan_expires_at: number | null; store_trial: number | null; family_children: number | null }>();
   if (!source) return json(200, { ignored: 'no plan to transfer' });
   await env.DB.batch([
     env.DB.prepare(
-      `UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ?, store_trial = ?
+      `UPDATE users SET plan = ?, billing_period = ?, plan_expires_at = ?, plan_updated_at = ?, store_trial = ?, family_children = ?
        WHERE id = ? AND (plan_updated_at IS NULL OR plan_updated_at <= ?)`,
-    ).bind(source.plan, source.billing_period, source.plan_expires_at, at, source.store_trial ? 1 : 0, to, at),
+    ).bind(source.plan, source.billing_period, source.plan_expires_at, at, source.store_trial ? 1 : 0, source.family_children ?? 1, to, at),
     env.DB.prepare(`UPDATE users SET plan = 'free', billing_period = NULL, plan_expires_at = NULL, store_trial = 0, plan_updated_at = ? WHERE id = ?`).bind(at, source.id),
   ]);
   return json(200, { ok: true });

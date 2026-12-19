@@ -294,7 +294,7 @@
  "Bade-Garderobe": "Zwemkleding",
  "Badelatschen": "Badslippers",
  "Bademantel (falls das Hotel keinen hat)": "Badjas (als het hotel er geen heeft)",
- "Badesachen": "Zwemkleding",
+ "Badesachen": "zwemkleding",
  "Badesachen ({n}×)": "Zwemkleding ({n}×)",
  "Bald verfügbar": "Binnenkort beschikbaar",
  "Ball": "Bal",
@@ -1631,7 +1631,7 @@
  "Outfits und Packliste zum Wetter": "Outfits en paklijst op basis van het weer",
  "Outfits, Tagebuch und Planung": "Outfits, dagboek en planning",
  "Oversized": "Oversized",
- "Paar Schuhe": "Paar schoenen",
+ "Paar Schuhe": "paar schoenen",
  "Packliste": "Paklijst",
  "Packliste und Outfits für {city} werden gelöscht. Pläne im Kalender bleiben.": "Paklijst en outfits voor {city} worden verwijderd. Plannen in je agenda blijven.",
  "Paket ist angekommen": "Pakket is aangekomen",
@@ -1694,7 +1694,7 @@
  "Prüfe Farben und Wetter …": "Ik check kleuren en weer …",
  "Prüfen": "Controleren",
  "Prüft, ob das Freistellen von Kleidungsstücken auf diesem Gerät läuft. Der erste Durchlauf dauert etwas länger.": "Controleert of het uitknippen van kleding op dit apparaat werkt. De eerste keer duurt iets langer.",
- "Pullover": "Trui",
+ "Pullover": "truien",
  "Qualität": "Kwaliteit",
  "Qualitätsprüfung ohne Ergebnis.": "Kwaliteitscontrole zonder resultaat.",
  "Quelle": "Bron",
@@ -2808,5 +2808,227 @@
  },
  "Einladung offen": "Uitnodiging open",
  "verbinden": "koppelen",
- "Dafür braucht es die Verbindung zum Server.": "Hiervoor is verbinding met de server nodig."
+ "Dafür braucht es die Verbindung zum Server.": "Hiervoor is verbinding met de server nodig.",
+ "Läuft über das Abo deines Partners oder deiner Partnerin.": "Loopt via het abonnement van je partner.",
+ "Ein Kind ‖ {count} Kinder": {
+  "one": "Eén kind",
+  "other": "{count} kinderen"
+ },
+ "Jedes weitere Kind {price} im Monat": "Elk extra kind {price} per maand",
+ "Zahl der Kinder": "Aantal kinderen",
+ "Profil von {name} entfernen?": "Profiel van {name} verwijderen?",
+ "Das Profil und alle eingetragenen Teile werden gelöscht, auch auf dem Handy des anderen Elternteils.": "Het profiel en alle ingevoerde items worden verwijderd, ook op de telefoon van de andere ouder.",
+ "Profil bearbeiten": "Profiel bewerken",
+ "Kind hinzufügen": "Kind toevoegen",
+ "Name des Kindes": "Naam van het kind",
+ "Geburtstag": "Geboortedatum",
+ "Tag": "Dag",
+ "Monat": "Maand",
+ "Jahr": "Jaar",
+ "Alter: {age}": "Leeftijd: {age}",
+ "Bitte prüfe das Datum.": "Controleer de datum.",
+ "Daraus ergibt sich, welche Größe üblich ist und wann die nächste ansteht.": "Daaruit volgt welke maat gebruikelijk is en wanneer de volgende eraan komt.",
+ "Aktuelle Größe": "Huidige maat",
+ "In diesem Alter ist Größe {size} üblich. Kinder wachsen unterschiedlich, wähle, was gerade passt.": "Op deze leeftijd is maat {size} gebruikelijk. Kinderen groeien verschillend, kies wat nu past.",
+ "Die Größe steht im Etikett (Körpergröße in cm).": "De maat staat op het etiket (lengte in cm).",
+ "Profil anlegen": "Profiel aanmaken",
+ "Profil entfernen": "Profiel verwijderen",
+ "Kinder bekommen kein eigenes Konto und kein Foto. Gespeichert werden nur Name, Geburtstag, Größe und die Liste der Teile.": "Kinderen krijgen geen eigen account en geen foto. Alleen naam, geboortedatum, maat en de lijst met items worden opgeslagen.",
+ "Drunter und Einteiler": "Ondergoed en eendelig",
+ "Oberteile und Hosen": "Tops en broeken",
+ "Für draußen": "Voor buiten",
+ "Kopf, Hände, Füße": "Hoofd, handen, voeten",
+ "Schlafen": "Slapen",
+ "Teil eintragen": "Item toevoegen",
+ "Profil nicht gefunden": "Profiel niet gevonden",
+ "Eingetragen: {count} × {what} in Größe {size}": "Toegevoegd: {count} × {what} in maat {size}",
+ "Teil ändern": "Item wijzigen",
+ "Teile für {name}": "Items voor {name}",
+ "Wie warm?": "Hoe warm?",
+ "TOG-Wert laut Etikett": "TOG-waarde volgens etiket",
+ "TOG {tog}": "TOG {tog}",
+ "Wenn du ihn nicht kennst, lass das Feld leer.": "Weet je die niet, laat het dan leeg.",
+ "Anzahl": "Aantal",
+ "Notiz": "Notitie",
+ "Notiz, z. B. „von Oma“ (freiwillig)": "Notitie, bijv. ‘van oma’ (optioneel)",
+ "Zurück in den Bestand": "Terug in de kast",
+ "Eintragen und weiter": "Toevoegen en verder",
+ "Eintragen und fertig": "Toevoegen en klaar",
+ "Wähle, was du eintragen möchtest. Ein Foto braucht es nicht.": "Kies wat je wilt toevoegen. Een foto is niet nodig.",
+ "{count} × {what}": "{count} × {what}",
+ "Für {name} einpacken": "Inpakken voor {name}",
+ "Für einen Tag bei {min}° bis {max}°, Größe {size} ‖ Für {count} Tage bei {min}° bis {max}°, Größe {size}": {
+  "one": "Voor één dag bij {min}° tot {max}°, maat {size}",
+  "other": "Voor {count} dagen bij {min}° tot {max}°, maat {size}"
+ },
+ "Für einen Tag nach Jahreszeit, Größe {size} ‖ Für {count} Tage nach Jahreszeit, Größe {size}": {
+  "one": "Voor één dag, volgens het seizoen, maat {size}",
+  "other": "Voor {count} dagen, volgens het seizoen, maat {size}"
+ },
+ "Steht in der Packliste unter „Außerdem“.": "Staat op de paklijst onder ‘Verder’.",
+ "{have} im Schrank": "{have} in de kast",
+ "fehlt im Schrank": "ontbreekt in de kast",
+ "Gezählt wird, was in Größe {size} eingetragen ist.": "We tellen wat in maat {size} is ingevoerd.",
+ "In die Packliste übernehmen": "Op de paklijst zetten",
+ "Kind": "Kind",
+ "{age} · Größe {size} · {teile}": "{age} · maat {size} · {teile}",
+ "Zum Bearbeiten braucht es Familie oder Premium. Eure Liste bleibt erhalten.": "Bewerken kan met Gezin of Premium. Jullie lijst blijft bewaard.",
+ "Was hat {name} im Schrank?": "Wat heeft {name} in de kast?",
+ "Trag ein, was da ist: Art, Größe, Anzahl. Dann siehst du, was fehlt, und weißt rechtzeitig, wenn die nächste Größe ansteht.": "Voer in wat er is: soort, maat, aantal. Dan zie je wat ontbreekt en weet je op tijd wanneer de volgende maat eraan komt.",
+ "Teile eintragen": "Items toevoegen",
+ "Größe {size} · passt jetzt": "Maat {size} · past nu",
+ "Größe {size} · zum Reinwachsen": "Maat {size} · op de groei",
+ "Größe {size} · zu klein": "Maat {size} · te klein",
+ "Aussortiertes ausblenden": "Weggelegde items verbergen",
+ "Aussortiert: 1 Teil ‖ Aussortiert: {count} Teile": {
+  "one": "Weggelegd: 1 item",
+  "other": "Weggelegd: {count} items"
+ },
+ "Mitwachsen": "Meegroeien",
+ "Passt Größe {size} noch?": "Past maat {size} nog?",
+ "Mit einem Monat tragen viele Kinder schon Größe {size}. ‖ Mit {count} Monaten tragen viele Kinder schon Größe {size}.": {
+  "one": "Met één maand dragen veel kinderen al maat {size}.",
+  "other": "Met {count} maanden dragen veel kinderen al maat {size}."
+ },
+ "Mit einem Jahr tragen viele Kinder schon Größe {size}. ‖ Mit {count} Jahren tragen viele Kinder schon Größe {size}.": {
+  "one": "Met één jaar dragen veel kinderen al maat {size}.",
+  "other": "Met {count} jaar dragen veel kinderen al maat {size}."
+ },
+ "Das ist nur ein Richtwert, Kinder wachsen unterschiedlich.": "Dat is maar een richtlijn, kinderen groeien verschillend.",
+ "Trägt jetzt {size}": "Draagt nu {size}",
+ "Passt noch": "Past nog",
+ "Ein Teil ist kleiner als Größe {size} ‖ {count} Teile sind kleiner als Größe {size}": {
+  "one": "Eén item is kleiner dan maat {size}",
+  "other": "{count} items zijn kleiner dan maat {size}"
+ },
+ "Aussortiertes zählt nicht mehr mit, bleibt aber in der Liste, z. B. zum Weitergeben oder fürs Geschwisterchen.": "Weggelegde items tellen niet meer mee, maar blijven in de lijst, bijv. om door te geven of voor een broertje of zusje.",
+ "Größe {size} steht bald an": "Maat {size} komt eraan",
+ "Ein Teil ist schon da. ‖ {count} Teile sind schon da.": {
+  "one": "Eén item is er al.",
+  "other": "{count} items zijn er al."
+ },
+ "In dieser Größe ist noch nichts eingetragen.": "In deze maat is nog niets ingevoerd.",
+ "Für die Grundausstattung fehlen noch:": "Voor de basisuitzet ontbreekt nog:",
+ "Die Grundausstattung ist komplett.": "De basisuitzet is compleet.",
+ "Teile in Größe {size} eintragen": "Items in maat {size} toevoegen",
+ "In Größe {size} fehlt noch": "In maat {size} ontbreekt nog",
+ "Orientierung für etwa eine Woche ohne tägliches Waschen, passend zur Jahreszeit.": "Richtlijn voor ongeveer een week zonder dagelijks wassen, passend bij het seizoen.",
+ "Alles Wichtige in Größe {size} ist da.": "Al het belangrijke in maat {size} is er.",
+ "Kinder": "Kinderen",
+ "Zu klein Gewordenes aussortieren": "Leg weg wat te klein is geworden",
+ "{name}, {age}, Größe {size}": "{name}, {age}, maat {size}",
+ "Größen im Blick behalten, rechtzeitig wissen, was fehlt": "Maten in beeld en op tijd weten wat ontbreekt",
+ "Kinderprofile gibt es mit Familie oder Premium. Abo ansehen": "Kinderprofielen zitten bij Gezin of Premium. Abonnement bekijken",
+ "Kinderprofile mit Größen, Mitwachsen und Packliste gibt es mit Familie oder Premium.": "Kinderprofielen met maten, meegroeien en paklijst zitten bij Gezin of Premium.",
+ "Weiteres Kind hinzufügen. Abo ansehen": "Nog een kind toevoegen. Abonnement bekijken",
+ "Ein weiteres Kind kannst du im Familien-Abo dazubuchen.": "Je kunt een extra kind toevoegen aan je Gezin-abonnement.",
+ "Ich": "Ik",
+ "Mein Schrank": "Mijn kledingkast",
+ "Schrank von {name}": "Kledingkast van {name}",
+ "Weniger": "Minder",
+ "Mehr": "Meer",
+ "leicht": "licht",
+ "mittel": "middel",
+ "warm": "warm",
+ "sehr warm": "heel warm",
+ "Kurzarmbody ‖ Kurzarmbodys": {
+  "one": "romper korte mouw",
+  "other": "rompers korte mouw"
+ },
+ "Langarmbody ‖ Langarmbodys": {
+  "one": "romper lange mouw",
+  "other": "rompers lange mouw"
+ },
+ "Strampler": "boxpakjes",
+ "T-Shirt ‖ T-Shirts": {
+  "one": "T-shirt",
+  "other": "T-shirts"
+ },
+ "Langarmshirt ‖ Langarmshirts": {
+  "one": "longsleeve",
+  "other": "longsleeves"
+ },
+ "Strickjacke ‖ Strickjacken": {
+  "one": "vest",
+  "other": "vesten"
+ },
+ "Hose ‖ Hosen": {
+  "one": "broek",
+  "other": "broeken"
+ },
+ "Strumpfhose ‖ Strumpfhosen": {
+  "one": "maillot",
+  "other": "maillots"
+ },
+ "Kurze Hose ‖ Kurze Hosen": {
+  "one": "korte broek",
+  "other": "korte broeken"
+ },
+ "Kleid ‖ Kleider": {
+  "one": "jurk",
+  "other": "jurken"
+ },
+ "Übergangsjacke ‖ Übergangsjacken": {
+  "one": "tussenjas",
+  "other": "tussenjassen"
+ },
+ "Winterjacke ‖ Winterjacken": {
+  "one": "winterjas",
+  "other": "winterjassen"
+ },
+ "Schneeanzug ‖ Schneeanzüge": {
+  "one": "sneeuwpak",
+  "other": "sneeuwpakken"
+ },
+ "Regensachen": "regenkleding",
+ "Dünne Mütze ‖ Dünne Mützen": {
+  "one": "dunne muts",
+  "other": "dunne mutsen"
+ },
+ "Warme Mütze ‖ Warme Mützen": {
+  "one": "warme muts",
+  "other": "warme mutsen"
+ },
+ "Sonnenhut ‖ Sonnenhüte": {
+  "one": "zonnehoed",
+  "other": "zonnehoeden"
+ },
+ "Paar Socken": "paar sokken",
+ "Paar Winterstiefel": "paar winterlaarzen",
+ "Paar Handschuhe": "paar wanten",
+ "Halstuch oder Schal ‖ Halstücher und Schals": {
+  "one": "sjaaltje of sjaal",
+  "other": "sjaaltjes en sjaals"
+ },
+ "Schlafanzug ‖ Schlafanzüge": {
+  "one": "pyjama",
+  "other": "pyjama's"
+ },
+ "Schlafsack ‖ Schlafsäcke": {
+  "one": "slaapzak",
+  "other": "slaapzakken"
+ },
+ "Socken": "Sokken",
+ "Winterstiefel": "Winterlaarzen",
+ "Handschuhe": "Wanten",
+ "{count} Woche ‖ {count} Wochen": {
+  "one": "{count} week",
+  "other": "{count} weken"
+ },
+ "{count} Monat ‖ {count} Monate": {
+  "one": "{count} maand",
+  "other": "{count} maanden"
+ },
+ "{count} Jahr ‖ {count} Jahre": {
+  "one": "{count} jaar",
+  "other": "{count} jaar"
+ },
+ "{count} × {a} oder {b}": "{count} × {a} of {b}",
+ "{count} × {a}": "{count} × {a}",
+ "Familie": "Gezin",
+ "Für zwei Erwachsene und eure Kinder": "Voor twee volwassenen en jullie kinderen",
+ "Für zwei Erwachsene: Dein Partner oder deine Partnerin nutzt alles mit, ohne eigenes Abo": "Voor twee volwassenen: je partner gebruikt alles mee, zonder eigen abonnement",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste; weitere Kinder gegen Aufpreis": "Eén kinderprofiel met maten, meegroeien en paklijst; meer kinderen tegen meerprijs",
+ "Je Erwachsenem: Platz für {maxItems} Teile": "Per volwassene: plek voor {maxItems} items",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste": "Eén kinderprofiel met maten, meegroeien en paklijst"
 }

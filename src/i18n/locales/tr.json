@@ -294,7 +294,7 @@
  "Bade-Garderobe": "Plaj kıyafetleri",
  "Badelatschen": "Terlik",
  "Bademantel (falls das Hotel keinen hat)": "Bornoz (otelde yoksa)",
- "Badesachen": "Mayo",
+ "Badesachen": "mayo",
  "Badesachen ({n}×)": "Mayo ({n}×)",
  "Bald verfügbar": "Yakında",
  "Ball": "Balo",
@@ -1631,7 +1631,7 @@
  "Outfits und Packliste zum Wetter": "Hava durumuna göre kombinler ve bavul listesi",
  "Outfits, Tagebuch und Planung": "Kombinler, günlük ve planlama",
  "Oversized": "Oversize",
- "Paar Schuhe": "Çift ayakkabı",
+ "Paar Schuhe": "çift ayakkabı",
  "Packliste": "Bavul Listesi",
  "Packliste und Outfits für {city} werden gelöscht. Pläne im Kalender bleiben.": "{city} için bavul listesi ve kombinler silinecek. Takvimdeki planlar kalacak.",
  "Paket ist angekommen": "Paket ulaştı",
@@ -1694,7 +1694,7 @@
  "Prüfe Farben und Wetter …": "Renklere ve havaya bakıyorum …",
  "Prüfen": "Kontrol et",
  "Prüft, ob das Freistellen von Kleidungsstücken auf diesem Gerät läuft. Der erste Durchlauf dauert etwas länger.": "Kıyafetlerin arka planını kaldırmanın bu cihazda çalışıp çalışmadığını kontrol eder. İlk deneme biraz daha uzun sürer.",
- "Pullover": "Kazak",
+ "Pullover": "kazak",
  "Qualität": "Kalite",
  "Qualitätsprüfung ohne Ergebnis.": "Kalite kontrolü sonuç vermedi.",
  "Quelle": "Kaynak",
@@ -2808,5 +2808,227 @@
  },
  "Einladung offen": "Davet bekliyor",
  "verbinden": "bağlan",
- "Dafür braucht es die Verbindung zum Server.": "Bunun için sunucu bağlantısı gerekiyor."
+ "Dafür braucht es die Verbindung zum Server.": "Bunun için sunucu bağlantısı gerekiyor.",
+ "Läuft über das Abo deines Partners oder deiner Partnerin.": "Partnerinin aboneliği üzerinden çalışıyor.",
+ "Ein Kind ‖ {count} Kinder": {
+  "one": "Bir çocuk",
+  "other": "{count} çocuk"
+ },
+ "Jedes weitere Kind {price} im Monat": "Her ek çocuk ayda {price}",
+ "Zahl der Kinder": "Çocuk sayısı",
+ "Profil von {name} entfernen?": "{name} profili kaldırılsın mı?",
+ "Das Profil und alle eingetragenen Teile werden gelöscht, auch auf dem Handy des anderen Elternteils.": "Profil ve girilen tüm parçalar silinir, diğer ebeveynin telefonunda da.",
+ "Profil bearbeiten": "Profili düzenle",
+ "Kind hinzufügen": "Çocuk ekle",
+ "Name des Kindes": "Çocuğun adı",
+ "Geburtstag": "Doğum tarihi",
+ "Tag": "Gün",
+ "Monat": "Ay",
+ "Jahr": "Yıl",
+ "Alter: {age}": "Yaş: {age}",
+ "Bitte prüfe das Datum.": "Lütfen tarihi kontrol et.",
+ "Daraus ergibt sich, welche Größe üblich ist und wann die nächste ansteht.": "Buradan hangi bedenin olağan olduğu ve sıradakinin ne zaman geleceği çıkar.",
+ "Aktuelle Größe": "Şu anki beden",
+ "In diesem Alter ist Größe {size} üblich. Kinder wachsen unterschiedlich, wähle, was gerade passt.": "Bu yaşta {size} beden olağandır. Çocuklar farklı büyür, şu an olanı seç.",
+ "Die Größe steht im Etikett (Körpergröße in cm).": "Beden etikette yazar (cm cinsinden boy).",
+ "Profil anlegen": "Profil oluştur",
+ "Profil entfernen": "Profili kaldır",
+ "Kinder bekommen kein eigenes Konto und kein Foto. Gespeichert werden nur Name, Geburtstag, Größe und die Liste der Teile.": "Çocukların kendi hesabı ve fotoğrafı olmaz. Yalnızca ad, doğum tarihi, beden ve parça listesi saklanır.",
+ "Drunter und Einteiler": "İçlikler ve tulumlar",
+ "Oberteile und Hosen": "Üstler ve pantolonlar",
+ "Für draußen": "Dışarısı için",
+ "Kopf, Hände, Füße": "Baş, eller, ayaklar",
+ "Schlafen": "Uyku",
+ "Teil eintragen": "Parça ekle",
+ "Profil nicht gefunden": "Profil bulunamadı",
+ "Eingetragen: {count} × {what} in Größe {size}": "Eklendi: {count} × {what}, beden {size}",
+ "Teil ändern": "Parçayı düzenle",
+ "Teile für {name}": "{name} için parçalar",
+ "Wie warm?": "Ne kadar sıcak tutar?",
+ "TOG-Wert laut Etikett": "Etiketteki TOG değeri",
+ "TOG {tog}": "TOG {tog}",
+ "Wenn du ihn nicht kennst, lass das Feld leer.": "Bilmiyorsan boş bırak.",
+ "Anzahl": "Adet",
+ "Notiz": "Not",
+ "Notiz, z. B. „von Oma“ (freiwillig)": "Not, örn. “anneanneden” (isteğe bağlı)",
+ "Zurück in den Bestand": "Gardıroba geri al",
+ "Eintragen und weiter": "Ekle ve devam et",
+ "Eintragen und fertig": "Ekle ve bitir",
+ "Wähle, was du eintragen möchtest. Ein Foto braucht es nicht.": "Eklemek istediğini seç. Fotoğraf gerekmez.",
+ "{count} × {what}": "{count} × {what}",
+ "Für {name} einpacken": "{name} için valize",
+ "Für einen Tag bei {min}° bis {max}°, Größe {size} ‖ Für {count} Tage bei {min}° bis {max}°, Größe {size}": {
+  "one": "Bir gün için, {min}° ile {max}° arası, beden {size}",
+  "other": "{count} gün için, {min}° ile {max}° arası, beden {size}"
+ },
+ "Für einen Tag nach Jahreszeit, Größe {size} ‖ Für {count} Tage nach Jahreszeit, Größe {size}": {
+  "one": "Bir gün için, mevsime göre, beden {size}",
+  "other": "{count} gün için, mevsime göre, beden {size}"
+ },
+ "Steht in der Packliste unter „Außerdem“.": "Valiz listesinde “Ayrıca” bölümünde.",
+ "{have} im Schrank": "gardıropta {have}",
+ "fehlt im Schrank": "gardıropta yok",
+ "Gezählt wird, was in Größe {size} eingetragen ist.": "{size} bedende girilenler sayılır.",
+ "In die Packliste übernehmen": "Valiz listesine ekle",
+ "Kind": "Çocuk",
+ "{age} · Größe {size} · {teile}": "{age} · beden {size} · {teile}",
+ "Zum Bearbeiten braucht es Familie oder Premium. Eure Liste bleibt erhalten.": "Düzenlemek için Aile veya Premium gerekir. Listeniz saklanır.",
+ "Was hat {name} im Schrank?": "{name} gardırobunda neler var?",
+ "Trag ein, was da ist: Art, Größe, Anzahl. Dann siehst du, was fehlt, und weißt rechtzeitig, wenn die nächste Größe ansteht.": "Olanları gir: tür, beden, adet. Böylece neyin eksik olduğunu görür, sıradaki bedenin zamanını önceden bilirsin.",
+ "Teile eintragen": "Parça ekle",
+ "Größe {size} · passt jetzt": "Beden {size} · şu an oluyor",
+ "Größe {size} · zum Reinwachsen": "Beden {size} · büyüyünce",
+ "Größe {size} · zu klein": "Beden {size} · küçük geliyor",
+ "Aussortiertes ausblenden": "Ayrılanları gizle",
+ "Aussortiert: 1 Teil ‖ Aussortiert: {count} Teile": {
+  "one": "Ayrılan: 1 parça",
+  "other": "Ayrılan: {count} parça"
+ },
+ "Mitwachsen": "Birlikte büyür",
+ "Passt Größe {size} noch?": "{size} beden hâlâ oluyor mu?",
+ "Mit einem Monat tragen viele Kinder schon Größe {size}. ‖ Mit {count} Monaten tragen viele Kinder schon Größe {size}.": {
+  "one": "Bir aylıkken birçok çocuk {size} beden giyer.",
+  "other": "{count} aylıkken birçok çocuk {size} beden giyer."
+ },
+ "Mit einem Jahr tragen viele Kinder schon Größe {size}. ‖ Mit {count} Jahren tragen viele Kinder schon Größe {size}.": {
+  "one": "Bir yaşında birçok çocuk {size} beden giyer.",
+  "other": "{count} yaşında birçok çocuk {size} beden giyer."
+ },
+ "Das ist nur ein Richtwert, Kinder wachsen unterschiedlich.": "Bu yalnızca bir kılavuzdur, çocuklar farklı büyür.",
+ "Trägt jetzt {size}": "Artık {size} giyiyor",
+ "Passt noch": "Hâlâ oluyor",
+ "Ein Teil ist kleiner als Größe {size} ‖ {count} Teile sind kleiner als Größe {size}": {
+  "one": "Bir parça {size} bedenden küçük",
+  "other": "{count} parça {size} bedenden küçük"
+ },
+ "Aussortiertes zählt nicht mehr mit, bleibt aber in der Liste, z. B. zum Weitergeben oder fürs Geschwisterchen.": "Ayrılanlar artık sayılmaz ama listede kalır; örneğin başkasına vermek ya da kardeşi için.",
+ "Größe {size} steht bald an": "{size} beden yakında",
+ "Ein Teil ist schon da. ‖ {count} Teile sind schon da.": {
+  "one": "Bir parça şimdiden var.",
+  "other": "{count} parça şimdiden var."
+ },
+ "In dieser Größe ist noch nichts eingetragen.": "Bu bedende henüz bir şey girilmedi.",
+ "Für die Grundausstattung fehlen noch:": "Temel ihtiyaçlar için eksik olanlar:",
+ "Die Grundausstattung ist komplett.": "Temel ihtiyaçlar tamam.",
+ "Teile in Größe {size} eintragen": "{size} bedende parça ekle",
+ "In Größe {size} fehlt noch": "{size} bedende eksik olanlar",
+ "Orientierung für etwa eine Woche ohne tägliches Waschen, passend zur Jahreszeit.": "Her gün yıkamadan yaklaşık bir hafta için, mevsime uygun bir kılavuz.",
+ "Alles Wichtige in Größe {size} ist da.": "{size} bedende gereken her şey var.",
+ "Kinder": "Çocuklar",
+ "Zu klein Gewordenes aussortieren": "Küçülenleri ayır",
+ "{name}, {age}, Größe {size}": "{name}, {age}, beden {size}",
+ "Größen im Blick behalten, rechtzeitig wissen, was fehlt": "Bedenleri takip et, neyin eksik olduğunu zamanında bil",
+ "Kinderprofile gibt es mit Familie oder Premium. Abo ansehen": "Çocuk profilleri Aile veya Premium ile gelir. Aboneliği gör",
+ "Kinderprofile mit Größen, Mitwachsen und Packliste gibt es mit Familie oder Premium.": "Beden, büyüme takibi ve valiz listesi içeren çocuk profilleri Aile veya Premium ile gelir.",
+ "Weiteres Kind hinzufügen. Abo ansehen": "Başka çocuk ekle. Aboneliği gör",
+ "Ein weiteres Kind kannst du im Familien-Abo dazubuchen.": "Aile aboneliğine başka bir çocuk ekleyebilirsin.",
+ "Ich": "Ben",
+ "Mein Schrank": "Gardırobum",
+ "Schrank von {name}": "{name} gardırobu",
+ "Weniger": "Azalt",
+ "Mehr": "Artır",
+ "leicht": "ince",
+ "mittel": "orta",
+ "warm": "sıcak",
+ "sehr warm": "çok sıcak",
+ "Kurzarmbody ‖ Kurzarmbodys": {
+  "one": "kısa kollu body",
+  "other": "kısa kollu body"
+ },
+ "Langarmbody ‖ Langarmbodys": {
+  "one": "uzun kollu body",
+  "other": "uzun kollu body"
+ },
+ "Strampler": "tulum",
+ "T-Shirt ‖ T-Shirts": {
+  "one": "tişört",
+  "other": "tişört"
+ },
+ "Langarmshirt ‖ Langarmshirts": {
+  "one": "uzun kollu tişört",
+  "other": "uzun kollu tişört"
+ },
+ "Strickjacke ‖ Strickjacken": {
+  "one": "hırka",
+  "other": "hırka"
+ },
+ "Hose ‖ Hosen": {
+  "one": "pantolon",
+  "other": "pantolon"
+ },
+ "Strumpfhose ‖ Strumpfhosen": {
+  "one": "külotlu çorap",
+  "other": "külotlu çorap"
+ },
+ "Kurze Hose ‖ Kurze Hosen": {
+  "one": "şort",
+  "other": "şort"
+ },
+ "Kleid ‖ Kleider": {
+  "one": "elbise",
+  "other": "elbise"
+ },
+ "Übergangsjacke ‖ Übergangsjacken": {
+  "one": "mevsimlik mont",
+  "other": "mevsimlik mont"
+ },
+ "Winterjacke ‖ Winterjacken": {
+  "one": "kışlık mont",
+  "other": "kışlık mont"
+ },
+ "Schneeanzug ‖ Schneeanzüge": {
+  "one": "kar tulumu",
+  "other": "kar tulumu"
+ },
+ "Regensachen": "yağmurluk takımı",
+ "Dünne Mütze ‖ Dünne Mützen": {
+  "one": "ince bere",
+  "other": "ince bere"
+ },
+ "Warme Mütze ‖ Warme Mützen": {
+  "one": "kalın bere",
+  "other": "kalın bere"
+ },
+ "Sonnenhut ‖ Sonnenhüte": {
+  "one": "güneş şapkası",
+  "other": "güneş şapkası"
+ },
+ "Paar Socken": "çift çorap",
+ "Paar Winterstiefel": "çift kışlık bot",
+ "Paar Handschuhe": "çift eldiven",
+ "Halstuch oder Schal ‖ Halstücher und Schals": {
+  "one": "fular veya atkı",
+  "other": "fular ve atkı"
+ },
+ "Schlafanzug ‖ Schlafanzüge": {
+  "one": "pijama",
+  "other": "pijama"
+ },
+ "Schlafsack ‖ Schlafsäcke": {
+  "one": "uyku tulumu",
+  "other": "uyku tulumu"
+ },
+ "Socken": "Çorap",
+ "Winterstiefel": "Kışlık bot",
+ "Handschuhe": "Eldiven",
+ "{count} Woche ‖ {count} Wochen": {
+  "one": "{count} hafta",
+  "other": "{count} hafta"
+ },
+ "{count} Monat ‖ {count} Monate": {
+  "one": "{count} ay",
+  "other": "{count} ay"
+ },
+ "{count} Jahr ‖ {count} Jahre": {
+  "one": "{count} yaş",
+  "other": "{count} yaş"
+ },
+ "{count} × {a} oder {b}": "{count} × {a} veya {b}",
+ "{count} × {a}": "{count} × {a}",
+ "Familie": "Aile",
+ "Für zwei Erwachsene und eure Kinder": "İki yetişkin ve çocuklarınız için",
+ "Für zwei Erwachsene: Dein Partner oder deine Partnerin nutzt alles mit, ohne eigenes Abo": "İki yetişkin için: partnerin kendi aboneliği olmadan her şeyi kullanır",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste; weitere Kinder gegen Aufpreis": "Beden, büyüme takibi ve valiz listesi içeren bir çocuk profili; diğer çocuklar ek ücretle",
+ "Je Erwachsenem: Platz für {maxItems} Teile": "Yetişkin başına: {maxItems} parçalık yer",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste": "Beden, büyüme takibi ve valiz listesi içeren bir çocuk profili"
 }

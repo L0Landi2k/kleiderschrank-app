@@ -5,6 +5,7 @@ import { backupInfo, deleteBackup, deleteBackupFile, getBackup, listBackupFiles,
 import { adminSetPlan, revenueCatWebhook } from './billing';
 import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listInbox, pairExtension, postInbox, unpairExtensions } from './inbox';
 import { adminGuardReset, adminGuardStatus, adminGuardUpdate, runGuardJobs } from './guard';
+import { familyRoute } from './family';
 import { householdRoute } from './household';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
 import {
@@ -138,6 +139,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (path.startsWith('/v1/market/')) return marketRoute(request, env, user, path, method);
   if (path.startsWith('/v1/polls') || path.startsWith('/v1/referral')) {
     const res = await pollsApiRoute(request, env, user, path, method);
+    if (res) return res;
+  }
+
+  if (path === '/v1/family') {
+    const res = await familyRoute(request, env, user, path, method);
     if (res) return res;
   }
 

@@ -172,6 +172,10 @@ export interface AccountStatus {
     storeTrial?: boolean;
     /** Einstiegs-Probezeit ohne Store: endet von selbst in der kostenlosen Stufe (kein Abo folgt). */
     introTrial?: boolean;
+    /** Gebuchte Kinderprofile (Familie). */
+    familyChildren?: number;
+    /** Familie läuft über das Abo des Partners im Haushalt (dessen Konto-ID). */
+    sharedFrom?: string;
   };
   plan: Plan;
   quotas: QuotaStatus[];

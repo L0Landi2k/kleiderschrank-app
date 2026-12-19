@@ -20,7 +20,9 @@ import { t } from '@/i18n';
 import type { StackBase } from '@/components/studio/LayerStack';
 import { apiFetch, BackendError, errorFrom, isBackendMode, isSignedOut } from '@/services/backend/api';
 import { identify, upload } from '@/services/backup/transfer';
+import { refreshFamily } from '@/services/family';
 import { bundledStudioBase, hasFit, studioBase } from '@/services/studio/fit';
+import { useAccount } from '@/store/account';
 import { useHouseholdStore } from '@/store/household';
 import { useWardrobe } from '@/store/wardrobe';
 
@@ -92,6 +94,7 @@ export async function createHousehold(name: string): Promise<void> {
   applyStatus({ enabled: res.enabled, household: res.household });
   set({ invite: res.invite });
   scheduleShare(500);
+  void refreshFamily();
 }
 
 export async function newInviteCode(): Promise<void> {
@@ -104,6 +107,7 @@ export async function joinHousehold(code: string, name: string): Promise<void> {
   applyStatus(await send<HouseholdStatus>('POST', '/v1/household/join', { code, name }));
   scheduleShare(500);
   void refreshSuggestions().catch(() => undefined);
+  afterMembershipChange();
 }
 
 export async function updateMember(patch: { name?: string; shareWardrobe?: boolean; allowSuggest?: boolean; shareModel?: boolean }): Promise<void> {
@@ -118,6 +122,13 @@ export async function updateMember(patch: { name?: string; shareWardrobe?: boole
 export async function leaveHousehold(): Promise<void> {
   applyStatus(await send<HouseholdStatus>('DELETE', '/v1/household/me'));
   set({ invite: null });
+  afterMembershipChange();
+}
+
+/** Beitreten oder Verlassen ändert, was gilt: Stufe (Familie gilt für beide) und die Kinderprofile des Haushalts. */
+function afterMembershipChange(): void {
+  void useAccount.getState().refresh();
+  void refreshFamily();
 }
 
 // ---------------------------------------------------------------------------

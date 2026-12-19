@@ -294,7 +294,7 @@
  "Bade-Garderobe": "Mare e piscina",
  "Badelatschen": "Ciabatte",
  "Bademantel (falls das Hotel keinen hat)": "Accappatoio (se l'hotel non lo fornisce)",
- "Badesachen": "Costume da bagno",
+ "Badesachen": "costume da bagno",
  "Badesachen ({n}×)": "Costumi ({n}×)",
  "Bald verfügbar": "In arrivo",
  "Ball": "Ballo",
@@ -1631,7 +1631,7 @@
  "Outfits und Packliste zum Wetter": "Outfit e lista per la valigia in base al meteo",
  "Outfits, Tagebuch und Planung": "Outfit, diario e pianificazione",
  "Oversized": "Oversize",
- "Paar Schuhe": "Paio di scarpe",
+ "Paar Schuhe": "paia di scarpe",
  "Packliste": "Lista per la valigia",
  "Packliste und Outfits für {city} werden gelöscht. Pläne im Kalender bleiben.": "La lista per la valigia e gli outfit per {city} verranno eliminati. I piani nel calendario restano.",
  "Paket ist angekommen": "Il pacco è arrivato",
@@ -1694,7 +1694,7 @@
  "Prüfe Farben und Wetter …": "Controllo colori e meteo …",
  "Prüfen": "Controlla",
  "Prüft, ob das Freistellen von Kleidungsstücken auf diesem Gerät läuft. Der erste Durchlauf dauert etwas länger.": "Verifica se lo scontorno dei capi funziona su questo dispositivo. La prima esecuzione richiede un po' più di tempo.",
- "Pullover": "Maglione",
+ "Pullover": "maglioni",
  "Qualität": "Qualità",
  "Qualitätsprüfung ohne Ergebnis.": "Controllo qualità senza risultato.",
  "Quelle": "Fonte",
@@ -2808,5 +2808,227 @@
  },
  "Einladung offen": "Invito in attesa",
  "verbinden": "collega",
- "Dafür braucht es die Verbindung zum Server.": "Per questo serve la connessione al server."
+ "Dafür braucht es die Verbindung zum Server.": "Per questo serve la connessione al server.",
+ "Läuft über das Abo deines Partners oder deiner Partnerin.": "Funziona con l'abbonamento del tuo o della tua partner.",
+ "Ein Kind ‖ {count} Kinder": {
+  "one": "Un bambino",
+  "other": "{count} bambini"
+ },
+ "Jedes weitere Kind {price} im Monat": "Ogni bambino in più {price} al mese",
+ "Zahl der Kinder": "Numero di bambini",
+ "Profil von {name} entfernen?": "Rimuovere il profilo di {name}?",
+ "Das Profil und alle eingetragenen Teile werden gelöscht, auch auf dem Handy des anderen Elternteils.": "Il profilo e tutti i capi inseriti verranno eliminati, anche sul telefono dell'altro genitore.",
+ "Profil bearbeiten": "Modifica profilo",
+ "Kind hinzufügen": "Aggiungi un bambino",
+ "Name des Kindes": "Nome del bambino",
+ "Geburtstag": "Data di nascita",
+ "Tag": "Giorno",
+ "Monat": "Mese",
+ "Jahr": "Anno",
+ "Alter: {age}": "Età: {age}",
+ "Bitte prüfe das Datum.": "Controlla la data.",
+ "Daraus ergibt sich, welche Größe üblich ist und wann die nächste ansteht.": "Da qui ricaviamo la taglia abituale e quando arriva la prossima.",
+ "Aktuelle Größe": "Taglia attuale",
+ "In diesem Alter ist Größe {size} üblich. Kinder wachsen unterschiedlich, wähle, was gerade passt.": "A questa età è abituale la taglia {size}. Ogni bambino cresce in modo diverso: scegli quella che va bene ora.",
+ "Die Größe steht im Etikett (Körpergröße in cm).": "La taglia è sull'etichetta (altezza in cm).",
+ "Profil anlegen": "Crea profilo",
+ "Profil entfernen": "Rimuovi profilo",
+ "Kinder bekommen kein eigenes Konto und kein Foto. Gespeichert werden nur Name, Geburtstag, Größe und die Liste der Teile.": "I bambini non hanno un account né una foto. Vengono salvati solo nome, data di nascita, taglia ed elenco dei capi.",
+ "Drunter und Einteiler": "Sotto e pezzi unici",
+ "Oberteile und Hosen": "Maglie e pantaloni",
+ "Für draußen": "Per uscire",
+ "Kopf, Hände, Füße": "Testa, mani, piedi",
+ "Schlafen": "Nanna",
+ "Teil eintragen": "Aggiungi capo",
+ "Profil nicht gefunden": "Profilo non trovato",
+ "Eingetragen: {count} × {what} in Größe {size}": "Aggiunto: {count} × {what} in taglia {size}",
+ "Teil ändern": "Modifica capo",
+ "Teile für {name}": "Capi per {name}",
+ "Wie warm?": "Quanto è caldo?",
+ "TOG-Wert laut Etikett": "Valore TOG sull'etichetta",
+ "TOG {tog}": "TOG {tog}",
+ "Wenn du ihn nicht kennst, lass das Feld leer.": "Se non lo conosci, lascia vuoto.",
+ "Anzahl": "Quantità",
+ "Notiz": "Nota",
+ "Notiz, z. B. „von Oma“ (freiwillig)": "Nota, ad es. «dalla nonna» (facoltativo)",
+ "Zurück in den Bestand": "Rimetti nell'armadio",
+ "Eintragen und weiter": "Aggiungi e continua",
+ "Eintragen und fertig": "Aggiungi e termina",
+ "Wähle, was du eintragen möchtest. Ein Foto braucht es nicht.": "Scegli cosa vuoi aggiungere. Non serve una foto.",
+ "{count} × {what}": "{count} × {what}",
+ "Für {name} einpacken": "Da mettere in valigia per {name}",
+ "Für einen Tag bei {min}° bis {max}°, Größe {size} ‖ Für {count} Tage bei {min}° bis {max}°, Größe {size}": {
+  "one": "Per un giorno tra {min}° e {max}°, taglia {size}",
+  "other": "Per {count} giorni tra {min}° e {max}°, taglia {size}"
+ },
+ "Für einen Tag nach Jahreszeit, Größe {size} ‖ Für {count} Tage nach Jahreszeit, Größe {size}": {
+  "one": "Per un giorno, in base alla stagione, taglia {size}",
+  "other": "Per {count} giorni, in base alla stagione, taglia {size}"
+ },
+ "Steht in der Packliste unter „Außerdem“.": "È nella lista della valigia, sotto «Inoltre».",
+ "{have} im Schrank": "{have} nell'armadio",
+ "fehlt im Schrank": "manca nell'armadio",
+ "Gezählt wird, was in Größe {size} eingetragen ist.": "Si conta ciò che è inserito in taglia {size}.",
+ "In die Packliste übernehmen": "Aggiungi alla lista della valigia",
+ "Kind": "Bambino",
+ "{age} · Größe {size} · {teile}": "{age} · taglia {size} · {teile}",
+ "Zum Bearbeiten braucht es Familie oder Premium. Eure Liste bleibt erhalten.": "Per modificare serve Famiglia o Premium. La vostra lista resta salvata.",
+ "Was hat {name} im Schrank?": "Cosa c'è nell'armadio di {name}?",
+ "Trag ein, was da ist: Art, Größe, Anzahl. Dann siehst du, was fehlt, und weißt rechtzeitig, wenn die nächste Größe ansteht.": "Inserisci cosa c'è: tipo, taglia, quantità. Così vedi cosa manca e sai per tempo quando arriva la taglia successiva.",
+ "Teile eintragen": "Aggiungi capi",
+ "Größe {size} · passt jetzt": "Taglia {size} · va bene ora",
+ "Größe {size} · zum Reinwachsen": "Taglia {size} · per dopo",
+ "Größe {size} · zu klein": "Taglia {size} · troppo piccola",
+ "Aussortiertes ausblenden": "Nascondi i capi scartati",
+ "Aussortiert: 1 Teil ‖ Aussortiert: {count} Teile": {
+  "one": "Scartato: 1 capo",
+  "other": "Scartati: {count} capi"
+ },
+ "Mitwachsen": "Cresce con loro",
+ "Passt Größe {size} noch?": "La taglia {size} va ancora bene?",
+ "Mit einem Monat tragen viele Kinder schon Größe {size}. ‖ Mit {count} Monaten tragen viele Kinder schon Größe {size}.": {
+  "one": "A un mese molti bambini portano già la taglia {size}.",
+  "other": "A {count} mesi molti bambini portano già la taglia {size}."
+ },
+ "Mit einem Jahr tragen viele Kinder schon Größe {size}. ‖ Mit {count} Jahren tragen viele Kinder schon Größe {size}.": {
+  "one": "A un anno molti bambini portano già la taglia {size}.",
+  "other": "A {count} anni molti bambini portano già la taglia {size}."
+ },
+ "Das ist nur ein Richtwert, Kinder wachsen unterschiedlich.": "È solo indicativo: ogni bambino cresce in modo diverso.",
+ "Trägt jetzt {size}": "Ora porta la {size}",
+ "Passt noch": "Va ancora bene",
+ "Ein Teil ist kleiner als Größe {size} ‖ {count} Teile sind kleiner als Größe {size}": {
+  "one": "Un capo è più piccolo della taglia {size}",
+  "other": "{count} capi sono più piccoli della taglia {size}"
+ },
+ "Aussortiertes zählt nicht mehr mit, bleibt aber in der Liste, z. B. zum Weitergeben oder fürs Geschwisterchen.": "I capi scartati non contano più ma restano in lista, ad esempio da regalare o per un fratellino.",
+ "Größe {size} steht bald an": "Presto arriva la taglia {size}",
+ "Ein Teil ist schon da. ‖ {count} Teile sind schon da.": {
+  "one": "Un capo c'è già.",
+  "other": "{count} capi ci sono già."
+ },
+ "In dieser Größe ist noch nichts eingetragen.": "In questa taglia non c'è ancora nulla.",
+ "Für die Grundausstattung fehlen noch:": "Per il corredo di base mancano ancora:",
+ "Die Grundausstattung ist komplett.": "Il corredo di base è completo.",
+ "Teile in Größe {size} eintragen": "Aggiungi capi in taglia {size}",
+ "In Größe {size} fehlt noch": "In taglia {size} manca ancora",
+ "Orientierung für etwa eine Woche ohne tägliches Waschen, passend zur Jahreszeit.": "Indicazione per circa una settimana senza lavare ogni giorno, in base alla stagione.",
+ "Alles Wichtige in Größe {size} ist da.": "Tutto l'essenziale in taglia {size} c'è.",
+ "Kinder": "Bambini",
+ "Zu klein Gewordenes aussortieren": "Metti via ciò che è diventato piccolo",
+ "{name}, {age}, Größe {size}": "{name}, {age}, taglia {size}",
+ "Größen im Blick behalten, rechtzeitig wissen, was fehlt": "Tieni d'occhio le taglie e scopri per tempo cosa manca",
+ "Kinderprofile gibt es mit Familie oder Premium. Abo ansehen": "I profili bambino sono inclusi in Famiglia o Premium. Vedi abbonamento",
+ "Kinderprofile mit Größen, Mitwachsen und Packliste gibt es mit Familie oder Premium.": "I profili bambino con taglie, crescita e lista della valigia sono inclusi in Famiglia o Premium.",
+ "Weiteres Kind hinzufügen. Abo ansehen": "Aggiungi un altro bambino. Vedi abbonamento",
+ "Ein weiteres Kind kannst du im Familien-Abo dazubuchen.": "Puoi aggiungere un altro bambino al tuo abbonamento Famiglia.",
+ "Ich": "Io",
+ "Mein Schrank": "Il mio armadio",
+ "Schrank von {name}": "Armadio di {name}",
+ "Weniger": "Meno",
+ "Mehr": "Più",
+ "leicht": "leggero",
+ "mittel": "medio",
+ "warm": "caldo",
+ "sehr warm": "molto caldo",
+ "Kurzarmbody ‖ Kurzarmbodys": {
+  "one": "body a maniche corte",
+  "other": "body a maniche corte"
+ },
+ "Langarmbody ‖ Langarmbodys": {
+  "one": "body a maniche lunghe",
+  "other": "body a maniche lunghe"
+ },
+ "Strampler": "tutine",
+ "T-Shirt ‖ T-Shirts": {
+  "one": "maglietta",
+  "other": "magliette"
+ },
+ "Langarmshirt ‖ Langarmshirts": {
+  "one": "maglia a maniche lunghe",
+  "other": "maglie a maniche lunghe"
+ },
+ "Strickjacke ‖ Strickjacken": {
+  "one": "cardigan",
+  "other": "cardigan"
+ },
+ "Hose ‖ Hosen": {
+  "one": "pantaloni",
+  "other": "pantaloni"
+ },
+ "Strumpfhose ‖ Strumpfhosen": {
+  "one": "calzamaglia",
+  "other": "calzamaglie"
+ },
+ "Kurze Hose ‖ Kurze Hosen": {
+  "one": "pantaloncini",
+  "other": "pantaloncini"
+ },
+ "Kleid ‖ Kleider": {
+  "one": "vestito",
+  "other": "vestiti"
+ },
+ "Übergangsjacke ‖ Übergangsjacken": {
+  "one": "giacca di mezza stagione",
+  "other": "giacche di mezza stagione"
+ },
+ "Winterjacke ‖ Winterjacken": {
+  "one": "giacca invernale",
+  "other": "giacche invernali"
+ },
+ "Schneeanzug ‖ Schneeanzüge": {
+  "one": "tuta da neve",
+  "other": "tute da neve"
+ },
+ "Regensachen": "completo da pioggia",
+ "Dünne Mütze ‖ Dünne Mützen": {
+  "one": "cappellino leggero",
+  "other": "cappellini leggeri"
+ },
+ "Warme Mütze ‖ Warme Mützen": {
+  "one": "berretto caldo",
+  "other": "berretti caldi"
+ },
+ "Sonnenhut ‖ Sonnenhüte": {
+  "one": "cappello da sole",
+  "other": "cappelli da sole"
+ },
+ "Paar Socken": "paia di calzini",
+ "Paar Winterstiefel": "paia di stivali invernali",
+ "Paar Handschuhe": "paia di guanti",
+ "Halstuch oder Schal ‖ Halstücher und Schals": {
+  "one": "bandana o sciarpa",
+  "other": "bandane e sciarpe"
+ },
+ "Schlafanzug ‖ Schlafanzüge": {
+  "one": "pigiama",
+  "other": "pigiami"
+ },
+ "Schlafsack ‖ Schlafsäcke": {
+  "one": "sacco nanna",
+  "other": "sacchi nanna"
+ },
+ "Socken": "Calzini",
+ "Winterstiefel": "Stivali invernali",
+ "Handschuhe": "Guanti",
+ "{count} Woche ‖ {count} Wochen": {
+  "one": "{count} settimana",
+  "other": "{count} settimane"
+ },
+ "{count} Monat ‖ {count} Monate": {
+  "one": "{count} mese",
+  "other": "{count} mesi"
+ },
+ "{count} Jahr ‖ {count} Jahre": {
+  "one": "{count} anno",
+  "other": "{count} anni"
+ },
+ "{count} × {a} oder {b}": "{count} × {a} o {b}",
+ "{count} × {a}": "{count} × {a}",
+ "Familie": "Famiglia",
+ "Für zwei Erwachsene und eure Kinder": "Per due adulti e i vostri bambini",
+ "Für zwei Erwachsene: Dein Partner oder deine Partnerin nutzt alles mit, ohne eigenes Abo": "Per due adulti: il tuo o la tua partner usa tutto, senza un proprio abbonamento",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste; weitere Kinder gegen Aufpreis": "Un profilo bambino con taglie, crescita e lista della valigia; altri bambini con supplemento",
+ "Je Erwachsenem: Platz für {maxItems} Teile": "Per adulto: spazio per {maxItems} capi",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste": "Un profilo bambino con taglie, crescita e lista della valigia"
 }

@@ -294,7 +294,7 @@
  "Bade-Garderobe": "Tenue de bain",
  "Badelatschen": "Claquettes",
  "Bademantel (falls das Hotel keinen hat)": "Peignoir (si l'hôtel n'en a pas)",
- "Badesachen": "Maillot de bain",
+ "Badesachen": "tenue de bain",
  "Badesachen ({n}×)": "Maillots de bain ({n}×)",
  "Bald verfügbar": "Bientôt disponible",
  "Ball": "Bal",
@@ -1631,7 +1631,7 @@
  "Outfits und Packliste zum Wetter": "Tenues et liste de valise selon la météo",
  "Outfits, Tagebuch und Planung": "Tenues, journal et planning",
  "Oversized": "Oversize",
- "Paar Schuhe": "Paire de chaussures",
+ "Paar Schuhe": "paires de chaussures",
  "Packliste": "Liste de valise",
  "Packliste und Outfits für {city} werden gelöscht. Pläne im Kalender bleiben.": "La liste de valise et les tenues pour {city} seront supprimées. Les plans du calendrier restent.",
  "Paket ist angekommen": "Colis reçu",
@@ -1694,7 +1694,7 @@
  "Prüfe Farben und Wetter …": "Je vérifie couleurs et météo…",
  "Prüfen": "Vérifier",
  "Prüft, ob das Freistellen von Kleidungsstücken auf diesem Gerät läuft. Der erste Durchlauf dauert etwas länger.": "Vérifie si le détourage des vêtements fonctionne sur cet appareil. Le premier essai prend un peu plus de temps.",
- "Pullover": "Pull",
+ "Pullover": "pulls",
  "Qualität": "Qualité",
  "Qualitätsprüfung ohne Ergebnis.": "Le contrôle qualité n'a donné aucun résultat.",
  "Quelle": "Source",
@@ -2808,5 +2808,227 @@
  },
  "Einladung offen": "Invitation en attente",
  "verbinden": "relier",
- "Dafür braucht es die Verbindung zum Server.": "Cela nécessite une connexion au serveur."
+ "Dafür braucht es die Verbindung zum Server.": "Cela nécessite une connexion au serveur.",
+ "Läuft über das Abo deines Partners oder deiner Partnerin.": "Passe par l'abonnement de ton ou ta partenaire.",
+ "Ein Kind ‖ {count} Kinder": {
+  "one": "Un enfant",
+  "other": "{count} enfants"
+ },
+ "Jedes weitere Kind {price} im Monat": "Chaque enfant supplémentaire {price} par mois",
+ "Zahl der Kinder": "Nombre d'enfants",
+ "Profil von {name} entfernen?": "Supprimer le profil de {name} ?",
+ "Das Profil und alle eingetragenen Teile werden gelöscht, auch auf dem Handy des anderen Elternteils.": "Le profil et toutes les pièces saisies seront supprimés, aussi sur le téléphone de l'autre parent.",
+ "Profil bearbeiten": "Modifier le profil",
+ "Kind hinzufügen": "Ajouter un enfant",
+ "Name des Kindes": "Prénom de l'enfant",
+ "Geburtstag": "Date de naissance",
+ "Tag": "Jour",
+ "Monat": "Mois",
+ "Jahr": "Année",
+ "Alter: {age}": "Âge : {age}",
+ "Bitte prüfe das Datum.": "Vérifie la date.",
+ "Daraus ergibt sich, welche Größe üblich ist und wann die nächste ansteht.": "Cela indique la taille habituelle et quand la suivante arrive.",
+ "Aktuelle Größe": "Taille actuelle",
+ "In diesem Alter ist Größe {size} üblich. Kinder wachsen unterschiedlich, wähle, was gerade passt.": "À cet âge, la taille {size} est habituelle. Chaque enfant grandit à son rythme : choisis ce qui va en ce moment.",
+ "Die Größe steht im Etikett (Körpergröße in cm).": "La taille figure sur l'étiquette (stature en cm).",
+ "Profil anlegen": "Créer le profil",
+ "Profil entfernen": "Supprimer le profil",
+ "Kinder bekommen kein eigenes Konto und kein Foto. Gespeichert werden nur Name, Geburtstag, Größe und die Liste der Teile.": "Les enfants n'ont ni compte ni photo. Seuls le prénom, la date de naissance, la taille et la liste des pièces sont enregistrés.",
+ "Drunter und Einteiler": "Dessous et une-pièce",
+ "Oberteile und Hosen": "Hauts et pantalons",
+ "Für draußen": "Pour l'extérieur",
+ "Kopf, Hände, Füße": "Tête, mains, pieds",
+ "Schlafen": "Sommeil",
+ "Teil eintragen": "Ajouter une pièce",
+ "Profil nicht gefunden": "Profil introuvable",
+ "Eingetragen: {count} × {what} in Größe {size}": "Ajouté : {count} × {what} en taille {size}",
+ "Teil ändern": "Modifier la pièce",
+ "Teile für {name}": "Pièces pour {name}",
+ "Wie warm?": "Quelle chaleur ?",
+ "TOG-Wert laut Etikett": "Indice TOG sur l'étiquette",
+ "TOG {tog}": "TOG {tog}",
+ "Wenn du ihn nicht kennst, lass das Feld leer.": "Si tu ne le connais pas, laisse vide.",
+ "Anzahl": "Quantité",
+ "Notiz": "Note",
+ "Notiz, z. B. „von Oma“ (freiwillig)": "Note, p. ex. « de Mamie » (facultatif)",
+ "Zurück in den Bestand": "Remettre dans le dressing",
+ "Eintragen und weiter": "Ajouter et continuer",
+ "Eintragen und fertig": "Ajouter et terminer",
+ "Wähle, was du eintragen möchtest. Ein Foto braucht es nicht.": "Choisis ce que tu veux ajouter. Pas besoin de photo.",
+ "{count} × {what}": "{count} × {what}",
+ "Für {name} einpacken": "À emporter pour {name}",
+ "Für einen Tag bei {min}° bis {max}°, Größe {size} ‖ Für {count} Tage bei {min}° bis {max}°, Größe {size}": {
+  "one": "Pour un jour entre {min}° et {max}°, taille {size}",
+  "other": "Pour {count} jours entre {min}° et {max}°, taille {size}"
+ },
+ "Für einen Tag nach Jahreszeit, Größe {size} ‖ Für {count} Tage nach Jahreszeit, Größe {size}": {
+  "one": "Pour un jour, selon la saison, taille {size}",
+  "other": "Pour {count} jours, selon la saison, taille {size}"
+ },
+ "Steht in der Packliste unter „Außerdem“.": "C'est dans la liste de bagages, sous « Aussi ».",
+ "{have} im Schrank": "{have} dans le dressing",
+ "fehlt im Schrank": "absent du dressing",
+ "Gezählt wird, was in Größe {size} eingetragen ist.": "On compte ce qui est saisi en taille {size}.",
+ "In die Packliste übernehmen": "Ajouter à la liste de bagages",
+ "Kind": "Enfant",
+ "{age} · Größe {size} · {teile}": "{age} · taille {size} · {teile}",
+ "Zum Bearbeiten braucht es Familie oder Premium. Eure Liste bleibt erhalten.": "Pour modifier, il faut Famille ou Premium. Votre liste est conservée.",
+ "Was hat {name} im Schrank?": "Qu'y a-t-il dans le dressing de {name} ?",
+ "Trag ein, was da ist: Art, Größe, Anzahl. Dann siehst du, was fehlt, und weißt rechtzeitig, wenn die nächste Größe ansteht.": "Note ce qu'il y a : type, taille, quantité. Tu verras ce qui manque et sauras à temps quand la taille suivante arrive.",
+ "Teile eintragen": "Ajouter des pièces",
+ "Größe {size} · passt jetzt": "Taille {size} · va maintenant",
+ "Größe {size} · zum Reinwachsen": "Taille {size} · pour plus tard",
+ "Größe {size} · zu klein": "Taille {size} · trop petit",
+ "Aussortiertes ausblenden": "Masquer les pièces écartées",
+ "Aussortiert: 1 Teil ‖ Aussortiert: {count} Teile": {
+  "one": "Écartée : 1 pièce",
+  "other": "Écartées : {count} pièces"
+ },
+ "Mitwachsen": "Grandir avec lui",
+ "Passt Größe {size} noch?": "La taille {size} va-t-elle encore ?",
+ "Mit einem Monat tragen viele Kinder schon Größe {size}. ‖ Mit {count} Monaten tragen viele Kinder schon Größe {size}.": {
+  "one": "À un mois, beaucoup d'enfants portent déjà du {size}.",
+  "other": "À {count} mois, beaucoup d'enfants portent déjà du {size}."
+ },
+ "Mit einem Jahr tragen viele Kinder schon Größe {size}. ‖ Mit {count} Jahren tragen viele Kinder schon Größe {size}.": {
+  "one": "À un an, beaucoup d'enfants portent déjà du {size}.",
+  "other": "À {count} ans, beaucoup d'enfants portent déjà du {size}."
+ },
+ "Das ist nur ein Richtwert, Kinder wachsen unterschiedlich.": "Ce n'est qu'un repère, chaque enfant grandit à son rythme.",
+ "Trägt jetzt {size}": "Porte maintenant du {size}",
+ "Passt noch": "Va encore",
+ "Ein Teil ist kleiner als Größe {size} ‖ {count} Teile sind kleiner als Größe {size}": {
+  "one": "Une pièce est plus petite que la taille {size}",
+  "other": "{count} pièces sont plus petites que la taille {size}"
+ },
+ "Aussortiertes zählt nicht mehr mit, bleibt aber in der Liste, z. B. zum Weitergeben oder fürs Geschwisterchen.": "Les pièces écartées ne comptent plus mais restent dans la liste, par exemple pour les donner ou pour un petit frère ou une petite sœur.",
+ "Größe {size} steht bald an": "La taille {size} arrive bientôt",
+ "Ein Teil ist schon da. ‖ {count} Teile sind schon da.": {
+  "one": "Une pièce est déjà là.",
+  "other": "{count} pièces sont déjà là."
+ },
+ "In dieser Größe ist noch nichts eingetragen.": "Rien n'est encore saisi dans cette taille.",
+ "Für die Grundausstattung fehlen noch:": "Il manque encore pour les essentiels :",
+ "Die Grundausstattung ist komplett.": "Les essentiels sont au complet.",
+ "Teile in Größe {size} eintragen": "Ajouter des pièces en taille {size}",
+ "In Größe {size} fehlt noch": "Il manque encore en taille {size}",
+ "Orientierung für etwa eine Woche ohne tägliches Waschen, passend zur Jahreszeit.": "Repère pour environ une semaine sans lessive quotidienne, selon la saison.",
+ "Alles Wichtige in Größe {size} ist da.": "Tout l'essentiel en taille {size} est là.",
+ "Kinder": "Enfants",
+ "Zu klein Gewordenes aussortieren": "Écarter ce qui est devenu trop petit",
+ "{name}, {age}, Größe {size}": "{name}, {age}, taille {size}",
+ "Größen im Blick behalten, rechtzeitig wissen, was fehlt": "Garder un œil sur les tailles et savoir à temps ce qui manque",
+ "Kinderprofile gibt es mit Familie oder Premium. Abo ansehen": "Les profils enfant sont inclus dans Famille ou Premium. Voir l'abonnement",
+ "Kinderprofile mit Größen, Mitwachsen und Packliste gibt es mit Familie oder Premium.": "Les profils enfant avec tailles, suivi de croissance et liste de bagages sont inclus dans Famille ou Premium.",
+ "Weiteres Kind hinzufügen. Abo ansehen": "Ajouter un autre enfant. Voir l'abonnement",
+ "Ein weiteres Kind kannst du im Familien-Abo dazubuchen.": "Tu peux ajouter un autre enfant à ton abonnement Famille.",
+ "Ich": "Moi",
+ "Mein Schrank": "Mon dressing",
+ "Schrank von {name}": "Dressing de {name}",
+ "Weniger": "Moins",
+ "Mehr": "Plus",
+ "leicht": "léger",
+ "mittel": "moyen",
+ "warm": "chaud",
+ "sehr warm": "très chaud",
+ "Kurzarmbody ‖ Kurzarmbodys": {
+  "one": "body manches courtes",
+  "other": "bodys manches courtes"
+ },
+ "Langarmbody ‖ Langarmbodys": {
+  "one": "body manches longues",
+  "other": "bodys manches longues"
+ },
+ "Strampler": "grenouillères",
+ "T-Shirt ‖ T-Shirts": {
+  "one": "t-shirt",
+  "other": "t-shirts"
+ },
+ "Langarmshirt ‖ Langarmshirts": {
+  "one": "t-shirt manches longues",
+  "other": "t-shirts manches longues"
+ },
+ "Strickjacke ‖ Strickjacken": {
+  "one": "gilet",
+  "other": "gilets"
+ },
+ "Hose ‖ Hosen": {
+  "one": "pantalon",
+  "other": "pantalons"
+ },
+ "Strumpfhose ‖ Strumpfhosen": {
+  "one": "collant",
+  "other": "collants"
+ },
+ "Kurze Hose ‖ Kurze Hosen": {
+  "one": "short",
+  "other": "shorts"
+ },
+ "Kleid ‖ Kleider": {
+  "one": "robe",
+  "other": "robes"
+ },
+ "Übergangsjacke ‖ Übergangsjacken": {
+  "one": "veste mi-saison",
+  "other": "vestes mi-saison"
+ },
+ "Winterjacke ‖ Winterjacken": {
+  "one": "manteau d'hiver",
+  "other": "manteaux d'hiver"
+ },
+ "Schneeanzug ‖ Schneeanzüge": {
+  "one": "combinaison de neige",
+  "other": "combinaisons de neige"
+ },
+ "Regensachen": "tenue de pluie",
+ "Dünne Mütze ‖ Dünne Mützen": {
+  "one": "bonnet fin",
+  "other": "bonnets fins"
+ },
+ "Warme Mütze ‖ Warme Mützen": {
+  "one": "bonnet chaud",
+  "other": "bonnets chauds"
+ },
+ "Sonnenhut ‖ Sonnenhüte": {
+  "one": "chapeau de soleil",
+  "other": "chapeaux de soleil"
+ },
+ "Paar Socken": "paires de chaussettes",
+ "Paar Winterstiefel": "paires de bottes d'hiver",
+ "Paar Handschuhe": "paires de moufles",
+ "Halstuch oder Schal ‖ Halstücher und Schals": {
+  "one": "foulard ou écharpe",
+  "other": "foulards et écharpes"
+ },
+ "Schlafanzug ‖ Schlafanzüge": {
+  "one": "pyjama",
+  "other": "pyjamas"
+ },
+ "Schlafsack ‖ Schlafsäcke": {
+  "one": "gigoteuse",
+  "other": "gigoteuses"
+ },
+ "Socken": "Chaussettes",
+ "Winterstiefel": "Bottes d'hiver",
+ "Handschuhe": "Moufles",
+ "{count} Woche ‖ {count} Wochen": {
+  "one": "{count} semaine",
+  "other": "{count} semaines"
+ },
+ "{count} Monat ‖ {count} Monate": {
+  "one": "{count} mois",
+  "other": "{count} mois"
+ },
+ "{count} Jahr ‖ {count} Jahre": {
+  "one": "{count} an",
+  "other": "{count} ans"
+ },
+ "{count} × {a} oder {b}": "{count} × {a} ou {b}",
+ "{count} × {a}": "{count} × {a}",
+ "Familie": "Famille",
+ "Für zwei Erwachsene und eure Kinder": "Pour deux adultes et vos enfants",
+ "Für zwei Erwachsene: Dein Partner oder deine Partnerin nutzt alles mit, ohne eigenes Abo": "Pour deux adultes : ton ou ta partenaire profite de tout, sans abonnement à part",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste; weitere Kinder gegen Aufpreis": "Un profil enfant avec tailles, suivi de croissance et liste de bagages ; autres enfants avec supplément",
+ "Je Erwachsenem: Platz für {maxItems} Teile": "Par adulte : de la place pour {maxItems} pièces",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste": "Un profil enfant avec tailles, suivi de croissance et liste de bagages"
 }

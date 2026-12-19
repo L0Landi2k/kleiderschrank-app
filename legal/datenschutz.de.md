@@ -252,11 +252,30 @@ ihr Konto, löschen wir zusätzlich alle Vorschläge. Bilder, die die App der an
 nächsten Abgleich aus ihrem Zwischenspeicher. Vorschläge löschen wir spätestens nach 30 Tagen.
 Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Funktion, die du selbst einschaltest).
 
+### 3.19 Familie und Kinderprofile (freiwillig)
+
+Mit dem Abo „Familie“ gilt die Stufe für **beide Erwachsenen** eines verknüpften Haushalts (3.18); dazu speichern wir am zahlenden
+Konto, wie viele Kinderprofile gebucht sind. Die KI-Kosten beider Erwachsenen rechnen wir gemeinsam ab.
+
+Eltern können für ihre Kinder **Profile** anlegen (mit „Familie“ oder „Premium“). Ein Kinderprofil ist kein eigenes Konto: Kinder melden
+sich nicht an, und es gibt **kein Foto, kein Körperbild und keine KI-Auswertung**. Gespeichert werden nur
+
+- **Name** (Vorname oder Spitzname, frei wählbar), **Geburtstag** und **aktuelle Kleidergröße** des Kindes,
+- die **Liste der Kleidungsstücke** als Stückliste (Art, Größe, Wärmeklasse, Anzahl, bei Schlafsäcken der TOG-Wert, freiwillige Notiz).
+
+Aus Geburtstag und Größe berechnet die App auf dem Gerät, welche Größe üblich ist, was zu klein geworden ist, was zur Grundausstattung
+fehlt und was für eine Reise in den Koffer gehört. Das sind Orientierungswerte, keine medizinische Beratung.
+Die Daten liegen auf unserem Server bei Cloudflare, damit beide Elternteile dieselbe Liste sehen; Empfänger ist nur die Person, mit der
+du verknüpft bist. Du trägst die Daten als sorgeberechtigte Person ein. Du kannst ein Profil jederzeit entfernen; dann löschen wir es
+samt Liste. Löst ihr die Verknüpfung, behält jede von euch eine Kopie der Liste; mit dem Löschen des Kontos wird deine Kopie gelöscht.
+Endet das Abo, bleibt die Liste lesbar, bis du sie entfernst oder dein Konto löschst.
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Funktion, die du selbst nutzt).
+
 ## 4. Empfänger und Übermittlung in Drittländer
 
 Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo,
 sowie Apple bzw. Google als Stores und – nur beim Marktplatz – Stripe und die jeweilige Vertragspartnerin. Wenn du deinen Schrank
-mit einer Person verknüpfst (3.18), sieht diese Person, was du für sie freigibst.
+mit einer Person verknüpfst (3.18), sieht diese Person, was du für sie freigibst, und eure Kinderprofile (3.19).
 
 Einige Anbieter haben ihren Sitz in den USA oder verarbeiten Daten dort. Die Übermittlung stützt sich auf den
 **Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework** (Art. 45 DSGVO), soweit der Anbieter zertifiziert ist,
@@ -269,6 +288,7 @@ und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 - Cloud-Sicherung: bis du sie oder dein Konto löschst.
 - Abstimmungen: Bilder und Stimmen 7 Tage, Endergebnis weitere 30 Tage.
 - Partner-Verknüpfung: geteilter Schrank, bis du das Teilen ausschaltest oder die Verknüpfung endet; Vorschläge höchstens 30 Tage; Einladungscode 7 Tage.
+- Kinderprofile: bis du das Profil entfernst oder dein Konto löschst.
 - Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.
 - Missbrauchsprotokoll: 90 Tage. Hashes bekannter Geräte: solange es kostenlose Kontingente gibt.
 - KI-Anbieter: siehe 3.3. Abrechnungsdaten: gesetzliche Fristen (bis zu 10 Jahre).

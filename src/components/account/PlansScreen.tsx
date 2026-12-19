@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { LegalLinks } from '@/components/consent/LegalLinks';
+import { Stepper } from '@/components/family/shared';
 import { Badge, Button, Card, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import {
+  FAMILY,
   PLAN_IDS,
   PLANS,
+  familyPriceEur,
   STORE_TRIAL_LIMITS,
   formatEur,
   planFeatures,
@@ -48,6 +51,9 @@ export function PlansScreen() {
   const signedOut = useBackup((s) => s.signedOut);
   const [period, setPeriod] = useState<BillingPeriod>('year');
   const store = useStore(status?.user.id ?? null);
+  const ownChildren = status?.user.plan === 'family' ? (status.user.familyChildren ?? 1) : 1;
+  const [children, setChildren] = useState(ownChildren);
+  const shared = !!status?.user.sharedFrom;
 
   const currentId: PlanId | null = backend ? (status?.user.plan ?? 'free') : null;
   // Empfehlung nach Schrankgröße: mit Backend die angerechneten eigenen Teile, im Prototyp der sichtbare Schrank.
@@ -115,15 +121,19 @@ export function PlansScreen() {
           {PLAN_IDS.map((id) => (
             <PlanCard
               key={id}
-              plan={PLANS[id]}
+              // Familie: Preis hängt an der Zahl der Kinder.
+              plan={id === 'family' ? { ...PLANS.family, priceMonthEur: familyPriceEur(children, 'month'), priceYearEur: familyPriceEur(children, 'year') } : PLANS[id]}
               period={period}
-              current={!signedOut && id === currentId && !trial?.expired}
+              current={!signedOut && id === currentId && !trial?.expired && (id !== 'family' || shared || children === ownChildren)}
               recommended={id === recommended && id !== currentId}
               reason={reason}
-              offer={store.offers.find((o) => o.plan === id && o.period === period)}
+              offer={shared && id === 'family' ? undefined : store.offers.find((o) => o.plan === id && o.period === period && (id !== 'family' || (o.children ?? 1) === children))}
               currentPeriod={status?.user.billingPeriod ?? null}
               busy={store.busy}
-              onBuy={(offer) => void store.buy(offer, status?.user.plan ?? 'free', status?.user.billingPeriod ?? null)}
+              onBuy={(offer) => void store.buy(offer, status?.user.plan ?? 'free', status?.user.billingPeriod ?? null, ownChildren)}
+              children={id === 'family' ? children : undefined}
+              onChildren={id === 'family' && !shared ? setChildren : undefined}
+              note={id === 'family' && shared ? t('Läuft über das Abo deines Partners oder deiner Partnerin.') : undefined}
             />
           ))}
           {store.message ? <Notice tone={store.message.tone} text={store.message.text} /> : null}
@@ -214,11 +224,11 @@ function useStore(accountId: string | null) {
     };
   }, [available, accountId]);
 
-  const buy = async (offer: StoreOffer, plan: PlanId, period: BillingPeriod | null) => {
+  const buy = async (offer: StoreOffer, plan: PlanId, period: BillingPeriod | null, children = 1) => {
     setBusy(true);
     setMessage(null);
     try {
-      const result = await purchase(offer, { plan, period });
+      const result = await purchase(offer, { plan, period, children });
       if (result.status === 'cancelled') return;
       if (result.status === 'error') {
         setMessage({ tone: 'error', text: result.message });
@@ -263,6 +273,9 @@ function PlanCard({
   currentPeriod,
   busy,
   onBuy,
+  children,
+  onChildren,
+  note,
 }: {
   plan: Plan;
   period: BillingPeriod;
@@ -273,6 +286,10 @@ function PlanCard({
   currentPeriod: BillingPeriod | null;
   busy: boolean;
   onBuy: (offer: StoreOffer) => void;
+  /** Nur Familie: gewählte Zahl der Kinder (mit `onChildren` änderbar). */
+  children?: number;
+  onChildren?: (n: number) => void;
+  note?: string;
 }) {
   const saving = yearlySavingPercent(plan);
   const paid = plan.priceMonthEur != null && plan.priceYearEur != null;
@@ -312,7 +329,16 @@ function PlanCard({
           {paid ? <Txt variant="caption">{t('im Monat')}</Txt> : null}
         </View>
       </View>
-      <Txt variant="caption">{priceNote}</Txt>
+      <Txt variant="caption">{note ?? priceNote}</Txt>
+      {children != null && onChildren ? (
+        <View style={styles.children} testID="plan-family-children">
+          <View style={{ flex: 1 }}>
+            <Txt variant="small">{tp(children, 'Ein Kind', '{count} Kinder')}</Txt>
+            <Txt variant="caption">{t('Jedes weitere Kind {price} im Monat', { price: formatEur(period === 'year' ? Math.round((FAMILY.extraChildEur.year / 12) * 100) / 100 : FAMILY.extraChildEur.month) })}</Txt>
+          </View>
+          <Stepper testID="plan-children" label={t('Zahl der Kinder')} value={children} max={FAMILY.maxChildren} onChange={onChildren} />
+        </View>
+      ) : null}
       {recommended ? (
         <Txt variant="small" style={{ color: colors.highlight }} testID="plan-recommend-reason">
           {reason}
@@ -385,6 +411,7 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   price: { alignItems: 'flex-end' },
   feature: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  children: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },
   storeNote: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', backgroundColor: colors.highlightBg, borderRadius: radius.md, padding: spacing.md },
   footer: { gap: spacing.sm },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg, paddingLeft: spacing.xl + spacing.xs },

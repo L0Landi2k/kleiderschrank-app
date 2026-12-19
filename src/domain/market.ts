@@ -6,6 +6,7 @@
  */
 
 import { t } from '../i18n';
+import type { PlanId } from './plans';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -65,7 +66,7 @@ export function formatCents(cents: number): string {
 
 export interface MarketUser {
   /** Gültige Stufe (abgelaufene Abos sind schon `free`). */
-  plan: 'free' | 'plus' | 'premium';
+  plan: PlanId;
   banned?: boolean;
 }
 

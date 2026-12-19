@@ -294,7 +294,7 @@
  "Bade-Garderobe": "Swimwear",
  "Badelatschen": "Pool slides",
  "Bademantel (falls das Hotel keinen hat)": "Bathrobe (if the hotel has none)",
- "Badesachen": "Swimwear",
+ "Badesachen": "swimwear",
  "Badesachen ({n}×)": "Swimwear ({n}×)",
  "Bald verfügbar": "Coming soon",
  "Ball": "Ball",
@@ -1631,7 +1631,7 @@
  "Outfits und Packliste zum Wetter": "Outfits and packing list for the weather",
  "Outfits, Tagebuch und Planung": "Outfits, diary and planning",
  "Oversized": "Oversized",
- "Paar Schuhe": "Pair of shoes",
+ "Paar Schuhe": "pairs of shoes",
  "Packliste": "Packing list",
  "Packliste und Outfits für {city} werden gelöscht. Pläne im Kalender bleiben.": "The packing list and outfits for {city} will be deleted. Plans in your calendar will stay.",
  "Paket ist angekommen": "Parcel has arrived",
@@ -1694,7 +1694,7 @@
  "Prüfe Farben und Wetter …": "Checking colours and weather …",
  "Prüfen": "Review",
  "Prüft, ob das Freistellen von Kleidungsstücken auf diesem Gerät läuft. Der erste Durchlauf dauert etwas länger.": "Checks whether removing the background from clothes works on this device. The first run takes a little longer.",
- "Pullover": "Jumper",
+ "Pullover": "jumpers",
  "Qualität": "Quality",
  "Qualitätsprüfung ohne Ergebnis.": "Quality check returned no result.",
  "Quelle": "Source",
@@ -2808,5 +2808,227 @@
  },
  "Einladung offen": "Invitation open",
  "verbinden": "link",
- "Dafür braucht es die Verbindung zum Server.": "This needs a connection to the server."
+ "Dafür braucht es die Verbindung zum Server.": "This needs a connection to the server.",
+ "Läuft über das Abo deines Partners oder deiner Partnerin.": "Runs through your partner's subscription.",
+ "Ein Kind ‖ {count} Kinder": {
+  "one": "One child",
+  "other": "{count} children"
+ },
+ "Jedes weitere Kind {price} im Monat": "Each additional child {price} per month",
+ "Zahl der Kinder": "Number of children",
+ "Profil von {name} entfernen?": "Remove {name}'s profile?",
+ "Das Profil und alle eingetragenen Teile werden gelöscht, auch auf dem Handy des anderen Elternteils.": "The profile and all listed items will be deleted, on the other parent's phone too.",
+ "Profil bearbeiten": "Edit profile",
+ "Kind hinzufügen": "Add a child",
+ "Name des Kindes": "Child's name",
+ "Geburtstag": "Date of birth",
+ "Tag": "Day",
+ "Monat": "Month",
+ "Jahr": "Year",
+ "Alter: {age}": "Age: {age}",
+ "Bitte prüfe das Datum.": "Please check the date.",
+ "Daraus ergibt sich, welche Größe üblich ist und wann die nächste ansteht.": "This tells us which size is typical and when the next one is due.",
+ "Aktuelle Größe": "Current size",
+ "In diesem Alter ist Größe {size} üblich. Kinder wachsen unterschiedlich, wähle, was gerade passt.": "Size {size} is typical at this age. Children grow differently, so pick what fits right now.",
+ "Die Größe steht im Etikett (Körpergröße in cm).": "The size is on the label (height in cm).",
+ "Profil anlegen": "Create profile",
+ "Profil entfernen": "Remove profile",
+ "Kinder bekommen kein eigenes Konto und kein Foto. Gespeichert werden nur Name, Geburtstag, Größe und die Liste der Teile.": "Children get no account of their own and no photo. Only the name, date of birth, size and the list of items are stored.",
+ "Drunter und Einteiler": "Base layers and one-pieces",
+ "Oberteile und Hosen": "Tops and trousers",
+ "Für draußen": "For outdoors",
+ "Kopf, Hände, Füße": "Head, hands, feet",
+ "Schlafen": "Sleep",
+ "Teil eintragen": "Add item",
+ "Profil nicht gefunden": "Profile not found",
+ "Eingetragen: {count} × {what} in Größe {size}": "Added: {count} × {what} in size {size}",
+ "Teil ändern": "Edit item",
+ "Teile für {name}": "Items for {name}",
+ "Wie warm?": "How warm?",
+ "TOG-Wert laut Etikett": "TOG rating on the label",
+ "TOG {tog}": "TOG {tog}",
+ "Wenn du ihn nicht kennst, lass das Feld leer.": "If you don't know it, leave this empty.",
+ "Anzahl": "Quantity",
+ "Notiz": "Note",
+ "Notiz, z. B. „von Oma“ (freiwillig)": "Note, e.g. “from Grandma” (optional)",
+ "Zurück in den Bestand": "Back into the wardrobe",
+ "Eintragen und weiter": "Add and continue",
+ "Eintragen und fertig": "Add and finish",
+ "Wähle, was du eintragen möchtest. Ein Foto braucht es nicht.": "Pick what you want to add. No photo needed.",
+ "{count} × {what}": "{count} × {what}",
+ "Für {name} einpacken": "Pack for {name}",
+ "Für einen Tag bei {min}° bis {max}°, Größe {size} ‖ Für {count} Tage bei {min}° bis {max}°, Größe {size}": {
+  "one": "For one day at {min}° to {max}°, size {size}",
+  "other": "For {count} days at {min}° to {max}°, size {size}"
+ },
+ "Für einen Tag nach Jahreszeit, Größe {size} ‖ Für {count} Tage nach Jahreszeit, Größe {size}": {
+  "one": "For one day, by season, size {size}",
+  "other": "For {count} days, by season, size {size}"
+ },
+ "Steht in der Packliste unter „Außerdem“.": "It's on the packing list under “Also”.",
+ "{have} im Schrank": "{have} in the wardrobe",
+ "fehlt im Schrank": "not in the wardrobe",
+ "Gezählt wird, was in Größe {size} eingetragen ist.": "We count what's listed in size {size}.",
+ "In die Packliste übernehmen": "Add to packing list",
+ "Kind": "Child",
+ "{age} · Größe {size} · {teile}": "{age} · size {size} · {teile}",
+ "Zum Bearbeiten braucht es Familie oder Premium. Eure Liste bleibt erhalten.": "Editing needs Family or Premium. Your list is kept.",
+ "Was hat {name} im Schrank?": "What's in {name}'s wardrobe?",
+ "Trag ein, was da ist: Art, Größe, Anzahl. Dann siehst du, was fehlt, und weißt rechtzeitig, wenn die nächste Größe ansteht.": "List what's there: type, size, quantity. Then you'll see what's missing and know in good time when the next size is due.",
+ "Teile eintragen": "Add items",
+ "Größe {size} · passt jetzt": "Size {size} · fits now",
+ "Größe {size} · zum Reinwachsen": "Size {size} · to grow into",
+ "Größe {size} · zu klein": "Size {size} · too small",
+ "Aussortiertes ausblenden": "Hide sorted-out items",
+ "Aussortiert: 1 Teil ‖ Aussortiert: {count} Teile": {
+  "one": "Sorted out: 1 item",
+  "other": "Sorted out: {count} items"
+ },
+ "Mitwachsen": "Growing with them",
+ "Passt Größe {size} noch?": "Does size {size} still fit?",
+ "Mit einem Monat tragen viele Kinder schon Größe {size}. ‖ Mit {count} Monaten tragen viele Kinder schon Größe {size}.": {
+  "one": "At one month, many children already wear size {size}.",
+  "other": "At {count} months, many children already wear size {size}."
+ },
+ "Mit einem Jahr tragen viele Kinder schon Größe {size}. ‖ Mit {count} Jahren tragen viele Kinder schon Größe {size}.": {
+  "one": "At one year, many children already wear size {size}.",
+  "other": "At {count} years, many children already wear size {size}."
+ },
+ "Das ist nur ein Richtwert, Kinder wachsen unterschiedlich.": "That's only a guide; children grow differently.",
+ "Trägt jetzt {size}": "Now wears {size}",
+ "Passt noch": "Still fits",
+ "Ein Teil ist kleiner als Größe {size} ‖ {count} Teile sind kleiner als Größe {size}": {
+  "one": "One item is smaller than size {size}",
+  "other": "{count} items are smaller than size {size}"
+ },
+ "Aussortiertes zählt nicht mehr mit, bleibt aber in der Liste, z. B. zum Weitergeben oder fürs Geschwisterchen.": "Sorted-out items no longer count but stay on the list, e.g. to pass on or for a younger sibling.",
+ "Größe {size} steht bald an": "Size {size} is coming up",
+ "Ein Teil ist schon da. ‖ {count} Teile sind schon da.": {
+  "one": "One item is already there.",
+  "other": "{count} items are already there."
+ },
+ "In dieser Größe ist noch nichts eingetragen.": "Nothing is listed in this size yet.",
+ "Für die Grundausstattung fehlen noch:": "Still missing for the basics:",
+ "Die Grundausstattung ist komplett.": "The basics are complete.",
+ "Teile in Größe {size} eintragen": "Add items in size {size}",
+ "In Größe {size} fehlt noch": "Still missing in size {size}",
+ "Orientierung für etwa eine Woche ohne tägliches Waschen, passend zur Jahreszeit.": "A guide for about a week without daily laundry, matched to the season.",
+ "Alles Wichtige in Größe {size} ist da.": "All the essentials in size {size} are there.",
+ "Kinder": "Children",
+ "Zu klein Gewordenes aussortieren": "Sort out what's outgrown",
+ "{name}, {age}, Größe {size}": "{name}, {age}, size {size}",
+ "Größen im Blick behalten, rechtzeitig wissen, was fehlt": "Keep track of sizes and know in time what's missing",
+ "Kinderprofile gibt es mit Familie oder Premium. Abo ansehen": "Child profiles come with Family or Premium. View subscription",
+ "Kinderprofile mit Größen, Mitwachsen und Packliste gibt es mit Familie oder Premium.": "Child profiles with sizes, growth tracking and packing list come with Family or Premium.",
+ "Weiteres Kind hinzufügen. Abo ansehen": "Add another child. View subscription",
+ "Ein weiteres Kind kannst du im Familien-Abo dazubuchen.": "You can add another child to your Family subscription.",
+ "Ich": "Me",
+ "Mein Schrank": "My wardrobe",
+ "Schrank von {name}": "{name}'s wardrobe",
+ "Weniger": "Fewer",
+ "Mehr": "More",
+ "leicht": "light",
+ "mittel": "medium",
+ "warm": "warm",
+ "sehr warm": "very warm",
+ "Kurzarmbody ‖ Kurzarmbodys": {
+  "one": "short-sleeve bodysuit",
+  "other": "short-sleeve bodysuits"
+ },
+ "Langarmbody ‖ Langarmbodys": {
+  "one": "long-sleeve bodysuit",
+  "other": "long-sleeve bodysuits"
+ },
+ "Strampler": "rompers",
+ "T-Shirt ‖ T-Shirts": {
+  "one": "T-shirt",
+  "other": "T-shirts"
+ },
+ "Langarmshirt ‖ Langarmshirts": {
+  "one": "long-sleeve top",
+  "other": "long-sleeve tops"
+ },
+ "Strickjacke ‖ Strickjacken": {
+  "one": "cardigan",
+  "other": "cardigans"
+ },
+ "Hose ‖ Hosen": {
+  "one": "pair of trousers",
+  "other": "pairs of trousers"
+ },
+ "Strumpfhose ‖ Strumpfhosen": {
+  "one": "pair of tights",
+  "other": "pairs of tights"
+ },
+ "Kurze Hose ‖ Kurze Hosen": {
+  "one": "pair of shorts",
+  "other": "pairs of shorts"
+ },
+ "Kleid ‖ Kleider": {
+  "one": "dress",
+  "other": "dresses"
+ },
+ "Übergangsjacke ‖ Übergangsjacken": {
+  "one": "mid-season jacket",
+  "other": "mid-season jackets"
+ },
+ "Winterjacke ‖ Winterjacken": {
+  "one": "winter jacket",
+  "other": "winter jackets"
+ },
+ "Schneeanzug ‖ Schneeanzüge": {
+  "one": "snowsuit",
+  "other": "snowsuits"
+ },
+ "Regensachen": "rain gear",
+ "Dünne Mütze ‖ Dünne Mützen": {
+  "one": "thin hat",
+  "other": "thin hats"
+ },
+ "Warme Mütze ‖ Warme Mützen": {
+  "one": "warm hat",
+  "other": "warm hats"
+ },
+ "Sonnenhut ‖ Sonnenhüte": {
+  "one": "sun hat",
+  "other": "sun hats"
+ },
+ "Paar Socken": "pairs of socks",
+ "Paar Winterstiefel": "pairs of winter boots",
+ "Paar Handschuhe": "pairs of mittens",
+ "Halstuch oder Schal ‖ Halstücher und Schals": {
+  "one": "neckerchief or scarf",
+  "other": "neckerchiefs and scarves"
+ },
+ "Schlafanzug ‖ Schlafanzüge": {
+  "one": "pair of pyjamas",
+  "other": "pairs of pyjamas"
+ },
+ "Schlafsack ‖ Schlafsäcke": {
+  "one": "sleeping bag",
+  "other": "sleeping bags"
+ },
+ "Socken": "Socks",
+ "Winterstiefel": "Winter boots",
+ "Handschuhe": "Mittens",
+ "{count} Woche ‖ {count} Wochen": {
+  "one": "{count} week",
+  "other": "{count} weeks"
+ },
+ "{count} Monat ‖ {count} Monate": {
+  "one": "{count} month",
+  "other": "{count} months"
+ },
+ "{count} Jahr ‖ {count} Jahre": {
+  "one": "{count} year",
+  "other": "{count} years"
+ },
+ "{count} × {a} oder {b}": "{count} × {a} or {b}",
+ "{count} × {a}": "{count} × {a}",
+ "Familie": "Family",
+ "Für zwei Erwachsene und eure Kinder": "For two adults and your children",
+ "Für zwei Erwachsene: Dein Partner oder deine Partnerin nutzt alles mit, ohne eigenes Abo": "For two adults: your partner uses everything too, without a subscription of their own",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste; weitere Kinder gegen Aufpreis": "One child profile with sizes, growth tracking and packing list; more children for a surcharge",
+ "Je Erwachsenem: Platz für {maxItems} Teile": "Per adult: room for {maxItems} items",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste": "One child profile with sizes, growth tracking and packing list"
 }
