@@ -19,4 +19,10 @@ describe('autoTryOnDelay', () => {
   it('feste Verweilzeit (Studio) bleibt', () => {
     expect(autoTryOnDelay({ autoStart: false, autoDelayMs: 1200, previewReady: true, focused: true })).toBe(1200);
   });
+
+  it('wartet auf Ebenen, die gerade angepasst werden', () => {
+    expect(autoTryOnDelay({ autoStart: true, previewReady: false, previewComing: true, focused: true })).toBeNull();
+    expect(autoTryOnDelay({ autoStart: true, previewReady: true, previewComing: true, focused: true })).toBe(AUTO_TRY_ON_DWELL_MS);
+    expect(autoTryOnDelay({ autoStart: true, previewReady: false, previewComing: false, focused: true })).toBe(600);
+  });
 });

@@ -1,7 +1,9 @@
 import { Asset } from 'expo-asset';
 import { create } from 'zustand';
 
+import { seasonOf, isoDate } from '@/domain/catalog';
 import { fitCorrection, preferRefit, shouldCheckFit } from '@/domain/fitCheck';
+import { fitDemand, lastWornByGarment } from '@/domain/fitDemand';
 import { MIN_COVERAGE } from '@/domain/fitMask';
 import { newId } from '@/domain/id';
 import { eagerRefits } from '@/domain/refitPlan';
@@ -334,18 +336,21 @@ export function enqueueFit(ids: string[], options: { front?: boolean; side?: Fit
 }
 
 /**
- * Teile ohne aktuelle Ebene vormerken (App-Start, neues persönliches Modell). Neue Teile immer, nach einem
- * Modellwechsel nur die meistgetragenen sofort, der Rest beim ersten Gebrauch im Studio (siehe refitPlan.ts).
+ * Teile ohne aktuelle Ebene vormerken (App-Start, neues persönliches Modell). Teile ohne Ebene nur, wenn sie gebraucht
+ * werden (fitDemand.ts), nach einem Modellwechsel nur die meistgetragenen sofort, der Rest beim ersten Gebrauch (refitPlan.ts).
  * Rückansichten nur auf Abruf. Demo-Teile nur, wenn sie in `priority` stehen.
  */
 export function resumeFits(priority: string[] = []): void {
   if (!isStudioAvailable() || !hasFeature('studio')) return;
   const key = studioBase().key;
+  const demand = demandedFits();
   const candidates = useWardrobe
     .getState()
     // Demo-Teile nie vorab für den ganzen Schrank (34 Teile ≈ 2,70 $ je frischem Konto, z. B. im Rauchtest),
     // sondern nur, was im Studio gerade zu sehen ist oder ausdrücklich angefragt wird.
     .garments.filter((g) => !g.archivedAt && !hasFit(g, key) && !g.studioPending && !g.fittedError && (!g.demo || priority.includes(g.id)))
+    // Ohne jede Ebene: nur, was gebraucht wird oder bald gebraucht werden könnte (fitDemand.ts); der Rest beim ersten Gebrauch.
+    .filter((g) => !!g.fitted || priority.includes(g.id) || demand.has(g.id))
     // Neue Anpass-Version am selben Basisbild mit gespeicherten KI-Bildern: nur neu freistellen, kostet nichts,
     // also wie neue Teile sofort (sonst sähe man alte und neue Ebenen gemischt).
     .map((g) => ({ id: g.id, stale: !!g.fitted && !(g.fitted.base === key && g.fitted.source && g.fitted.matte), wearCount: g.wearCount, createdAt: g.createdAt }));
@@ -358,6 +363,44 @@ export function resumeFits(priority: string[] = []): void {
     if (g?.fittedPending) useWardrobe.getState().updateGarment(c.id, { fittedPending: undefined });
   }
   enqueueFit(now);
+}
+
+/** Teile, die sofort angepasst werden sollen (siehe `fitDemand.ts`); aktive Teile ohne Demo-Teile. */
+export function demandedFits(): Set<string> {
+  const { garments, wearLog, outfits, planned, lastSuggested } = useWardrobe.getState();
+  const today = isoDate();
+  const active = garments.filter((g) => !g.archivedAt && !g.demo);
+  const inOutfits = new Set([...outfits.flatMap((o) => o.garmentIds), ...planned.filter((p) => p.date >= today).flatMap((p) => p.garmentIds)]);
+  return fitDemand(active, { today, season: seasonOf(), lastWorn: lastWornByGarment(wearLog), lastSuggested, inOutfits });
+}
+
+/** Neue Teile (z. B. nach dem Shop-Foto): nur anpassen, wenn sie gebraucht werden; sonst beim ersten Gebrauch. */
+export function fitIfInDemand(ids: string[]): void {
+  const demand = demandedFits();
+  const wanted = ids.filter((id) => demand.has(id));
+  // Nicht gebrauchte Teile tragen keinen Wartevermerk (sonst zeigt die App „wird vorbereitet“ ohne Auftrag).
+  for (const id of ids) {
+    if (wanted.includes(id)) continue;
+    const g = useWardrobe.getState().garments.find((x) => x.id === id);
+    if (g?.fittedPending) useWardrobe.getState().updateGarment(id, { fittedPending: undefined });
+  }
+  enqueueFit(wanted);
+}
+
+/**
+ * Teile, die gleich gezeigt werden (Vorschläge für heute oder morgen): fehlende Ebenen jetzt anpassen,
+ * damit die Karten ihre Vorschau haben, bevor man hinblättert. Demo-Teile nicht (Kosten neuer Konten).
+ */
+export function fitSoon(ids: string[]): void {
+  if (!isStudioAvailable() || !hasFeature('studio')) return;
+  const key = studioBase().key;
+  const queue = useFitQueue.getState();
+  const byId = new Map(useWardrobe.getState().garments.map((g) => [g.id, g]));
+  const missing = ids.filter((id) => {
+    const g = byId.get(id);
+    return g && !g.demo && !g.archivedAt && !hasFit(g, key) && !g.fittedError && !g.studioPending && !isFitQueued(queue, id);
+  });
+  enqueueFit(missing);
 }
 
 /** Erneut versuchen (z. B. nach Fehler). */

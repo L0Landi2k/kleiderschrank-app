@@ -37,6 +37,7 @@ import { isBackendMode } from '@/services/backend/api';
 import { useFeature } from '@/store/account';
 import { useBackup } from '@/store/backup';
 import { checkTripForecast } from '@/services/trip';
+import { fitSoon } from '@/services/studio/fit';
 import { useReminders } from '@/store/reminders';
 import { useTrips } from '@/store/trips';
 import { useActiveGarments, useOccasions, useWardrobe } from '@/store/wardrobe';
@@ -180,6 +181,8 @@ export default function TodayScreen() {
   useEffect(() => {
     const ids = [...new Set(batch.list.flatMap((s) => s.garmentIds))];
     if (ids.length) markSuggested(ids, today);
+    // Ebenen dieser Vorschläge jetzt anpassen (selten getragene Teile werden sonst erst bei Bedarf angepasst).
+    fitSoon(ids);
   }, [batch, markSuggested, today]);
 
   const byId = new Map(allGarments.map((g) => [g.id, g]));

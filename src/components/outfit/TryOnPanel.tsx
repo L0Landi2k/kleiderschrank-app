@@ -117,7 +117,12 @@ export function TryOnPanel({
   // steht sofort), im Studio nach kurzem Verweilen. Schnelles Weiterblättern, Anlass wechseln oder ein anderer
   // Reiter lösen kein bezahltes Bild aus. Fertige Bilder kommen aus dem Zwischenspeicher.
   const focused = useIsFocused();
-  const delay = autoTryOnDelay({ autoStart, autoDelayMs, previewReady: fitted, focused, requested: overlay });
+  // Fehlende Ebenen, die sich anpassen lassen (Abo mit Studio, keine Demo-Teile, kein Fehler, Warteschlange läuft):
+  // Die Karte zeigt so lange die Collage und startet danach wie gewohnt, statt sofort ein bezahltes Foto zu machen.
+  const fitStopped = useFitQueue((s) => !!s.stopped);
+  const baseKey = studioBase().key;
+  const previewComing = !fitted && studioIncluded && !fitStopped && garments.every((g) => hasFit(g, baseKey) || (!g.demo && !fitError(g)));
+  const delay = autoTryOnDelay({ autoStart, autoDelayMs, previewReady: fitted, focused, requested: overlay, previewComing });
   useEffect(() => {
     if (delay == null || !available || result || running || error || garments.length === 0) return;
     const timer = setTimeout(() => {
