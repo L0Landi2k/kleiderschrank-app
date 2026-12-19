@@ -7,7 +7,7 @@ name: Store-Build (Play / App Store)
 #  - Repo-Variablen: API_URL, REVENUECAT_ANDROID_KEY, REVENUECAT_IOS_KEY, SENTRY_DSN (alle öffentlich),
 #    optional SENTRY_ORG, SENTRY_PROJECT
 #  - Repo-Secrets: EXPO_TOKEN (vorhanden), optional SENTRY_AUTH_TOKEN (Quelltext-Zuordnung),
-#    PLAY_SERVICE_ACCOUNT_JSON (Einreichen bei Google Play), für iOS die Apple-Zugangsdaten in EAS (eas credentials)
+#    PLAY_SERVICE_ACCOUNT_JSON (Einreichen bei Google Play), für iOS ASC_API_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID
 on:
   workflow_dispatch:
     inputs:
@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 180
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      APPLE_TEAM_ID: B969X9DBS5
+      ASC_APP_ID: '6849567537'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,6 +71,46 @@ jobs:
         run: |
           [ -n "$PLAY_JSON" ] || { echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON fehlt (Google-Play-Dienstkonto)."; exit 1; }
           mkdir -p secrets && printf '%s' "$PLAY_JSON" > secrets/play-service-account.json
+
+      # iOS: Zugang über einen App-Store-Connect-API-Schlüssel (Team-Schlüssel, Rolle Admin). Secrets ASC_API_KEY_P8 (Inhalt der .p8),
+      # ASC_KEY_ID, ASC_ISSUER_ID. Beim ersten Lauf legt EAS damit Zertifikat und Profile an (App + Teilen-Erweiterung,
+      # App Group group.de.tuckly.app); danach liegen sie bei EAS. Der Schlüssel liegt nur hier auf dem Runner.
+      - name: Apple-Zugang
+        if: inputs.platform != 'android'
+        env:
+          ASC_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          [ -n "$ASC_P8" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] || { echo "::error::Secrets ASC_API_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID fehlen (App-Store-Connect-API-Schlüssel)."; exit 1; }
+          mkdir -p secrets && printf '%s\n' "$ASC_P8" > secrets/asc-api-key.p8
+          {
+            echo "EXPO_ASC_API_KEY_PATH=$PWD/secrets/asc-api-key.p8"
+            echo "EXPO_ASC_KEY_ID=$ASC_KEY_ID"
+            echo "EXPO_ASC_ISSUER_ID=$ASC_ISSUER_ID"
+            echo "EXPO_APPLE_TEAM_ID=$APPLE_TEAM_ID"
+            echo "EXPO_APPLE_TEAM_TYPE=INDIVIDUAL"
+          } >> "$GITHUB_ENV"
+          # Einreichen bei TestFlight mit demselben Schlüssel (nur auf dem Runner, nie im Repo)
+          jq --arg p "$PWD/secrets/asc-api-key.p8" --arg k "$ASC_KEY_ID" --arg i "$ASC_ISSUER_ID" --arg a "$ASC_APP_ID" \
+            '.submit.production.ios = {ascAppId: $a, ascApiKeyPath: $p, ascApiKeyId: $k, ascApiKeyIssuerId: $i}' eas.json > eas.tmp && mv eas.tmp eas.json
+
+      # Zertifikat und Profile kann EAS nur im Dialog anlegen: einmal mit dem API-Schlüssel durchklicken (alle Fragen mit der Vorgabe).
+      - name: iOS-Zugangsdaten bei EAS einrichten
+        if: inputs.platform != 'android'
+        run: |
+          sudo apt-get install -y -qq expect >/dev/null
+          cat > /tmp/creds.exp <<'EXP'
+          set timeout 600
+          spawn npx --yes eas-cli@latest credentials:configure-build --platform ios --profile production
+          expect {
+            -re {\(Y/n\)|\(y/N\)|›|\?} { send "\r"; exp_continue }
+            eof
+          }
+          lassign [wait] pid spawnid os_error value
+          exit $value
+          EXP
+          expect /tmp/creds.exp
 
       - name: Bauen
         run: npx --yes eas-cli@latest build --platform ${{ inputs.platform }} --profile production --non-interactive --wait
