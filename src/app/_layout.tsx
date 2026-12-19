@@ -21,6 +21,7 @@ import { initCrashReporting, wrapRoot } from '@/services/crash';
 import { initAccount } from '@/store/account';
 import { useNeedsConsent } from '@/store/consent';
 import { startBackupSync } from '@/services/backup/sync';
+import { startHouseholdSync } from '@/services/household';
 import { watchShopInbox } from '@/services/shop/inbox';
 import { useSettings } from '@/store/settings';
 import { useTrips } from '@/store/trips';
@@ -71,6 +72,11 @@ function RootLayout() {
   useEffect(() => {
     if (hydrated && tripsHydrated) startBackupSync();
   }, [hydrated, tripsHydrated]);
+
+  // Haushalt (Partner): Stand holen und den geteilten Schrank aktuell halten.
+  useEffect(() => {
+    if (hydrated) startHouseholdSync();
+  }, [hydrated]);
 
   // Browser-Erweiterung: im Shop gesendete Teile abholen und anprobieren (beim Start und im Vordergrund).
   useEffect(() => {
@@ -146,6 +152,9 @@ function RootLayout() {
           <Stack.Screen name="poll/index" />
           <Stack.Screen name="poll/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="poll/[id]" />
+          <Stack.Screen name="household/index" />
+          <Stack.Screen name="household/outfit" />
+          <Stack.Screen name="household/wardrobe" />
           <Stack.Screen name="trip/index" />
           <Stack.Screen name="trip/new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="trip/[id]" />

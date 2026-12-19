@@ -25,6 +25,7 @@ import { useMailEnabled } from '@/services/mail/import';
 import { PlanSection } from '@/components/account/PlanSection';
 import { SummaryCard } from '@/components/account/SummaryCard';
 import { openTripPlanner } from '@/components/trip/TripEntry';
+import { useHousehold, useHouseholdAvailable } from '@/services/household';
 import { isBackendMode } from '@/services/backend/api';
 import { AI_MODELS, isAiConfigured, isStudioConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
@@ -97,6 +98,7 @@ export function ProfileScreen() {
           <RemindersSection />
         </Section>
         <WeatherSection />
+        <HouseholdRow />
         {backend ? (
           <>
             <ShopSourcesSection />
@@ -143,6 +145,29 @@ export function ProfileScreen() {
         ) : null}
       </KeyboardScroll>
     </Screen>
+  );
+}
+
+/**
+ * „Partner & Familie“: eine neutrale Zeile, nur wenn der Server die Funktion anbietet. Wer allein ist, sieht nichts
+ * weiter; verbunden steht hier der Name, neue Vorschläge als Zahl.
+ */
+function HouseholdRow() {
+  const router = useRouter();
+  const available = useHouseholdAvailable();
+  const household = useHousehold();
+  if (!available) return null;
+  const value = household?.partner
+    ? household.newSuggestions
+      ? tp(household.newSuggestions, '{count} neuer Vorschlag', '{count} neue Vorschläge')
+      : household.partner.name
+    : household
+      ? t('Einladung offen')
+      : t('verbinden');
+  return (
+    <Section title={t('Gemeinsam')}>
+      <LinkRow testID="profile-household" icon="people-outline" label={t('Partner & Familie')} value={value} onPress={() => router.push('/household' as never)} />
+    </Section>
   );
 }
 

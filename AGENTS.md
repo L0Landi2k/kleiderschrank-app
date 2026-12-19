@@ -84,6 +84,16 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   `startShopTryOn({ imageUri, product })` bzw. `/shop?image=…&product=<JSON>`) → ein Claude-Aufruf (`shop-check`: Teil, Shop-Angaben,
   Urteil gegen `wardrobeDigest`) → Anprobe mit passenden eigenen Teilen. Gemeinsamer Typ `ShopProductInfo` in `src/domain/shopProduct.ts`,
   lokale Kennzahlen (kombinierbar, Ähnliches) in `src/domain/shopCheck.ts`.
+- Partner verknüpfen („Partner & Familie“, Haushalt): Regeln in `src/domain/household.ts` (App **und** Server), Server `server/src/household.ts`
+  (Migration 0014, Wege `/v1/household…`, Schalter `HOUSEHOLD_ENABLED = "0"` schaltet ab). Höchstens zwei Erwachsene, Einladung per Code
+  (7 Tage, einmal). Einladen und im Schrank des anderen bauen/vorschlagen/abstimmen braucht `partner` (Abo, Server prüft); beitreten,
+  teilen und Vorschläge annehmen ist kostenlos. Jede Person lädt ihren geteilten Schrank selbst hoch (`<konto>/share/…` in R2: nur
+  freigestellte Bilder + Angaben fürs Outfit, kein Preis/Tagebuch/Marke; persönliches Modell und Ebenen nur mit `shareModel`).
+  App: `src/services/household` (Abgleich, Schrank des Partners im Cache, Vorschläge), Store `household-v1` (Zwischenspeicher, bewusst
+  nicht in der Sicherung), `src/components/household/` (Routen `/household`, `/household/outfit`, `/household/wardrobe`).
+  „Passend zu mir“ = `pairScore`/`rankPairs` (Förmlichkeit + Farben, ohne KI); Anzeige über `Look`/`LayerStack` (Modell nur, wenn alle
+  Ebenen da sind, sonst Collage). Fremde Daten vom Partner immer über `sanitizeSharedWardrobe`. Kein eigener Reiter: eine Zeile im Profil,
+  neuer Vorschlag als Karte auf „Heute“ (geht Reise/Rückblick/Serie vor).
 - Marktplatz (ausgeschaltet bis genug Nutzer): Regeln, Gebühren (10 % + 0,50 € vom Verkäufer) und Fristen der Treuhand in
   `src/domain/market.ts` (App **und** Server), Matching nur in der App (`src/domain/marketMatch.ts`). Server: `server/src/market.ts`
   (Inserate, Kauf, Reklamation, Sperren, Zeitjob alle 15 Min.) + `server/src/stripe.ts` (Stripe Connect, Geld liegt nie bei uns).

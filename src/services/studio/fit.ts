@@ -77,6 +77,12 @@ function bundledBase(base: { key: string; module: number; aspect: number }): Stu
   };
 }
 
+/** Eingebautes Modell zu einem Schlüssel (z. B. das Modell des Partners im Haushalt). */
+export function bundledStudioBase(key: string): StudioBase | undefined {
+  const found = Object.values(DEFAULT_BASES).find((b) => b.key === key);
+  return found ? bundledBase(found) : undefined;
+}
+
 /** Basisbild: das persönliche Modell, sonst das eingebaute Modell. */
 export function studioBase(profile: Profile = useWardrobe.getState().profile): StudioBase {
   if (profile.avatarUri) {

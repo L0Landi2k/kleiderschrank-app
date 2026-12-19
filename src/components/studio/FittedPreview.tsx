@@ -1,15 +1,11 @@
-import { Image } from 'expo-image';
-import { useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { type StyleProp, type ViewStyle } from 'react-native';
 
 import type { Tuck } from '@/domain/styling';
-import type { Category, Garment } from '@/domain/types';
-import { t } from '@/i18n';
+import type { Garment } from '@/domain/types';
 import { hasFit, studioBase } from '@/services/studio/fit';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors } from '@/theme';
 
-import { fitCanvas, layerOrderFor, tuckedOrder, tuckLine } from './layout';
+import { LayerStack } from './LayerStack';
 
 /** true, wenn jedes Teil eine aktuelle Studio-Ebene hat: Dann gibt es das Outfit sofort als Vorschau. */
 export function usePreviewReady(garments: Garment[]): boolean {
@@ -26,45 +22,5 @@ export function usePreviewReady(garments: Garment[]): boolean {
 export function FittedPreview({ garments, tuck, style, testID }: { garments: Garment[]; tuck?: Tuck | null; style?: StyleProp<ViewStyle>; testID?: string }) {
   const profile = useWardrobe((s) => s.profile);
   const base = studioBase(profile);
-  const [area, setArea] = useState({ width: 0, height: 0 });
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    if (width !== area.width || height !== area.height) setArea({ width, height });
-  };
-  const byCategory: Partial<Record<Category, Garment>> = {};
-  for (const g of garments) if (hasFit(g, base.key)) byCategory[g.category] = g;
-  const bottoms = byCategory.bottoms?.fitted;
-  const tuckedAt = tuck === 'in' && byCategory.tops && bottoms ? tuckLine(bottoms.box, bottoms.waist) : null;
-  const order = tuckedAt != null ? tuckedOrder(layerOrderFor(byCategory)) : layerOrderFor(byCategory);
-  const { width: W, height: H } = fitCanvas(area.width, area.height, base.aspect);
-  return (
-    <View style={[styles.box, style]} onLayout={onLayout} testID={testID} accessibilityLabel={t('Vorschau: Outfit am Studio-Modell')}>
-      {W > 0 ? (
-        <View style={{ width: W, height: H }}>
-          <Image source={base.source} style={StyleSheet.absoluteFill} contentFit="fill" accessibilityLabel={t('Studio-Modell')} />
-          {order.map((category) => {
-            const layer = byCategory[category]?.fitted;
-            if (!layer) return null;
-            const [x0, y0, x1, y1] = layer.box;
-            const clip = category === 'tops' && tuckedAt != null;
-            return (
-              <View key={category} style={clip ? [styles.clip, { width: W, height: tuckedAt * H }] : StyleSheet.absoluteFill} pointerEvents="none">
-                <Image
-                  source={{ uri: layer.uri }}
-                  style={{ position: 'absolute', left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H }}
-                  contentFit="fill"
-                  transition={120}
-                />
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-    </View>
-  );
+  return <LayerStack base={base} garments={garments.filter((g) => hasFit(g, base.key))} tuck={tuck} style={style} testID={testID} />;
 }
-
-const styles = StyleSheet.create({
-  box: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tile, overflow: 'hidden' },
-  clip: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
-});

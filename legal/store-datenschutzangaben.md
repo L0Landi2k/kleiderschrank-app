@@ -28,7 +28,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 |---|---|---|---|---|
 | Fotos und Videos → **Fotos** | Ja | Nein | Erforderlich (ohne KI-Einwilligung ist die App nicht nutzbar) | App-Funktionen |
 | Personenbezogene Daten → **Sonstige Infos** (KI-Modell aus eigenem Foto, optional Foto von hinten) | Ja | Nein | Optional | App-Funktionen |
-| App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate) | Ja | Nein | Optional | App-Funktionen |
+| App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate, geteilter Schrank und Vorschläge bei Partner-Verknüpfung) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit |
 | Nachrichten → **E-Mails** (weitergeleitete Bestellmails, nur wenn Funktion aktiv) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
 | Finanzinformationen → **Kaufverlauf** (Abo über RevenueCat) | Ja | Nein | Optional | App-Funktionen, Kontoverwaltung |
@@ -43,6 +43,9 @@ Nicht erhoben: Name, E-Mail-Adresse (außer Support-Mails), Telefonnummer, Konta
 die eine Seite, die man per Rechtsklick wählt → unter „Sonstige nutzergenerierte Inhalte“), Werbe-ID.
 
 Weitere Play-Formulare:
+- **Partner-Verknüpfung:** Teil-Bilder und Name gehen nur an die eine Person, mit der sich die Nutzerin selbst verbindet
+  (nutzerinitiiert, zählt bei Play nicht als „Weitergabe an Dritte“). Name = „Personenbezogene Daten → Name“ (optional, App-Funktionen)
+  in beiden Stores ergänzen. „Nutzer können interagieren“ = Ja (Vorschläge mit kurzer Nachricht zwischen zwei verbundenen Konten).
 - **Werbe-ID:** Nein. Inhalte enthalten keine Werbung.
 - **Zielgruppe:** 16+ (nicht für Kinder). Altersfreigabe-Fragebogen (IARC): keine Gewalt; Nutzer interagieren nur über Abstimmungs-Links
   und Marktplatz (wenn aktiv) → „Nutzer können interagieren“ dann auf Ja.
@@ -58,7 +61,7 @@ Tracking: **Nein** (kein App Tracking Transparency nötig).
 | Datentyp | Mit der Identität verknüpft? | Zweck |
 |---|---|---|
 | Benutzerinhalte → **Fotos oder Videos** | Ja (anonyme Konto-ID) | App-Funktionalität |
-| Benutzerinhalte → **Andere Benutzerinhalte** (Sicherung, Chat, Abstimmung, Inserate) | Ja | App-Funktionalität |
+| Benutzerinhalte → **Andere Benutzerinhalte** (Sicherung, Chat, Abstimmung, Inserate, Partner-Verknüpfung) | Ja | App-Funktionalität |
 | Benutzerinhalte → **E-Mails oder Textnachrichten** (Bestellmails, wenn aktiv) | Ja | App-Funktionalität |
 | Kennungen → **Benutzer-ID** | Ja | App-Funktionalität |
 | Kennungen → **Geräte-ID** (Hash der iOS-Geräte-Kennung) | Ja | App-Funktionalität (Betrugsschutz kostenlose Kontingente) |

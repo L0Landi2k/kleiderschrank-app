@@ -20,6 +20,8 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com"
 # Einstiegs-Probezeit ohne Store: Neue Konten testen so viele Tage Plus mit den kleinen Mengen der Probezeit (plans.ts,
 # STORE_TRIAL_LIMITS), danach gilt die kostenlose Stufe. Auf "0" stellen, sobald die Gratis-Probezeit über die Stores läuft.
 AUTO_TRIAL_DAYS = "14"
+# Haushalt (Partner verknüpfen, Schrank teilen, Outfits vorschlagen): "0" = aus.
+HOUSEHOLD_ENABLED = "1"
 # Marktplatz: aus, bis genug Nutzer da sind ("1" = an). Tester: Konto-IDs kommagetrennt.
 MARKET_ENABLED = "0"
 MARKET_TESTERS = ""

@@ -11,6 +11,8 @@ export interface Env {
   ADMIN_TOKEN?: string;
   /** Tage Einstiegs-Probezeit ohne Store (leer/0 = aus). */
   AUTO_TRIAL_DAYS?: string;
+  /** Haushalt (Partner verknüpfen): "0" = aus. */
+  HOUSEHOLD_ENABLED?: string;
   ANTHROPIC_BASE_URL: string;
   GEMINI_BASE_URL: string;
   /** Marktplatz: "1" = für alle an. Sonst nur für die Konto-IDs in MARKET_TESTERS (kommagetrennt). */
@@ -48,7 +50,7 @@ export interface Env {
 
 export const CORS: Record<string, string> = {
   'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
   'access-control-allow-headers': '*',
   'access-control-max-age': '86400',
   // Rechenzeit beim Bilddienst: Die App trennt damit Verbindung und Dienst (Verbindungsanzeige).

@@ -78,7 +78,7 @@ identification**. If you prefer not to upload a photo, use the built-in default 
   - **Google LLC / Google Ireland Ltd.** (Gemini API, paid tier): not used for training; kept for 55 days for abuse monitoring.
   - Both providers' data processing terms (Art. 28 GDPR) apply.
 - Our server does **not** store images when forwarding them to the AI services; it only counts cost and quota. (Images are stored only
-  in features that say so: cloud backup, shop inbox, polls, marketplace.)
+  in features that say so: cloud backup, shop inbox, polls, marketplace, partner link.)
 - AI-generated images (shop photos, personal model, try-ons) are labelled "AI-generated" in the app; tapping the label lets you report
   an inappropriate result by email to support@tuckly.de.
 
@@ -181,6 +181,19 @@ Brevo sends you a confirmation email (double opt-in). Only when you click the li
 stores the time and IP address of the confirmation as proof. If you do not confirm, we will not email you again. We delete your address when you
 unsubscribe, at the latest 6 months after the launch message.
 
+### 3.18 Linking with a partner (optional)
+
+You can link your wardrobe with **one** other person ("Partner & family"). One of you creates an invite code (valid 7 days, single use;
+we store only a hash), the other enters it. We process: the **name** you choose for the link and your sharing settings; your **shared
+wardrobe** while "Share my wardrobe" is on: the cut-out images of your items and the details an outfit needs (type, colours, pattern,
+fit, season, occasions, wear count). **Not** shared: diary, prices, brands, notes, original photos and sorted-out items. Your personal
+studio model (an AI image of you) is shared only if you turn on the separate switch "Share my model", together with the item layers
+fitted to it; and **outfit suggestions** between the two of you (item identifiers, optionally a short message).
+The only recipient is the person you linked with. The data is stored on our server at Cloudflare. When you turn sharing off, we delete
+your shared wardrobe from the server immediately; when one of you unlinks or deletes their account, we also delete all suggestions.
+Images already loaded by the other person's app are removed from its cache at the next sync. Suggestions are deleted after 30 days at
+the latest. Legal basis: Art. 6(1)(b) GDPR (a feature you turn on yourself).
+
 ## 4. Recipients and international transfers
 
 Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, Apple/Google as
@@ -194,6 +207,7 @@ Clauses** (Art. 46(2)(c) GDPR).
 - Server account: until you delete it.
 - Cloud backup: until you delete it or your account.
 - Polls: images and votes 7 days, result 30 more days.
+- Partner link: shared wardrobe until you turn sharing off or the link ends; suggestions 30 days at most; invite code 7 days.
 - Waitlist: until you unsubscribe, at the latest 6 months after the launch message.
 - Abuse log: 90 days. Hashes of known devices: as long as free quotas are offered.
 - AI providers: see 3.3. Billing data: statutory periods (up to 10 years).

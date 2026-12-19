@@ -1599,6 +1599,156 @@ async function withWorker(vars, fn) {
   }
 }
 
+test('Haushalt: einladen, beitreten, Schrank teilen, vorschlagen; nur wer zahlt, darf im Schrank des anderen bauen', async () => {
+  const anna = await paidAccount('plus');
+  const ben = await newAccount();
+  const fremd = await paidAccount('plus');
+  const png = { 'content-type': 'image/png' };
+
+  // Ohne Verknüpfung: Status leer, Anlegen nur mit Abo
+  assert.deepEqual((await call('/v1/household', { token: ben.token })).json, { enabled: true, household: null });
+  const locked = await call('/v1/household', { token: ben.token, method: 'POST', body: { name: 'Ben' } });
+  assert.equal(locked.status, 402);
+  assert.equal((await call('/v1/household', { token: anna.token, method: 'POST', body: { name: '  ' } })).status, 400);
+  const created = await call('/v1/household', { token: anna.token, method: 'POST', body: { name: ' Anna <3 ' } });
+  assert.equal(created.status, 201);
+  const code = created.json.invite.code;
+  assert.match(code, /^[A-Z2-9]{8}$/);
+  assert.equal(created.json.household.me.name, 'Anna 3');
+  assert.equal(created.json.household.partner, null);
+  assert.ok(created.json.household.invite.expiresAt > Date.now());
+  assert.equal((await call('/v1/household', { token: anna.token, method: 'POST', body: { name: 'Anna' } })).status, 409);
+
+  // Beitreten: falscher Code, eigener Code, dann richtig (Schreibweise egal, ohne Abo)
+  assert.equal((await call('/v1/household/join', { token: ben.token, method: 'POST', body: { code: 'ZZZZ-ZZZZ', name: 'Ben' } })).status, 404);
+  assert.equal((await call('/v1/household/join', { token: ben.token, method: 'POST', body: { code: 'ABC', name: 'Ben' } })).status, 400);
+  const joined = await call('/v1/household/join', { token: ben.token, method: 'POST', body: { code: `${code.slice(0, 4).toLowerCase()}-${code.slice(4)}`, name: 'Ben' } });
+  assert.equal(joined.status, 200);
+  assert.equal(joined.json.household.partner.name, 'Anna 3');
+  assert.equal(joined.json.household.canAct, false);
+  // Code gilt nur einmal, Haushalt ist voll
+  assert.equal((await call('/v1/household/join', { token: fremd.token, method: 'POST', body: { code, name: 'X' } })).status, 404);
+  assert.equal((await call('/v1/household/invite', { token: anna.token, method: 'POST' })).status, 409);
+  const status = (await call('/v1/household', { token: anna.token })).json.household;
+  assert.equal(status.partner.name, 'Ben');
+  assert.equal(status.canAct, true);
+  assert.equal(status.invite, null);
+
+  // Ben teilt seinen Schrank (Stand + Bilder)
+  const state = { v: 1, savedAt: 1, wardrobeType: 'men', model: null, garments: [{ id: 'g_1' }, { id: 'g_2' }] };
+  assert.equal((await call('/v1/household/wardrobe/files/g_1.png', { token: ben.token, method: 'PUT', body: 'PNG-BEN', headers: png })).status, 200);
+  assert.equal((await call('/v1/household/wardrobe/files/..%2Fx', { token: ben.token, method: 'PUT', body: 'x', headers: png })).status, 400);
+  assert.equal((await call('/v1/household/wardrobe/files/g_2.png', { token: ben.token, method: 'PUT', body: 'x', headers: { 'content-type': 'text/html' } })).status, 400);
+  assert.equal((await call('/v1/household/wardrobe', { token: ben.token, method: 'PUT', body: 'kein json' })).status, 400);
+  const put = await call('/v1/household/wardrobe', { token: ben.token, method: 'PUT', body: state });
+  assert.equal(put.status, 200);
+  assert.equal(put.json.count, 2);
+  assert.deepEqual((await call('/v1/household/wardrobe/files', { token: ben.token })).json.files, ['g_1.png']);
+  const seen = (await call('/v1/household', { token: anna.token })).json.household.partner;
+  assert.equal(seen.wardrobe.count, 2);
+  assert.equal(seen.wardrobe.etag, put.json.etag);
+
+  // Anna (Abo) liest Bens Schrank; Ben (kostenlos) darf Annas Schrank nicht lesen; Fremde gar nichts
+  assert.deepEqual((await call('/v1/household/partner/wardrobe', { token: anna.token })).json, state);
+  assert.equal((await call('/v1/household/partner/files/g_1.png', { token: anna.token })).json, 'PNG-BEN');
+  assert.equal((await call('/v1/household/wardrobe/files/a_1.png', { token: anna.token, method: 'PUT', body: 'PNG-ANNA', headers: png })).status, 200);
+  assert.equal((await call('/v1/household/wardrobe', { token: anna.token, method: 'PUT', body: { ...state, garments: [{ id: 'a_1' }] } })).status, 200);
+  assert.equal((await call('/v1/household/partner/wardrobe', { token: ben.token })).status, 402);
+  assert.equal((await call('/v1/household/partner/wardrobe', { token: fremd.token })).status, 404);
+  assert.equal((await call('/v1/household/partner/files/g_1.png', { token: fremd.token })).status, 404);
+
+  // Vorschlag: nur mit Abo; Ben sieht ihn, lädt die mitgeschickten Bilder und nimmt an
+  assert.equal((await call('/v1/household/suggestions', { token: ben.token, method: 'POST', body: { garmentIds: ['a_1'] } })).status, 402);
+  assert.equal((await call('/v1/household/suggestions', { token: anna.token, method: 'POST', body: { garmentIds: [] } })).status, 400);
+  const sent = await call('/v1/household/suggestions', {
+    token: anna.token,
+    method: 'POST',
+    body: { garmentIds: ['g_1', 'g_2', 'g_1', '../x'], withFiles: ['a_1.png', '../../etc'], note: ' Für <b>Samstag</b>\n ' },
+  });
+  assert.equal(sent.status, 201);
+  assert.deepEqual(sent.json.suggestion.garmentIds, ['g_1', 'g_2']);
+  assert.deepEqual(sent.json.suggestion.withFiles, ['a_1.png']);
+  assert.equal(sent.json.suggestion.note, 'Für b Samstag /b');
+  const id = sent.json.suggestion.id;
+  assert.equal((await call('/v1/household', { token: ben.token })).json.household.newSuggestions, 1);
+  const inbox = (await call('/v1/household/suggestions', { token: ben.token })).json;
+  assert.equal(inbox.incoming.length, 1);
+  assert.equal(inbox.outgoing.length, 0);
+  assert.equal((await call('/v1/household/suggestions', { token: anna.token })).json.outgoing[0].id, id);
+  assert.equal((await call('/v1/household/partner/files/a_1.png', { token: ben.token })).json, 'PNG-ANNA');
+  // Nur die Empfängerin beantwortet, nur der Absender zieht zurück
+  assert.equal((await call(`/v1/household/suggestions/${id}`, { token: anna.token, method: 'POST', body: { status: 'saved' } })).status, 404);
+  assert.equal((await call(`/v1/household/suggestions/${id}`, { token: ben.token, method: 'POST', body: { status: 'quatsch' } })).status, 400);
+  assert.equal((await call(`/v1/household/suggestions/${id}`, { token: ben.token, method: 'POST', body: { status: 'saved' } })).status, 200);
+  assert.equal((await call('/v1/household', { token: ben.token })).json.household.newSuggestions, 0);
+  assert.equal((await call('/v1/household/suggestions', { token: anna.token })).json.outgoing[0].status, 'saved');
+  assert.equal((await call(`/v1/household/suggestions/${id}`, { token: ben.token, method: 'DELETE' })).status, 404);
+
+  // Freigaben: Ben will keine Vorschläge mehr, dann teilt er gar nicht mehr (Bilder sofort weg)
+  assert.equal((await call('/v1/household/me', { token: ben.token, method: 'PATCH', body: { allowSuggest: false } })).json.household.me.allowSuggest, false);
+  assert.equal((await call('/v1/household/suggestions', { token: anna.token, method: 'POST', body: { garmentIds: ['g_1'] } })).status, 403);
+  const off = await call('/v1/household/me', { token: ben.token, method: 'PATCH', body: { shareWardrobe: false, name: 'Benni' } });
+  assert.equal(off.json.household.me.shareWardrobe, false);
+  assert.equal(off.json.household.me.wardrobe, null);
+  const partnerOff = (await call('/v1/household', { token: anna.token })).json.household.partner;
+  assert.equal(partnerOff.name, 'Benni');
+  assert.equal(partnerOff.wardrobe, null);
+  assert.equal((await call('/v1/household/partner/wardrobe', { token: anna.token })).status, 403);
+  assert.equal((await call('/v1/household/partner/files/g_1.png', { token: anna.token })).status, 403);
+  assert.equal((await call('/v1/household/wardrobe', { token: ben.token, method: 'PUT', body: state })).status, 409);
+  assert.equal((await d1(`SELECT COUNT(*) AS n FROM share_files WHERE user_id = '${ben.userId}'`))[0].n, 0);
+  // Wieder an: neu hochladen, alles geht wieder
+  await call('/v1/household/me', { token: ben.token, method: 'PATCH', body: { shareWardrobe: true, allowSuggest: true } });
+  assert.equal((await call('/v1/household/partner/files/g_1.png', { token: anna.token })).status, 404);
+  assert.equal((await call('/v1/household/wardrobe', { token: ben.token, method: 'PUT', body: state })).status, 200);
+  assert.equal((await call('/v1/household/suggestions', { token: anna.token, method: 'POST', body: { garmentIds: ['g_1'] } })).status, 201);
+
+  // Abo endet: Anna darf nicht mehr in Bens Schrank, die Verknüpfung bleibt
+  await admin({ userId: anna.userId, plan: 'free' });
+  assert.equal((await call('/v1/household/partner/wardrobe', { token: anna.token })).status, 402);
+  assert.equal((await call('/v1/household', { token: anna.token })).json.household.canAct, false);
+  await admin({ userId: anna.userId, plan: 'plus' });
+
+  // Ben löst die Verknüpfung: sein Geteiltes und alle Vorschläge weg, Anna bleibt allein und kann neu einladen
+  const left = await call('/v1/household/me', { token: ben.token, method: 'DELETE' });
+  assert.deepEqual(left.json, { enabled: true, household: null });
+  assert.equal((await call('/v1/household/suggestions', { token: anna.token })).json.outgoing.length, 0);
+  assert.equal((await call('/v1/household', { token: anna.token })).json.household.partner, null);
+  assert.equal((await call('/v1/household/partner/wardrobe', { token: anna.token })).status, 409);
+  const again = await call('/v1/household/invite', { token: anna.token, method: 'POST' });
+  assert.equal(again.status, 200);
+  assert.equal((await call('/v1/household/join', { token: ben.token, method: 'POST', body: { code: again.json.invite.code, name: 'Ben' } })).status, 200);
+
+  // Konto löschen räumt den Haushalt mit auf
+  assert.equal((await call('/v1/me', { token: anna.token, method: 'DELETE' })).status, 200);
+  assert.equal((await d1(`SELECT COUNT(*) AS n FROM household_members WHERE user_id = '${anna.userId}'`))[0].n, 0);
+  assert.equal((await d1(`SELECT COUNT(*) AS n FROM share_files WHERE user_id = '${anna.userId}'`))[0].n, 0);
+  const alone = (await call('/v1/household', { token: ben.token })).json.household;
+  assert.equal(alone.partner, null);
+  assert.equal((await call('/v1/household/partner/files/a_1.png', { token: ben.token })).status, 409);
+});
+
+test('Haushalt: abgelaufene Einladung, Bremse für Code-Versuche, Funktion aus', async () => {
+  const anna = await paidAccount('premium');
+  const ben = await newAccount();
+  const { json } = await call('/v1/household', { token: anna.token, method: 'POST', body: { name: 'Anna' } });
+  await d1(`UPDATE household_invites SET expires_at = 1`);
+  assert.equal((await call('/v1/household/join', { token: ben.token, method: 'POST', body: { code: json.invite.code, name: 'Ben' } })).status, 404);
+  assert.equal((await call('/v1/household', { token: anna.token })).json.household.invite, null);
+  const headers = { 'cf-connecting-ip': '198.51.100.77' };
+  let last = 0;
+  for (let i = 0; i < 21; i++) last = (await call('/v1/household/join', { token: ben.token, method: 'POST', headers, body: { code: 'AAAAAAAA', name: 'Ben' } })).status;
+  assert.equal(last, 429);
+
+  await withWorker({ HOUSEHOLD_ENABLED: '0', ADMIN_TOKEN: 'admin-test' }, async (w) => {
+    const signup = await w.fetch('/v1/auth/anonymous', { method: 'POST', headers: { 'cf-connecting-ip': '10.9.9.9' } });
+    const { token } = await signup.json();
+    const auth = { authorization: `Bearer ${token}` };
+    assert.deepEqual(await (await w.fetch('/v1/household', { headers: auth })).json(), { enabled: false, household: null });
+    assert.equal((await w.fetch('/v1/household/join', { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ code: 'AAAAAAAA', name: 'x' }) })).status, 404);
+  });
+});
+
 test('Abo: Modell-Wechsel je Kalenderjahr (Plus 1), Anzeige „im Jahr“', async () => {
   mockMode = 'ok';
   const { token, userId } = await newAccount();
