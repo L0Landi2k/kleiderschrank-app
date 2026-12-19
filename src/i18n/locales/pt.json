@@ -2688,5 +2688,9 @@
  "{shopPhotos} Shop-Fotos und {tryOns} Anproben zum Ausprobieren": "{shopPhotos} fotos de loja e {tryOns} provas para experimentar",
  "Alle Vorschläge, passend zum Wetter von heute": "Todas as sugestões, adequadas ao tempo de hoje",
  "Koffer packen, Wochenplan und Shop-Anprobe": "Fazer a mala, plano semanal e prova de loja",
- "Wert deiner Teile und Cloud-Sicherung": "Valor das suas peças e cópia na cloud"
+ "Wert deiner Teile und Cloud-Sicherung": "Valor das suas peças e cópia na cloud",
+ "Probezeit": "Período de teste",
+ "Deine Probezeit mit {plan}": "O seu período de teste com o {plan}",
+ "Du testest Plus bis {date}, ganz ohne Abo. Danach nutzt du Tuckly kostenlos weiter, deine Teile bleiben.": "Está a experimentar o Plus até {date}, sem subscrição. Depois continua a usar o Tuckly gratuitamente e as suas peças ficam.",
+ "Deine Gratis-Probezeit läuft bis {date}. Danach beginnt dein Abo.": "O seu período de teste gratuito decorre até {date}. Depois começa a sua subscrição."
 }

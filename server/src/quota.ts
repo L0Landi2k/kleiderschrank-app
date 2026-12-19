@@ -54,7 +54,9 @@ function quotaMessage(key: QuotaKey, user: User): string {
 }
 
 export function quotaError(key: QuotaKey, user: User): HttpError {
-  return new HttpError(402, 'quota_exceeded', quotaMessage(key, user), { quota: key, plan: user.plan });
+  // Einstiegs-Probezeit ohne Store: Es folgt keine Zahlung von selbst, also auf das Abo verweisen.
+  const message = user.introTrial ? quotaMessage(key, user).replace('Nach der ersten Zahlung', 'Mit einem Abo') : quotaMessage(key, user);
+  return new HttpError(402, 'quota_exceeded', message, { quota: key, plan: user.plan });
 }
 
 /** Konto ohne kostenlose KI (Massen-Anmeldung von einer Adresse) und kein Abo: Die App zeigt daraufhin die Abo-Seite. */

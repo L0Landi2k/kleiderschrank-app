@@ -85,6 +85,8 @@ before(async () => {
       GEMINI_API_KEY: 'g-test',
       REVENUECAT_WEBHOOK_AUTH: WEBHOOK_AUTH,
       ADMIN_TOKEN: 'admin-test',
+      // Einstiegs-Probezeit hat ihren eigenen Test; sonst gilt hier die kostenlose Stufe ab dem ersten Tag.
+      AUTO_TRIAL_DAYS: '0',
       MARKET_ENABLED: '1',
       STRIPE_SECRET_KEY: 'sk_stripe_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
@@ -1320,8 +1322,8 @@ async function publicFetch(path, { method = 'GET', cookie, ip = '203.0.113.5', f
   return { status: res.status, headers: res.headers, text: await res.text() };
 }
 
-const d1 = (sql) =>
-  JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--json', '--command', sql], { env: { ...process.env, CI: '1' } }).toString())[0].results;
+const d1 = (sql, persist = PERSIST) =>
+  JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', persist, '--json', '--command', sql], { env: { ...process.env, CI: '1' } }).toString())[0].results;
 
 test('Abstimmung und Einladungsbonus: anlegen, abstimmen, Grenzen, Ablauf, löschen, Einladung, Konto löschen, Funktion aus', async () => {
   const owner = await newAccount({ device: 'android-poll-owner-0001' });
@@ -1608,4 +1610,44 @@ test('Abo: Modell-Wechsel je Kalenderjahr (Plus 1), Anzeige „im Jahr“', asyn
   const q = await quota(token, 'avatars');
   assert.equal(q.limit, 1);
   assert.equal(q.yearly, true);
+});
+
+test('Einstiegs-Probezeit ohne Store (AUTO_TRIAL_DAYS): 14 Tage Plus mit kleinen Mengen, danach kostenlos; je Gerät einmal', async () => {
+  await withWorker({ AUTO_TRIAL_DAYS: '14', ADMIN_TOKEN: 'admin-test' }, async (w, dir) => {
+    const req = async (path, { token, method = 'GET', body, headers = {} } = {}) => {
+      const res = await w.fetch(path, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, json: await res.json() };
+    };
+    const device = 'android-intro-000000001';
+    const created = await req('/v1/auth/anonymous', { method: 'POST', body: { device }, headers: { 'cf-connecting-ip': '10.9.0.1' } });
+    assert.equal(created.status, 201);
+    const { token, userId } = created.json;
+    let me = (await req('/v1/me', { token })).json;
+    assert.equal(me.user.plan, 'plus');
+    assert.equal(me.user.storeTrial, true);
+    assert.equal(me.user.introTrial, true);
+    const days = (me.user.planExpiresAt - Date.now()) / 86400_000;
+    assert.ok(days > 13.9 && days <= 14, `Probezeit ${days} Tage`);
+    assert.equal(me.quotas.find((q) => q.key === 'shopPhotos').limit, 12);
+    assert.equal(me.quotas.find((q) => q.key === 'tryOns').limit, 10);
+    // Abo-Funktion offen, Meldung verweist aufs Abo (es folgt keine Zahlung)
+    const fit = await req('/v1/gemini/v1beta/models/gemini-nano-banana-2.1-image:generateContent', { token, method: 'POST', headers: { 'x-ks-kind': 'garment-fit', 'x-ks-ref': 'g_intro1' }, body: { contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: 'AAAA' } }, { text: 'x' }] }] } });
+    assert.notEqual(fit.status, 402);
+    // Nach 14 Tagen: kostenlose Stufe, Teile bleiben
+    d1(`UPDATE users SET trial_started_at = ${Date.now() - 15 * 86400_000} WHERE id = '${userId}'`, dir);
+    d1(`UPDATE trial_devices SET trial_started_at = ${Date.now() - 15 * 86400_000}`, dir);
+    me = (await req('/v1/me', { token })).json;
+    assert.equal(me.user.plan, 'free');
+    assert.equal(me.user.storeTrial, false);
+    assert.equal(me.user.introTrial, false);
+    assert.equal(me.quotas.find((q) => q.key === 'items').limit, 40);
+    // Neu installiert auf demselben Gerät: keine zweite Probezeit
+    const again = await req('/v1/auth/anonymous', { method: 'POST', body: { device }, headers: { 'cf-connecting-ip': '10.9.0.2' } });
+    assert.equal((await req('/v1/me', { token: again.json.token })).json.user.plan, 'free');
+    // Mit echtem Abo zählt das Abo
+    assert.equal((await req('/v1/admin/plan', { method: 'POST', headers: { authorization: 'Bearer admin-test' }, body: { userId, plan: 'premium' } })).status, 200);
+    me = (await req('/v1/me', { token })).json;
+    assert.equal(me.user.plan, 'premium');
+    assert.equal(me.user.introTrial, false);
+  });
 });

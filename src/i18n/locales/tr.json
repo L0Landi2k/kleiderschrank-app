@@ -2688,5 +2688,9 @@
  "{shopPhotos} Shop-Fotos und {tryOns} Anproben zum Ausprobieren": "Denemen için {shopPhotos} mağaza fotoğrafı ve {tryOns} prova",
  "Alle Vorschläge, passend zum Wetter von heute": "Bugünün havasına uygun tüm öneriler",
  "Koffer packen, Wochenplan und Shop-Anprobe": "Valiz hazırlama, haftalık plan ve mağaza provası",
- "Wert deiner Teile und Cloud-Sicherung": "Parçalarının değeri ve bulut yedeği"
+ "Wert deiner Teile und Cloud-Sicherung": "Parçalarının değeri ve bulut yedeği",
+ "Probezeit": "Deneme",
+ "Deine Probezeit mit {plan}": "{plan} ile deneme süren",
+ "Du testest Plus bis {date}, ganz ohne Abo. Danach nutzt du Tuckly kostenlos weiter, deine Teile bleiben.": "{date} tarihine kadar Plus'ı aboneliksiz deniyorsun. Sonrasında Tuckly'yi ücretsiz kullanmaya devam edersin, parçaların kalır.",
+ "Deine Gratis-Probezeit läuft bis {date}. Danach beginnt dein Abo.": "Ücretsiz denemen {date} tarihine kadar sürer. Sonrasında aboneliğin başlar."
 }

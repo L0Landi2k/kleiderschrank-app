@@ -90,7 +90,7 @@ export function PlansScreen() {
         {backend && !signedOut ? (
           <View style={styles.block} testID="plans-usage">
             <Txt variant="label" style={styles.blockTitle}>
-              {trial ? t('Deine Testphase: {left}', { left: trialLeftLabel(trial) }) : currentId === 'free' ? t('Du nutzt Tuckly kostenlos') : t('Dein Abo: {plan}', { plan: PLANS[currentId ?? 'free'].label })}
+              {trial ? t('Deine Testphase: {left}', { left: trialLeftLabel(trial) }) : currentId === 'free' ? t('Du nutzt Tuckly kostenlos') : status?.user.storeTrial ? t('Deine Probezeit mit {plan}', { plan: PLANS[currentId ?? 'plus'].label }) : t('Dein Abo: {plan}', { plan: PLANS[currentId ?? 'free'].label })}
             </Txt>
             <Card>
               {quotas.map((q) => (

@@ -331,7 +331,7 @@ export async function guardBegin(env: Env, user: User, request: Request | null, 
   const now = Date.now();
   const dev = isDev(config, user.id);
   const ipHash = await ipHashOf(request, now);
-  const trial = user.plan === 'free' && !dev;
+  const trial = (user.plan === 'free' || user.storeTrial) && !dev;
   const background = (p: Promise<unknown>) => (ctx ? ctx.waitUntil(p) : p);
 
   if (config.paused && !(dev && config.pauseExemptsDevs)) {
@@ -362,7 +362,7 @@ export async function guardBegin(env: Env, user: User, request: Request | null, 
   const pots: { key: string; win: string; limit: number; expires: number; reason: keyof typeof MSG }[] = [
     { key: `usd:u:${user.id}`, win: day, limit: dev ? config.devDayUsd : config.userDayUsd[user.plan], expires: now + 3 * DAY, reason: 'userDay' },
     { key: `usd:u:${user.id}`, win: month, limit: dev ? config.devMonthUsd : config.userMonthUsd[user.plan], expires: now + 40 * DAY, reason: 'userMonth' },
-    ...(credit ? [{ key: `usd:u:${user.id}`, win: LIFE, limit: credit.limitUsd, expires: now + FOREVER, reason: (user.plan === 'free' ? 'creditTrial' : 'credit') as keyof typeof MSG }] : []),
+    ...(credit ? [{ key: `usd:u:${user.id}`, win: LIFE, limit: credit.limitUsd, expires: now + FOREVER, reason: (user.plan === 'free' || user.storeTrial ? 'creditTrial' : 'credit') as keyof typeof MSG }] : []),
     ...(trial ? [{ key: 'usd:trial', win: day, limit: config.trialDayUsd, expires: now + 40 * DAY, reason: 'trial' as const }] : []),
     { key: 'usd:global', win: day, limit: config.globalDayUsd, expires: now + 400 * DAY, reason: 'global' },
   ];

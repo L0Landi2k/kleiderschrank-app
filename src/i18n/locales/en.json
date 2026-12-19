@@ -2688,5 +2688,9 @@
  "{shopPhotos} Shop-Fotos und {tryOns} Anproben zum Ausprobieren": "{shopPhotos} shop photos and {tryOns} try-ons to test it out",
  "Alle Vorschläge, passend zum Wetter von heute": "All suggestions, matched to today's weather",
  "Koffer packen, Wochenplan und Shop-Anprobe": "Trip packing, week plan and shop try-on",
- "Wert deiner Teile und Cloud-Sicherung": "Value of your items and cloud backup"
+ "Wert deiner Teile und Cloud-Sicherung": "Value of your items and cloud backup",
+ "Probezeit": "Trial",
+ "Deine Probezeit mit {plan}": "Your trial with {plan}",
+ "Du testest Plus bis {date}, ganz ohne Abo. Danach nutzt du Tuckly kostenlos weiter, deine Teile bleiben.": "You're trying Plus until {date}, with no subscription. After that you keep using Tuckly for free, and your items stay.",
+ "Deine Gratis-Probezeit läuft bis {date}. Danach beginnt dein Abo.": "Your free trial runs until {date}. After that your subscription begins."
 }

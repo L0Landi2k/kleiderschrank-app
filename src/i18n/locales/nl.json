@@ -2688,5 +2688,9 @@
  "{shopPhotos} Shop-Fotos und {tryOns} Anproben zum Ausprobieren": "{shopPhotos} shopfoto's en {tryOns} pasbeurten om uit te proberen",
  "Alle Vorschläge, passend zum Wetter von heute": "Alle suggesties, passend bij het weer van vandaag",
  "Koffer packen, Wochenplan und Shop-Anprobe": "Koffer pakken, weekplanning en shop-pasbeurt",
- "Wert deiner Teile und Cloud-Sicherung": "Waarde van je items en cloudback-up"
+ "Wert deiner Teile und Cloud-Sicherung": "Waarde van je items en cloudback-up",
+ "Probezeit": "Proefperiode",
+ "Deine Probezeit mit {plan}": "Je proefperiode met {plan}",
+ "Du testest Plus bis {date}, ganz ohne Abo. Danach nutzt du Tuckly kostenlos weiter, deine Teile bleiben.": "Je probeert Plus tot {date}, zonder abonnement. Daarna gebruik je Tuckly gratis verder en blijven je items bewaard.",
+ "Deine Gratis-Probezeit läuft bis {date}. Danach beginnt dein Abo.": "Je gratis proefperiode loopt tot {date}. Daarna begint je abonnement."
 }

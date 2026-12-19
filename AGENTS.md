@@ -125,7 +125,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (Zeile) oder `MoreWithPlus` (Heute). Neue Abo-Funktion = dort eintragen, nie nur in der App sperren. Gratis-Probezeit im Store
   (14 Tage, RevenueCat `period_type: TRIAL` → `users.store_trial`): Abo-Funktionen mit kleinen Mengen (`STORE_TRIAL_LIMITS`,
   `limitsFor`), volle Mengen ab der ersten Zahlung. Kostenkonto ohne Abo: `freeLifetimeUsd`. `trialExpired` gibt es nur noch als
-  Sperre für Massen-Anmeldungen von einer Adresse. Einmalige Mengen gelten je Gerät (`inheritLifetimeCounters`).
+  Sperre für Massen-Anmeldungen von einer Adresse. Solange es noch keine Käufe gibt: `AUTO_TRIAL_DAYS = "14"` (wrangler.toml) gibt
+  neuen Konten dieselbe Probezeit ohne Store (`introTrial`, endet von selbst in der kostenlosen Stufe); mit RevenueCat auf "0". Einmalige Mengen gelten je Gerät (`inheritLifetimeCounters`).
 - `server/` – Backend (Cloudflare Worker + D1 + R2): anonyme Konten, KI-Proxy mit Kontingenten, RevenueCat-Webhook,
   Cloud-Sicherung. Tests: `cd server && npm test`. Deploy über `.github/workflows/server.yml`.
   Die App nutzt es, sobald `EXPO_PUBLIC_API_URL` gesetzt ist (`src/services/backend`, `src/store/account.ts`);
