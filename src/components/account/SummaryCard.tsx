@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card, Txt } from '@/components/ui';
 import type { WardrobeSummary } from '@/domain/summary';
+import { useFeature } from '@/store/account';
 import { t, tp, locale } from '@/i18n';
 import { colors, spacing } from '@/theme';
 
@@ -42,7 +43,9 @@ export function SummaryCard({ showValue = true, hideWhenEmpty, title = t('Dein S
     );
   }
   const since = s.since ? new Date(s.since).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) : null;
-  const list = figures(s, showValue);
+  // Der Wert gehört zum Abo: ohne ihn hier nichts verraten, was das Profil hinter „Plus“ zeigt.
+  const valueIncluded = useFeature('value');
+  const list = figures(s, showValue && valueIncluded);
   return (
     <Card testID="summary-card">
       <Txt variant="label" style={styles.label}>

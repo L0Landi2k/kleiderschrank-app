@@ -4,10 +4,15 @@ import {
   SHOP_CHECKS_PER_TRY_ON,
   PER_ITEM_CAPS,
   PLANS,
+  STORE_TRIAL_LIMITS,
+  featureLabel,
+  limitsFor,
   newItemsLimit,
+  planHas,
   nextResetAt,
   periodKey,
   quotaPeriod,
+  type PlanFeature,
   type QuotaKey,
   type QuotaStatus,
 } from '../../src/domain/plans';
@@ -29,12 +34,22 @@ const QUOTA_MESSAGES: Record<QuotaKey, string> = {
   styleChat: 'Deine Stil-Fragen für diesen Monat sind aufgebraucht.',
 };
 
-/** Stil-Fragen der Testphase gelten einmalig, nicht je Monat. */
+/** Meldung je Kontingent; in der kostenlosen Stufe und der Probezeit gelten einmalige Mengen. */
 function quotaMessage(key: QuotaKey, user: User): string {
-  const chat = PLANS[user.plan].limits.styleChat;
-  if (key === 'avatars' && PLANS[user.plan].limits.avatars.lifetime) return 'Dein persönliches Modell wurde in der Testphase schon zu oft neu erzeugt. Mit Plus oder Premium geht es weiter.';
+  const limits = limitsFor(user.plan, user.storeTrial);
+  const chat = limits.styleChat;
+  if (user.plan === 'free') {
+    if (key === 'items') return `In der kostenlosen Version ist Platz für ${limits.maxItems} Teile. Mit Plus passt dein ganzer Schrank hinein.`;
+    if (key === 'newItems') return 'Du hast in der kostenlosen Version schon sehr viele Teile aufgenommen. Mit Plus geht es weiter.';
+    if (key === 'tryOns') return 'Deine Anproben zum Ausprobieren sind aufgebraucht. Mit Plus probierst du jeden Monat neue Outfits an.';
+  }
+  if (user.storeTrial) {
+    if (key === 'shopPhotos') return `In der Probezeit bekommen ${STORE_TRIAL_LIMITS.shopPhotos} Teile ein Shop-Foto. Nach der ersten Zahlung folgt dein ganzer Schrank.`;
+    if (key === 'tryOns') return 'Die Anproben der Probezeit sind aufgebraucht. Nach der ersten Zahlung geht es weiter.';
+  }
+  if (key === 'avatars' && limits.avatars.lifetime) return 'Dein persönliches Modell wurde in der Probezeit schon erzeugt. Nach der ersten Zahlung kannst du es wieder wechseln.';
   if (key === 'newItems' && user.billingPeriod === 'month') return 'Deine neuen Teile für diesen Monat sind aufgenommen. Ab dem Monatsersten geht es weiter, mit dem Jahresabo sofort.';
-  if (key === 'styleChat' && chat.lifetime) return `Deine ${chat.count} Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter.`;
+  if (key === 'styleChat' && chat.lifetime) return `Deine ${chat.count} Stil-Fragen der Probezeit sind aufgebraucht. Nach der ersten Zahlung geht die Beratung weiter.`;
   return QUOTA_MESSAGES[key];
 }
 
@@ -42,13 +57,37 @@ export function quotaError(key: QuotaKey, user: User): HttpError {
   return new HttpError(402, 'quota_exceeded', quotaMessage(key, user), { quota: key, plan: user.plan });
 }
 
-/** Testphase vorbei und kein Abo: Die App zeigt daraufhin die Abo-Seite. */
+/** Konto ohne kostenlose KI (Massen-Anmeldung von einer Adresse) und kein Abo: Die App zeigt daraufhin die Abo-Seite. */
 export function trialError(user: User): HttpError {
-  return new HttpError(402, 'quota_exceeded', 'Deine Testphase ist vorbei. Mit Plus oder Premium geht es weiter, deine Teile bleiben erhalten.', {
+  return new HttpError(402, 'quota_exceeded', 'Die kostenlosen Funktionen sind für dieses Konto nicht verfügbar. Mit Plus oder Premium geht es weiter, deine Teile bleiben erhalten.', {
     quota: 'trial',
     plan: user.plan,
   });
 }
+
+/** Funktion gehört zum Abo: Die App zeigt daraufhin das Abo-Angebot. */
+export function featureError(user: User, feature: PlanFeature): HttpError {
+  return new HttpError(402, 'quota_exceeded', `${featureLabel(feature)}: Das gibt es mit Plus oder Premium.`, { quota: 'feature', feature, plan: user.plan });
+}
+
+/** Funktion der Stufe prüfen (kostenlose Stufe hat keine Abo-Funktionen). */
+export function requireFeature(user: User, feature: PlanFeature): void {
+  if (!planHas(user.plan, feature)) throw featureError(user, feature);
+}
+
+/** KI-Aufrufe, die eine Abo-Funktion voraussetzen. Erkennung, Shop-Foto und Anprobe sind in der kostenlosen Stufe als Kostprobe dabei. */
+const KIND_FEATURE: Partial<Record<UsageKind, PlanFeature>> = {
+  'garment-fit': 'studio',
+  avatar: 'studio',
+  'avatar-back': 'studio',
+  'body-anchors': 'studio',
+  'shop-check': 'shopTryOn',
+  'style-chat': 'styleChat',
+  'photo-detect': 'groupPhoto',
+  'garment-extract': 'groupPhoto',
+  'price-lookup': 'value',
+  'mail-import': 'mailImport',
+};
 
 /** Zähler um eins erhöhen, sofern das Limit noch nicht erreicht ist. */
 export async function increment(env: Env, userId: string, key: string, period: string, limit: number): Promise<boolean> {
@@ -130,7 +169,7 @@ const BONUS_TRY_ONS_USED = 'bonusTryOnsUsed';
 
 /** Anprobe: erst das reguläre Kontingent, dann Extra-Anproben aus dem Einladungsbonus. */
 async function reserveTryOn(env: Env, user: User): Promise<() => Promise<void>> {
-  const { count, lifetime } = PLANS[user.plan].limits.tryOns;
+  const { count, lifetime } = limitsFor(user.plan, user.storeTrial).tryOns;
   const period = periodOf(lifetime);
   if (await increment(env, user.id, 'tryOns', period, count)) return () => decrement(env, user.id, 'tryOns', period);
   const granted = await counter(env, user.id, BONUS_TRY_ONS, 'lifetime');
@@ -153,7 +192,9 @@ export async function grantBonusTryOns(env: Env, userId: string, n: number): Pro
 /** Kontingent für einen KI-Aufruf reservieren. Liefert eine Funktion zum Zurückgeben. */
 export async function reserve(env: Env, user: User, kind: UsageKind, ref: string | null): Promise<() => Promise<void>> {
   if (user.trialExpired) throw trialError(user);
-  const limits = PLANS[user.plan].limits;
+  const feature = KIND_FEATURE[kind];
+  if (feature) requireFeature(user, feature);
+  const limits = limitsFor(user.plan, user.storeTrial);
   switch (kind) {
     case 'garment-analysis': {
       await ensureGarment(env, user, ref);
@@ -173,8 +214,9 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       return bumpItem(env, user, ref!, 'checks', PER_ITEM_CAPS.checks);
     }
     case 'garment-fit': {
-      // Gehört zum Teil (wie Erkennung und Shop-Foto), kein eigenes Kontingent.
+      // Gehört zum Teil (wie Erkennung und Shop-Foto), kein eigenes Kontingent – außer in der Probezeit im Store.
       await ensureGarment(env, user, ref);
+      if (user.storeTrial && !(await increment(env, user.id, 'trialFits', 'lifetime', STORE_TRIAL_LIMITS.fits))) throw quotaError('shopPhotos', user);
       return bumpItem(env, user, ref!, 'fits', PER_ITEM_CAPS.fits);
     }
     case 'garment-extract': {
@@ -207,7 +249,7 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
 /** Verbrauch und Limits für die Anzeige in der App. */
 export async function quotaStatus(env: Env, user: User): Promise<{ quotas: QuotaStatus[]; resetAt: number }> {
   const plan = PLANS[user.plan];
-  const l = plan.limits;
+  const l = limitsFor(user.plan, user.storeTrial);
   const [items, newItems, shopPhotos, tryOns, avatars, styleChat, bonus, bonusUsed] = await Promise.all([
     activeItems(env, user.id),
     counter(env, user.id, 'newItems', periodOf(l.newItems.lifetime)),

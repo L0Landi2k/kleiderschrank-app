@@ -4,6 +4,7 @@ import { IconButton, Txt } from '@/components/ui';
 import { setupProgress } from '@/domain/setup';
 import type { Garment } from '@/domain/types';
 import { t, tp } from '@/i18n';
+import { useAccount, useIsFree } from '@/store/account';
 import { colors, radius, spacing } from '@/theme';
 
 /**
@@ -12,8 +13,16 @@ import { colors, radius, spacing } from '@/theme';
  */
 export function SetupCard({ garments, onAdd }: { garments: Garment[]; onAdd: () => void }) {
   const p = setupProgress(garments);
+  // Kostenlose Stufe: kein Ziel zeigen, das über dem Platz im Schrank liegt (dann zählt der Platz).
+  const free = useIsFree();
+  const room = useAccount((s) => s.status?.quotas.find((q) => q.key === 'items')?.limit ?? null);
   if (!p.next) return null;
-  const pieces = tp(p.toNext, '1 Teil', '{count} Teile');
+  const capped = free && room != null && p.next.count > room;
+  if (capped && p.count >= room) return null;
+  const total = capped ? room : p.next.count;
+  const toNext = capped ? room - p.count : p.toNext;
+  const progress = capped ? Math.min(1, p.count / room) : p.progress;
+  const pieces = tp(toNext, '1 Teil', '{count} Teile');
   const gap = p.gaps[0];
 
   return (
@@ -24,18 +33,18 @@ export function SetupCard({ garments, onAdd }: { garments: Garment[]; onAdd: () 
             {t('Schrank-Aufbau')}
           </Txt>
           <Txt variant="small" style={styles.count} numberOfLines={1}>
-            {t('{count} von {total} Teilen', { count: p.count, total: p.next.count })}
+            {t('{count} von {total} Teilen', { count: p.count, total })}
           </Txt>
         </View>
         <View
           style={styles.track}
           accessibilityRole="progressbar"
-          accessibilityLabel={t('Schrank-Aufbau: {count} von {total} Teilen', { count: p.count, total: p.next.count })}
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(p.progress * 100) }}>
-          <View style={[styles.fill, { width: `${Math.max(2, Math.round(p.progress * 100))}%` }]} />
+          accessibilityLabel={t('Schrank-Aufbau: {count} von {total} Teilen', { count: p.count, total })}
+          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
+          <View style={[styles.fill, { width: `${Math.max(2, Math.round(progress * 100))}%` }]} />
         </View>
         <Txt variant="caption" numberOfLines={2} style={styles.next}>
-          {t('Noch {pieces} bis „{title}“', { pieces, title: p.next.title })}
+          {capped ? t('Noch Platz für {pieces}. Mit Plus passt dein ganzer Schrank hinein.', { pieces }) : t('Noch {pieces} bis „{title}“', { pieces, title: p.next.title })}
         </Txt>
         {gap ? (
           <Txt variant="caption" numberOfLines={1}>

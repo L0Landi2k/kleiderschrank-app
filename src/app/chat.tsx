@@ -1,11 +1,11 @@
-import { TrialGate } from '@/components/account/Trial';
+import { FeatureGate } from '@/components/account/FeatureGate';
 import { ChatScreen } from '@/components/chat/ChatScreen';
 import { t } from '@/i18n';
 
 export default function ChatRoute() {
   return (
-    <TrialGate title={t('Stylistin')} what={t('Die Stilberatung')}>
+    <FeatureGate feature="styleChat" title={t('Stylistin')} icon="chatbubble-ellipses-outline" back>
       <ChatScreen />
-    </TrialGate>
+    </FeatureGate>
   );
 }

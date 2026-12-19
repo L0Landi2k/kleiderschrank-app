@@ -15,7 +15,7 @@ import type { GroupItem } from '@/domain/groupPhoto';
 import { draftToGarment, processGarmentPhoto, type GarmentDraft, type GarmentFields, type PipelineStage } from '@/services/garmentPipeline';
 import { isStudioAvailable } from '@/services/studio';
 import { enqueueStudio } from '@/services/studio/queue';
-import { canAddGarment, currentPlan, MESSAGE_TRIAL_OVER, releaseGarmentSlot, shopPhotosLeft, useAccount } from '@/store/account';
+import { canAddGarment, currentPlan, hasFeature, MESSAGE_TRIAL_OVER, releaseGarmentSlot, shopPhotosLeft, useAccount } from '@/store/account';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
@@ -132,7 +132,9 @@ export function AddGarmentFlow() {
       message:
         room.reason === 'trial'
           ? MESSAGE_TRIAL_OVER
-          : t('Dein Kleiderschrank ist voll ({limit} Teile). Mit einem größeren Abo passen mehr Teile hinein.', { limit: room.limit }),
+          : currentPlan()?.id === 'free'
+            ? t('In der kostenlosen Version ist Platz für {limit} Teile. Mit Plus passt dein ganzer Schrank hinein.', { limit: room.limit })
+            : t('Dein Kleiderschrank ist voll ({limit} Teile). Mit einem größeren Abo passen mehr Teile hinein.', { limit: room.limit }),
       limitReached: true,
     });
     return null;
@@ -334,7 +336,7 @@ export function AddGarmentFlow() {
           message={phase.message}
           busy={picking}
           onOrderMail={mailEnabled ? () => router.replace('/mail-import' as never) : undefined}
-          onGroup={aiReady ? () => void pickGroup() : undefined}
+          onGroup={aiReady && hasFeature('groupPhoto') ? () => void pickGroup() : undefined}
           messageAction={
             phase.limitReached ? (
               <Button testID="limit-open-plans" variant="secondary" small label={t('Abo-Stufen ansehen')} onPress={() => router.push('/plans' as never)} />

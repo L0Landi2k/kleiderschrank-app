@@ -14,8 +14,8 @@ import { HttpError, json, readJson, requireAdmin, sha256, type Env } from './htt
  * 3. Ausgabendeckel in US-Dollar je Konto (Tag/Monat), für alle Testkonten zusammen (Tag) und global (Tag = Notbremse).
  *    Vor dem Aufruf wird die Obergrenze der möglichen Kosten reserviert (parallel abgeschickte Anfragen können den
  *    Deckel so nicht überholen), danach auf die echten Kosten korrigiert.
- * 4. Kostenkonto: Über die ganze Lebenszeit eines Kontos darf die KI höchstens `trialLifetimeUsd` (Testphase, unser
- *    Einsatz für eine neue Kundin) plus `creditShare` × Nettoerlös (was nach MwSt. und Store-Gebühr bei uns ankommt)
+ * 4. Kostenkonto: Über die ganze Lebenszeit eines Kontos darf die KI höchstens `trialLifetimeUsd` (unser
+ *    Einsatz für eine neue Kundin; ohne Abo nur `freeLifetimeUsd`) plus `creditShare` × Nettoerlös (was nach MwSt. und Store-Gebühr bei uns ankommt)
  *    kosten. So zahlen wir bei keinem Abo drauf, egal wie viel jemand nutzt. Nicht verbrauchtes Budget spart sich an.
  * 5. Auffälligkeiten in guard_events, Warnungen an ALERT_WEBHOOK_URL (ntfy, Discord, Slack oder beliebiger Empfänger).
  *
@@ -64,6 +64,8 @@ export interface GuardConfig {
   creditShare: number;
   /** Kostenkonto: Startguthaben jedes Kontos (Testphase); gilt auch nach dem Kauf weiter, wird nicht doppelt gewährt. */
   trialLifetimeUsd: number;
+  /** Kostenkonto der kostenlosen Stufe: so viel darf ein Konto ohne Abo über die Lebenszeit höchstens kosten. */
+  freeLifetimeUsd: number;
   /** Warnung, wenn die globalen Tagesausgaben diese Anteile von globalDayUsd erreichen. */
   alertThresholds: number[];
 }
@@ -95,6 +97,7 @@ export const GUARD_DEFAULTS: GuardConfig = {
   refundsPerDay: 15,
   creditShare: 0.5,
   trialLifetimeUsd: 3.5,
+  freeLifetimeUsd: 1.5,
   alertThresholds: [0.5, 0.8, 1],
 };
 
@@ -302,9 +305,20 @@ export interface CreditStatus {
   spentUsd: number;
 }
 
+/** Guthaben je Extra-Anprobe (Bild plus Prüfung, aufgerundet). */
+const FREE_BONUS_TRY_ON_USD = 0.06;
+
 export async function creditStatus(env: Env, config: GuardConfig, user: User): Promise<CreditStatus> {
   const [earned, spent] = await Promise.all([read(env, `credit:u:${user.id}`, LIFE), read(env, `usd:u:${user.id}`, LIFE)]);
-  const base = Math.max(earned, planNetUsd(user));
+  // Ohne Abo: kleines festes Guthaben. Gratis-Probezeit im Store: Startguthaben, aber noch kein Mindestwert aus dem
+  // Abo-Preis (es ist noch kein Geld geflossen). Bezahlt: Startguthaben plus Anteil am Nettoerlös.
+  if (user.plan === 'free') {
+    // Extra-Anproben aus Einladungen sind versprochen und müssen einlösbar bleiben.
+    const bonus = await env.DB.prepare("SELECT count FROM counters WHERE user_id = ? AND key = 'bonusTryOns' AND period = 'lifetime'").bind(user.id).first<{ count: number }>();
+    const bonusUsd = (bonus?.count ?? 0) * FREE_BONUS_TRY_ON_USD;
+    return { earnedUsd: earned, limitUsd: config.freeLifetimeUsd + bonusUsd + config.creditShare * Math.max(0, earned), spentUsd: spent };
+  }
+  const base = user.storeTrial ? earned : Math.max(earned, planNetUsd(user));
   return { earnedUsd: earned, limitUsd: config.trialLifetimeUsd + config.creditShare * Math.max(0, base), spentUsd: spent };
 }
 
@@ -576,11 +590,11 @@ export async function adminGuardStatus(request: Request, env: Env): Promise<Resp
   const userId = new URL(request.url).searchParams.get('user');
   let account: Record<string, unknown> | undefined;
   if (userId) {
-    const row = await env.DB.prepare('SELECT plan, billing_period FROM users WHERE id = ?').bind(userId).first<{ plan: string; billing_period: string | null }>();
+    const row = await env.DB.prepare('SELECT plan, billing_period, store_trial FROM users WHERE id = ?').bind(userId).first<{ plan: string; billing_period: string | null; store_trial: number | null }>();
     if (row) {
       const plan = (row.plan in PLANS ? row.plan : 'free') as PlanId;
-      const u = { id: userId, plan, billingPeriod: row.billing_period === 'month' ? 'month' : row.billing_period ? 'year' : null } as User;
-      account = { userId, plan, dev: isDev(config, userId), ...(await creditStatus(env, config, u)) };
+      const u = { id: userId, plan, billingPeriod: row.billing_period === 'month' ? 'month' : row.billing_period ? 'year' : null, storeTrial: plan !== 'free' && !!row.store_trial } as User;
+      account = { userId, plan, storeTrial: u.storeTrial, dev: isDev(config, userId), ...(await creditStatus(env, config, u)) };
     }
   }
   return json(200, {

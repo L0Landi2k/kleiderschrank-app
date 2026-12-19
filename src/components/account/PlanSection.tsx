@@ -52,6 +52,10 @@ export function PlanSection() {
                 ? t('Deine Teile bleiben erhalten. Vorschläge, Studio und neue Teile gibt es jetzt mit Plus oder Premium.')
                 : t('Bis {date} alles kostenlos ausprobieren, danach weiter mit einem Abo.', { date: new Date(trial.endsAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}
             </Txt>
+          ) : status?.user.plan === 'free' || !status ? (
+            <Txt variant="small" muted testID="plan-free-note">
+              {t('Dein Schrank und jeden Tag ein Outfit, dauerhaft kostenlos. Mit Plus kommen Studio, Vorschläge nach dem Wetter, Koffer packen und Platz für deinen ganzen Schrank dazu.')}
+            </Txt>
           ) : null}
           {items ? <QuotaBar quota={items} /> : null}
           {error ? <OfflineLine /> : null}

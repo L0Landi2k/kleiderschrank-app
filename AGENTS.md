@@ -119,6 +119,13 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.
 - `src/domain/plans.ts` – Abo-Stufen, Preise und Kontingente; einzige Quelle für App **und** Server.
+  Kostenlose Stufe ist dauerhaft (keine Testphase mehr): 40 Teile, 50 Aufnahmen auf Lebenszeit, 1 Vorschlag am Tag nach Jahreszeit
+  (kein Live-Wetter), Kostprobe 3 Shop-Fotos + 2 Anproben. Alles andere sind Abo-Funktionen (`PLAN_FEATURES`, `planHas`): Server prüft
+  mit `requireFeature`/`KIND_FEATURE` (`quota.ts`), App mit `hasFeature`/`useFeature` und zeigt `FeatureGate` (ganze Seite), `PlusRow`
+  (Zeile) oder `MoreWithPlus` (Heute). Neue Abo-Funktion = dort eintragen, nie nur in der App sperren. Gratis-Probezeit im Store
+  (14 Tage, RevenueCat `period_type: TRIAL` → `users.store_trial`): Abo-Funktionen mit kleinen Mengen (`STORE_TRIAL_LIMITS`,
+  `limitsFor`), volle Mengen ab der ersten Zahlung. Kostenkonto ohne Abo: `freeLifetimeUsd`. `trialExpired` gibt es nur noch als
+  Sperre für Massen-Anmeldungen von einer Adresse. Einmalige Mengen gelten je Gerät (`inheritLifetimeCounters`).
 - `server/` – Backend (Cloudflare Worker + D1 + R2): anonyme Konten, KI-Proxy mit Kontingenten, RevenueCat-Webhook,
   Cloud-Sicherung. Tests: `cd server && npm test`. Deploy über `.github/workflows/server.yml`.
   Die App nutzt es, sobald `EXPO_PUBLIC_API_URL` gesetzt ist (`src/services/backend`, `src/store/account.ts`);

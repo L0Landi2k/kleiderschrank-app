@@ -168,6 +168,8 @@ export interface AccountStatus {
     trialEndsAt?: number | null;
     trialExpired?: boolean;
     hasDevice?: boolean;
+    /** Gratis-Probezeit im Store läuft (kleinere Probe-Kontingente). */
+    storeTrial?: boolean;
   };
   plan: Plan;
   quotas: QuotaStatus[];

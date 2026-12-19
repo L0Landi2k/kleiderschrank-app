@@ -1,6 +1,7 @@
 import { answerText, needsPriceLookup, parsePriceAnswer, priceLookupInput, priceLookupKey, priceLookupRequest, type NewPriceCheck, type PriceLookupInput, type PriceLookupResult } from '@/domain/newPrice';
 import { getAiClient } from '@/services/ai/client';
 import { apiFetch, errorFrom, isBackendMode } from '@/services/backend/api';
+import { hasFeature } from '@/store/account';
 import { useSettings } from '@/store/settings';
 import { recordClaudeUsage } from '@/store/usage';
 import { useWardrobe } from '@/store/wardrobe';
@@ -70,7 +71,8 @@ async function work(): Promise<void> {
 
 /** Alle Teile vormerken, für die eine Suche fällig ist (App-Start, nach Änderungen am Schrank). */
 export function resumePriceLookups(): void {
-  if (!aiAvailable() || stopped) return;
+  // Der Wert der Teile gehört zum Abo: ohne ihn keine Neupreis-Suche (nach dem Upgrade läuft sie von selbst an).
+  if (!aiAvailable() || stopped || !hasFeature('value')) return;
   for (const g of useWardrobe.getState().garments) {
     if (!failed.has(g.id) && !running.has(g.id) && !pending.includes(g.id) && needsPriceLookup(g)) pending.push(g.id);
   }

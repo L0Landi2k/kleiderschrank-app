@@ -11,6 +11,8 @@ import { activeGarments, archivedGarments, STALE_DAY_OPTIONS, staleGarments } fr
 import { t, tp } from '@/i18n';
 import { calendarAvailable, calendarPermission, requestCalendar } from '@/services/calendar';
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
+import { PlusRow } from '@/components/account/PlusRow';
+import { useFeature } from '@/store/account';
 import { useReminders } from '@/store/reminders';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
@@ -30,6 +32,16 @@ export function ValueSection() {
   const unsold = archived.filter((g) => g.soldPrice == null);
   const withPrice = active.filter((g) => g.price != null && g.price > 0);
   const paid = withPrice.reduce((sum, g) => sum + (g.price ?? 0), 0);
+  const valueIncluded = useFeature('value');
+  if (!valueIncluded) {
+    return (
+      <PlusRow
+        feature="value"
+        testID="wardrobe-value-locked"
+        text={tp(active.length, 'Was ist dein Teil aus zweiter Hand wert? Die Schätzung gibt es mit Plus.', 'Was sind deine {count} Teile aus zweiter Hand wert? Die Schätzung gibt es mit Plus.')}
+      />
+    );
+  }
   if (!active.length && !archived.length) {
     return (
       <Txt variant="small" muted>

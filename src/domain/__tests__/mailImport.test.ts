@@ -186,7 +186,7 @@ describe('mailLogLine', () => {
     expect(mailLogLine({ ...base, status: 'verify', code: '123456' })).toBe('Gmail-Bestätigungscode: 123456');
     expect(mailLogLine({ ...base, status: 'failed' })).toBe('Mail konnte nicht gelesen werden');
     // Testphase vorbei ist kein Tageslimit
-    expect(mailLogLine({ ...base, status: 'trial' })).toMatch(/^Testphase vorbei/);
+    expect(mailLogLine({ ...base, status: 'trial' })).toMatch(/^Braucht ein Abo/);
     expect(mailLogLine({ ...base, status: 'limit' })).toMatch(/morgen/);
   });
 });

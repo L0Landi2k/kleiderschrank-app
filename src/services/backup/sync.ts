@@ -15,7 +15,7 @@ import {
   setSignedOutListener,
   startFreshAccount,
 } from '@/services/backend/api';
-import { initAccount, useAccount } from '@/store/account';
+import { hasFeature, initAccount, useAccount } from '@/store/account';
 import { useBackup } from '@/store/backup';
 import { useReminders } from '@/store/reminders';
 import { useTrips } from '@/store/trips';
@@ -121,6 +121,8 @@ async function uploadAll(files: { uri: string; name: string }[], names: string[]
 async function runOnce(manual: boolean): Promise<void> {
   const st = useBackup.getState();
   if (!isBackendMode() || !st.enabled || st.signedOut || st.restore) return;
+  // Abo ausgelaufen: Die Sicherung bleibt in der Cloud liegen (wiederherstellbar), neue Stände brauchen wieder ein Abo.
+  if (!hasFeature('backup')) return;
   if (!useWardrobe.getState().hydrated || !useTrips.getState().hydrated) return;
 
   const { snapshot, files, digest } = await snapshotNow();
