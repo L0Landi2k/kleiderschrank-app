@@ -340,7 +340,7 @@
  "Bade-Garderobe": "Strój kąpielowy",
  "Badelatschen": "Klapki",
  "Bademantel (falls das Hotel keinen hat)": "Szlafrok (jeśli hotel go nie ma)",
- "Badesachen": "Strój kąpielowy",
+ "Badesachen": "strój kąpielowy",
  "Badesachen ({n}×)": "Stroje kąpielowe ({n}×)",
  "Bald verfügbar": "Wkrótce dostępne",
  "Ball": "Bal",
@@ -1725,7 +1725,7 @@
  "Outfits und Packliste zum Wetter": "Stylizacje i lista do spakowania według pogody",
  "Outfits, Tagebuch und Planung": "Stylizacje, dziennik i plany",
  "Oversized": "Oversize",
- "Paar Schuhe": "Para butów",
+ "Paar Schuhe": "pary butów",
  "Packliste": "Lista do spakowania",
  "Packliste und Outfits für {city} werden gelöscht. Pläne im Kalender bleiben.": "Lista do spakowania i stylizacje na podróż ({city}) zostaną usunięte. Plany w kalendarzu zostaną.",
  "Paket ist angekommen": "Paczka dotarła",
@@ -1792,7 +1792,7 @@
  "Prüfe Farben und Wetter …": "Sprawdzam kolory i pogodę …",
  "Prüfen": "Sprawdź",
  "Prüft, ob das Freistellen von Kleidungsstücken auf diesem Gerät läuft. Der erste Durchlauf dauert etwas länger.": "Sprawdza, czy usuwanie tła z ubrań działa na tym urządzeniu. Pierwsze uruchomienie trwa nieco dłużej.",
- "Pullover": "Sweter",
+ "Pullover": "swetry",
  "Qualität": "Jakość",
  "Qualitätsprüfung ohne Ergebnis.": "Kontrola jakości nie dała wyniku.",
  "Quelle": "Źródło",
@@ -2994,5 +2994,285 @@
  },
  "Einladung offen": "Zaproszenie oczekuje",
  "verbinden": "połącz",
- "Dafür braucht es die Verbindung zum Server.": "Do tego potrzebne jest połączenie z serwerem."
+ "Dafür braucht es die Verbindung zum Server.": "Do tego potrzebne jest połączenie z serwerem.",
+ "Läuft über das Abo deines Partners oder deiner Partnerin.": "Działa w ramach subskrypcji twojego partnera lub partnerki.",
+ "Ein Kind ‖ {count} Kinder": {
+  "one": "Jedno dziecko",
+  "few": "{count} dzieci",
+  "many": "{count} dzieci",
+  "other": "{count} dzieci"
+ },
+ "Jedes weitere Kind {price} im Monat": "Każde kolejne dziecko {price} miesięcznie",
+ "Zahl der Kinder": "Liczba dzieci",
+ "Profil von {name} entfernen?": "Usunąć profil: {name}?",
+ "Das Profil und alle eingetragenen Teile werden gelöscht, auch auf dem Handy des anderen Elternteils.": "Profil i wszystkie wpisane rzeczy zostaną usunięte, także na telefonie drugiego rodzica.",
+ "Profil bearbeiten": "Edytuj profil",
+ "Kind hinzufügen": "Dodaj dziecko",
+ "Name des Kindes": "Imię dziecka",
+ "Geburtstag": "Data urodzenia",
+ "Tag": "Dzień",
+ "Monat": "Miesiąc",
+ "Jahr": "Rok",
+ "Alter: {age}": "Wiek: {age}",
+ "Bitte prüfe das Datum.": "Sprawdź datę.",
+ "Daraus ergibt sich, welche Größe üblich ist und wann die nächste ansteht.": "Na tej podstawie wiemy, jaki rozmiar jest typowy i kiedy przyjdzie kolej na następny.",
+ "Aktuelle Größe": "Obecny rozmiar",
+ "In diesem Alter ist Größe {size} üblich. Kinder wachsen unterschiedlich, wähle, was gerade passt.": "W tym wieku typowy jest rozmiar {size}. Dzieci rosną różnie, wybierz to, co teraz pasuje.",
+ "Die Größe steht im Etikett (Körpergröße in cm).": "Rozmiar jest na metce (wzrost w cm).",
+ "Profil anlegen": "Utwórz profil",
+ "Profil entfernen": "Usuń profil",
+ "Kinder bekommen kein eigenes Konto und kein Foto. Gespeichert werden nur Name, Geburtstag, Größe und die Liste der Teile.": "Dzieci nie mają własnego konta ani zdjęcia. Zapisujemy tylko imię, datę urodzenia, rozmiar i listę rzeczy.",
+ "Drunter und Einteiler": "Pod spód i jednoczęściowe",
+ "Oberteile und Hosen": "Góry i spodnie",
+ "Für draußen": "Na dwór",
+ "Kopf, Hände, Füße": "Głowa, dłonie, stopy",
+ "Schlafen": "Spanie",
+ "Teil eintragen": "Dodaj rzecz",
+ "Profil nicht gefunden": "Nie znaleziono profilu",
+ "Eingetragen: {count} × {what} in Größe {size}": "Dodano: {count} × {what} w rozmiarze {size}",
+ "Teil ändern": "Edytuj rzecz",
+ "Teile für {name}": "Rzeczy dla: {name}",
+ "Wie warm?": "Jak ciepłe?",
+ "TOG-Wert laut Etikett": "Wartość TOG z metki",
+ "TOG {tog}": "TOG {tog}",
+ "Wenn du ihn nicht kennst, lass das Feld leer.": "Jeśli jej nie znasz, zostaw puste.",
+ "Anzahl": "Liczba",
+ "Notiz": "Notatka",
+ "Notiz, z. B. „von Oma“ (freiwillig)": "Notatka, np. „od babci” (opcjonalnie)",
+ "Zurück in den Bestand": "Z powrotem do szafy",
+ "Eintragen und weiter": "Dodaj i dalej",
+ "Eintragen und fertig": "Dodaj i zakończ",
+ "Wähle, was du eintragen möchtest. Ein Foto braucht es nicht.": "Wybierz, co chcesz dodać. Zdjęcie nie jest potrzebne.",
+ "{count} × {what}": "{count} × {what}",
+ "Für {name} einpacken": "Do spakowania dla: {name}",
+ "Für einen Tag bei {min}° bis {max}°, Größe {size} ‖ Für {count} Tage bei {min}° bis {max}°, Größe {size}": {
+  "one": "Na jeden dzień przy {min}° do {max}°, rozmiar {size}",
+  "few": "Na {count} dni przy {min}° do {max}°, rozmiar {size}",
+  "many": "Na {count} dni przy {min}° do {max}°, rozmiar {size}",
+  "other": "Na {count} dni przy {min}° do {max}°, rozmiar {size}"
+ },
+ "Für einen Tag nach Jahreszeit, Größe {size} ‖ Für {count} Tage nach Jahreszeit, Größe {size}": {
+  "one": "Na jeden dzień, według pory roku, rozmiar {size}",
+  "few": "Na {count} dni, według pory roku, rozmiar {size}",
+  "many": "Na {count} dni, według pory roku, rozmiar {size}",
+  "other": "Na {count} dni, według pory roku, rozmiar {size}"
+ },
+ "Steht in der Packliste unter „Außerdem“.": "Jest na liście pakowania w sekcji „Poza tym”.",
+ "{have} im Schrank": "{have} w szafie",
+ "fehlt im Schrank": "brak w szafie",
+ "Gezählt wird, was in Größe {size} eingetragen ist.": "Liczymy to, co wpisano w rozmiarze {size}.",
+ "In die Packliste übernehmen": "Dodaj do listy pakowania",
+ "Kind": "Dziecko",
+ "{age} · Größe {size} · {teile}": "{age} · rozmiar {size} · {teile}",
+ "Zum Bearbeiten braucht es Familie oder Premium. Eure Liste bleibt erhalten.": "Do edycji potrzebny jest plan Rodzina lub Premium. Wasza lista zostaje.",
+ "Was hat {name} im Schrank?": "Co {name} ma w szafie?",
+ "Trag ein, was da ist: Art, Größe, Anzahl. Dann siehst du, was fehlt, und weißt rechtzeitig, wenn die nächste Größe ansteht.": "Wpisz, co jest: rodzaj, rozmiar, liczba. Zobaczysz, czego brakuje, i w porę dowiesz się, że czas na kolejny rozmiar.",
+ "Teile eintragen": "Dodaj rzeczy",
+ "Größe {size} · passt jetzt": "Rozmiar {size} · pasuje teraz",
+ "Größe {size} · zum Reinwachsen": "Rozmiar {size} · na wyrost",
+ "Größe {size} · zu klein": "Rozmiar {size} · za mały",
+ "Aussortiertes ausblenden": "Ukryj odłożone",
+ "Aussortiert: 1 Teil ‖ Aussortiert: {count} Teile": {
+  "one": "Odłożone: 1 rzecz",
+  "few": "Odłożone: {count} rzeczy",
+  "many": "Odłożone: {count} rzeczy",
+  "other": "Odłożone: {count} rzeczy"
+ },
+ "Mitwachsen": "Rośnie razem z dzieckiem",
+ "Passt Größe {size} noch?": "Czy rozmiar {size} jeszcze pasuje?",
+ "Mit einem Monat tragen viele Kinder schon Größe {size}. ‖ Mit {count} Monaten tragen viele Kinder schon Größe {size}.": {
+  "one": "W wieku miesiąca wiele dzieci nosi już rozmiar {size}.",
+  "few": "W wieku {count} miesięcy wiele dzieci nosi już rozmiar {size}.",
+  "many": "W wieku {count} miesięcy wiele dzieci nosi już rozmiar {size}.",
+  "other": "W wieku {count} miesięcy wiele dzieci nosi już rozmiar {size}."
+ },
+ "Mit einem Jahr tragen viele Kinder schon Größe {size}. ‖ Mit {count} Jahren tragen viele Kinder schon Größe {size}.": {
+  "one": "W wieku roku wiele dzieci nosi już rozmiar {size}.",
+  "few": "W wieku {count} lat wiele dzieci nosi już rozmiar {size}.",
+  "many": "W wieku {count} lat wiele dzieci nosi już rozmiar {size}.",
+  "other": "W wieku {count} lat wiele dzieci nosi już rozmiar {size}."
+ },
+ "Das ist nur ein Richtwert, Kinder wachsen unterschiedlich.": "To tylko orientacyjna wartość, dzieci rosną różnie.",
+ "Trägt jetzt {size}": "Nosi teraz {size}",
+ "Passt noch": "Jeszcze pasuje",
+ "Ein Teil ist kleiner als Größe {size} ‖ {count} Teile sind kleiner als Größe {size}": {
+  "one": "Jedna rzecz jest mniejsza niż rozmiar {size}",
+  "few": "{count} rzeczy są mniejsze niż rozmiar {size}",
+  "many": "{count} rzeczy jest mniejszych niż rozmiar {size}",
+  "other": "{count} rzeczy jest mniejszych niż rozmiar {size}"
+ },
+ "Aussortiertes zählt nicht mehr mit, bleibt aber in der Liste, z. B. zum Weitergeben oder fürs Geschwisterchen.": "Odłożone rzeczy nie są już liczone, ale zostają na liście, np. do oddania albo dla młodszego rodzeństwa.",
+ "Größe {size} steht bald an": "Wkrótce rozmiar {size}",
+ "Ein Teil ist schon da. ‖ {count} Teile sind schon da.": {
+  "one": "Jedna rzecz już jest.",
+  "few": "{count} rzeczy już są.",
+  "many": "{count} rzeczy już jest.",
+  "other": "{count} rzeczy już jest."
+ },
+ "In dieser Größe ist noch nichts eingetragen.": "W tym rozmiarze nic jeszcze nie wpisano.",
+ "Für die Grundausstattung fehlen noch:": "Do podstawowej wyprawki brakuje jeszcze:",
+ "Die Grundausstattung ist komplett.": "Podstawowa wyprawka jest kompletna.",
+ "Teile in Größe {size} eintragen": "Dodaj rzeczy w rozmiarze {size}",
+ "In Größe {size} fehlt noch": "W rozmiarze {size} brakuje jeszcze",
+ "Orientierung für etwa eine Woche ohne tägliches Waschen, passend zur Jahreszeit.": "Orientacyjnie na około tydzień bez codziennego prania, stosownie do pory roku.",
+ "Alles Wichtige in Größe {size} ist da.": "Wszystko, co ważne w rozmiarze {size}, już jest.",
+ "Kinder": "Dzieci",
+ "Zu klein Gewordenes aussortieren": "Odłóż to, z czego dziecko wyrosło",
+ "{name}, {age}, Größe {size}": "{name}, {age}, rozmiar {size}",
+ "Größen im Blick behalten, rechtzeitig wissen, was fehlt": "Miej rozmiary na oku i w porę wiedz, czego brakuje",
+ "Kinderprofile gibt es mit Familie oder Premium. Abo ansehen": "Profile dzieci są w planie Rodzina lub Premium. Zobacz subskrypcję",
+ "Kinderprofile mit Größen, Mitwachsen und Packliste gibt es mit Familie oder Premium.": "Profile dzieci z rozmiarami, śledzeniem wzrostu i listą pakowania są w planie Rodzina lub Premium.",
+ "Weiteres Kind hinzufügen. Abo ansehen": "Dodaj kolejne dziecko. Zobacz subskrypcję",
+ "Ein weiteres Kind kannst du im Familien-Abo dazubuchen.": "Kolejne dziecko możesz dodać w subskrypcji Rodzina.",
+ "Ich": "Ja",
+ "Mein Schrank": "Moja szafa",
+ "Schrank von {name}": "Szafa: {name}",
+ "Weniger": "Mniej",
+ "Mehr": "Więcej",
+ "leicht": "lekkie",
+ "mittel": "średnie",
+ "warm": "ciepłe",
+ "sehr warm": "bardzo ciepłe",
+ "Kurzarmbody ‖ Kurzarmbodys": {
+  "one": "body z krótkim rękawem",
+  "few": "body z krótkim rękawem",
+  "many": "body z krótkim rękawem",
+  "other": "body z krótkim rękawem"
+ },
+ "Langarmbody ‖ Langarmbodys": {
+  "one": "body z długim rękawem",
+  "few": "body z długim rękawem",
+  "many": "body z długim rękawem",
+  "other": "body z długim rękawem"
+ },
+ "Strampler": "pajacyki",
+ "T-Shirt ‖ T-Shirts": {
+  "one": "koszulka",
+  "few": "koszulki",
+  "many": "koszulek",
+  "other": "koszulek"
+ },
+ "Langarmshirt ‖ Langarmshirts": {
+  "one": "bluzka z długim rękawem",
+  "few": "bluzki z długim rękawem",
+  "many": "bluzek z długim rękawem",
+  "other": "bluzek z długim rękawem"
+ },
+ "Strickjacke ‖ Strickjacken": {
+  "one": "kardigan",
+  "few": "kardigany",
+  "many": "kardiganów",
+  "other": "kardiganów"
+ },
+ "Hose ‖ Hosen": {
+  "one": "spodnie",
+  "few": "pary spodni",
+  "many": "par spodni",
+  "other": "par spodni"
+ },
+ "Strumpfhose ‖ Strumpfhosen": {
+  "one": "rajstopy",
+  "few": "pary rajstop",
+  "many": "par rajstop",
+  "other": "par rajstop"
+ },
+ "Kurze Hose ‖ Kurze Hosen": {
+  "one": "krótkie spodenki",
+  "few": "pary krótkich spodenek",
+  "many": "par krótkich spodenek",
+  "other": "par krótkich spodenek"
+ },
+ "Kleid ‖ Kleider": {
+  "one": "sukienka",
+  "few": "sukienki",
+  "many": "sukienek",
+  "other": "sukienek"
+ },
+ "Übergangsjacke ‖ Übergangsjacken": {
+  "one": "kurtka przejściowa",
+  "few": "kurtki przejściowe",
+  "many": "kurtek przejściowych",
+  "other": "kurtek przejściowych"
+ },
+ "Winterjacke ‖ Winterjacken": {
+  "one": "kurtka zimowa",
+  "few": "kurtki zimowe",
+  "many": "kurtek zimowych",
+  "other": "kurtek zimowych"
+ },
+ "Schneeanzug ‖ Schneeanzüge": {
+  "one": "kombinezon zimowy",
+  "few": "kombinezony zimowe",
+  "many": "kombinezonów zimowych",
+  "other": "kombinezonów zimowych"
+ },
+ "Regensachen": "ubranie przeciwdeszczowe",
+ "Dünne Mütze ‖ Dünne Mützen": {
+  "one": "cienka czapka",
+  "few": "cienkie czapki",
+  "many": "cienkich czapek",
+  "other": "cienkich czapek"
+ },
+ "Warme Mütze ‖ Warme Mützen": {
+  "one": "ciepła czapka",
+  "few": "ciepłe czapki",
+  "many": "ciepłych czapek",
+  "other": "ciepłych czapek"
+ },
+ "Sonnenhut ‖ Sonnenhüte": {
+  "one": "kapelusz przeciwsłoneczny",
+  "few": "kapelusze przeciwsłoneczne",
+  "many": "kapeluszy przeciwsłonecznych",
+  "other": "kapeluszy przeciwsłonecznych"
+ },
+ "Paar Socken": "pary skarpetek",
+ "Paar Winterstiefel": "pary butów zimowych",
+ "Paar Handschuhe": "pary rękawiczek",
+ "Halstuch oder Schal ‖ Halstücher und Schals": {
+  "one": "chustka lub szalik",
+  "few": "chustki i szaliki",
+  "many": "chustek i szalików",
+  "other": "chustek i szalików"
+ },
+ "Schlafanzug ‖ Schlafanzüge": {
+  "one": "piżama",
+  "few": "piżamy",
+  "many": "piżam",
+  "other": "piżam"
+ },
+ "Schlafsack ‖ Schlafsäcke": {
+  "one": "śpiworek",
+  "few": "śpiworki",
+  "many": "śpiworków",
+  "other": "śpiworków"
+ },
+ "Socken": "Skarpetki",
+ "Winterstiefel": "Buty zimowe",
+ "Handschuhe": "Rękawiczki",
+ "{count} Woche ‖ {count} Wochen": {
+  "one": "{count} tydzień",
+  "few": "{count} tygodnie",
+  "many": "{count} tygodni",
+  "other": "{count} tygodni"
+ },
+ "{count} Monat ‖ {count} Monate": {
+  "one": "{count} miesiąc",
+  "few": "{count} miesiące",
+  "many": "{count} miesięcy",
+  "other": "{count} miesięcy"
+ },
+ "{count} Jahr ‖ {count} Jahre": {
+  "one": "{count} rok",
+  "few": "{count} lata",
+  "many": "{count} lat",
+  "other": "{count} lat"
+ },
+ "{count} × {a} oder {b}": "{count} × {a} lub {b}",
+ "{count} × {a}": "{count} × {a}",
+ "Familie": "Rodzina",
+ "Für zwei Erwachsene und eure Kinder": "Dla dwojga dorosłych i waszych dzieci",
+ "Für zwei Erwachsene: Dein Partner oder deine Partnerin nutzt alles mit, ohne eigenes Abo": "Dla dwojga dorosłych: twój partner lub partnerka korzysta ze wszystkiego bez własnej subskrypcji",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste; weitere Kinder gegen Aufpreis": "Jeden profil dziecka z rozmiarami, śledzeniem wzrostu i listą pakowania; kolejne dzieci za dopłatą",
+ "Je Erwachsenem: Platz für {maxItems} Teile": "Na dorosłego: miejsce na {maxItems} rzeczy",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste": "Jeden profil dziecka z rozmiarami, śledzeniem wzrostu i listą pakowania"
 }

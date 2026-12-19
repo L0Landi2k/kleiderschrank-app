@@ -36,6 +36,8 @@ import { colors, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
 
 import { countdown, dayMonth, daysLabel, formatRange, shortDate, weekdayShort } from './format';
 import { LuggageCard } from './LuggageCard';
+import { ChildPackCards } from '@/components/family/ChildPackCard';
+
 import { PackList } from './PackList';
 import { ReserveCard } from './ReserveCard';
 import type { TripLuggage } from '@/domain/packing';
@@ -541,6 +543,7 @@ export function TripScreen({ id }: { id: string }) {
               onRemoveExtra={(e) => removeExtra(trip.id, e)}
               onRemoveReserve={(g) => removeReserve(trip, g)}
             />
+            <ChildPackCards trip={trip} onAdd={(l) => addExtra(trip.id, l)} />
           </View>
         ) : (
           <View style={styles.days}>

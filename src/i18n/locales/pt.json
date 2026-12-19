@@ -294,7 +294,7 @@
  "Bade-Garderobe": "Roupa de banho",
  "Badelatschen": "Chinelos",
  "Bademantel (falls das Hotel keinen hat)": "Roupão (se o hotel não tiver)",
- "Badesachen": "Fato de banho",
+ "Badesachen": "roupa de banho",
  "Badesachen ({n}×)": "Fatos de banho ({n}×)",
  "Bald verfügbar": "Em breve",
  "Ball": "Baile",
@@ -1631,7 +1631,7 @@
  "Outfits und Packliste zum Wetter": "Looks e lista da mala de acordo com o clima",
  "Outfits, Tagebuch und Planung": "Looks, diário e planejamento",
  "Oversized": "Oversized",
- "Paar Schuhe": "Par de sapatos",
+ "Paar Schuhe": "pares de sapatos",
  "Packliste": "Lista da mala",
  "Packliste und Outfits für {city} werden gelöscht. Pläne im Kalender bleiben.": "A lista da mala e os looks para {city} serão apagados. Os planos no calendário ficam.",
  "Paket ist angekommen": "A encomenda chegou",
@@ -1694,7 +1694,7 @@
  "Prüfe Farben und Wetter …": "Verificando cores e clima …",
  "Prüfen": "Revisar",
  "Prüft, ob das Freistellen von Kleidungsstücken auf diesem Gerät läuft. Der erste Durchlauf dauert etwas länger.": "Verifica se a remoção de fundo das roupas funciona neste dispositivo. A primeira execução demora um pouco mais.",
- "Pullover": "Suéter",
+ "Pullover": "camisolas de malha",
  "Qualität": "Qualidade",
  "Qualitätsprüfung ohne Ergebnis.": "A verificação de qualidade não teve resultado.",
  "Quelle": "Fonte",
@@ -2808,5 +2808,227 @@
  },
  "Einladung offen": "Convite pendente",
  "verbinden": "ligar",
- "Dafür braucht es die Verbindung zum Server.": "Isto precisa de ligação ao servidor."
+ "Dafür braucht es die Verbindung zum Server.": "Isto precisa de ligação ao servidor.",
+ "Läuft über das Abo deines Partners oder deiner Partnerin.": "Funciona através da subscrição do teu parceiro ou da tua parceira.",
+ "Ein Kind ‖ {count} Kinder": {
+  "one": "Uma criança",
+  "other": "{count} crianças"
+ },
+ "Jedes weitere Kind {price} im Monat": "Cada criança adicional {price} por mês",
+ "Zahl der Kinder": "Número de crianças",
+ "Profil von {name} entfernen?": "Remover o perfil de {name}?",
+ "Das Profil und alle eingetragenen Teile werden gelöscht, auch auf dem Handy des anderen Elternteils.": "O perfil e todas as peças registadas serão apagados, também no telemóvel do outro progenitor.",
+ "Profil bearbeiten": "Editar perfil",
+ "Kind hinzufügen": "Adicionar criança",
+ "Name des Kindes": "Nome da criança",
+ "Geburtstag": "Data de nascimento",
+ "Tag": "Dia",
+ "Monat": "Mês",
+ "Jahr": "Ano",
+ "Alter: {age}": "Idade: {age}",
+ "Bitte prüfe das Datum.": "Verifica a data.",
+ "Daraus ergibt sich, welche Größe üblich ist und wann die nächste ansteht.": "Assim sabemos que tamanho é habitual e quando chega o próximo.",
+ "Aktuelle Größe": "Tamanho atual",
+ "In diesem Alter ist Größe {size} üblich. Kinder wachsen unterschiedlich, wähle, was gerade passt.": "Nesta idade é habitual o tamanho {size}. As crianças crescem de forma diferente: escolhe o que serve agora.",
+ "Die Größe steht im Etikett (Körpergröße in cm).": "O tamanho está na etiqueta (altura em cm).",
+ "Profil anlegen": "Criar perfil",
+ "Profil entfernen": "Remover perfil",
+ "Kinder bekommen kein eigenes Konto und kein Foto. Gespeichert werden nur Name, Geburtstag, Größe und die Liste der Teile.": "As crianças não têm conta própria nem foto. Só guardamos o nome, a data de nascimento, o tamanho e a lista de peças.",
+ "Drunter und Einteiler": "Interiores e peças únicas",
+ "Oberteile und Hosen": "Partes de cima e calças",
+ "Für draußen": "Para a rua",
+ "Kopf, Hände, Füße": "Cabeça, mãos, pés",
+ "Schlafen": "Dormir",
+ "Teil eintragen": "Adicionar peça",
+ "Profil nicht gefunden": "Perfil não encontrado",
+ "Eingetragen: {count} × {what} in Größe {size}": "Adicionado: {count} × {what} no tamanho {size}",
+ "Teil ändern": "Editar peça",
+ "Teile für {name}": "Peças para {name}",
+ "Wie warm?": "Quão quente?",
+ "TOG-Wert laut Etikett": "Valor TOG da etiqueta",
+ "TOG {tog}": "TOG {tog}",
+ "Wenn du ihn nicht kennst, lass das Feld leer.": "Se não souberes, deixa em branco.",
+ "Anzahl": "Quantidade",
+ "Notiz": "Nota",
+ "Notiz, z. B. „von Oma“ (freiwillig)": "Nota, p. ex. «da avó» (opcional)",
+ "Zurück in den Bestand": "Voltar ao guarda-roupa",
+ "Eintragen und weiter": "Adicionar e continuar",
+ "Eintragen und fertig": "Adicionar e terminar",
+ "Wähle, was du eintragen möchtest. Ein Foto braucht es nicht.": "Escolhe o que queres adicionar. Não é preciso foto.",
+ "{count} × {what}": "{count} × {what}",
+ "Für {name} einpacken": "Para levar: {name}",
+ "Für einen Tag bei {min}° bis {max}°, Größe {size} ‖ Für {count} Tage bei {min}° bis {max}°, Größe {size}": {
+  "one": "Para um dia entre {min}° e {max}°, tamanho {size}",
+  "other": "Para {count} dias entre {min}° e {max}°, tamanho {size}"
+ },
+ "Für einen Tag nach Jahreszeit, Größe {size} ‖ Für {count} Tage nach Jahreszeit, Größe {size}": {
+  "one": "Para um dia, conforme a estação, tamanho {size}",
+  "other": "Para {count} dias, conforme a estação, tamanho {size}"
+ },
+ "Steht in der Packliste unter „Außerdem“.": "Está na lista da mala, em «Além disso».",
+ "{have} im Schrank": "{have} no guarda-roupa",
+ "fehlt im Schrank": "falta no guarda-roupa",
+ "Gezählt wird, was in Größe {size} eingetragen ist.": "Conta o que está registado no tamanho {size}.",
+ "In die Packliste übernehmen": "Adicionar à lista da mala",
+ "Kind": "Criança",
+ "{age} · Größe {size} · {teile}": "{age} · tamanho {size} · {teile}",
+ "Zum Bearbeiten braucht es Familie oder Premium. Eure Liste bleibt erhalten.": "Para editar é preciso Família ou Premium. A vossa lista mantém-se.",
+ "Was hat {name} im Schrank?": "O que há no guarda-roupa de {name}?",
+ "Trag ein, was da ist: Art, Größe, Anzahl. Dann siehst du, was fehlt, und weißt rechtzeitig, wenn die nächste Größe ansteht.": "Regista o que há: tipo, tamanho, quantidade. Assim vês o que falta e sabes a tempo quando chega o próximo tamanho.",
+ "Teile eintragen": "Adicionar peças",
+ "Größe {size} · passt jetzt": "Tamanho {size} · serve agora",
+ "Größe {size} · zum Reinwachsen": "Tamanho {size} · para crescer",
+ "Größe {size} · zu klein": "Tamanho {size} · pequeno",
+ "Aussortiertes ausblenden": "Ocultar as postas de parte",
+ "Aussortiert: 1 Teil ‖ Aussortiert: {count} Teile": {
+  "one": "Posta de parte: 1 peça",
+  "other": "Postas de parte: {count} peças"
+ },
+ "Mitwachsen": "Cresce com eles",
+ "Passt Größe {size} noch?": "O tamanho {size} ainda serve?",
+ "Mit einem Monat tragen viele Kinder schon Größe {size}. ‖ Mit {count} Monaten tragen viele Kinder schon Größe {size}.": {
+  "one": "Com um mês, muitas crianças já usam o tamanho {size}.",
+  "other": "Com {count} meses, muitas crianças já usam o tamanho {size}."
+ },
+ "Mit einem Jahr tragen viele Kinder schon Größe {size}. ‖ Mit {count} Jahren tragen viele Kinder schon Größe {size}.": {
+  "one": "Com um ano, muitas crianças já usam o tamanho {size}.",
+  "other": "Com {count} anos, muitas crianças já usam o tamanho {size}."
+ },
+ "Das ist nur ein Richtwert, Kinder wachsen unterschiedlich.": "É só uma referência: as crianças crescem de forma diferente.",
+ "Trägt jetzt {size}": "Agora usa o {size}",
+ "Passt noch": "Ainda serve",
+ "Ein Teil ist kleiner als Größe {size} ‖ {count} Teile sind kleiner als Größe {size}": {
+  "one": "Uma peça é mais pequena do que o tamanho {size}",
+  "other": "{count} peças são mais pequenas do que o tamanho {size}"
+ },
+ "Aussortiertes zählt nicht mehr mit, bleibt aber in der Liste, z. B. zum Weitergeben oder fürs Geschwisterchen.": "As peças postas de parte já não contam, mas ficam na lista, por exemplo para dar ou para um irmão mais novo.",
+ "Größe {size} steht bald an": "O tamanho {size} está a chegar",
+ "Ein Teil ist schon da. ‖ {count} Teile sind schon da.": {
+  "one": "Já há uma peça.",
+  "other": "Já há {count} peças."
+ },
+ "In dieser Größe ist noch nichts eingetragen.": "Ainda não há nada registado neste tamanho.",
+ "Für die Grundausstattung fehlen noch:": "Para o básico ainda falta:",
+ "Die Grundausstattung ist komplett.": "O básico está completo.",
+ "Teile in Größe {size} eintragen": "Adicionar peças no tamanho {size}",
+ "In Größe {size} fehlt noch": "No tamanho {size} ainda falta",
+ "Orientierung für etwa eine Woche ohne tägliches Waschen, passend zur Jahreszeit.": "Referência para cerca de uma semana sem lavar todos os dias, conforme a estação.",
+ "Alles Wichtige in Größe {size} ist da.": "Tudo o que importa no tamanho {size} está lá.",
+ "Kinder": "Crianças",
+ "Zu klein Gewordenes aussortieren": "Põe de parte o que ficou pequeno",
+ "{name}, {age}, Größe {size}": "{name}, {age}, tamanho {size}",
+ "Größen im Blick behalten, rechtzeitig wissen, was fehlt": "Acompanha os tamanhos e sabe a tempo o que falta",
+ "Kinderprofile gibt es mit Familie oder Premium. Abo ansehen": "Os perfis de criança vêm com Família ou Premium. Ver subscrição",
+ "Kinderprofile mit Größen, Mitwachsen und Packliste gibt es mit Familie oder Premium.": "Os perfis de criança com tamanhos, crescimento e lista da mala vêm com Família ou Premium.",
+ "Weiteres Kind hinzufügen. Abo ansehen": "Adicionar outra criança. Ver subscrição",
+ "Ein weiteres Kind kannst du im Familien-Abo dazubuchen.": "Podes adicionar outra criança à tua subscrição Família.",
+ "Ich": "Eu",
+ "Mein Schrank": "O meu guarda-roupa",
+ "Schrank von {name}": "Guarda-roupa de {name}",
+ "Weniger": "Menos",
+ "Mehr": "Mais",
+ "leicht": "leve",
+ "mittel": "médio",
+ "warm": "quente",
+ "sehr warm": "muito quente",
+ "Kurzarmbody ‖ Kurzarmbodys": {
+  "one": "body de manga curta",
+  "other": "bodies de manga curta"
+ },
+ "Langarmbody ‖ Langarmbodys": {
+  "one": "body de manga comprida",
+  "other": "bodies de manga comprida"
+ },
+ "Strampler": "babygrows",
+ "T-Shirt ‖ T-Shirts": {
+  "one": "t-shirt",
+  "other": "t-shirts"
+ },
+ "Langarmshirt ‖ Langarmshirts": {
+  "one": "camisola de manga comprida",
+  "other": "camisolas de manga comprida"
+ },
+ "Strickjacke ‖ Strickjacken": {
+  "one": "casaco de malha",
+  "other": "casacos de malha"
+ },
+ "Hose ‖ Hosen": {
+  "one": "calças",
+  "other": "calças"
+ },
+ "Strumpfhose ‖ Strumpfhosen": {
+  "one": "collants",
+  "other": "collants"
+ },
+ "Kurze Hose ‖ Kurze Hosen": {
+  "one": "calções",
+  "other": "calções"
+ },
+ "Kleid ‖ Kleider": {
+  "one": "vestido",
+  "other": "vestidos"
+ },
+ "Übergangsjacke ‖ Übergangsjacken": {
+  "one": "casaco de meia-estação",
+  "other": "casacos de meia-estação"
+ },
+ "Winterjacke ‖ Winterjacken": {
+  "one": "casaco de inverno",
+  "other": "casacos de inverno"
+ },
+ "Schneeanzug ‖ Schneeanzüge": {
+  "one": "fato de neve",
+  "other": "fatos de neve"
+ },
+ "Regensachen": "roupa de chuva",
+ "Dünne Mütze ‖ Dünne Mützen": {
+  "one": "gorro fino",
+  "other": "gorros finos"
+ },
+ "Warme Mütze ‖ Warme Mützen": {
+  "one": "gorro quente",
+  "other": "gorros quentes"
+ },
+ "Sonnenhut ‖ Sonnenhüte": {
+  "one": "chapéu de sol",
+  "other": "chapéus de sol"
+ },
+ "Paar Socken": "pares de meias",
+ "Paar Winterstiefel": "pares de botas de inverno",
+ "Paar Handschuhe": "pares de luvas",
+ "Halstuch oder Schal ‖ Halstücher und Schals": {
+  "one": "lenço ou cachecol",
+  "other": "lenços e cachecóis"
+ },
+ "Schlafanzug ‖ Schlafanzüge": {
+  "one": "pijama",
+  "other": "pijamas"
+ },
+ "Schlafsack ‖ Schlafsäcke": {
+  "one": "saco de dormir",
+  "other": "sacos de dormir"
+ },
+ "Socken": "Meias",
+ "Winterstiefel": "Botas de inverno",
+ "Handschuhe": "Luvas",
+ "{count} Woche ‖ {count} Wochen": {
+  "one": "{count} semana",
+  "other": "{count} semanas"
+ },
+ "{count} Monat ‖ {count} Monate": {
+  "one": "{count} mês",
+  "other": "{count} meses"
+ },
+ "{count} Jahr ‖ {count} Jahre": {
+  "one": "{count} ano",
+  "other": "{count} anos"
+ },
+ "{count} × {a} oder {b}": "{count} × {a} ou {b}",
+ "{count} × {a}": "{count} × {a}",
+ "Familie": "Família",
+ "Für zwei Erwachsene und eure Kinder": "Para dois adultos e os vossos filhos",
+ "Für zwei Erwachsene: Dein Partner oder deine Partnerin nutzt alles mit, ohne eigenes Abo": "Para dois adultos: o teu parceiro ou a tua parceira usa tudo, sem subscrição própria",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste; weitere Kinder gegen Aufpreis": "Um perfil de criança com tamanhos, crescimento e lista da mala; mais crianças com suplemento",
+ "Je Erwachsenem: Platz für {maxItems} Teile": "Por adulto: espaço para {maxItems} peças",
+ "Ein Kinderprofil mit Größen, Mitwachsen und Packliste": "Um perfil de criança com tamanhos, crescimento e lista da mala"
 }

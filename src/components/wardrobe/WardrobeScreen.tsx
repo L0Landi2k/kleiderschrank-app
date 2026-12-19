@@ -1,3 +1,4 @@
+import { PersonSwitcher } from '@/components/family/PersonSwitcher';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -127,6 +128,7 @@ export function WardrobeScreen() {
         shopBadge={savedCount}
       />
       <View style={styles.chrome}>
+        <PersonSwitcher />
         {aiNotice}
         {!wardrobeType ? (
           <View>

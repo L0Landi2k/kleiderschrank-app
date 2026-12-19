@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { PlusRow } from '@/components/account/PlusRow';
+import { ChildrenSection } from '@/components/family/ChildrenSection';
 import { GarmentImage } from '@/components/GarmentImage';
 import { TopBar } from '@/components/market/parts';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
@@ -29,6 +30,7 @@ import {
   usePartnerWardrobe,
   withdrawSuggestion,
 } from '@/services/household';
+import { useChildren } from '@/services/family';
 import { useFeature } from '@/store/account';
 import { useHouseholdStore } from '@/store/household';
 import { useWardrobe } from '@/store/wardrobe';
@@ -52,6 +54,10 @@ export function HouseholdScreen() {
   const loading = useHouseholdStore((s) => s.loading);
   const household = status?.enabled ? status.household : null;
 
+  // Wer schon Kinder eingetragen hat und (noch) nicht verknüpft ist, sieht sie zuerst.
+  const hasChildren = useChildren().length > 0;
+  const kidsFirst = !!status && available && !household?.partner && hasChildren;
+
   useEffect(() => {
     void refreshHousehold();
   }, []);
@@ -60,6 +66,7 @@ export function HouseholdScreen() {
     <Screen background={colors.canvas}>
       <TopBar title={t('Partner & Familie')} testID="household" fallback="/profile" />
       <KeyboardScroll contentContainerStyle={styles.content} testID="household-scroll" refreshControl={<RefreshControl refreshing={loading && !!status} onRefresh={() => void refreshHousehold()} />}>
+        {kidsFirst ? <ChildrenSection /> : null}
         {!status ? null : !available ? (
           <EmptyState icon="people-outline" title={t('Bald verfügbar')} text={t('Kleiderschränke verbinden ist gerade nicht erreichbar. Bitte versuche es später noch einmal.')} />
         ) : !household ? (
@@ -69,6 +76,7 @@ export function HouseholdScreen() {
         ) : (
           <Linked household={household} />
         )}
+        {status && available && !household?.partner && !kidsFirst ? <ChildrenSection /> : null}
       </KeyboardScroll>
     </Screen>
   );
@@ -303,7 +311,7 @@ function Linked({ household }: { household: Household }) {
           <Txt variant="caption" numberOfLines={2}>
             {!partner.shareWardrobe
               ? t('{name} teilt den Schrank gerade nicht', { name })
-              : partner.wardrobe
+              : partner.wardrobe && partner.wardrobe.count > 0
                 ? tp(partner.wardrobe.count, '{name} teilt ein Teil mit dir', '{name} teilt {count} Teile mit dir', { name })
                 : t('{name} hat noch nichts geteilt', { name })}
           </Txt>
@@ -351,6 +359,8 @@ function Linked({ household }: { household: Household }) {
           </>
         )}
       </View>
+
+      <ChildrenSection />
 
       {outgoing.length ? (
         <View style={styles.block}>

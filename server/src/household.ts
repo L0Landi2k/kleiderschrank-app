@@ -13,6 +13,7 @@ import { planHas } from '../../src/domain/plans';
 
 import { codeAttemptBrake, type User } from './auth';
 import { CORS, HttpError, json, randomToken, readJson, sha256, type Env } from './http';
+import { familyOnLeave } from './family';
 import { requireFeature } from './quota';
 
 /**
@@ -212,11 +213,12 @@ async function dropShare(env: Env, userId: string): Promise<void> {
 }
 
 /** Verknüpfung lösen: eigener geteilter Schrank und alle Vorschläge weg; allein gebliebene Haushalte ohne Abo-Inhaberin verschwinden. */
-export async function leaveHousehold(env: Env, userId: string): Promise<void> {
+export async function leaveHousehold(env: Env, userId: string, keepFamilyCopy = false): Promise<void> {
   const me = await memberOf(env, userId);
   if (!me) return;
   await dropShare(env, userId);
   const others = (await membersOf(env, me.household_id)).filter((m) => m.user_id !== userId);
+  await familyOnLeave(env, userId, me.household_id, !others.length, keepFamilyCopy);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM partner_suggestions WHERE household_id = ?').bind(me.household_id),
     env.DB.prepare('DELETE FROM household_members WHERE user_id = ?').bind(userId),
@@ -413,7 +415,7 @@ export async function householdRoute(request: Request, env: Env, user: User, pat
   if (path === '/v1/household/me') {
     if (method === 'PATCH') return updateMe(request, env, user);
     if (method === 'DELETE') {
-      await leaveHousehold(env, user.id);
+      await leaveHousehold(env, user.id, true);
       return json(200, await statusOf(env, user));
     }
   }

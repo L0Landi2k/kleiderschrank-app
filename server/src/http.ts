@@ -13,6 +13,8 @@ export interface Env {
   AUTO_TRIAL_DAYS?: string;
   /** Haushalt (Partner verknüpfen): "0" = aus. */
   HOUSEHOLD_ENABLED?: string;
+  /** "0" schaltet Kinderprofile ab (Status „aus“). */
+  FAMILY_ENABLED?: string;
   ANTHROPIC_BASE_URL: string;
   GEMINI_BASE_URL: string;
   /** Marktplatz: "1" = für alle an. Sonst nur für die Konto-IDs in MARKET_TESTERS (kommagetrennt). */

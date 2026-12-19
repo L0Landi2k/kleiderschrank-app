@@ -194,6 +194,20 @@ your shared wardrobe from the server immediately; when one of you unlinks or del
 Images already loaded by the other person's app are removed from its cache at the next sync. Suggestions are deleted after 30 days at
 the latest. Legal basis: Art. 6(1)(b) GDPR (a feature you turn on yourself).
 
+### 3.19 Family plan and child profiles (optional)
+
+With the "Family" subscription the plan applies to **both adults** of a linked household (3.18); we store the number of booked child
+profiles with the paying account and bill both adults' AI costs together. Parents can create **profiles** for their children (with
+"Family" or "Premium"). A child profile is not an account: children do not sign in, and there is **no photo, no body image and no AI
+processing**. We store only the child's **name** (first name or nickname, freely chosen), **date of birth** and **current clothing
+size**, and the **list of garments** as an inventory (type, size, warmth class, quantity, TOG rating for sleeping bags, optional note).
+From date of birth and size the app calculates on the device which size is typical, what has been outgrown, what is missing from the
+basics and what to pack for a trip. These are guidance values, not medical advice. The data is stored on our server at Cloudflare so
+that both parents see the same list; the only recipient is the person you are linked with. You enter the data as a person with
+parental responsibility. You can remove a profile at any time; we then delete it together with its list. If you unlink, each of you
+keeps a copy of the list; deleting your account deletes your copy. If the subscription ends, the list stays readable until you remove
+it or delete your account. Legal basis: Art. 6(1)(b) GDPR (a feature you use yourself).
+
 ## 4. Recipients and international transfers
 
 Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, Apple/Google as
@@ -208,6 +222,7 @@ Clauses** (Art. 46(2)(c) GDPR).
 - Cloud backup: until you delete it or your account.
 - Polls: images and votes 7 days, result 30 more days.
 - Partner link: shared wardrobe until you turn sharing off or the link ends; suggestions 30 days at most; invite code 7 days.
+- Child profiles: until you remove the profile or delete your account.
 - Waitlist: until you unsubscribe, at the latest 6 months after the launch message.
 - Abuse log: 90 days. Hashes of known devices: as long as free quotas are offered.
 - AI providers: see 3.3. Billing data: statutory periods (up to 10 years).

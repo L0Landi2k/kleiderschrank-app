@@ -13,7 +13,7 @@
 
 import { t as tr, tp } from '../i18n';
 
-export const PLAN_IDS = ['free', 'plus', 'premium'] as const;
+export const PLAN_IDS = ['free', 'plus', 'premium', 'family'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export type BillingPeriod = 'month' | 'year';
@@ -100,7 +100,51 @@ export const PLANS: Record<PlanId, Plan> = {
       styleChat: { count: 120, lifetime: false },
     },
   },
+  // Familie: zwei Erwachsene im selben Haushalt (jede Person mit diesen Mengen, bezahlt wird einmal) und Kinderprofile.
+  // Das Kostenkonto ist für beide gemeinsam (ein Erlös, ein Guthaben), darum liegen die Mengen je Person bei Plus.
+  family: {
+    id: 'family',
+    label: tr('Familie'),
+    tagline: tr('Für zwei Erwachsene und eure Kinder'),
+    priceMonthEur: 12.99,
+    priceYearEur: 109.99,
+    limits: {
+      maxItems: 120,
+      newItems: { count: 10, lifetime: false },
+      newItemsYearly: 300,
+      shopPhotos: 'all',
+      tryOns: { count: 30, lifetime: false },
+      avatars: { count: 1, lifetime: false, yearly: true },
+      styleChat: { count: 30, lifetime: false },
+    },
+  },
 };
+
+/**
+ * Kinderprofile (Regeln in `children.ts`): Premium hat eines (Alleinerziehende), Familie eines und bis zu drei weitere
+ * gegen Aufpreis. Beträge sind Einstellungen: Der Store-Preis des jeweiligen Produkts ist maßgeblich.
+ */
+export const FAMILY = {
+  maxChildren: 4,
+  /** Aufpreis je weiterem Kind in Euro. */
+  extraChildEur: { month: 4, year: 34 },
+  /** Teile je Kind (Aussortiertes zählt nicht). */
+  itemsPerChild: 150,
+} as const;
+
+/** Kinderprofile, die eine Stufe enthält (`paidChildren` = gebuchte Zahl bei Familie). */
+export function childProfilesFor(plan: PlanId, paidChildren = 1): number {
+  if (plan === 'premium') return 1;
+  if (plan === 'family') return Math.min(FAMILY.maxChildren, Math.max(1, Math.round(paidChildren) || 1));
+  return 0;
+}
+
+/** Preis von Familie mit `children` Kindern. */
+export function familyPriceEur(children: number, period: BillingPeriod): number {
+  const base = period === 'month' ? PLANS.family.priceMonthEur! : PLANS.family.priceYearEur!;
+  const extra = Math.min(FAMILY.maxChildren, Math.max(1, children)) - 1;
+  return Math.round((base + extra * FAMILY.extraChildEur[period]) * 100) / 100;
+}
 
 /**
  * Funktionen, die ein Abo brauchen. Die kostenlose Stufe hat keine davon; App (Sperren, Abo-Angebot) und
@@ -206,29 +250,38 @@ export function trialLeftLabel(t: TrialStatus): string {
 }
 
 /** Produkt-IDs in App Store / Play Store (und RevenueCat) → Stufe und Laufzeit. */
-export const STORE_PRODUCTS: Record<string, { plan: PlanId; period: BillingPeriod }> = {
+export const STORE_PRODUCTS: Record<string, { plan: PlanId; period: BillingPeriod; children?: number }> = {
   plus_monthly: { plan: 'plus', period: 'month' },
   plus_yearly: { plan: 'plus', period: 'year' },
   premium_monthly: { plan: 'premium', period: 'month' },
   premium_yearly: { plan: 'premium', period: 'year' },
+  // Familie: ein Produkt je Kinderzahl (Stores kennen keine Mengen bei Abos).
+  family_monthly: { plan: 'family', period: 'month', children: 1 },
+  family_yearly: { plan: 'family', period: 'year', children: 1 },
+  family2_monthly: { plan: 'family', period: 'month', children: 2 },
+  family2_yearly: { plan: 'family', period: 'year', children: 2 },
+  family3_monthly: { plan: 'family', period: 'month', children: 3 },
+  family3_yearly: { plan: 'family', period: 'year', children: 3 },
+  family4_monthly: { plan: 'family', period: 'month', children: 4 },
+  family4_yearly: { plan: 'family', period: 'year', children: 4 },
 };
 
 /** Stufe zu einer Store-Produkt-ID; Play-Store-IDs haben die Form „plus_monthly:base-plan“. */
-export function productToPlan(productId: string | undefined | null): { plan: PlanId; period: BillingPeriod } | null {
+export function productToPlan(productId: string | undefined | null): { plan: PlanId; period: BillingPeriod; children?: number } | null {
   if (!productId) return null;
   return STORE_PRODUCTS[productId.split(':')[0]] ?? null;
 }
 
 /** Store-Produkt-ID zu Stufe und Laufzeit (ohne Play-Basisplan), z. B. „plus_yearly“. */
-export function storeProductId(plan: PlanId, period: BillingPeriod): string | null {
-  return Object.keys(STORE_PRODUCTS).find((id) => STORE_PRODUCTS[id].plan === plan && STORE_PRODUCTS[id].period === period) ?? null;
+export function storeProductId(plan: PlanId, period: BillingPeriod, children = 1): string | null {
+  return Object.keys(STORE_PRODUCTS).find((id) => STORE_PRODUCTS[id].plan === plan && STORE_PRODUCTS[id].period === period && (STORE_PRODUCTS[id].children ?? 1) === children) ?? null;
 }
 
 /** Aus den Store-Angeboten das passende heraussuchen (unabhängig davon, wie die Angebote in RevenueCat gruppiert sind). */
-export function findStoreOffer<T extends { productId: string }>(offers: readonly T[], plan: PlanId, period: BillingPeriod): T | null {
+export function findStoreOffer<T extends { productId: string }>(offers: readonly T[], plan: PlanId, period: BillingPeriod, children = 1): T | null {
   return offers.find((o) => {
     const p = productToPlan(o.productId);
-    return p?.plan === plan && p.period === period;
+    return p?.plan === plan && p.period === period && (p.children ?? 1) === children;
   }) ?? null;
 }
 
@@ -383,13 +436,20 @@ export function planFeatures(plan: Plan): string[] {
     ];
   }
   return [
-    tr('Platz für {maxItems} Teile', { maxItems: l.maxItems }),
+    ...(plan.id === 'family'
+      ? [
+          tr('Für zwei Erwachsene: Dein Partner oder deine Partnerin nutzt alles mit, ohne eigenes Abo'),
+          tr('Ein Kinderprofil mit Größen, Mitwachsen und Packliste; weitere Kinder gegen Aufpreis'),
+          tr('Je Erwachsenem: Platz für {maxItems} Teile', { maxItems: l.maxItems }),
+        ]
+      : [tr('Platz für {maxItems} Teile', { maxItems: l.maxItems })]),
     l.shopPhotos === 'all' ? tr('Jedes Teil als einheitliches Shop-Foto') : tr('{shopPhotos} Shop-Fotos zum Ausprobieren', { shopPhotos: l.shopPhotos }),
     l.tryOns.lifetime ? tr('{tryOns} Anproben im Studio zum Ausprobieren', { tryOns: l.tryOns.count }) : tr('{tryOns} Anproben im Studio pro Monat', { tryOns: l.tryOns.count }),
     tr('Stilberatung im Chat: {questions} Fragen pro Monat', { questions: l.styleChat.count }),
     tr('Alle Vorschläge, passend zum Wetter von heute'),
     tr('Koffer packen, Wochenplan und Shop-Anprobe'),
     tr('Wert deiner Teile und Cloud-Sicherung'),
+    ...(plan.id === 'premium' ? [tr('Ein Kinderprofil mit Größen, Mitwachsen und Packliste')] : []),
   ];
 }
 
@@ -416,7 +476,8 @@ export function limitState(used: number, limit: number): LimitState {
  * Passt keine Stufe mit Luft, ist es die größte.
  */
 export function recommendedPlan(itemCount: number): PlanId {
-  const paid = PLAN_IDS.filter((id) => PLANS[id].priceMonthEur != null);
+  // Familie wird nie nach Schrankgröße empfohlen (sie ist für Haushalte mit Kindern, nicht für größere Schränke).
+  const paid = PLAN_IDS.filter((id) => PLANS[id].priceMonthEur != null && id !== 'family');
   return paid.find((id) => limitState(itemCount, PLANS[id].limits.maxItems) === 'ok') ?? paid[paid.length - 1];
 }
 

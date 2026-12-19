@@ -46,6 +46,7 @@ Weitere Play-Formulare:
 - **Partner-Verknüpfung:** Teil-Bilder und Name gehen nur an die eine Person, mit der sich die Nutzerin selbst verbindet
   (nutzerinitiiert, zählt bei Play nicht als „Weitergabe an Dritte“). Name = „Personenbezogene Daten → Name“ (optional, App-Funktionen)
   in beiden Stores ergänzen. „Nutzer können interagieren“ = Ja (Vorschläge mit kurzer Nachricht zwischen zwei verbundenen Konten).
+- **Kinderprofile (Familie/Premium):** Name, Geburtstag, Kleidergröße und Stückliste eines Kindes, von den Eltern eingetragen; kein Foto, kein Konto für das Kind, keine KI. Zählt zu „Sonstige nutzergenerierte Inhalte“ bzw. „Andere Benutzerinhalte“ (optional, App-Funktion), geht nur an den verknüpften Elternteil. Die App richtet sich an Erwachsene (nicht „für Kinder“ einstufen); in den Formularen zusätzlich „Name“ und „Geburtsdatum“ (Sonstige personenbezogene Daten) als optional erhoben angeben.
 - **Werbe-ID:** Nein. Inhalte enthalten keine Werbung.
 - **Zielgruppe:** 16+ (nicht für Kinder). Altersfreigabe-Fragebogen (IARC): keine Gewalt; Nutzer interagieren nur über Abstimmungs-Links
   und Marktplatz (wenn aktiv) → „Nutzer können interagieren“ dann auf Ja.

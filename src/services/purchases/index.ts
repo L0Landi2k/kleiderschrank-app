@@ -1,6 +1,6 @@
 import { NativeModules, Platform } from 'react-native';
 
-import { findStoreOffer, storeProductId, type BillingPeriod, type PlanId } from '@/domain/plans';
+import { productToPlan, storeProductId, type BillingPeriod, type PlanId } from '@/domain/plans';
 import { t } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { reportError } from '@/services/crash';
@@ -68,6 +68,8 @@ export interface StoreOffer {
   priceString: string;
   /** Gratis-Probezeit dieses Angebots in Tagen (nur wenn der Store sie diesem Store-Konto noch anbietet). */
   freeTrialDays?: number;
+  /** Nur Familie: enthaltene Kinderprofile. */
+  children?: number;
   pkg: PurchasesPackage;
 }
 
@@ -91,11 +93,8 @@ export async function loadStoreOffers(): Promise<StoreOffer[]> {
       const productId = pkg.product.identifier;
       if (seen.has(productId)) continue;
       seen.add(productId);
-      for (const plan of ['plus', 'premium'] as const) {
-        for (const period of ['month', 'year'] as const) {
-          if (findStoreOffer([{ productId }], plan, period)) offers.push({ productId, plan, period, priceString: pkg.product.priceString, freeTrialDays: freeTrialDays(pkg.product.introPrice), pkg });
-        }
-      }
+      const product = productToPlan(productId);
+      if (product) offers.push({ productId, plan: product.plan, period: product.period, children: product.children, priceString: pkg.product.priceString, freeTrialDays: freeTrialDays(pkg.product.introPrice), pkg });
     }
   }
   return offers;
@@ -107,11 +106,11 @@ export type PurchaseOutcome = { status: 'ok' } | { status: 'cancelled' } | { sta
  * Kauft ein Abo. `current` = laufendes Abo, damit Google Play einen Wechsel (Plus ↔ Premium,
  * monatlich ↔ jährlich) als Umstellung statt als zweites Abo behandelt.
  */
-export async function purchase(offer: StoreOffer, current?: { plan: PlanId; period: BillingPeriod | null } | null): Promise<PurchaseOutcome> {
+export async function purchase(offer: StoreOffer, current?: { plan: PlanId; period: BillingPeriod | null; children?: number } | null): Promise<PurchaseOutcome> {
   const rc = lib();
   if (!rc) return { status: 'error', message: t('Käufe sind in dieser Version noch nicht möglich.') };
   try {
-    const old = current && current.plan !== 'free' && current.period ? storeProductId(current.plan, current.period) : null;
+    const old = current && current.plan !== 'free' && current.period ? storeProductId(current.plan, current.period, current.plan === 'family' ? (current.children ?? 1) : 1) : null;
     const change = Platform.OS === 'android' && old ? { oldProductIdentifier: old } : null;
     await rc.default.purchasePackage(offer.pkg, null, change);
     return { status: 'ok' };

@@ -81,8 +81,8 @@ export const GUARD_DEFAULTS: GuardConfig = {
   pauseExemptsDevs: true,
   globalDayUsd: 40,
   trialDayUsd: 15,
-  userDayUsd: { free: 3, plus: 10, premium: 15 },
-  userMonthUsd: { free: 6, plus: 30, premium: 50 },
+  userDayUsd: { free: 3, plus: 10, premium: 15, family: 10 },
+  userMonthUsd: { free: 6, plus: 30, premium: 50, family: 30 },
   devAccounts: [],
   devDayUsd: 40,
   devMonthUsd: 300,
@@ -317,6 +317,23 @@ export async function creditStatus(env: Env, config: GuardConfig, user: User): P
     const bonus = await env.DB.prepare("SELECT count FROM counters WHERE user_id = ? AND key = 'bonusTryOns' AND period = 'lifetime'").bind(user.id).first<{ count: number }>();
     const bonusUsd = (bonus?.count ?? 0) * FREE_BONUS_TRY_ON_USD;
     return { earnedUsd: earned, limitUsd: config.freeLifetimeUsd + bonusUsd + config.creditShare * Math.max(0, earned), spentUsd: spent };
+  }
+  if (user.plan === 'family') {
+    // Familie: ein Kostenkonto für beide Erwachsenen. Verdient hat das zahlende Konto, ausgegeben haben beide zusammen.
+    const other =
+      user.sharedFrom ??
+      (
+        await env.DB.prepare('SELECT o.user_id AS id FROM household_members me JOIN household_members o ON o.household_id = me.household_id AND o.user_id != me.user_id WHERE me.user_id = ?')
+          .bind(user.id)
+          .first<{ id: string }>()
+      )?.id;
+    if (other) {
+      const [payerEarned, otherSpent] = await Promise.all([user.sharedFrom ? read(env, `credit:u:${other}`, LIFE) : earned, read(env, `usd:u:${other}`, LIFE)]);
+      const base = user.storeTrial ? payerEarned : Math.max(payerEarned, planNetUsd(user));
+      // Die zweite Person bringt ihr kleines Startguthaben der kostenlosen Stufe mit (das hat sie evtl. schon verbraucht).
+      const total = config.trialLifetimeUsd + config.freeLifetimeUsd + config.creditShare * Math.max(0, base);
+      return { earnedUsd: payerEarned, limitUsd: Math.max(0, total - otherSpent), spentUsd: spent };
+    }
   }
   const base = user.storeTrial ? earned : Math.max(earned, planNetUsd(user));
   return { earnedUsd: earned, limitUsd: config.trialLifetimeUsd + config.creditShare * Math.max(0, base), spentUsd: spent };
