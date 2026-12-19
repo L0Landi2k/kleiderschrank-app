@@ -102,6 +102,11 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   409 = in der App zusammenführen; Schalter `FAMILY_ENABLED = "0"`). App: `src/services/family`, Store `family-v1` (nicht in der Sicherung),
   `src/components/family/` (Routen `/household/child/…`). Kein Foto, kein Konto, keine KI für Kinder. Sichtbar nur im Zusammenhang: Abschnitt
   „Kinder“ auf „Partner & Familie“, `PersonSwitcher` im Schrank und Packkarte im Koffer erscheinen erst, wenn es Kinder gibt.
+- Baby-Modus (aus bis zur ärztlichen Prüfung): `src/domain/babyDress.ts` = feste Tabellen (Schlafen nach Raumtemperatur mit TOG, draußen nach
+  gefühlter Temperatur, Trage/Autositz/Kinderwagen, Hitze/Kälte), nie KI, jede Empfehlung mit Grund, Prüfhinweis und Quelle; keine Empfehlung bei
+  „Frühgeboren, Fieber oder krank“. Anzeige `BabyCard` im Kinderprofil nur im ersten Lebensjahr und nur, wenn `/v1/family` `baby: true` meldet
+  (`BABY_ENABLED = "1"` oder Konto in `BABY_TESTERS`; Prüf-Konten bekommen ein Kinderprofil und „Beispiel-Baby anlegen“). Regeln nur nach
+  Rücksprache mit der Kinderärztin ändern; keine Heilversprechen, das Wort „Baby“ nur dort, wo es ein Baby gibt.
 - Marktplatz (ausgeschaltet bis genug Nutzer): Regeln, Gebühren (10 % + 0,50 € vom Verkäufer) und Fristen der Treuhand in
   `src/domain/market.ts` (App **und** Server), Matching nur in der App (`src/domain/marketMatch.ts`). Server: `server/src/market.ts`
   (Inserate, Kauf, Reklamation, Sperren, Zeitjob alle 15 Min.) + `server/src/stripe.ts` (Stripe Connect, Geld liegt nie bei uns).

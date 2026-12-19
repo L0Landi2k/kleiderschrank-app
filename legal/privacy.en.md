@@ -202,7 +202,9 @@ profiles with the paying account and bill both adults' AI costs together. Parent
 processing**. We store only the child's **name** (first name or nickname, freely chosen), **date of birth** and **current clothing
 size**, and the **list of garments** as an inventory (type, size, warmth class, quantity, TOG rating for sleeping bags, optional note).
 From date of birth and size the app calculates on the device which size is typical, what has been outgrown, what is missing from the
-basics and what to pack for a trip. These are guidance values, not medical advice. The data is stored on our server at Cloudflare so
+basics and what to pack for a trip. These are guidance values, not medical advice. In the first year of life the app can suggest from this
+list what the child wears for sleep or outdoors (fixed rules, no AI); the temperature you enter for this and the switch "Premature,
+feverish or ill?" stay on your device and are not stored. The data is stored on our server at Cloudflare so
 that both parents see the same list; the only recipient is the person you are linked with. You enter the data as a person with
 parental responsibility. You can remove a profile at any time; we then delete it together with its list. If you unlink, each of you
 keeps a copy of the list; deleting your account deletes your copy. If the subscription ends, the list stays readable until you remove

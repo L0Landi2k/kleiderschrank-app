@@ -7,11 +7,13 @@ import { TopBar } from '@/components/market/parts';
 import { Button, Card, EmptyState, type IconName, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import { KeyboardScroll } from '@/components/wardrobe/KeyboardScroll';
 import { ageLabel, ageMonths, CHILD_KIND_INFO, childItems, childKindLabel, gapLabel, growthCheck, pieceCount, warmthLabel, type ChildItem, type ChildProfile, type NeedGap } from '@/domain/children';
+import { isBabyAge } from '@/domain/babyDress';
 import { t, tp } from '@/i18n';
 import { archiveItems, refreshFamily, updateChild, useChildren, useFamilyInfo } from '@/services/family';
 import { useFamilyStore } from '@/store/family';
 import { colors, MAX_CONTENT_WIDTH, radius, sizes, spacing } from '@/theme';
 
+import { BabyCard } from './BabyCard';
 import { errorText, Initial, localToday } from './shared';
 
 /** Profil eines Kindes: Mitwachsen (zu klein, nächste Größe, was fehlt) und der Bestand als Stückliste. */
@@ -62,6 +64,8 @@ export function ChildScreen() {
         </View>
 
         {!canEdit ? <Notice tone="info" icon="lock-closed-outline" text={t('Zum Bearbeiten braucht es Familie oder Premium. Eure Liste bleibt erhalten.')} /> : null}
+
+        {info?.baby && isBabyAge(child, today) && stock.length ? <BabyCard child={child} stock={stock} /> : null}
 
         {stock.length === 0 && archived.length === 0 ? (
           <Card style={styles.card} testID="child-empty">

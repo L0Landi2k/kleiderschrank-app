@@ -10,7 +10,7 @@ import { kvStorage } from '@/services/storage/kv';
  */
 export interface FamilyState {
   /** null = noch nie geladen. */
-  info: { enabled: boolean; maxChildren: number; itemsPerChild: number; shared: boolean } | null;
+  info: { enabled: boolean; maxChildren: number; itemsPerChild: number; shared: boolean; baby?: boolean; babyDemo?: boolean } | null;
   doc: FamilyDoc;
   /** Stand des Servers, auf dem `doc` aufbaut. */
   rev: number;

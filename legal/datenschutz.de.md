@@ -265,6 +265,8 @@ sich nicht an, und es gibt **kein Foto, kein Körperbild und keine KI-Auswertung
 
 Aus Geburtstag und Größe berechnet die App auf dem Gerät, welche Größe üblich ist, was zu klein geworden ist, was zur Grundausstattung
 fehlt und was für eine Reise in den Koffer gehört. Das sind Orientierungswerte, keine medizinische Beratung.
+Im ersten Lebensjahr kann die App aus dieser Liste vorschlagen, was das Kind beim Schlafen oder draußen trägt (feste Regeln, keine KI); die
+Temperatur, die du dafür eingibst, und der Schalter „Frühgeboren, Fieber oder krank?“ bleiben auf deinem Gerät und werden nicht gespeichert.
 Die Daten liegen auf unserem Server bei Cloudflare, damit beide Elternteile dieselbe Liste sehen; Empfänger ist nur die Person, mit der
 du verknüpft bist. Du trägst die Daten als sorgeberechtigte Person ein. Du kannst ein Profil jederzeit entfernen; dann löschen wir es
 samt Liste. Löst ihr die Verknüpfung, behält jede von euch eine Kopie der Liste; mit dem Löschen des Kontos wird deine Kopie gelöscht.

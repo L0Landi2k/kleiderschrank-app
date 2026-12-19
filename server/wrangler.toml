@@ -24,6 +24,9 @@ AUTO_TRIAL_DAYS = "14"
 HOUSEHOLD_ENABLED = "1"
 # Kinderprofile (Premium 1 Kind, Familie 1–4): "0" = aus.
 FAMILY_ENABLED = "1"
+# Baby-Modus (Was zieht das Baby an?): aus, bis die Regeln ärztlich geprüft sind. Prüf-Konten kommagetrennt.
+BABY_ENABLED = "0"
+BABY_TESTERS = "u_VO1nQM_-4LLYtIim"
 # Marktplatz: aus, bis genug Nutzer da sind ("1" = an). Tester: Konto-IDs kommagetrennt.
 MARKET_ENABLED = "0"
 MARKET_TESTERS = ""

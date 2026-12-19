@@ -14,6 +14,7 @@ import {
   type FamilyDoc,
   type Warmth,
 } from '@/domain/children';
+import { demoBabyItems } from '@/domain/babyDress';
 import { FAMILY } from '@/domain/plans';
 import { t } from '@/i18n';
 import { apiFetch, BackendError, errorFrom, isBackendMode, isSignedOut } from '@/services/backend/api';
@@ -33,6 +34,8 @@ interface ServerStatus {
   maxChildren?: number;
   itemsPerChild?: number;
   shared?: boolean;
+  baby?: boolean;
+  babyDemo?: boolean;
   rev?: number;
   doc?: unknown;
 }
@@ -70,7 +73,7 @@ async function pull(): Promise<void> {
     return;
   }
   const theirs = sanitizeFamilyDoc(body.doc) ?? EMPTY_FAMILY;
-  const info = { enabled: true, maxChildren: body.maxChildren ?? 0, itemsPerChild: body.itemsPerChild ?? FAMILY.itemsPerChild, shared: !!body.shared };
+  const info = { enabled: true, maxChildren: body.maxChildren ?? 0, itemsPerChild: body.itemsPerChild ?? FAMILY.itemsPerChild, shared: !!body.shared, baby: !!body.baby, babyDemo: !!body.babyDemo };
   set((s) => ({ info, rev: body.rev ?? 0, doc: s.dirty ? mergeFamilyDocs(s.doc, theirs) : theirs }));
 }
 
@@ -117,6 +120,21 @@ const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.ran
 export async function addChild(input: { name: string; birth: string; size: number }): Promise<string> {
   const id = newId('c');
   await changeFamily((doc, now) => ({ ...doc, children: [...doc.children, { id, ...input, updatedAt: now }] }));
+  return id;
+}
+
+/** Prüf-Konten: ein Beispiel-Baby (5 Monate) mit üblichem Schrank, um den Baby-Modus anzusehen. */
+export async function addDemoBaby(name: string): Promise<string> {
+  const id = newId('c');
+  const born = new Date();
+  born.setMonth(born.getMonth() - 5);
+  const birth = `${born.getFullYear()}-${String(born.getMonth() + 1).padStart(2, '0')}-${String(Math.min(28, born.getDate())).padStart(2, '0')}`;
+  const size = 68;
+  await changeFamily((doc, now) => ({
+    ...doc,
+    children: [...doc.children, { id, name, birth, size, updatedAt: now }],
+    items: [...doc.items, ...demoBabyItems(size).map((d, i): ChildItem => ({ id: `${id}i${i}`, childId: id, kind: d.kind, size, warmth: CHILD_KIND_INFO[d.kind].warmth, count: d.count, updatedAt: now, ...(d.tog != null ? { tog: d.tog } : {}) }))],
+  }));
   return id;
 }
 

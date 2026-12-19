@@ -4,11 +4,11 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useOpenPlans } from '@/components/account/FeatureGate';
-import { Card, Txt } from '@/components/ui';
+import { Card, TextLink, Txt } from '@/components/ui';
 import { ageLabel, childStock, growthCheck, pieceCount } from '@/domain/children';
 import { FAMILY } from '@/domain/plans';
 import { t, tp } from '@/i18n';
-import { refreshFamily, useChildren, useFamilyInfo } from '@/services/family';
+import { addDemoBaby, refreshFamily, useChildren, useFamilyInfo } from '@/services/family';
 import { useFamilyStore } from '@/store/family';
 import { colors, sizes, spacing } from '@/theme';
 
@@ -87,6 +87,19 @@ export function ChildrenSection() {
             </Pressable>
           ) : null}
         </Card>
+      ) : null}
+      {info.babyDemo && canAdd && !children.length ? (
+        <View style={styles.teaser}>
+          <TextLink
+            testID="child-demo"
+            label={t('Beispiel-Baby zum Ausprobieren anlegen')}
+            onPress={() =>
+              void addDemoBaby(t('Mia (Beispiel)'))
+                .then((id) => router.push({ pathname: '/household/child/[id]', params: { id } } as never))
+                .catch(() => undefined)
+            }
+          />
+        </View>
       ) : null}
       {max === 0 ? (
         <Pressable testID="children-plans" accessibilityRole="button" accessibilityLabel={t('Kinderprofile gibt es mit Familie oder Premium. Abo ansehen')} onPress={() => openPlans()} style={({ pressed }) => [styles.teaser, pressed && { opacity: 0.6 }]}>

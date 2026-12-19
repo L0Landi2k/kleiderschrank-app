@@ -1613,6 +1613,7 @@ test('Familie: Stufe gilt für beide Erwachsenen, Kinderprofile als gemeinsames 
   const none = await call('/v1/family', { token: plus.token });
   assert.equal(none.json.enabled, true);
   assert.equal(none.json.maxChildren, 0);
+  assert.equal(none.json.baby, false, 'Baby-Modus ist aus, bis er freigegeben ist');
   assert.equal((await put(plus, 0, { v: 1, children: [child('c1', 'Mia')], items: [] })).status, 402);
   assert.equal((await call('/v1/family', { token: solo.token })).json.maxChildren, 1);
   assert.equal((await put(solo, 0, { v: 1, children: [child('c1', 'Mia'), child('c2', 'Tom')], items: [] })).status, 402);
