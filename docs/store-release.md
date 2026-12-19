@@ -36,8 +36,12 @@ Workflow **Actions → „Store-Build (Play / App Store)“** von Hand starten (
 - **Android**: Play-Konsole → App anlegen. Den ersten AAB einmal von Hand hochladen (Play verlangt das), danach geht „einreichen“
   automatisch: Dienstkonto mit Play-Zugriff anlegen, JSON-Schlüssel als Secret `PLAY_SERVICE_ACCOUNT_JSON`. Ziel: interner Test, als Entwurf.
   Den Upload-Schlüssel verwaltet EAS (Play App Signing).
-- **iOS**: App in App Store Connect anlegen. Einmal lokal `npx eas-cli credentials -p ios` (Apple-Login, Zertifikat + Profil) oder
-  einen App-Store-Connect-API-Schlüssel in EAS hinterlegen; danach baut der Workflow die IPA und reicht sie bei TestFlight ein.
+- **iOS**: Bundle-ID `de.tuckly.app` (mit App Group `group.de.tuckly.app`) und die App in App Store Connect sind angelegt
+  (19.12.2026, Team-ID `B969X9DBS5`, App-ID `6849567537`, beide fest im Workflow). App Store Connect → Benutzer und Zugriff →
+  Integrationen → Team-Schlüssel mit Rolle „Admin“ anlegen, .p8 einmal laden und als Secrets `ASC_API_KEY_P8` (Dateiinhalt),
+  `ASC_KEY_ID`, `ASC_ISSUER_ID` hinterlegen. Der Workflow legt damit beim ersten iOS-Lauf Zertifikat und Profile bei EAS an,
+  baut die IPA und reicht sie mit „einreichen“ bei TestFlight ein. Interne Tester (bis 100, Team-Mitglieder) brauchen keine Prüfung,
+  externe Tester erst nach der Beta-Prüfung von Apple.
 - Versionsnummer: `version` in `app.json` (Nutzerinnen sehen sie), die Build-Nummer zählt EAS selbst hoch.
 
 ## 4. Rechtliches
