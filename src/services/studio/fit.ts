@@ -1,11 +1,13 @@
 import { Asset } from 'expo-asset';
 import { create } from 'zustand';
 
+import { fitCorrection, preferRefit, shouldCheckFit } from '@/domain/fitCheck';
 import { MIN_COVERAGE } from '@/domain/fitMask';
 import { newId } from '@/domain/id';
 import { eagerRefits } from '@/domain/refitPlan';
 import type { FittedLayer, Garment, Profile } from '@/domain/types';
 import { t } from '@/i18n';
+import { checkFit } from '@/services/ai/fitCheck';
 import { extractFit } from '@/services/background/remover';
 import { deleteImage, readImageBase64, saveImage } from '@/services/storage/images';
 import { hasFeature } from '@/store/account';
@@ -205,6 +207,9 @@ function splitDataUri(dataUri: string): { base64: string; mime: string } {
 /**
  * Ein Teil anpassen und am Teil speichern.
  * 1. Bild-KI zieht dem Modell das Teil an (oder das gespeicherte Ergebnis wird wiederverwendet).
+ *    Claude prüft das Ergebnis einmal gegen das Produktfoto (`fitCheck.ts`); bei einem klaren Fehler
+ *    zieht die Bild-KI das Teil genau einmal mit Korrektur neu an; übernommen wird das nur, wenn eine
+ *    zweite Prüfung die neue Fassung besser findet.
  * 2. Bild-KI färbt darin alles außer dem Teil grün (Maskenbild).
  * 3. Der Worker stellt das Teil frei und prüft, ob die Maske plausibel ist. Wenn nicht,
  *    wird die Maske einmal neu erzeugt; danach lieber keine Ebene als eine kaputte.
@@ -229,7 +234,17 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
     dressed = await fileDataUri(source);
   } else {
     const item = await shrinkForUpload(itemBack ? g.back!.uri : g.imageUri, ITEM_SIDE);
-    ({ dataUri: dressed } = await provider.fit({ base: baseImage, item, aspect: base.aspect, category: g.category, label, hint, view: side, itemBack, ref: g.id }));
+    const input = { base: baseImage, item, aspect: base.aspect, category: g.category, label, hint, view: side, itemBack, ref: g.id };
+    ({ dataUri: dressed } = await provider.fit(input));
+    // Einmal gegen das Produktfoto prüfen; bei echtem Fehler (Länge, Schnitt, Details) genau einmal mit Korrektur neu.
+    // Die Korrektur wird nur übernommen, wenn eine zweite Prüfung sie besser findet (nie verschlimmbessern).
+    const check = (uri: string) => checkFit({ item, dressed: splitDataUri(uri), category: g.category, label, ref: g.id }).catch(() => null);
+    const first = shouldCheckFit(g.category, side, typeof base.source !== 'number') ? await check(dressed) : null;
+    const correction = fitCorrection(first);
+    if (first && correction) {
+      const retry = await provider.fit({ ...input, correction }).catch(() => null);
+      if (retry && preferRefit(first, await check(retry.dataUri))) dressed = retry.dataUri;
+    }
   }
   let matte = matteUri ? await fileDataUri(matteUri) : undefined;
   let result;

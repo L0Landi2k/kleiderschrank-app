@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -12,6 +13,7 @@ import { isStudioAvailable } from '@/services/studio';
 import { enqueueFit, fitError, hasFit, isFitQueued, studioBase, useFitQueue } from '@/services/studio/fit';
 import { AiBadge } from '@/components/consent/AiBadge';
 import { createTryOn, tryOnKey, tryOnStyleKey, tryOnStyling, useTryOn } from '@/services/studio/tryOn';
+import { autoTryOnDelay } from '@/domain/autoTryOn';
 import type { StylingOptions } from '@/domain/styling';
 import { tryOnsLeft, useAccount, useFeature } from '@/store/account';
 import { useSettings } from '@/store/settings';
@@ -111,16 +113,19 @@ export function TryOnPanel({
       />
     ) : null;
 
-  // Automatisch anziehen: „Look des Tages“ auf Heute sofort, im Studio nach kurzem Verweilen
-  // (schnelles Durchwischen löst nichts aus). Fertige Bilder kommen aus dem Zwischenspeicher.
+  // Automatisch anziehen: „Look des Tages“ auf Heute, sobald die Karte kurz stehen bleibt (die Ebenen-Vorschau
+  // steht sofort), im Studio nach kurzem Verweilen. Schnelles Weiterblättern, Anlass wechseln oder ein anderer
+  // Reiter lösen kein bezahltes Bild aus. Fertige Bilder kommen aus dem Zwischenspeicher.
+  const focused = useIsFocused();
+  const delay = autoTryOnDelay({ autoStart, autoDelayMs, previewReady: fitted, focused, requested: overlay });
   useEffect(() => {
-    if ((!autoStart && autoDelayMs == null) || !available || result || running || error || garments.length === 0) return;
+    if (delay == null || !available || result || running || error || garments.length === 0) return;
     const timer = setTimeout(() => {
       createTryOn(garments, styling).catch(() => undefined);
-    }, autoDelayMs ?? 0);
+    }, delay);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoStart, autoDelayMs, available, key, !!result, running, !!error]);
+  }, [delay, available, key, !!result, running, !!error]);
 
   // Fehlende Ebenen dieser Teile anpassen (jedes Teil nur einmal, das passiert ohnehin beim ersten Gebrauch):
   // Danach erscheint das Outfit hier sofort. Demo-Teile nicht (Kosten neuer Konten).

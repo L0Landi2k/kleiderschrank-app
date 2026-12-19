@@ -1,3 +1,4 @@
+import { FIT_CHECK_MAX_TOKENS, FIT_CHECK_MODEL } from '../../src/domain/fitCheck';
 import { STYLE_CHAT_MAX_TOKENS, STYLE_CHAT_MODEL } from '../../src/domain/styleChat';
 import { USAGE_KINDS, claudeCostUsd, imageCost, type ClaudeUsage, type GeminiUsage, type UsageKind } from '../../src/domain/costs';
 
@@ -25,7 +26,7 @@ function kindOf(request: Request): { kind: UsageKind; ref: string | null } {
 }
 
 /** Arten, die die App über Claude bzw. die Bildmodelle abruft (Neupreis und Bestellmails laufen nur im Server). */
-const CLAUDE_KINDS: readonly UsageKind[] = ['garment-analysis', 'studio-check', 'shop-check', 'body-anchors', 'style-chat', 'photo-detect'];
+const CLAUDE_KINDS: readonly UsageKind[] = ['garment-analysis', 'studio-check', 'shop-check', 'body-anchors', 'style-chat', 'photo-detect', 'fit-check'];
 const GEMINI_KINDS: readonly UsageKind[] = ['shop-photo', 'try-on', 'avatar', 'avatar-back', 'garment-fit', 'garment-extract'];
 
 /** Kostenschutz zuerst (Bremse, Deckel), dann das Kontingent; scheitert das Kontingent, Reservierung zurück. */
@@ -81,6 +82,10 @@ export async function proxyClaude(request: Request, env: Env, user: User, ctx: E
   const estimate = await validateClaude(env, user, body as Record<string, unknown>);
   // Stil-Chat: festes Modell und begrenzte Antwortlänge (Kosten je Frage sind so kalkuliert).
   if (chat && (body.model !== STYLE_CHAT_MODEL || (body.max_tokens ?? 0) > STYLE_CHAT_MAX_TOKENS)) {
+    throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
+  }
+  // Anpassung prüfen: ebenso festes Modell und kurze Antwort (läuft einmal je Teil).
+  if (kind === 'fit-check' && (body.model !== FIT_CHECK_MODEL || (body.max_tokens ?? 0) > FIT_CHECK_MAX_TOKENS)) {
     throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
   }
   const { spend, release } = await begin(request, env, user, kind, ref, estimate, ctx);

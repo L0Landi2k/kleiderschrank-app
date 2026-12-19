@@ -55,6 +55,7 @@ storage). We have no access to them unless you use cloud backup (3.6). **Backgro
 | Shop-style photo, extracting an item from a group photo | photo of the item | Google |
 | Studio model / personal model | **a photo of you** (full body), optionally a second **photo from behind** for the back view (sent once, not stored), the generated model images | Google |
 | Dressing the model, try-on | model image (default or your personal one), item images | Google |
+| Checking the dressed item (default model only) | item image, default model wearing the item (no photo of you) | Anthropic |
 | Shop try-on / purchase advice | screenshot or product image from a shop, short summary of your wardrobe (categories, colours, styles – no photos) | Anthropic, Google |
 | Style chat | your messages, summary of your wardrobe and style profile | Anthropic |
 | Order email import (3.8) | text of the forwarded order email | Anthropic |

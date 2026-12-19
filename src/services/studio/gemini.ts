@@ -178,7 +178,7 @@ export function nearestAspect(aspect: number): string {
 /** Teil ans Studio-Modell anpassen: dasselbe Bild, nur mit diesem einen Teil angezogen. */
 function fit(input: FitInput): Promise<{ dataUri: string; model: string }> {
   return callImageModel(
-    [image(input.base), image(input.item), { text: buildFitPrompt(input.category, input.label, input.hint, { view: input.view, itemBack: input.itemBack }) }],
+    [image(input.base), image(input.item), { text: buildFitPrompt(input.category, input.label, input.hint, { view: input.view, itemBack: input.itemBack }) + (input.correction ? `\n\n${input.correction}` : '') }],
     'fast',
     { kind: 'garment-fit', ref: input.ref },
     nearestAspect(input.aspect),

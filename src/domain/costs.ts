@@ -10,7 +10,7 @@ import { t } from '../i18n';
 
 export const PRICES_AS_OF = '2026-11-28';
 
-export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat', 'mail-import', 'photo-detect', 'garment-extract'] as const;
+export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat', 'mail-import', 'photo-detect', 'garment-extract', 'fit-check'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
@@ -28,6 +28,7 @@ export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
   'mail-import': t('Bestellung aus Mail'),
   'photo-detect': t('Teile auf Gruppenfoto finden'),
   'garment-extract': t('Teil aus Gruppenfoto lösen'),
+  'fit-check': t('Anpassung prüfen'),
 };
 
 export type UsageProvider = 'anthropic' | 'google';
@@ -205,6 +206,8 @@ export const REFERENCE_UNIT_USD: Record<UsageKind, number> = {
   'photo-detect': 0.02,
   // Gruppenfoto: Nano Banana 2.1 löst je Teil das Teil heraus (wie ein Shop-Foto).
   'garment-extract': 0.039,
+  // Anpassung prüfen: Sonnet vergleicht Produktfoto und angezogenes Bild (2 Bilder, kurze JSON-Antwort).
+  'fit-check': 0.012,
 };
 
 export interface UnitCost {

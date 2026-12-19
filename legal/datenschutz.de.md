@@ -67,6 +67,7 @@ Für folgende Funktionen übermittelt die App Daten über unseren Server an KI-D
 | Shop-Foto (einheitliches Produktbild), Teil aus Gruppenfoto herauslösen | Foto des Kleidungsstücks | Google |
 | Studio-Modell / persönliches Modell | **ein Foto von dir** (Ganzkörper), freiwillig ein zweites **Foto von hinten** für die Rückansicht (wird nur einmal gesendet und nicht gespeichert), daraus erzeugte Modellbilder | Google |
 | Teil dem Modell anziehen, Anprobe | Modellbild (Standard-Modell oder dein persönliches), Bilder der Teile | Google |
+| Prüfung des angezogenen Teils (nur am Standard-Modell) | Bild des Teils, Standard-Modell mit dem Teil (kein Foto von dir) | Anthropic |
 | Shop-Anprobe / Kaufberatung | Screenshot oder Produktbild aus einem Shop, Kurzbeschreibung deines Schranks (Kategorien, Farben, Stile – keine Fotos) | Anthropic, Google |
 | Stil-Chat | deine Nachrichten, Kurzbeschreibung deines Schranks und Stilprofils | Anthropic |
 | Bestellmail-Import (3.8) | Text der weitergeleiteten Bestellmail | Anthropic |

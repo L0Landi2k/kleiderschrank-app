@@ -80,6 +80,7 @@ export function requireFeature(user: User, feature: PlanFeature): void {
 /** KI-Aufrufe, die eine Abo-Funktion voraussetzen. Erkennung, Shop-Foto und Anprobe sind in der kostenlosen Stufe als Kostprobe dabei. */
 const KIND_FEATURE: Partial<Record<UsageKind, PlanFeature>> = {
   'garment-fit': 'studio',
+  'fit-check': 'studio',
   avatar: 'studio',
   'avatar-back': 'studio',
   'body-anchors': 'studio',
@@ -221,6 +222,10 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       if (user.storeTrial && !(await increment(env, user.id, 'trialFits', 'lifetime', STORE_TRIAL_LIMITS.fits))) throw quotaError('shopPhotos', user);
       return bumpItem(env, user, ref!, 'fits', PER_ITEM_CAPS.fits);
     }
+    case 'fit-check':
+      // Prüfung der Anpassung: gehört zur Anpassung, zählt am Teil mit (Obergrenze `fits`).
+      await ensureGarment(env, user, ref);
+      return bumpItem(env, user, ref!, 'fits', PER_ITEM_CAPS.fits);
     case 'garment-extract': {
       // Teil aus einem Gruppenfoto lösen: gehört zum Teil (wie die Erkennung), kein eigenes Kontingent.
       await ensureGarment(env, user, ref);

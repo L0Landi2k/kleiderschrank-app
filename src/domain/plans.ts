@@ -290,8 +290,8 @@ export const PER_ITEM_CAPS = {
   analyses: 3,
   shopPhotos: 6,
   checks: 6,
-  /** Anpassungen ans Studio-Modell (neues persönliches Modell = neue Anpassung; Vorder- und Rückansicht). */
-  fits: 20,
+  /** Anpassungen ans Studio-Modell samt Prüfung und einmaliger Korrektur (neues persönliches Modell = neue Anpassung; Vorder- und Rückansicht). */
+  fits: 30,
   /** Herauslösen aus einem Gruppenfoto (mehrere Teile auf einem Bild). */
   extracts: 2,
 } as const;
