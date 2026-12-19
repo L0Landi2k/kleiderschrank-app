@@ -84,6 +84,16 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   `startShopTryOn({ imageUri, product })` bzw. `/shop?image=…&product=<JSON>`) → ein Claude-Aufruf (`shop-check`: Teil, Shop-Angaben,
   Urteil gegen `wardrobeDigest`) → Anprobe mit passenden eigenen Teilen. Gemeinsamer Typ `ShopProductInfo` in `src/domain/shopProduct.ts`,
   lokale Kennzahlen (kombinierbar, Ähnliches) in `src/domain/shopCheck.ts`.
+- Partner verknüpfen („Partner & Familie“, Haushalt): Regeln in `src/domain/household.ts` (App **und** Server), Server `server/src/household.ts`
+  (Migration 0014, Wege `/v1/household…`, Schalter `HOUSEHOLD_ENABLED = "0"` schaltet ab). Höchstens zwei Erwachsene, Einladung per Code
+  (7 Tage, einmal). Einladen und im Schrank des anderen bauen/vorschlagen/abstimmen braucht `partner` (Abo, Server prüft); beitreten,
+  teilen und Vorschläge annehmen ist kostenlos. Jede Person lädt ihren geteilten Schrank selbst hoch (`<konto>/share/…` in R2: nur
+  freigestellte Bilder + Angaben fürs Outfit, kein Preis/Tagebuch/Marke; persönliches Modell und Ebenen nur mit `shareModel`).
+  App: `src/services/household` (Abgleich, Schrank des Partners im Cache, Vorschläge), Store `household-v1` (Zwischenspeicher, bewusst
+  nicht in der Sicherung), `src/components/household/` (Routen `/household`, `/household/outfit`, `/household/wardrobe`).
+  „Passend zu mir“ = `pairScore`/`rankPairs` (Förmlichkeit + Farben, ohne KI); Anzeige über `Look`/`LayerStack` (Modell nur, wenn alle
+  Ebenen da sind, sonst Collage). Fremde Daten vom Partner immer über `sanitizeSharedWardrobe`. Kein eigener Reiter: eine Zeile im Profil,
+  neuer Vorschlag als Karte auf „Heute“ (geht Reise/Rückblick/Serie vor).
 - Marktplatz (ausgeschaltet bis genug Nutzer): Regeln, Gebühren (10 % + 0,50 € vom Verkäufer) und Fristen der Treuhand in
   `src/domain/market.ts` (App **und** Server), Matching nur in der App (`src/domain/marketMatch.ts`). Server: `server/src/market.ts`
   (Inserate, Kauf, Reklamation, Sperren, Zeitjob alle 15 Min.) + `server/src/stripe.ts` (Stripe Connect, Geld liegt nie bei uns).
@@ -119,6 +129,14 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - `src/theme/` – Design-Tokens. Keine festen Farben/Abstände in Screens, immer Tokens.
 - `src/app/` – nur Routen (Expo Router). Logik gehört nicht in Routen-Dateien.
 - `src/domain/plans.ts` – Abo-Stufen, Preise und Kontingente; einzige Quelle für App **und** Server.
+  Kostenlose Stufe ist dauerhaft (keine Testphase mehr): 40 Teile, 50 Aufnahmen auf Lebenszeit, 1 Vorschlag am Tag nach Jahreszeit
+  (kein Live-Wetter), Kostprobe 3 Shop-Fotos + 2 Anproben. Alles andere sind Abo-Funktionen (`PLAN_FEATURES`, `planHas`): Server prüft
+  mit `requireFeature`/`KIND_FEATURE` (`quota.ts`), App mit `hasFeature`/`useFeature` und zeigt `FeatureGate` (ganze Seite), `PlusRow`
+  (Zeile) oder `MoreWithPlus` (Heute). Neue Abo-Funktion = dort eintragen, nie nur in der App sperren. Gratis-Probezeit im Store
+  (14 Tage, RevenueCat `period_type: TRIAL` → `users.store_trial`): Abo-Funktionen mit kleinen Mengen (`STORE_TRIAL_LIMITS`,
+  `limitsFor`), volle Mengen ab der ersten Zahlung. Kostenkonto ohne Abo: `freeLifetimeUsd`. `trialExpired` gibt es nur noch als
+  Sperre für Massen-Anmeldungen von einer Adresse. Solange es noch keine Käufe gibt: `AUTO_TRIAL_DAYS = "14"` (wrangler.toml) gibt
+  neuen Konten dieselbe Probezeit ohne Store (`introTrial`, endet von selbst in der kostenlosen Stufe); mit RevenueCat auf "0". Einmalige Mengen gelten je Gerät (`inheritLifetimeCounters`).
 - `server/` – Backend (Cloudflare Worker + D1 + R2): anonyme Konten, KI-Proxy mit Kontingenten, RevenueCat-Webhook,
   Cloud-Sicherung. Tests: `cd server && npm test`. Deploy über `.github/workflows/server.yml`.
   Die App nutzt es, sobald `EXPO_PUBLIC_API_URL` gesetzt ist (`src/services/backend`, `src/store/account.ts`);

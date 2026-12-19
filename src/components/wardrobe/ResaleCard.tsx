@@ -10,6 +10,8 @@ import { BRAND_TIER_LABEL, CONDITION_LABEL, estimateResale, formatRange, listing
 import type { Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import { useMarketEnabled } from '@/services/market';
+import { PlusRow } from '@/components/account/PlusRow';
+import { useFeature } from '@/store/account';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -36,6 +38,7 @@ export function ResaleCard({ garment }: { garment: Garment }) {
   const source = garment.newPriceCheck?.source;
   const market = useMarketEnabled();
   const router = useRouter();
+  const valueIncluded = useFeature('value');
 
   const share = async () => {
     const message = `${listing.title}\n\n${listing.body}\n\n${t('Preis: {price} €', { price: listing.price })}`;
@@ -57,6 +60,9 @@ export function ResaleCard({ garment }: { garment: Garment }) {
     useWardrobe.getState().updateGarment(garment.id, { soldPrice: sold });
     setSoldText('');
   };
+
+  // Kostenlose Stufe: statt der Schätzung eine ruhige Zeile zum Abo. Verkauftes bleibt eintragbar, sobald das Abo läuft.
+  if (!valueIncluded) return <PlusRow feature="value" testID="resale-locked" text={t('Was ist dieses Teil noch wert? Die Schätzung gibt es mit Plus.')} />;
 
   return (
     <Card soft style={styles.card} testID="resale-card">

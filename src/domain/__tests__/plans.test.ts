@@ -3,6 +3,12 @@ import { describe, expect, it } from '@jest/globals';
 import {
   DEFAULT_ECONOMICS,
   PLANS,
+  PLAN_FEATURES,
+  STORE_TRIAL_DAYS,
+  STORE_TRIAL_LIMITS,
+  featureLabel,
+  limitsFor,
+  planHas,
   quotaPeriod,
   limitState,
   nextResetAt,
@@ -29,29 +35,53 @@ describe('Abo-Stufen', () => {
     }
   });
 
-  it('Testphase kostet höchstens dreieinhalb Dollar pro Nutzerin (einmalig, inkl. Anpassen ans Modell)', () => {
-    expect(planEconomics(PLANS.free, DEFAULT_ECONOMICS).worstFirstYearUsd).toBeLessThan(3.5);
+  it('kostenlose Stufe kostet je Konto einmalig höchstens anderthalb Dollar und nichts laufend', () => {
+    // 50 Erkennungen, 3 Shop-Fotos, 2 Anproben; kein Anpassen ans Modell, kein persönliches Modell, kein Chat.
+    const free = planEconomics(PLANS.free, DEFAULT_ECONOMICS);
+    expect(free.worstFirstYearUsd + free.chatYearUsd).toBeLessThan(1.5);
+    expect(PLANS.free.limits.maxItems).toBe(40);
+    expect(PLANS.free.limits.newItems).toEqual({ count: 50, lifetime: true });
     expect(PLANS.free.limits.tryOns.lifetime).toBe(true);
-    expect(PLANS.free.trialDays).toBe(14);
-    expect(PLANS.plus.trialDays).toBeUndefined();
+    expect(PLANS.free.limits.styleChat.count).toBe(0);
+    expect(PLANS.free.limits.avatars.count).toBe(0);
+    // Dauerhaft kostenlos: keine Testphase mehr, die abläuft.
+    expect(PLANS.free.trialDays).toBeUndefined();
+    expect(trialStatus(PLANS.free, Date.now())).toBeNull();
   });
 
-  it('Stil-Chat: Testphase bleibt mit allen 15 Fragen unter dreieinhalb Dollar; Abos weisen ihn getrennt aus', () => {
-    const trial = planEconomics(PLANS.free);
-    expect(trial.worstFirstYearUsd + trial.chatYearUsd).toBeLessThan(3.5);
+  it('Abo-Funktionen: kostenlos keine, bezahlt alle', () => {
+    for (const feature of PLAN_FEATURES) {
+      expect(planHas('free', feature)).toBe(false);
+      expect(planHas('plus', feature)).toBe(true);
+      expect(planHas('premium', feature)).toBe(true);
+      expect(featureLabel(feature)).toBeTruthy();
+    }
+  });
+
+  it('Gratis-Probezeit im Store: kleine Probe-Kontingente, Budget unter zweieinhalb Dollar', () => {
+    const l = limitsFor('plus', true);
+    expect(l.shopPhotos).toBe(STORE_TRIAL_LIMITS.shopPhotos);
+    expect(l.tryOns).toEqual({ count: 10, lifetime: true });
+    expect(l.maxItems).toBe(PLANS.plus.limits.maxItems);
+    // Ohne Probezeit und in der kostenlosen Stufe gelten die normalen Werte.
+    expect(limitsFor('plus')).toBe(PLANS.plus.limits);
+    expect(limitsFor('free', true)).toBe(PLANS.free.limits);
+    const e = DEFAULT_ECONOMICS;
+    const usd = STORE_TRIAL_LIMITS.shopPhotos * (e.itemUsd + e.fitUsd) + STORE_TRIAL_LIMITS.tryOns.count * e.tryOnUsd + e.avatarUsd + STORE_TRIAL_LIMITS.styleChat.count * e.chatUsd;
+    expect(usd).toBeLessThan(2.6);
+    expect(STORE_TRIAL_DAYS).toBe(14);
+  });
+
+  it('Stil-Chat: Abos weisen ihn getrennt aus', () => {
     // Offene Entscheidung (Projektleitung): Bei voller Ausnutzung aller Limits plus Chat deckt das Jahresabo
     // die KI-Kosten nicht mehr (Plus ca. 43 $ bei 38,6 $ netto, auch mit 40 statt 60 Fragen). Darum steht der Chat hier getrennt.
     expect(planEconomics(PLANS.plus).chatYearUsd).toBeCloseTo(40 * 12 * DEFAULT_ECONOMICS.chatUsd);
     expect(planEconomics(PLANS.premium).chatYearUsd).toBeCloseTo(120 * 12 * DEFAULT_ECONOMICS.chatUsd);
   });
 
-  it('Testphase: Tage bis zum Ende, danach vorbei', () => {
-    const start = Date.UTC(2026, 11, 1, 10);
+  it('Testphasen-Anzeige (alte Daten): Beschriftung der Resttage', () => {
     const day = 24 * 60 * 60 * 1000;
-    expect(trialStatus(PLANS.plus, start)).toBeNull();
-    expect(trialStatus(PLANS.free, start, start)).toEqual({ endsAt: start + 14 * day, daysLeft: 14, expired: false });
-    expect(trialStatus(PLANS.free, start, start + 13 * day + 1)?.daysLeft).toBe(1);
-    expect(trialStatus(PLANS.free, start, start + 14 * day)).toMatchObject({ daysLeft: 0, expired: true });
+    expect(trialStatus(PLANS.plus, Date.now())).toBeNull();
     expect(trialLeftLabel({ endsAt: Date.now() + 3 * day - 1000, daysLeft: 3, expired: false })).toBe('noch 3 Tage');
     expect(trialLeftLabel({ endsAt: Date.now() + 1000, daysLeft: 1, expired: false })).toBe('endet heute');
     expect(trialLeftLabel({ endsAt: 0, daysLeft: 0, expired: true })).toBe('vorbei');
@@ -74,15 +104,14 @@ describe('Abo-Stufen', () => {
     expect(yearlyPerMonth(PLANS.plus)).toBe('4,99 €');
     expect(yearlySavingPercent(PLANS.plus)).toBe(28);
     expect(yearlyPerMonth(PLANS.free)).toBeNull();
-    expect(planFeatures(PLANS.free)[0]).toBe('14 Tage alles kostenlos ausprobieren');
-    expect(planFeatures(PLANS.free)).toContain('Platz für 25 Teile');
+    expect(planFeatures(PLANS.free)[0]).toBe('Platz für 40 Teile');
+    expect(planFeatures(PLANS.free)).toContain('Jeden Tag ein Outfit-Vorschlag');
     expect(planFeatures(PLANS.plus)).toContain('40 Anproben im Studio pro Monat');
-    expect(planFeatures(PLANS.free)).toContain('5 Shop-Fotos und 5 Anproben im Studio');
+    expect(planFeatures(PLANS.free)).toContain('3 Shop-Fotos und 2 Anproben zum Ausprobieren');
     expect(planFeatures(PLANS.plus)).toContain('Stilberatung im Chat: 40 Fragen pro Monat');
     expect(planFeatures(PLANS.premium)).toContain('Stilberatung im Chat: 120 Fragen pro Monat');
-    expect(planFeatures(PLANS.free)).toContain('15 Fragen an deine Stylistin');
-    // Stil-Fragen: Testphase einmalig 15, Abos je Monat 40 bzw. 120
-    expect(PLANS.free.limits.styleChat).toEqual({ count: 15, lifetime: true });
+    // Stil-Fragen: kostenlos keine, Abos je Monat 40 bzw. 120
+    expect(PLANS.free.limits.styleChat).toEqual({ count: 0, lifetime: true });
     expect(PLANS.plus.limits.styleChat).toEqual({ count: 40, lifetime: false });
     expect(PLANS.premium.limits.styleChat).toEqual({ count: 120, lifetime: false });
   });

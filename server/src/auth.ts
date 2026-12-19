@@ -1,4 +1,5 @@
-import { PLANS, trialStatus, type BillingPeriod, type PlanId } from '../../src/domain/plans';
+import { leaveHousehold } from './household';
+import { PLANS, type BillingPeriod, type PlanId } from '../../src/domain/plans';
 
 import { guardConfig, logEvent } from './guard';
 import { HttpError, json, randomToken, readJson, sha256, type Env } from './http';
@@ -21,8 +22,12 @@ export interface User {
   trialEndsAt: number | null;
   /** Testphase vorbei und kein Abo: keine KI-Leistungen mehr. */
   trialExpired: boolean;
-  /** Konto ist schon einem Gerät zugeordnet (Schutz gegen Mehrfach-Testphasen). */
+  /** Konto ist schon einem Gerät zugeordnet (einmalige Kontingente gelten je Gerät, auch nach Neuinstallation). */
   hasDevice: boolean;
+  /** Gratis-Probezeit im Store läuft: Stufe aktiv, aber mit den kleineren Probe-Kontingenten. */
+  storeTrial: boolean;
+  /** Einstiegs-Probezeit ohne Store (endet von selbst in der kostenlosen Stufe). */
+  introTrial: boolean;
 }
 
 interface UserRow {
@@ -33,25 +38,36 @@ interface UserRow {
   created_at: number;
   trial_started_at: number | null;
   device_hash: string | null;
+  store_trial?: number | null;
 }
 
-/** Gültige Stufe: abgelaufene Abos fallen auf die (meist schon beendete) Testphase zurück. */
-export function toUser(row: UserRow, now = Date.now()): User {
+/**
+ * Gültige Stufe: abgelaufene Abos fallen auf die dauerhaft kostenlose Stufe zurück.
+ * `trialExpired` gibt es nur noch als Sperre für Massen-Anmeldungen von einer Adresse (Beginn 0): dort keine kostenlose KI.
+ */
+export function toUser(row: UserRow, env?: Pick<Env, 'AUTO_TRIAL_DAYS'>, now = Date.now()): User {
   const active = row.plan !== 'free' && row.plan in PLANS && (row.plan_expires_at == null || row.plan_expires_at > now);
-  const trial = active ? null : trialStatus(PLANS.free, row.trial_started_at ?? row.created_at, now);
+  const blocked = row.trial_started_at === 0;
+  // Einstiegs-Probezeit ohne Store (AUTO_TRIAL_DAYS): solange es noch keine Käufe gibt, testen neue Konten Plus mit den
+  // kleinen Mengen der Probezeit; danach gilt die kostenlose Stufe. Je Gerät einmal (Beginn wandert mit dem Gerät).
+  const days = Number(env?.AUTO_TRIAL_DAYS ?? 0);
+  const introEnds = !active && !blocked && days > 0 ? (row.trial_started_at ?? row.created_at) + days * 86400_000 : 0;
+  const intro = introEnds > now;
   return {
     id: row.id,
-    plan: active ? (row.plan as PlanId) : 'free',
-    billingPeriod: active ? ((row.billing_period as BillingPeriod | null) ?? 'month') : null,
-    planExpiresAt: active ? row.plan_expires_at : null,
+    plan: active ? (row.plan as PlanId) : intro ? 'plus' : 'free',
+    billingPeriod: active ? ((row.billing_period as BillingPeriod | null) ?? 'month') : intro ? 'year' : null,
+    planExpiresAt: active ? row.plan_expires_at : intro ? introEnds : null,
     createdAt: row.created_at,
-    trialEndsAt: trial?.endsAt ?? null,
-    trialExpired: trial?.expired ?? false,
+    trialEndsAt: null,
+    trialExpired: !active && blocked,
     hasDevice: !!row.device_hash,
+    storeTrial: intro || (active && !!row.store_trial),
+    introTrial: intro,
   };
 }
 
-const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash';
+const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash, store_trial';
 
 /** Neue Konten je IP-Adresse und Tag, ab denen keine neue Testphase mehr vergeben wird (WLAN-Haushalte bleiben weit darunter). */
 export const SIGNUPS_PER_IP_DAY = 20;
@@ -99,7 +115,7 @@ export async function linkDevice(env: Env, user: User, device: string | null): P
   const start = await claimTrial(env, hash, row.trial_started_at ?? row.created_at);
   await env.DB.prepare('UPDATE users SET device_hash = ?, trial_started_at = ? WHERE id = ?').bind(hash, start, user.id).run();
   await inheritLifetimeCounters(env, user.id, hash);
-  return toUser({ ...row, device_hash: hash, trial_started_at: start });
+  return toUser({ ...row, device_hash: hash, trial_started_at: start }, env);
 }
 
 export async function authenticate(request: Request, env: Env): Promise<User> {
@@ -108,12 +124,12 @@ export async function authenticate(request: Request, env: Env): Promise<User> {
   if (!token.startsWith('ks_')) throw new HttpError(401, 'authentication_error', 'Nicht angemeldet.');
   const row = await env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE token_hash = ?`).bind(await sha256(token)).first<UserRow>();
   if (!row) throw new HttpError(401, 'authentication_error', 'Anmeldung abgelaufen. Bitte die App neu starten.');
-  return toUser(row);
+  return toUser(row, env);
 }
 
 export async function getUser(env: Env, id: string): Promise<User | null> {
   const row = await env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).bind(id).first<UserRow>();
-  return row ? toUser(row) : null;
+  return row ? toUser(row, env) : null;
 }
 
 /**
@@ -225,6 +241,8 @@ export async function recover(request: Request, env: Env): Promise<Response> {
 
 /** DELETE /v1/me – Konto mit allen Daten löschen (Pflicht in beiden Stores). */
 export async function deleteAccount(env: Env, user: User): Promise<Response> {
+  // Haushalt verlassen (geteilter Schrank und Vorschläge weg), bevor das Konto verschwindet.
+  await leaveHousehold(env, user.id);
   let cursor: string | undefined;
   do {
     const list = await env.BACKUP.list({ prefix: `${user.id}/`, cursor });

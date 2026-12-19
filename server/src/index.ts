@@ -5,6 +5,7 @@ import { backupInfo, deleteBackup, deleteBackupFile, getBackup, listBackupFiles,
 import { adminSetPlan, revenueCatWebhook } from './billing';
 import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listInbox, pairExtension, postInbox, unpairExtensions } from './inbox';
 import { adminGuardReset, adminGuardStatus, adminGuardUpdate, runGuardJobs } from './guard';
+import { householdRoute } from './household';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
 import {
   adminBan,
@@ -49,6 +50,7 @@ import { deleteGarment, quotaStatus, syncGarments } from './quota';
  * - Cloud-Sicherung: Schrank und Bilder in R2
  * - Marktplatz mit Käuferschutz (ausgeschaltet bis MARKET_ENABLED, siehe market.ts)
  * - Bestellmails weiterleiten → Teile (ausgeschaltet bis MAIL_DOMAIN, siehe mail.ts)
+ * - Haushalt: Partner verknüpfen, Schrank teilen, Outfits vorschlagen (siehe household.ts)
  * - Freundinnen-Abstimmung /p/<id> und Einladungsbonus (ausgeschaltet bis POLLS_ENABLED, siehe polls.ts)
  */
 
@@ -136,6 +138,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (path.startsWith('/v1/market/')) return marketRoute(request, env, user, path, method);
   if (path.startsWith('/v1/polls') || path.startsWith('/v1/referral')) {
     const res = await pollsApiRoute(request, env, user, path, method);
+    if (res) return res;
+  }
+
+  if (path.startsWith('/v1/household')) {
+    const res = await householdRoute(request, env, user, path, method);
     if (res) return res;
   }
 

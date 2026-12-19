@@ -59,8 +59,8 @@ const LOW_QUOTA = 5;
 function quotaText(lifetime: boolean, limit: number | null | undefined, resetAt?: number): string {
   if (lifetime)
     return limit != null
-      ? t('Deine {limit} Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter, dein Verlauf bleibt lesbar.', { limit })
-      : t('Deine Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter, dein Verlauf bleibt lesbar.');
+      ? t('Deine {limit} Stil-Fragen der Probezeit sind aufgebraucht. Nach der ersten Zahlung geht die Beratung weiter, dein Verlauf bleibt lesbar.', { limit })
+      : t('Deine Stil-Fragen der Probezeit sind aufgebraucht. Nach der ersten Zahlung geht die Beratung weiter, dein Verlauf bleibt lesbar.');
   if (!resetAt) return t('Deine Stil-Fragen für diesen Monat sind aufgebraucht. Dein Verlauf bleibt lesbar.');
   const d = new Date(resetAt);
   return t('Deine Stil-Fragen für diesen Monat sind aufgebraucht. Ab dem {day}. {month} geht es weiter, dein Verlauf bleibt lesbar.', {
@@ -401,7 +401,7 @@ export function ChatScreen() {
           {quotaLeft != null && quotaLeft > 0 && quotaLeft <= LOW_QUOTA && !blocked ? (
             <Txt variant="caption" testID="chat-quota-left" style={styles.quotaLeft}>
               {quota?.lifetime
-                ? tp(quotaLeft, 'Noch 1 Stil-Frage in der Testphase', 'Noch {count} Stil-Fragen in der Testphase')
+                ? tp(quotaLeft, 'Noch 1 Stil-Frage in der Probezeit', 'Noch {count} Stil-Fragen in der Probezeit')
                 : tp(quotaLeft, 'Noch 1 Stil-Frage in diesem Monat', 'Noch {count} Stil-Fragen in diesem Monat')}
             </Txt>
           ) : null}

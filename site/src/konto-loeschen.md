@@ -26,7 +26,7 @@ deines Store-Kontos und ungefähr, seit wann du Tuckly nutzt. Wir löschen das K
 
 ## Was bleibt
 
-- Ein nicht umkehrbarer Gerätehash, damit die kostenlose Testphase nicht mehrfach genutzt werden kann (ohne Bezug zu deinen Daten).
+- Ein nicht umkehrbarer Gerätehash, damit die kostenlosen Kontingente nicht mehrfach genutzt werden können (ohne Bezug zu deinen Daten).
 - Abrechnungsdaten bei Apple bzw. Google: Diese liegen bei den Stores und unterliegen dort gesetzlichen Aufbewahrungsfristen.
   Ein laufendes Abo kündigst du in den Abo-Einstellungen deines Stores; das Löschen des Kontos kündigt es nicht automatisch.
 - Protokolle zur Missbrauchsabwehr mit gekürzter Kennung, die nach spätestens 90 Tagen automatisch gelöscht werden.

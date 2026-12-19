@@ -33,16 +33,16 @@ Für alle Fragen zum Datenschutz erreichst du uns unter support@tuckly.de.
 
 Beim ersten Start erzeugt die App ein Konto mit zufälliger Kennung (z. B. `u_…`) und einem geheimen Zugangsschlüssel, der im sicheren
 Speicher deines Geräts liegt. Auf unserem Server speichern wir: Kontokennung, Hash des Zugangsschlüssels, Erstellungsdatum, Abo-Stufe
-und -Laufzeit, Beginn der Testphase, Zählerstände (z. B. Zahl der erkannten Teile, Anproben) und die Kosten der KI-Aufrufe.
+und -Laufzeit, Probezeit-Stand, Zählerstände (z. B. Zahl der erkannten Teile, Anproben) und die Kosten der KI-Aufrufe.
 
-Damit die kostenlose Testphase nur einmal je Gerät genutzt werden kann, übermittelt die App eine Gerätekennung
+Damit die kostenlosen Kontingente nur einmal je Gerät genutzt werden können, übermittelt die App eine Gerätekennung
 (Android: Android-ID; iOS: eine zufällige, nur auf diesem Gerät gespeicherte Kennung). Auf dem Server speichern wir davon **nur einen
-nicht umkehrbaren Hash**. Dieser Hash bleibt auch nach einer Kontolöschung in einer Liste „Gerät hatte bereits eine Testphase“
-(ohne Bezug zu Kontodaten) erhalten, damit Testphase und Einladungsbonus nicht durch Löschen und Neuanlegen mehrfach genutzt werden.
+nicht umkehrbaren Hash**. Dieser Hash bleibt auch nach einer Kontolöschung in einer Liste „Gerät ist bereits bekannt“
+(ohne Bezug zu Kontodaten) erhalten, damit kostenlose Kontingente und Einladungsbonus nicht durch Löschen und Neuanlegen mehrfach genutzt werden.
 
 - Zweck: Bereitstellung der App, Abrechnung der Kontingente, Missbrauchsschutz.
-- Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag/Nutzung der App); für die Testphasen-Sperre Art. 6 Abs. 1 lit. f DSGVO
-  (berechtigtes Interesse, die kostenlose Testphase vor Mehrfachnutzung zu schützen). Der Zugriff auf die Gerätekennung erfolgt
+- Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag/Nutzung der App); für die Gerätebindung der kostenlosen Kontingente Art. 6 Abs. 1 lit. f DSGVO
+  (berechtigtes Interesse, die kostenlosen Kontingente vor Mehrfachnutzung zu schützen). Der Zugriff auf die Gerätekennung erfolgt
   nach § 25 Abs. 2 Nr. 2 TDDDG, weil er für den von dir gewünschten Dienst unbedingt erforderlich ist.
 
 **Wiederherstellungscode:** Auf Wunsch erzeugt die App einen Code, mit dem du dein Konto auf ein neues Gerät mitnimmst. Wir speichern
@@ -92,7 +92,7 @@ Foto hochladen möchtest, kannst du das mitgelieferte Standard-Modell nutzen.
     Training verwendet und 55 Tage zur Missbrauchserkennung gespeichert.
   - Mit beiden Anbietern gelten deren Bedingungen zur Auftragsverarbeitung (Art. 28 DSGVO).
 - Unser Server speichert die Bilder bei der Weiterleitung an die KI-Dienste **nicht**; er zählt nur Kosten und Kontingent.
-  (Gespeichert werden Bilder nur in den Funktionen, die das ausdrücklich beschreiben: Cloud-Sicherung, Shop-Eingang, Abstimmung, Marktplatz.)
+  (Gespeichert werden Bilder nur in den Funktionen, die das ausdrücklich beschreiben: Cloud-Sicherung, Shop-Eingang, Abstimmung, Marktplatz, Partner-Verknüpfung.)
 - KI-erzeugte Bilder (Shop-Fotos, persönliches Modell, Anproben) sind in der App als „KI-generiert“ gekennzeichnet. Über diese
   Kennzeichnung kannst du ein unpassendes oder anstößiges Ergebnis per E-Mail an support@tuckly.de melden.
 
@@ -234,10 +234,29 @@ Adresse in unserer Liste bei Brevo; Brevo speichert dazu Zeitpunkt und IP-Adress
 schreiben wir dir nichts weiter.
 Wir löschen deine Adresse, wenn du dich abmeldest, spätestens 6 Monate nach der Start-Nachricht.
 
+### 3.18 Partner verknüpfen (freiwillig)
+
+Du kannst deinen Kleiderschrank mit **einer** weiteren Person verbinden („Partner & Familie“). Dafür erzeugt eine von euch einen
+Einladungscode (7 Tage gültig, einmal einlösbar; wir speichern nur einen Hash davon), die andere gibt ihn ein. Dabei verarbeiten wir:
+
+- den **Namen**, den du für die Verknüpfung angibst (Vorname oder Spitzname, frei wählbar), und deine Freigaben,
+- deinen **geteilten Schrank**, solange du „Meinen Schrank teilen“ eingeschaltet hast: die freigestellten Bilder deiner Teile und die
+  Angaben, die ein Outfit braucht (Art, Farben, Muster, Passform, Jahreszeit, Anlässe, wie oft getragen). **Nicht** geteilt werden Tagebuch,
+  Preise, Marken, Notizen, Originalfotos und aussortierte Teile. Dein persönliches Studio-Modell (ein KI-Bild von dir) wird nur
+  geteilt, wenn du den eigenen Schalter „Mein Modell teilen“ einschaltest; dann auch die daran angepassten Teil-Ebenen,
+- **Outfit-Vorschläge** zwischen euch (Kennungen der Teile, optional eine kurze Nachricht).
+
+Empfänger ist ausschließlich die Person, mit der du dich verbunden hast. Die Daten liegen auf unserem Server bei Cloudflare.
+Schaltest du das Teilen aus, löschen wir deinen geteilten Schrank sofort vom Server; löst eine von euch die Verknüpfung oder löscht
+ihr Konto, löschen wir zusätzlich alle Vorschläge. Bilder, die die App der anderen Person schon geladen hat, entfernt sie beim
+nächsten Abgleich aus ihrem Zwischenspeicher. Vorschläge löschen wir spätestens nach 30 Tagen.
+Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Funktion, die du selbst einschaltest).
+
 ## 4. Empfänger und Übermittlung in Drittländer
 
 Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo,
-sowie Apple bzw. Google als Stores und – nur beim Marktplatz – Stripe und die jeweilige Vertragspartnerin.
+sowie Apple bzw. Google als Stores und – nur beim Marktplatz – Stripe und die jeweilige Vertragspartnerin. Wenn du deinen Schrank
+mit einer Person verknüpfst (3.18), sieht diese Person, was du für sie freigibst.
 
 Einige Anbieter haben ihren Sitz in den USA oder verarbeiten Daten dort. Die Übermittlung stützt sich auf den
 **Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework** (Art. 45 DSGVO), soweit der Anbieter zertifiziert ist,
@@ -249,8 +268,9 @@ und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 - Konto auf dem Server: bis du das Konto löschst.
 - Cloud-Sicherung: bis du sie oder dein Konto löschst.
 - Abstimmungen: Bilder und Stimmen 7 Tage, Endergebnis weitere 30 Tage.
+- Partner-Verknüpfung: geteilter Schrank, bis du das Teilen ausschaltest oder die Verknüpfung endet; Vorschläge höchstens 30 Tage; Einladungscode 7 Tage.
 - Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.
-- Missbrauchsprotokoll: 90 Tage. Hashes von Geräten mit beendeter Testphase: solange die Testphase angeboten wird.
+- Missbrauchsprotokoll: 90 Tage. Hashes bekannter Geräte: solange es kostenlose Kontingente gibt.
 - KI-Anbieter: siehe 3.3. Abrechnungsdaten: gesetzliche Fristen (bis zu 10 Jahre).
 
 ## 6. Deine Rechte
@@ -269,7 +289,7 @@ Bayerisches Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ans
 ### Widerspruchsrecht (Art. 21 DSGVO)
 
 **Verarbeiten wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO), etwa beim Missbrauchsschutz, bei der
-Testphasen-Sperre oder bei Absturzberichten, kannst du jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben,
+Gerätebindung der kostenlosen Kontingente oder bei Absturzberichten, kannst du jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben,
 widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende schutzwürdige Gründe nachweisen, die deine
 Interessen überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Absturzberichte
 kannst du direkt in der App ausschalten; für alles andere genügt eine E-Mail an support@tuckly.de.**

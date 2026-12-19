@@ -25,11 +25,13 @@ import { useMailEnabled } from '@/services/mail/import';
 import { PlanSection } from '@/components/account/PlanSection';
 import { SummaryCard } from '@/components/account/SummaryCard';
 import { openTripPlanner } from '@/components/trip/TripEntry';
+import { useHousehold, useHouseholdAvailable } from '@/services/household';
 import { isBackendMode } from '@/services/backend/api';
 import { AI_MODELS, isAiConfigured, isStudioConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { useWeather } from '@/store/weather';
 import { colors, radius, spacing } from '@/theme';
+import { useFeature } from '@/store/account';
 import { locale, t, tp } from '@/i18n';
 
 import { confirmAction } from './confirm';
@@ -96,6 +98,7 @@ export function ProfileScreen() {
           <RemindersSection />
         </Section>
         <WeatherSection />
+        <HouseholdRow />
         {backend ? (
           <>
             <ShopSourcesSection />
@@ -145,6 +148,29 @@ export function ProfileScreen() {
   );
 }
 
+/**
+ * „Partner & Familie“: eine neutrale Zeile, nur wenn der Server die Funktion anbietet. Wer allein ist, sieht nichts
+ * weiter; verbunden steht hier der Name, neue Vorschläge als Zahl.
+ */
+function HouseholdRow() {
+  const router = useRouter();
+  const available = useHouseholdAvailable();
+  const household = useHousehold();
+  if (!available) return null;
+  const value = household?.partner
+    ? household.newSuggestions
+      ? tp(household.newSuggestions, '{count} neuer Vorschlag', '{count} neue Vorschläge')
+      : household.partner.name
+    : household
+      ? t('Einladung offen')
+      : t('verbinden');
+  return (
+    <Section title={t('Gemeinsam')}>
+      <LinkRow testID="profile-household" icon="people-outline" label={t('Partner & Familie')} value={value} onPress={() => router.push('/household' as never)} />
+    </Section>
+  );
+}
+
 /** Marktplatz: nur sichtbar, wenn der Server ihn für dieses Konto eingeschaltet hat. */
 function MarketSection() {
   const router = useRouter();
@@ -173,16 +199,19 @@ function InviteBlock() {
 function WeatherSection() {
   const router = useRouter();
   const city = useWeather((s) => s.city);
+  // Kostenlose Stufe: ehrlich dazusagen, dass beides zum Abo gehört (die Seiten zeigen dann das Angebot).
+  const weatherIncluded = useFeature('liveWeather');
+  const tripIncluded = useFeature('trip');
   return (
     <Section title={t('Wetter und Reisen')}>
       <LinkRow
         testID="profile-weather"
         icon="partly-sunny-outline"
         label={t('Ort fürs Wetter')}
-        value={city ? city.name : t('festlegen')}
+        value={!weatherIncluded ? t('mit Plus') : city ? city.name : t('festlegen')}
         onPress={() => router.push('/weather' as never)}
       />
-      <LinkRow testID="profile-trips" icon="briefcase-outline" label={t('Koffer packen')} value={t('Outfits und Packliste')} onPress={openTripPlanner} divider />
+      <LinkRow testID="profile-trips" icon="briefcase-outline" label={t('Koffer packen')} value={tripIncluded ? t('Outfits und Packliste') : t('mit Plus')} onPress={openTripPlanner} divider />
     </Section>
   );
 }
@@ -190,6 +219,9 @@ function WeatherSection() {
 /** „Aus Shops“: Bestellungen per Mail und Browser-Erweiterung als zwei aufklappbare Zeilen. */
 function ShopSourcesSection() {
   const mail = useMailEnabled();
+  // Shop-Anprobe und Bestellmails gehören zum Abo: ohne sie bleibt das Profil ruhiger.
+  const included = useFeature('shopTryOn');
+  if (!included) return null;
   return (
     <Section title={t('Aus Shops')}>
       <MailSection />

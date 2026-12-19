@@ -40,21 +40,27 @@ insbesondere nicht bei Störungen der KI-Anbieter, Wartung oder Missbrauchsschut
 (1) Tuckly legt beim ersten Start ein anonymes Konto an. Du bist dafür verantwortlich, deinen Wiederherstellungscode sicher aufzubewahren;
 ohne ihn können wir ein Konto auf einem neuen Gerät nicht wiederherstellen.
 
-(2) Je Person ist eine kostenlose Testphase erlaubt. Das Umgehen von Kontingenten, Testphasen oder Sperren (z. B. durch mehrere Konten,
+(2) Die kostenlosen Kontingente und die Gratis-Probezeit eines Abos gelten je Person einmal. Das Umgehen von Kontingenten, Probezeiten oder Sperren (z. B. durch mehrere Konten,
 Manipulation von Gerätekennungen oder automatisierte Zugriffe) ist untersagt.
 
 (3) Du kannst dein Konto jederzeit in der App löschen.
 
-## Teil B – Testphase und Abos
+## Teil B – Kostenlose Nutzung und Abos
 
-### § 4 Testphase
+### § 4 Kostenlose Nutzung und Probezeit
 
-(1) Neue Nutzerinnen erhalten eine **kostenlose Testphase von 14 Tagen** mit begrenztem Umfang (derzeit bis zu 25 Teile sowie eine
-begrenzte Zahl an Shop-Fotos und Anproben, siehe Übersicht in der App). Die Testphase endet automatisch und **geht nicht von selbst in
-ein kostenpflichtiges Abo über.**
+(1) Tuckly lässt sich **dauerhaft kostenlos** in begrenztem Umfang nutzen (derzeit Platz für bis zu 40 Teile, ein Outfit-Vorschlag am
+Tag nach Jahreszeit, Tagebuch sowie einmalig wenige Shop-Fotos und Anproben zum Ausprobieren, siehe Übersicht in der App). Die kostenlose
+Nutzung **geht nicht von selbst in ein kostenpflichtiges Abo über.** Den Umfang der kostenlosen Nutzung können wir für die Zukunft
+ändern; bereits aufgenommene Teile bleiben erhalten.
 
-(2) Nach Ablauf sind KI-Funktionen sowie „Heute“ und „Studio“ gesperrt. Dein Schrank, das Tagebuch und deine Daten bleiben sichtbar und
-werden nicht gelöscht.
+(2) Funktionen wie Studio und Anprobe, Vorschläge nach dem Wetter von heute, Koffer packen, Wochenplan, Stilberatung, Shop-Anprobe,
+Schrankwert und Cloud-Sicherung gehören zu den Abos. Ohne Abo bleiben dein Schrank, das Tagebuch und deine Daten sichtbar und werden
+nicht gelöscht.
+
+(3) Bieten die Stores für ein Abo eine **Gratis-Probezeit** an (derzeit 14 Tage), siehst du Dauer und Preis vor dem Abschluss im Store.
+Kündigst du nicht vor ihrem Ende, beginnt das kostenpflichtige Abo. In der Probezeit gelten kleinere Mengen für KI-Bilder (siehe
+Übersicht in der App); die vollen Mengen gelten ab der ersten Zahlung.
 
 ### § 5 Abos, Preise, Kontingente
 
@@ -91,7 +97,7 @@ Bei Abos über digitale Dienstleistungen gilt § 356 Abs. 4 BGB entsprechend.
 
 ### § 7 Ende der Nutzung
 
-Kündigst du dein Abo, läuft es bis zum Ende der bezahlten Laufzeit; danach gilt der Stand nach Ende der Testphase (§ 4 Abs. 2).
+Kündigst du dein Abo, läuft es bis zum Ende der bezahlten Laufzeit; danach gilt die kostenlose Nutzung (§ 4).
 Löschst du dein Konto, enden laufende Abos **nicht automatisch** – bitte kündige sie zusätzlich im Store.
 
 ## Teil C – Inhalte und Verhalten
