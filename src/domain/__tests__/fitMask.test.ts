@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { fitMask, MIN_COVERAGE } from '../fitMask';
+import { fitMask, MIN_COVERAGE, refineLayer } from '../fitMask';
 
 const W = 120;
 const H = 240;
@@ -156,3 +156,26 @@ function greenMatte(x0: number, y0: number, x1: number, y1: number, dressed: Uin
   }
   return m;
 }
+
+describe('refineLayer: Abdeckung', () => {
+  it('Teil schmaler als der Körper: Der Rand deckt voll mit Hintergrundfarbe statt Hautsaum', () => {
+    const base = scene();
+    // Oberteil x 50..70, daneben zeigt das KI-Bild Hintergrund, wo im Basisbild Körper war (x 45..50 und 70..75).
+    const dressed = scene({ x0: 45, y0: 50, x1: 75, y1: 130, rgb: [235, 235, 235] });
+    for (let y = 50; y < 130; y++) {
+      for (let x = 50; x < 70; x++) {
+        const i = (y * W + x) * 4;
+        dressed[i] = 30;
+        dressed[i + 1] = 60;
+        dressed[i + 2] = 160;
+      }
+    }
+    const r = fitMask(base, dressed, W, H, 'tops');
+    const layer = refineLayer(base, dressed, r.alpha, W, H, 'tops');
+    const i = (90 * W + 47) * 4;
+    expect(layer.rgba[i + 3]).toBe(255);
+    // Farbe des Hintergrunds, nicht Haut (200/160/130)
+    expect(Math.abs(layer.rgba[i] - layer.rgba[i + 2])).toBeLessThan(12);
+    expect(layer.rgba[i]).toBeGreaterThan(215);
+  });
+});
