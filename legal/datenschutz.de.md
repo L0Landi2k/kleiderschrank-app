@@ -33,16 +33,16 @@ Für alle Fragen zum Datenschutz erreichst du uns unter support@tuckly.de.
 
 Beim ersten Start erzeugt die App ein Konto mit zufälliger Kennung (z. B. `u_…`) und einem geheimen Zugangsschlüssel, der im sicheren
 Speicher deines Geräts liegt. Auf unserem Server speichern wir: Kontokennung, Hash des Zugangsschlüssels, Erstellungsdatum, Abo-Stufe
-und -Laufzeit, Beginn der Testphase, Zählerstände (z. B. Zahl der erkannten Teile, Anproben) und die Kosten der KI-Aufrufe.
+und -Laufzeit, Probezeit-Stand, Zählerstände (z. B. Zahl der erkannten Teile, Anproben) und die Kosten der KI-Aufrufe.
 
-Damit die kostenlose Testphase nur einmal je Gerät genutzt werden kann, übermittelt die App eine Gerätekennung
+Damit die kostenlosen Kontingente nur einmal je Gerät genutzt werden können, übermittelt die App eine Gerätekennung
 (Android: Android-ID; iOS: eine zufällige, nur auf diesem Gerät gespeicherte Kennung). Auf dem Server speichern wir davon **nur einen
-nicht umkehrbaren Hash**. Dieser Hash bleibt auch nach einer Kontolöschung in einer Liste „Gerät hatte bereits eine Testphase“
-(ohne Bezug zu Kontodaten) erhalten, damit Testphase und Einladungsbonus nicht durch Löschen und Neuanlegen mehrfach genutzt werden.
+nicht umkehrbaren Hash**. Dieser Hash bleibt auch nach einer Kontolöschung in einer Liste „Gerät ist bereits bekannt“
+(ohne Bezug zu Kontodaten) erhalten, damit kostenlose Kontingente und Einladungsbonus nicht durch Löschen und Neuanlegen mehrfach genutzt werden.
 
 - Zweck: Bereitstellung der App, Abrechnung der Kontingente, Missbrauchsschutz.
-- Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag/Nutzung der App); für die Testphasen-Sperre Art. 6 Abs. 1 lit. f DSGVO
-  (berechtigtes Interesse, die kostenlose Testphase vor Mehrfachnutzung zu schützen). Der Zugriff auf die Gerätekennung erfolgt
+- Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag/Nutzung der App); für die Gerätebindung der kostenlosen Kontingente Art. 6 Abs. 1 lit. f DSGVO
+  (berechtigtes Interesse, die kostenlosen Kontingente vor Mehrfachnutzung zu schützen). Der Zugriff auf die Gerätekennung erfolgt
   nach § 25 Abs. 2 Nr. 2 TDDDG, weil er für den von dir gewünschten Dienst unbedingt erforderlich ist.
 
 **Wiederherstellungscode:** Auf Wunsch erzeugt die App einen Code, mit dem du dein Konto auf ein neues Gerät mitnimmst. Wir speichern
@@ -250,7 +250,7 @@ und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 - Cloud-Sicherung: bis du sie oder dein Konto löschst.
 - Abstimmungen: Bilder und Stimmen 7 Tage, Endergebnis weitere 30 Tage.
 - Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.
-- Missbrauchsprotokoll: 90 Tage. Hashes von Geräten mit beendeter Testphase: solange die Testphase angeboten wird.
+- Missbrauchsprotokoll: 90 Tage. Hashes bekannter Geräte: solange es kostenlose Kontingente gibt.
 - KI-Anbieter: siehe 3.3. Abrechnungsdaten: gesetzliche Fristen (bis zu 10 Jahre).
 
 ## 6. Deine Rechte
@@ -269,7 +269,7 @@ Bayerisches Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ans
 ### Widerspruchsrecht (Art. 21 DSGVO)
 
 **Verarbeiten wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO), etwa beim Missbrauchsschutz, bei der
-Testphasen-Sperre oder bei Absturzberichten, kannst du jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben,
+Gerätebindung der kostenlosen Kontingente oder bei Absturzberichten, kannst du jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben,
 widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende schutzwürdige Gründe nachweisen, die deine
 Interessen überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Absturzberichte
 kannst du direkt in der App ausschalten; für alles andere genügt eine E-Mail an support@tuckly.de.**

@@ -29,17 +29,23 @@ protection). Local features keep working offline.
 
 (1) Tuckly creates an anonymous account on first launch. Keep your recovery code safe; without it we cannot restore your account on a new
 device.
-(2) One free trial per person. Circumventing quotas, trials or bans (multiple accounts, manipulating device identifiers, automated access)
+(2) Free quotas and a subscription's free trial apply once per person. Circumventing quotas, trials or bans (multiple accounts, manipulating device identifiers, automated access)
 is prohibited.
 (3) You can delete your account in the app at any time.
 
-## Part B – Trial and subscriptions
+## Part B – Free use and subscriptions
 
-### 4. Trial
+### 4. Free use and trial
 
-(1) New users get a **free 14-day trial** with limited scope (currently up to 25 items and a limited number of shop photos and try-ons,
-see the app). The trial ends automatically and **does not convert into a paid subscription.**
-(2) Afterwards, AI features as well as "Today" and "Studio" are locked. Your wardrobe, diary and data remain visible and are not deleted.
+(1) Tuckly can be used **free of charge permanently** within limits (currently room for up to 40 items, one outfit suggestion per day
+based on the season, the diary, and a small one-time number of shop photos and try-ons, see the app). Free use **does not convert into a
+paid subscription.** We may change the scope of free use for the future; items you have already added remain.
+(2) Features such as Studio and try-on, suggestions for today's weather, trip packing, week plan, style advice, shop try-on, wardrobe
+value and cloud backup are part of the subscriptions. Without a subscription your wardrobe, diary and data remain visible and are not
+deleted.
+(3) Where the stores offer a **free trial** for a subscription (currently 14 days), you see its length and the price in the store before
+you subscribe. Unless you cancel before it ends, the paid subscription begins. During the trial smaller quotas for AI images apply (see
+the app); full quotas apply from the first payment.
 
 ### 5. Subscriptions, prices, quotas
 
@@ -62,7 +68,7 @@ withdrawal period ends and acknowledge that you thereby lose your right (§ 356(
 
 ### 7. End of use
 
-If you cancel, your subscription runs until the end of the paid term; afterwards the post-trial state applies (4(2)). Deleting your
+If you cancel, your subscription runs until the end of the paid term; afterwards free use applies (section 4). Deleting your
 account does **not** cancel store subscriptions – please cancel them in the store as well.
 
 ## Part C – Content and conduct

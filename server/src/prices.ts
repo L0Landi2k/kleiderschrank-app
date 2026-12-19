@@ -6,7 +6,7 @@ import { CATEGORIES, GARMENT_GENDERS, type Category, type GarmentGender } from '
 import type { User } from './auth';
 import { guardBegin } from './guard';
 import { HttpError, json, readJson, type Env } from './http';
-import { decrement, increment } from './quota';
+import { decrement, increment, requireFeature } from './quota';
 
 /**
  * POST /v1/prices/lookup – Neupreis für Marke + Art. Jede Kombination wird für alle Konten nur
@@ -54,6 +54,8 @@ export async function lookupPrice(request: Request, env: Env, user: User, ctx: E
   const cached = await env.DB.prepare('SELECT price, low, high, source, found_at FROM price_cache WHERE key = ?').bind(key).first<CacheRow>();
   if (cached && Date.now() - cached.found_at < MAX_AGE_MS) return json(200, { ...fromRow(cached), cached: true });
 
+  // Der Wert der Teile gehört zum Abo; Treffer aus dem gemeinsamen Zwischenspeicher (oben) kosten nichts.
+  requireFeature(user, 'value');
   // Obergrenze: Haiku mit Websuche (Suchergebnisse landen in der Eingabe) + höchstens PRICE_LOOKUP_MAX_SEARCHES Suchen.
   const estimate = claudeCostUsd(PRICE_LOOKUP_MODEL, { input_tokens: 40_000, output_tokens: 2000, server_tool_use: { web_search_requests: PRICE_LOOKUP_MAX_SEARCHES } });
   const spend = await guardBegin(env, user, request, 'price-lookup', estimate, ctx);

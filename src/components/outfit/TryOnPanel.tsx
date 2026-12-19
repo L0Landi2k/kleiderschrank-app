@@ -6,13 +6,14 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { FittedPreview, usePreviewReady } from '@/components/studio/FittedPreview';
 import { IconButton, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
-import { t } from '@/i18n';
+import { t, tp } from '@/i18n';
 import { shareFile, shareFileAvailable } from '@/services/shareImage';
 import { isStudioAvailable } from '@/services/studio';
 import { enqueueFit, fitError, hasFit, isFitQueued, studioBase, useFitQueue } from '@/services/studio/fit';
 import { AiBadge } from '@/components/consent/AiBadge';
 import { createTryOn, tryOnKey, tryOnStyleKey, tryOnStyling, useTryOn } from '@/services/studio/tryOn';
 import type { StylingOptions } from '@/domain/styling';
+import { tryOnsLeft, useAccount, useFeature } from '@/store/account';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
@@ -32,6 +33,10 @@ export function useTryOnShown(garments: Garment[], styling?: StylingOptions): bo
     tryOnStyleKey(garments, tryOnStyling(garments, styling)),
   );
   const cached = useTryOn((s) => !!s.results[key] || !!s.running[key]);
+  // Kostenlose Stufe: Die Anprobe-Kachel steht nur, solange die Kostprobe reicht (oder ein Bild schon da ist).
+  const studio = useFeature('studio');
+  const status = useAccount((s) => s.status);
+  if (!studio && tryOnsLeft(status) <= 0) return cached;
   return cached || isStudioAvailable();
 }
 
@@ -68,6 +73,10 @@ export function TryOnPanel({
   autoDelayMs?: number;
 }) {
   useSettings((s) => s.geminiKey);
+  // Kostenlose Stufe: sagen, wie viele Anproben der Kostprobe noch da sind (statt aufs gesperrte Studio zu zeigen).
+  const studioIncluded = useFeature('studio');
+  const accountStatus = useAccount((s) => s.status);
+  const tasterLeft = studioIncluded ? null : tryOnsLeft(accountStatus);
   const bodyUri = useWardrobe((s) => s.profile.mannequinUri);
   const key = tryOnKey(
     garments.map((g) => g.id),
@@ -235,7 +244,7 @@ export function TryOnPanel({
             {t('Anprobe')}
           </Txt>
           <Txt variant="caption" center>
-            {bodyUri ? t('Mit deinem Foto aus dem Studio') : t('Mit Modell. Eigenes Foto im Studio hinterlegen')}
+            {tasterLeft != null ? tp(tasterLeft, 'Noch 1 Anprobe zum Ausprobieren', 'Noch {count} Anproben zum Ausprobieren') : bodyUri ? t('Mit deinem Foto aus dem Studio') : t('Mit Modell. Eigenes Foto im Studio hinterlegen')}
           </Txt>
           {error ? (
             <Txt variant="caption" center style={{ color: colors.dislike }}>

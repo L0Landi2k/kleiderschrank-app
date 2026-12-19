@@ -8,6 +8,8 @@ import { confirmAction } from '@/components/wardrobe/confirm';
 import { backupAgeLabel, cloudPieces, overwriteWarning, plural } from '@/domain/backup';
 import { t } from '@/i18n';
 import { deleteCloudBackup, overwriteCloud, runBackup, startFreshHere, switchBackupOff } from '@/services/backup/sync';
+import { PlusRow } from '@/components/account/PlusRow';
+import { useFeature } from '@/store/account';
 import { useBackup, type BackupPause } from '@/store/backup';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
@@ -22,6 +24,7 @@ export function BackupSection() {
   const signedOut = useBackup((s) => s.signedOut);
   const restoring = useBackup((s) => !!s.restore);
   const [sheet, setSheet] = useState<'on' | 'move' | null>(null);
+  const included = useFeature('backup');
   const openRestore = (fromAccount = false) => router.push((fromAccount ? '/restore?from=account' : '/restore') as never);
 
   // Das Blatt steht in allen Zuständen an derselben Stelle: Schaltet „Einschalten“ den Zustand um,
@@ -42,7 +45,11 @@ export function BackupSection() {
           <Txt variant="small" muted testID="backup-status">
             {t('Sichere deinen Schrank in der Cloud. Dann ist er auch nach einem Handywechsel oder Verlust wieder da, mit allen Fotos und Outfits.')}
           </Txt>
-          <Button testID="backup-enable" small icon="cloud-upload-outline" label={t('Sicherung einschalten')} onPress={() => setSheet('on')} />
+          {included ? (
+            <Button testID="backup-enable" small icon="cloud-upload-outline" label={t('Sicherung einschalten')} onPress={() => setSheet('on')} />
+          ) : (
+            <PlusRow feature="backup" testID="backup-locked" text={t('Die Cloud-Sicherung gibt es mit Plus.')} />
+          )}
           <View style={styles.links}>
             <TextLink testID="backup-restore" label={t('Schrank wiederherstellen')} onPress={() => openRestore()} />
           </View>

@@ -420,7 +420,7 @@ function PendingList({ items, address, onDone }: { items: PendingMailItem[]; add
           <Notice
             style={styles.notice}
             icon="albums-outline"
-            text={room.reason === 'trial' ? t('Deine Testphase ist vorbei. Mit einem Abo kommen neue Teile in den Schrank.') : t('Dein Schrank ist voll.')}
+            text={room.reason === 'trial' ? t('Bestellmails gehören zu Plus. Mit einem Abo kommen neue Teile in den Schrank.') : t('Dein Schrank ist voll.')}
             action={<TextLink testID="mail-open-plans" label={t('Abo')} accessibilityLabel={t('Abo-Stufen ansehen')} color={colors.warningText} onPress={() => router.push('/plans' as never)} />}
           />
         ) : !canImport ? (

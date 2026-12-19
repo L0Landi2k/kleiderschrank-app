@@ -6,7 +6,7 @@ import { Badge, Button, Chip, IconButton, Txt } from '@/components/ui';
 import { lessTargets, type LessTarget } from '@/domain/outfitEngine';
 import type { DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
 import { t } from '@/i18n';
-import { dailyLookIncluded } from '@/store/account';
+import { dailyLookIncluded, useFeature } from '@/store/account';
 import { useOccasions } from '@/store/wardrobe';
 import { colors, radius, sizes, spacing } from '@/theme';
 
@@ -77,6 +77,7 @@ export function SuggestionCard({
   /** Outfit als Karte teilen. */
   onShare?: () => void;
 }) {
+  const studioIncluded = useFeature('studio');
   const occasions = useOccasions();
   // Auf breiten Fenstern (Tablet/Web) flacher, damit die Collage nicht den Bildschirm füllt.
   const { width } = useWindowDimensions();
@@ -213,7 +214,7 @@ export function SuggestionCard({
             filled
             onPress={onPlan}
           />}
-          <IconButton testID={`studio-${index}`} icon="body-outline" size={20} label={t('Im Studio')} filled onPress={onStudio} />
+          {studioIncluded ? <IconButton testID={`studio-${index}`} icon="body-outline" size={20} label={t('Im Studio')} filled onPress={onStudio} /> : null}
         </View>
 
         {planned && mode !== 'plan' ? (

@@ -37,7 +37,7 @@ export interface PlanLimits {
 
 export interface Plan {
   id: PlanId;
-  /** Nur die Einstiegsstufe: Länge der kostenlosen Testphase in Tagen, danach braucht es ein Abo. */
+  /** Früher: zeitlich begrenzte Testphase der Einstiegsstufe. Heute ungenutzt (dauerhaft kostenlos), bleibt für alte Daten. */
   trialDays?: number;
   label: string;
   tagline: string;
@@ -48,21 +48,22 @@ export interface Plan {
 }
 
 export const PLANS: Record<PlanId, Plan> = {
-  // Kennung bleibt „free“ (Datenbank, Webhook), für die Nutzerin ist es die Testphase.
+  // Dauerhaft kostenlos: Schrank, tägliches Outfit, Tagebuch. Kostet uns je Konto nur einmalig (Erkennung der Teile
+  // und eine kleine Kostprobe von Shop-Foto und Anprobe); alles mit laufenden Kosten liegt im Abo (`PLAN_FEATURES`).
   free: {
     id: 'free',
-    label: tr('Testphase'),
-    tagline: tr('Zwei Wochen alles ausprobieren'),
-    trialDays: 14,
+    label: tr('Kostenlos'),
+    tagline: tr('Dein Schrank und jeden Tag ein Outfit'),
     priceMonthEur: null,
     priceYearEur: null,
     limits: {
-      maxItems: 25,
-      newItems: { count: 35, lifetime: true },
-      shopPhotos: 5,
-      tryOns: { count: 5, lifetime: true },
-      avatars: { count: 2, lifetime: true },
-      styleChat: { count: 15, lifetime: true },
+      maxItems: 40,
+      // Auf Lebenszeit: 40 Plätze plus 10 zum Austauschen.
+      newItems: { count: 50, lifetime: true },
+      shopPhotos: 3,
+      tryOns: { count: 2, lifetime: true },
+      avatars: { count: 0, lifetime: true },
+      styleChat: { count: 0, lifetime: true },
     },
   },
   plus: {
@@ -100,6 +101,84 @@ export const PLANS: Record<PlanId, Plan> = {
     },
   },
 };
+
+/**
+ * Funktionen, die ein Abo brauchen. Die kostenlose Stufe hat keine davon; App (Sperren, Abo-Angebot) und
+ * Server (KI-Aufrufe, Sicherung) fragen dieselbe Liste ab.
+ */
+export const PLAN_FEATURES = [
+  'studio',
+  'liveWeather',
+  'moreSuggestions',
+  'trip',
+  'weekPlan',
+  'styleChat',
+  'shopTryOn',
+  'value',
+  'backup',
+  'groupPhoto',
+  'mailImport',
+  'partner',
+] as const;
+export type PlanFeature = (typeof PLAN_FEATURES)[number];
+
+/** Hat die Stufe diese Funktion? Alle bezahlten Stufen haben alle, die kostenlose keine. */
+export function planHas(plan: PlanId, _feature: PlanFeature): boolean {
+  return plan !== 'free';
+}
+
+/** Kurzer Name der Funktion für Sperr-Hinweise („… gibt es mit Plus“). */
+export function featureLabel(feature: PlanFeature): string {
+  switch (feature) {
+    case 'studio':
+      return tr('Das Studio mit Anprobe');
+    case 'liveWeather':
+      return tr('Outfits nach dem Wetter von heute');
+    case 'moreSuggestions':
+      return tr('Weitere Vorschläge für jeden Tag');
+    case 'trip':
+      return tr('Koffer packen');
+    case 'weekPlan':
+      return tr('Der Wochenplan');
+    case 'styleChat':
+      return tr('Die Stilberatung');
+    case 'shopTryOn':
+      return tr('Die Shop-Anprobe');
+    case 'value':
+      return tr('Der Wert deiner Teile');
+    case 'backup':
+      return tr('Die Cloud-Sicherung');
+    case 'groupPhoto':
+      return tr('Mehrere Teile aus einem Foto');
+    case 'mailImport':
+      return tr('Teile aus Bestellmails');
+    case 'partner':
+      return tr('Partner verknüpfen');
+  }
+}
+
+/** Länge der Gratis-Probezeit von Plus im Store (einmal je Store-Konto, von Apple/Google verwaltet). */
+export const STORE_TRIAL_DAYS = 14;
+
+/**
+ * Kontingente während der Gratis-Probezeit im Store: genug, um alles zu erleben, aber mit kleinem Budget
+ * (ca. 2,40 $). Der Rest des Schranks bekommt Shop-Foto und Studio nach der ersten Zahlung.
+ */
+export const STORE_TRIAL_LIMITS = {
+  shopPhotos: 12,
+  /** Teile, die ans Studio-Modell angepasst werden (Vorder- und Rückansicht zählen einzeln). */
+  fits: 24,
+  tryOns: { count: 10, lifetime: true },
+  avatars: { count: 1, lifetime: true },
+  styleChat: { count: 10, lifetime: true },
+} as const;
+
+/** Gültige Kontingente eines Kontos: in der Store-Probezeit die kleineren Probe-Werte. */
+export function limitsFor(plan: PlanId, storeTrial = false): PlanLimits {
+  const l = PLANS[plan].limits;
+  if (!storeTrial || plan === 'free') return l;
+  return { ...l, shopPhotos: STORE_TRIAL_LIMITS.shopPhotos, tryOns: STORE_TRIAL_LIMITS.tryOns, avatars: STORE_TRIAL_LIMITS.avatars, styleChat: STORE_TRIAL_LIMITS.styleChat };
+}
 
 /** Stand der Testphase. */
 export interface TrialStatus {
@@ -275,9 +354,13 @@ export function planEconomics(plan: Plan, e: PlanEconomicsInput = DEFAULT_ECONOM
   const l = plan.limits;
   const tryOnsYear = l.tryOns.lifetime ? l.tryOns.count : l.tryOns.count * 12;
   const shopItems = l.shopPhotos === 'all' ? l.maxItems : l.shopPhotos;
-  // Ohne Shop-Foto kostet ein Teil nur die Erkennung (ca. 2 Cent).
+  // Ohne Shop-Foto kostet ein Teil nur die Erkennung (ca. 2 Cent). Einmalige Neuaufnahmen (kostenlose Stufe) zählen
+  // alle, auch die zum Austauschen; ans Studio-Modell angepasst wird nur mit Studio (Abo).
   const analysisUsd = 0.02;
-  const worstFirstYearUsd = shopItems * e.itemUsd + (l.maxItems - shopItems) * analysisUsd + l.maxItems * e.fitUsd + tryOnsYear * e.tryOnUsd + e.avatarUsd;
+  const analysed = l.newItems.lifetime ? Math.max(l.maxItems, l.newItems.count) : l.maxItems;
+  const fitted = planHas(plan.id, 'studio') ? l.maxItems : 0;
+  const avatarUsd = l.avatars.count > 0 ? e.avatarUsd : 0;
+  const worstFirstYearUsd = shopItems * e.itemUsd + (analysed - shopItems) * analysisUsd + fitted * e.fitUsd + tryOnsYear * e.tryOnUsd + avatarUsd;
   // Stil-Chat bei voller Ausnutzung, getrennt ausgewiesen (siehe Test „Stil-Chat“ in plans.test.ts).
   const chatYearUsd = (l.styleChat.lifetime ? l.styleChat.count : l.styleChat.count * 12) * e.chatUsd;
   return {
@@ -291,21 +374,22 @@ export function planEconomics(plan: Plan, e: PlanEconomicsInput = DEFAULT_ECONOM
 /** Leistungen einer Stufe als kurze Zeilen für die Abo-Übersicht (als Nutzen formuliert). */
 export function planFeatures(plan: Plan): string[] {
   const l = plan.limits;
-  if (plan.trialDays) {
+  if (plan.id === 'free') {
     return [
-      tr('{days} Tage alles kostenlos ausprobieren', { days: plan.trialDays }),
       tr('Platz für {maxItems} Teile', { maxItems: l.maxItems }),
-      tr('{shopPhotos} Shop-Fotos und {tryOns} Anproben im Studio', { shopPhotos: l.shopPhotos, tryOns: l.tryOns.count }),
-      tr('{questions} Fragen an deine Stylistin', { questions: l.styleChat.count }),
-      tr('Danach weiter mit Plus oder Premium, deine Teile bleiben'),
+      tr('Jeden Tag ein Outfit-Vorschlag'),
+      tr('Tagebuch, Serie und Monatsrückblick'),
+      tr('{shopPhotos} Shop-Fotos und {tryOns} Anproben zum Ausprobieren', { shopPhotos: l.shopPhotos, tryOns: l.tryOns.count }),
     ];
   }
   return [
     tr('Platz für {maxItems} Teile', { maxItems: l.maxItems }),
     l.shopPhotos === 'all' ? tr('Jedes Teil als einheitliches Shop-Foto') : tr('{shopPhotos} Shop-Fotos zum Ausprobieren', { shopPhotos: l.shopPhotos }),
     l.tryOns.lifetime ? tr('{tryOns} Anproben im Studio zum Ausprobieren', { tryOns: l.tryOns.count }) : tr('{tryOns} Anproben im Studio pro Monat', { tryOns: l.tryOns.count }),
-    l.styleChat.lifetime ? tr('{questions} Fragen an deine Stylistin', { questions: l.styleChat.count }) : tr('Stilberatung im Chat: {questions} Fragen pro Monat', { questions: l.styleChat.count }),
-    tr('Outfit-Vorschläge und Tagebuch ohne Grenze'),
+    tr('Stilberatung im Chat: {questions} Fragen pro Monat', { questions: l.styleChat.count }),
+    tr('Alle Vorschläge, passend zum Wetter von heute'),
+    tr('Koffer packen, Wochenplan und Shop-Anprobe'),
+    tr('Wert deiner Teile und Cloud-Sicherung'),
   ];
 }
 
@@ -324,7 +408,7 @@ export function limitState(used: number, limit: number): LimitState {
 /**
  * Empfohlene Stufe für eine Schrankgröße.
  *
- * Die Testphase wird nie empfohlen: 25 Teile reichen zum Kennenlernen, aber für keinen ganzen
+ * Die kostenlose Stufe wird nie empfohlen: 40 Teile reichen zum Kennenlernen, aber für keinen ganzen
  * Kleiderschrank – wer gerade anfängt, wächst also sicher darüber hinaus. Empfohlen wird die
  * kleinste bezahlte Stufe, bei der der Schrank noch nicht „fast voll“ ist (unter 80 %, siehe
  * `limitState`), damit Luft für neue Teile bleibt:

@@ -7,7 +7,7 @@ Platzhalter und Prüfpunkte stehen in `[[ … ]]` – vor der Veröffentlichung 
 | Datei | Inhalt | Ziel-URL (fest im Einwilligungsdialog verlinkt) |
 |---|---|---|
 | `datenschutz.de.md` (maßgeblich), `privacy.en.md` | Datenschutzerklärung | https://tuckly.de/datenschutz (EN: `/en/privacy` o. ä.) |
-| `nutzungsbedingungen.de.md` (maßgeblich), `terms.en.md` | Nutzungsbedingungen/AGB inkl. Testphase, Abo, Abstimmung, Marktplatz | https://tuckly.de/nutzungsbedingungen |
+| `nutzungsbedingungen.de.md` (maßgeblich), `terms.en.md` | Nutzungsbedingungen/AGB inkl. kostenloser Nutzung, Abo, Abstimmung, Marktplatz | https://tuckly.de/nutzungsbedingungen |
 | `impressum.de.md` (DE + EN) | Impressum | https://tuckly.de/impressum |
 | `store-datenschutzangaben.md` | Antworten für Google Play „Datensicherheit“ und Apple „App-Datenschutz“ | – |
 
@@ -34,7 +34,7 @@ Die Shop-Texte von ModernMasterpieces sind Shopify-Standardtexte und taugten nur
 
 ## Prüfpunkte für die anwaltliche Prüfung
 
-1. § 25 Abs. 2 Nr. 2 TDDDG: reicht er für den Geräte-Hash (Testphasen-Sperre) und für Sentry mit Schalter „an“, oder braucht es
+1. § 25 Abs. 2 Nr. 2 TDDDG: reicht er für den Geräte-Hash (Gerätebindung der kostenlosen Kontingente) und für Sentry mit Schalter „an“, oder braucht es
    eine Einwilligung (dann Schalter standardmäßig aus)?
 2. Kopplungsverbot Art. 7 Abs. 4 DSGVO: App ohne KI-Einwilligung nicht nutzbar (PR 45).
 3. Widerrufsrecht und § 356a BGB (Widerrufsbutton) bei Abos über App Store/Google Play; § 309 Nr. 9 BGB bei Jahresabos.

@@ -26,7 +26,7 @@ export function TrialNotice() {
   const endsToday = left === 'endet heute' || left === t('endet heute');
   const date = new Date(trial.endsAt).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const text = trial.expired
-    ? t('Deine Testphase ist vorbei. Deine Teile bleiben erhalten, mit einem Abo geht es weiter.')
+    ? t('Die kostenlosen Funktionen sind für dieses Konto nicht verfügbar. Deine Teile bleiben erhalten, mit einem Abo geht es weiter.')
     : endsToday
       ? t('Deine Testphase endet heute. Mit einem Abo geht alles nahtlos weiter.')
       : t('Deine Testphase endet am {date}. Mit einem Abo geht alles nahtlos weiter.', { date });
@@ -56,7 +56,7 @@ export function TrialEnded({ what }: { what: string }) {
     <View style={{ flex: 1, justifyContent: 'center' }} testID="trial-ended">
       <EmptyState
         icon="lock-closed-outline"
-        title={t('Deine Testphase ist vorbei')}
+        title={t('Mit einem Abo geht es weiter')}
         text={t('{what} gibt es mit Plus oder Premium. Alles, was du aufgebaut hast, bleibt erhalten und ist sofort wieder da.', { what })}
         action={
           <View style={{ gap: spacing.sm, alignItems: 'center' }}>

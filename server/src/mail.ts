@@ -18,7 +18,7 @@ import {
   type MailStatus,
 } from '../../src/domain/mailImport';
 import { answerText } from '../../src/domain/newPrice';
-import { periodKey } from '../../src/domain/plans';
+import { periodKey, planHas } from '../../src/domain/plans';
 
 import { getUser, type User } from './auth';
 import { guardBegin, type Spend } from './guard';
@@ -196,7 +196,7 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
   const verify = gmailVerification([input.from, headerFrom], subject, email.text ?? '');
   if (verify) return log({ status: 'verify', items: 0, skipped: 0 }, verify.code);
 
-  if (user.trialExpired) return log({ status: 'trial', items: 0, skipped: 0 });
+  if (user.trialExpired || !planHas(user.plan, 'mailImport')) return log({ status: 'trial', items: 0, skipped: 0 });
   const day = dayKey();
   const month = periodKey();
   if (!(await increment(env, userId, 'mailImports', day, MAIL_IMPORTS_PER_DAY))) return log({ status: 'limit', items: 0, skipped: 0 });

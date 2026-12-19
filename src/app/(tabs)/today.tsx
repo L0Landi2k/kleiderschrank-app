@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
-import { TrialEnded, TrialNotice } from '@/components/account/Trial';
+import { MoreWithPlus } from '@/components/account/MoreWithPlus';
 import { SignedOutNotice } from '@/components/backup/SignedOutNotice';
 import { ChatEntry } from '@/components/chat/ChatEntry';
 import { CalendarLine, CalendarOffer, useCalendarOfferDue, useCalendarToday } from '@/components/outfit/CalendarHint';
@@ -31,7 +31,7 @@ import { feltTemperature, weatherAdvice } from '@/domain/weather';
 import type { DislikeReason, Garment, OccasionId, OutfitSuggestion } from '@/domain/types';
 import { t, tp } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
-import { useTrial } from '@/store/account';
+import { useFeature } from '@/store/account';
 import { useBackup } from '@/store/backup';
 import { checkTripForecast } from '@/services/trip';
 import { useReminders } from '@/store/reminders';
@@ -73,8 +73,11 @@ export default function TodayScreen() {
   // Erinnerungs-Angebot (einmalig, nach dem ersten Eintrag) steht an der Stelle der Serie.
   const reminderDue = useReminderOfferDue(wearLog.length > 0);
   const signedOut = useBackup((s) => s.signedOut) && isBackendMode();
-  // Testphase vorbei: Vorschläge gibt es nur mit Abo, der Schrank bleibt sichtbar.
-  const trialOver = !!useTrial()?.expired;
+  // Kostenlose Stufe: ein Vorschlag je Anlass, nach Jahreszeit statt nach dem Wetter von heute.
+  const liveWeather = useFeature('liveWeather');
+  const moreSuggestions = useFeature('moreSuggestions');
+  const chatIncluded = useFeature('styleChat');
+  const weekIncluded = useFeature('weekPlan');
 
   const now = new Date();
   const today = isoDate(now);
@@ -101,18 +104,19 @@ export default function TodayScreen() {
   const teaserTrip = useTeaserTrip();
   const tripDay = teaserTrip && teaserTrip.start <= target ? teaserTrip.days.find((d) => d.date === target && d.weather) : undefined;
   const travelling = tripDay && teaserTrip ? teaserTrip : undefined;
-  const todayWeather = tripDay?.weather ?? homeWeather;
+  // Ohne Live-Wetter rechnet die Engine mit der Jahreszeit des Kalenders (kein Ort, keine Abfrage).
+  const todayWeather = liveWeather ? (tripDay?.weather ?? homeWeather) : undefined;
   const weatherCity = travelling ? travelling.city : city;
   // Kalender: höchstens eine schmale Zeile unter den Anlässen. Das einmalige Angebot wartet, solange das
   // Erinnerungs-Angebot oder der Hinweis „Ort festlegen“ steht, und nimmt dann den Platz der Serie ein.
-  const weatherPrompt = !weatherCity && !setupDismissed;
+  const weatherPrompt = liveWeather && !weatherCity && !setupDismissed;
   const calendarOfferDue = useCalendarOfferDue(reminderDue || weatherPrompt);
   const advice = todayWeather ? weatherAdvice(todayWeather) : undefined;
   const feltTemp = todayWeather ? feltTemperature(todayWeather) : undefined;
   const cityKey = city ? `${city.lat},${city.lon}` : '';
   const runningTripId = teaserTrip && teaserTrip.start <= today ? teaserTrip.id : '';
   useFocusEffect(() => {
-    if (cityKey) void useWeather.getState().refreshWeather();
+    if (cityKey && liveWeather) void useWeather.getState().refreshWeather();
     // Laufende Reise: Vorhersage am Reiseort still auffrischen (höchstens alle drei Stunden).
     const running = runningTripId ? useTrips.getState().trips.find((t) => t.id === runningTripId) : undefined;
     if (running) void checkTripForecast(running);
@@ -173,7 +177,9 @@ export default function TodayScreen() {
   }, [batch, markSuggested, today]);
 
   const byId = new Map(allGarments.map((g) => [g.id, g]));
-  const visible = batch.list.filter((s) => !disliked.includes(s.key) && s.garmentIds.every((id) => byId.has(id)));
+  const allVisible = batch.list.filter((s) => !disliked.includes(s.key) && s.garmentIds.every((id) => byId.has(id)));
+  // Kostenlos: der beste Vorschlag. Lehnt sie ihn ab, rückt der nächste nach (kein totes Ende).
+  const visible = moreSuggestions ? allVisible : allVisible.slice(0, 1);
   const wornToday = new Set(wearLog.filter((w) => w.date === today).map((w) => outfitKey(w.garmentIds)));
   const savedByKey = new Map(outfits.map((o) => [outfitKey(o.garmentIds), o.id]));
   // Geplant: heute (nur gültige Pläne) und morgen (für den Kalender-Knopf auf den Karten).
@@ -274,9 +280,7 @@ export default function TodayScreen() {
   );
 
   let content;
-  if (trialOver) {
-    content = <TrialEnded what={t('Tägliche Outfit-Vorschläge')} />;
-  } else if (!hydrated) {
+  if (!hydrated) {
     content = (
       <View style={styles.center}>
         <ActivityIndicator color={colors.text} />
@@ -303,16 +307,17 @@ export default function TodayScreen() {
       <ScrollView ref={scrollRef} contentContainerStyle={styles.list} testID="suggestion-list">
         {/* Statusband: Wetter und Serie in derselben ruhigen Fläche, eng gestapelt. */}
         <View style={styles.status}>
-          <TrialNotice />
           <ConnectionNotice testID="today-connection" />
-          <WeatherRow
-            city={weatherCity}
-            day={todayWeather}
-            status={travelling ? 'idle' : weatherStatus}
-            dismissed={setupDismissed}
-            onOpen={() => router.push((travelling ? `/trip/${travelling.id}` : '/weather') as never)}
-            onDismiss={dismissSetup}
-          />
+          {liveWeather ? (
+            <WeatherRow
+              city={weatherCity}
+              day={todayWeather}
+              status={travelling ? 'idle' : weatherStatus}
+              dismissed={setupDismissed}
+              onOpen={() => router.push((travelling ? `/trip/${travelling.id}` : '/weather') as never)}
+              onDismiss={dismissSetup}
+            />
+          ) : null}
           {/* Neben dem Wetter genau eine Karte, damit der erste Vorschlag oben bleibt: Reise vor Rückblick vor Serie
               (bei neuen Nutzerinnen steht statt der Serie der Hinweis aufs Stil-Quiz).
               Das einmalige Erinnerungs-Angebot nimmt den Platz der Serie ein, bis es beantwortet ist;
@@ -331,7 +336,7 @@ export default function TodayScreen() {
             <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
           )}
         </View>
-        {planning ? null : <ChatEntry style={styles.chatEntry} />}
+        {planning || !chatIncluded ? null : <ChatEntry style={styles.chatEntry} />}
         {planning && tomorrowPlan ? (
           <PlannedCard
             testID="planned-tomorrow"
@@ -343,7 +348,7 @@ export default function TodayScreen() {
             style={styles.planned}
           />
         ) : null}
-        {planning ? (
+        {planning && weekIncluded ? (
           <View style={styles.weekLink}>
             <TextLink testID="open-week" label={t('Ganze Woche planen')} onPress={() => router.push('/week' as never)} />
           </View>
@@ -427,7 +432,11 @@ export default function TodayScreen() {
           ))
         )}
         <View style={styles.footer}>
-          <Button testID="reshuffle" label={t('Neue Vorschläge')} icon="shuffle" variant="secondary" onPress={reshuffle} />
+          {moreSuggestions ? (
+            <Button testID="reshuffle" label={t('Neue Vorschläge')} icon="shuffle" variant="secondary" onPress={reshuffle} />
+          ) : (
+            <MoreWithPlus more={Math.max(0, allVisible.length - visible.length)} />
+          )}
         </View>
       </ScrollView>
     );
@@ -439,17 +448,17 @@ export default function TodayScreen() {
         title={planning ? t('Morgen') : t('Heute')}
         subtitle={formatLongDate(parseIsoDate(target))}
         right={
-          hydrated && !missing && !trialOver ? (
+          hydrated && !missing ? (
             evening || planning ? (
               <DaySwitch value={view} onChange={switchView} />
-            ) : (
+            ) : moreSuggestions ? (
               <Button testID="reshuffle-top" label={t('Neu')} icon="shuffle" variant="secondary" small onPress={reshuffle} />
-            )
+            ) : undefined
           ) : undefined
         }
       />
-      {trialOver ? null : occasionChips}
-      {!trialOver && hydrated && !missing ? (
+      {occasionChips}
+      {hydrated && !missing ? (
         calendarOfferDue ? (
           <CalendarOffer style={styles.calendar} />
         ) : (

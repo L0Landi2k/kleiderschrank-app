@@ -32,7 +32,7 @@ const form = (id) => `<form class="wl" data-waitlist novalidate>
 // Häufige Fragen: einmal hier, daraus HTML (Startseite) und strukturierte Daten (FAQPage) für Suchmaschinen.
 const FAQ = [
   ['Wann kommt Tuckly?', 'Wir planen den Start im App Store und bei Google Play Anfang 2027. Trag dich in die Warteliste ein, dann bekommst du eine Nachricht, sobald es losgeht.'],
-  ['Was kostet Tuckly?', 'Du kannst Tuckly 14 Tage kostenlos mit allen Funktionen testen. Danach geht es mit einem Abo weiter; die Preise siehst du vor dem Abschluss im Store. Kündigen geht jederzeit über App Store oder Google Play.'],
+  ['Was kostet Tuckly?', 'Tuckly ist dauerhaft kostenlos nutzbar: mit Platz für 40 Teile und jeden Tag einem Outfit-Vorschlag aus deinem Schrank. Studio mit Anprobe, Vorschläge nach dem Wetter von heute, Koffer packen und Platz für den ganzen Schrank gibt es im Abo; die Preise siehst du vor dem Abschluss im Store. Kündigen geht jederzeit über App Store oder Google Play.'],
   ['Ist Tuckly nur für Frauen?', 'Nein. Beim Start wählst du Damen, Herren oder einen individuellen Schrank. Vorschläge und Anprobe richten sich danach.'],
   ['Muss ich meinen ganzen Schrank fotografieren?', 'Nein. Tuckly kombiniert ab dem ersten Teil. Am besten fängst du mit deinen Lieblingsteilen an und ergänzt nach und nach, auch mehrere Teile auf einem Foto.'],
   ['Wie funktioniert die virtuelle Anprobe?', 'Jedes Teil wird einmal an das Studio-Modell angepasst. Danach wischst du dich frei durch Kombinationen und tippst auf „Anziehen“, um den Look fotorealistisch zu sehen. Wenn du möchtest, erstellt Tuckly aus einem Foto von dir ein eigenes Modell; dafür fragt die App extra um Zustimmung. Wie viele Anproben im Monat dabei sind, hängt vom Abo ab.'],
@@ -205,7 +205,7 @@ let placeholders = 0;
 const DESCRIPTIONS = {
   'Konto löschen': 'So löschst du dein Tuckly-Konto und alle Daten auf unseren Servern.',
   Datenschutzerklärung: 'Welche Daten die Tuckly-App und tuckly.de verarbeiten, wofür, wie lange und welche Rechte du hast.',
-  Nutzungsbedingungen: 'Nutzungsbedingungen der Tuckly-App: Testphase, Abo, Kündigung, Widerruf und Regeln für Inhalte.',
+  Nutzungsbedingungen: 'Nutzungsbedingungen der Tuckly-App: kostenlose Nutzung, Abo, Kündigung, Widerruf und Regeln für Inhalte.',
   Impressum: 'Impressum von Tuckly, einem Angebot von ModernMasterpieces, Inhaber Andreas Eßer.',
 };
 for (const [path, title, file] of docs) {

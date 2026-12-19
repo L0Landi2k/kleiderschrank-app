@@ -66,7 +66,17 @@ export interface StoreOffer {
   period: BillingPeriod;
   /** Preis wie im Store, in der Landeswährung (z. B. „59,99 €“). Maßgeblich gegenüber den Preisen in plans.ts. */
   priceString: string;
+  /** Gratis-Probezeit dieses Angebots in Tagen (nur wenn der Store sie diesem Store-Konto noch anbietet). */
+  freeTrialDays?: number;
   pkg: PurchasesPackage;
+}
+
+/** Tage der Gratis-Probezeit aus dem Einführungsangebot des Stores (Preis 0); sonst undefined. */
+function freeTrialDays(intro: { price: number; periodUnit: string; periodNumberOfUnits: number; cycles: number } | null | undefined): number | undefined {
+  if (!intro || intro.price !== 0) return undefined;
+  const perUnit = intro.periodUnit === 'DAY' ? 1 : intro.periodUnit === 'WEEK' ? 7 : intro.periodUnit === 'MONTH' ? 30 : intro.periodUnit === 'YEAR' ? 365 : 0;
+  const days = perUnit * intro.periodNumberOfUnits * Math.max(1, intro.cycles);
+  return days > 0 ? days : undefined;
 }
 
 /** Alle Abo-Angebote aus RevenueCat (über alle Angebotsgruppen hinweg). */
@@ -83,7 +93,7 @@ export async function loadStoreOffers(): Promise<StoreOffer[]> {
       seen.add(productId);
       for (const plan of ['plus', 'premium'] as const) {
         for (const period of ['month', 'year'] as const) {
-          if (findStoreOffer([{ productId }], plan, period)) offers.push({ productId, plan, period, priceString: pkg.product.priceString, pkg });
+          if (findStoreOffer([{ productId }], plan, period)) offers.push({ productId, plan, period, priceString: pkg.product.priceString, freeTrialDays: freeTrialDays(pkg.product.introPrice), pkg });
         }
       }
     }

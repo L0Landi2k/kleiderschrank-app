@@ -342,7 +342,7 @@ export function mailLogLine(e: MailLogEntry): string {
     case 'limit':
       return t('Heute schon viele Mails – bitte morgen noch einmal weiterleiten');
     case 'trial':
-      return t('Testphase vorbei');
+      return t('Braucht ein Abo');
     case 'verify':
       return e.code ? t('Gmail-Bestätigungscode: {code}', { code: e.code }) : t('Bestätigungsmail von Gmail erhalten');
     default:
