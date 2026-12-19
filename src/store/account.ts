@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { PLANS, trialStatus, type Plan, type QuotaKey, type QuotaStatus, type TrialStatus } from '@/domain/plans';
+import { limitsFor, planHas, PLANS, trialStatus, type Plan, type PlanFeature, type QuotaKey, type QuotaStatus, type TrialStatus } from '@/domain/plans';
 import { t } from '@/i18n';
 import { fetchAccount, isBackendMode, releaseGarment, syncGarments, type AccountStatus } from '@/services/backend/api';
 import { connectPurchases } from '@/services/purchases';
@@ -56,6 +56,36 @@ export function currentPlan(status: AccountStatus | null = useAccount.getState()
   return status ? PLANS[status.user.plan] : PLANS.free;
 }
 
+/**
+ * Gehört die Funktion zur aktuellen Stufe? Ohne Backend (Prototyp mit eigenen Schlüsseln) ist alles frei.
+ * Die kostenlose Stufe hat keine Abo-Funktionen (`PLAN_FEATURES`).
+ */
+export function hasFeature(feature: PlanFeature, status: AccountStatus | null = useAccount.getState().status): boolean {
+  const plan = currentPlan(status);
+  return !plan || planHas(plan.id, feature);
+}
+
+/** Wie `hasFeature`, als Hook (für Sperren und Abo-Hinweise). */
+export function useFeature(feature: PlanFeature): boolean {
+  const status = useAccount((s) => s.status);
+  return hasFeature(feature, status);
+}
+
+/** Kostenlose Stufe (mit Backend, ohne Abo)? */
+export function useIsFree(): boolean {
+  const status = useAccount((s) => s.status);
+  return currentPlan(status)?.id === 'free';
+}
+
+/** Übrige Anproben im aktuellen Zeitraum (kostenlos: die einmalige Kostprobe); ohne Backend unbegrenzt. */
+export function tryOnsLeft(status: AccountStatus | null = useAccount.getState().status): number {
+  const plan = currentPlan(status);
+  if (!plan) return Number.POSITIVE_INFINITY;
+  const q = quotaOf('tryOns', status);
+  const limit = q?.limit ?? limitsFor(plan.id, !!status?.user.storeTrial).tryOns.count;
+  return Math.max(0, limit - (q?.used ?? 0));
+}
+
 export function quotaOf(key: QuotaKey, status: AccountStatus | null = useAccount.getState().status): QuotaStatus | undefined {
   return status?.quotas.find((q) => q.key === key);
 }
@@ -85,7 +115,7 @@ export function useTrial(): TrialStatus | null {
   return trial;
 }
 
-export const MESSAGE_TRIAL_OVER = t('Deine Testphase ist vorbei. Mit Plus oder Premium geht es weiter, deine Teile bleiben erhalten.');
+export const MESSAGE_TRIAL_OVER = t('Die kostenlosen Funktionen sind für dieses Konto nicht verfügbar. Mit Plus oder Premium geht es weiter, deine Teile bleiben erhalten.');
 
 /**
  * Darf noch ein Teil in den Schrank? Prüft lokal gegen die Schrankgröße der
@@ -119,8 +149,10 @@ export function releaseGarmentSlot(id: string): void {
 export function shopPhotosLeft(status: AccountStatus | null = useAccount.getState().status): number {
   const plan = currentPlan(status);
   if (plan && isTrialOver(status)) return 0;
-  if (!plan || plan.limits.shopPhotos === 'all') return Number.POSITIVE_INFINITY;
-  return Math.max(0, plan.limits.shopPhotos - (quotaOf('shopPhotos', status)?.used ?? 0));
+  if (!plan) return Number.POSITIVE_INFINITY;
+  const limit = limitsFor(plan.id, !!status?.user.storeTrial).shopPhotos;
+  if (limit === 'all') return Number.POSITIVE_INFINITY;
+  return Math.max(0, limit - (quotaOf('shopPhotos', status)?.used ?? 0));
 }
 
 /** „Look des Tages“ (oberster Vorschlag automatisch angezogen): ab Plus bzw. im Prototyp ohne Backend. */

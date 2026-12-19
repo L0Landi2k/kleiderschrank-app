@@ -61,7 +61,7 @@ Tracking: **Nein** (kein App Tracking Transparency nötig).
 | Benutzerinhalte → **Andere Benutzerinhalte** (Sicherung, Chat, Abstimmung, Inserate) | Ja | App-Funktionalität |
 | Benutzerinhalte → **E-Mails oder Textnachrichten** (Bestellmails, wenn aktiv) | Ja | App-Funktionalität |
 | Kennungen → **Benutzer-ID** | Ja | App-Funktionalität |
-| Kennungen → **Geräte-ID** (Hash der iOS-Geräte-Kennung) | Ja | App-Funktionalität (Betrugsschutz Testphase) |
+| Kennungen → **Geräte-ID** (Hash der iOS-Geräte-Kennung) | Ja | App-Funktionalität (Betrugsschutz kostenlose Kontingente) |
 | Käufe → **Kaufverlauf** | Ja | App-Funktionalität |
 | Diagnose → **Absturzdaten**, **Sonstige Diagnosedaten** | Ja (Konto-ID wird mitgeschickt) [[oder Nein, falls Sentry ohne Konto-ID konfiguriert wird]] | App-Funktionalität |
 | Kontaktinformationen → **Physische Adresse**, Finanzinfos → **Zahlungsinfo** | erst mit Marktplatz | App-Funktionalität |

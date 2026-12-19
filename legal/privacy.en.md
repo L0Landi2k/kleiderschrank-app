@@ -26,16 +26,16 @@ No data protection officer has been appointed because the legal requirements (§
 ### 3.1 Anonymous account and device identifier
 
 On first launch the app creates an account with a random ID (e.g. `u_…`) and a secret access key stored in your device's secure
-storage. On our server we store: account ID, hash of the access key, creation date, subscription tier and term, trial start, usage
+storage. On our server we store: account ID, hash of the access key, creation date, subscription tier and term, trial status, usage
 counters (e.g. number of recognised items, try-ons) and the cost of AI calls.
 
-To ensure the free trial can only be used once per device, the app sends a device identifier (Android: Android ID; iOS: a random
-identifier stored only on this device). We store **only an irreversible hash** of it. This hash remains on a list "device has already
-had a trial" (without any link to account data) even after account deletion, so the trial and referral bonus cannot be reused by
+To ensure the free quotas can only be used once per device, the app sends a device identifier (Android: Android ID; iOS: a random
+identifier stored only on this device). We store **only an irreversible hash** of it. This hash remains on a list "device
+is already known" (without any link to account data) even after account deletion, so free quotas and the referral bonus cannot be reused by
 deleting and re-creating accounts.
 
 - Purpose: providing the app, quota accounting, abuse prevention.
-- Legal basis: Art. 6(1)(b) GDPR; for the trial lock Art. 6(1)(f) GDPR (legitimate interest in protecting the free trial). Access to the
+- Legal basis: Art. 6(1)(b) GDPR; for binding free quotas to a device Art. 6(1)(f) GDPR (legitimate interest in protecting the free quotas). Access to the
   device identifier under § 25(2) no. 2 TDDDG (strictly necessary).
 
 **Recovery code:** on request the app creates a code to move your account to a new device. We store only a hash of it.
@@ -195,7 +195,7 @@ Clauses** (Art. 46(2)(c) GDPR).
 - Cloud backup: until you delete it or your account.
 - Polls: images and votes 7 days, result 30 more days.
 - Waitlist: until you unsubscribe, at the latest 6 months after the launch message.
-- Abuse log: 90 days. Hashes of devices that had a trial: as long as the trial is offered.
+- Abuse log: 90 days. Hashes of known devices: as long as free quotas are offered.
 - AI providers: see 3.3. Billing data: statutory periods (up to 10 years).
 
 ## 6. Your rights
@@ -208,7 +208,7 @@ the Bavarian Data Protection Authority (BayLDA), Promenade 18, 91522 Ansbach, Ge
 
 ### Right to object (Art. 21 GDPR)
 
-**Where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), e.g. abuse protection, the trial lock or crash
+**Where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), e.g. abuse protection, binding free quotas to a device or crash
 reports, you may object at any time on grounds relating to your particular situation. We will then stop, unless we can demonstrate
 compelling legitimate grounds that override your interests or the processing serves legal claims. You can switch off crash reports in
 the app; for everything else, email support@tuckly.de.**

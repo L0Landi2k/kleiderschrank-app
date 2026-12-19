@@ -85,6 +85,8 @@ before(async () => {
       GEMINI_API_KEY: 'g-test',
       REVENUECAT_WEBHOOK_AUTH: WEBHOOK_AUTH,
       ADMIN_TOKEN: 'admin-test',
+      // Einstiegs-Probezeit hat ihren eigenen Test; sonst gilt hier die kostenlose Stufe ab dem ersten Tag.
+      AUTO_TRIAL_DAYS: '0',
       MARKET_ENABLED: '1',
       STRIPE_SECRET_KEY: 'sk_stripe_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
@@ -157,86 +159,176 @@ test('ohne Anmeldung kein Zugriff auf die KI', async () => {
   assert.equal(res.status, 401);
 });
 
-test('neues Konto startet in der Testphase mit ihren Limits', async () => {
+const admin = (body) => call('/v1/admin/plan', { method: 'POST', headers: { authorization: 'Bearer admin-test' }, body });
+
+/** Konto mit Abo (für alles, was zur kostenlosen Stufe nicht gehört). */
+async function paidAccount(plan = 'plus', extra = {}) {
+  const account = await newAccount(extra.account);
+  assert.equal((await admin({ userId: account.userId, plan, ...extra.plan })).status, 200);
+  return account;
+}
+
+const chatAsk = (token, ref = 'c_test1') =>
+  call('/v1/anthropic/v1/messages', {
+    token,
+    method: 'POST',
+    headers: { 'x-ks-kind': 'style-chat', 'x-ks-ref': ref },
+    body: { model: 'claude-sonnet-5-5', max_tokens: 3000, messages: [{ role: 'user', content: 'Was ziehe ich morgen an?' }] },
+  });
+
+test('neues Konto startet dauerhaft kostenlos mit kleinen Limits', async () => {
   const { token } = await newAccount();
   const me = await call('/v1/me', { token });
   assert.equal(me.status, 200);
   assert.equal(me.json.user.plan, 'free');
   assert.equal(me.json.user.trialExpired, false);
-  const days = (me.json.user.trialEndsAt - Date.now()) / 86400_000;
-  assert.ok(days > 13.9 && days <= 14, `Testphase ${days} Tage`);
-  assert.equal((await quota(token, 'items')).limit, 25);
-  assert.equal((await quota(token, 'tryOns')).limit, 5);
+  assert.equal(me.json.user.trialEndsAt, null);
+  assert.equal(me.json.user.storeTrial, false);
+  assert.equal((await quota(token, 'items')).limit, 40);
+  assert.deepEqual(await quota(token, 'newItems'), { key: 'newItems', used: 0, limit: 50, lifetime: true });
+  assert.equal((await quota(token, 'shopPhotos')).limit, 3);
+  assert.deepEqual(await quota(token, 'tryOns'), { key: 'tryOns', used: 0, limit: 2, lifetime: true });
+  assert.equal((await quota(token, 'avatars')).limit, 0);
+  assert.equal((await quota(token, 'styleChat')).limit, 0);
 });
 
-const admin = (body) => call('/v1/admin/plan', { method: 'POST', headers: { authorization: 'Bearer admin-test' }, body });
-
-test('Testphase vorbei: keine KI mehr, bis ein Abo da ist; Teile bleiben', async () => {
+test('Kostenlos bleibt nutzbar (auch nach Jahren), Abo-Funktionen sind gesperrt; Abo schaltet frei und Ablauf wieder zurück', async () => {
   mockMode = 'ok';
   const { token, userId } = await newAccount();
+  // Konto so alt wie man will: keine Testphase, die abläuft
+  d1(`UPDATE users SET created_at = ${Date.now() - 400 * 86400_000}, trial_started_at = ${Date.now() - 400 * 86400_000} WHERE id = '${userId}'`);
+  assert.equal((await call('/v1/me', { token })).json.user.trialExpired, false);
   assert.equal((await claude(token, 'garment-analysis', 'g_t1')).status, 200);
-  assert.equal((await admin({ userId, plan: 'free', trialStartedAt: Date.now() - 15 * 86400_000 })).status, 200);
-  const me = await call('/v1/me', { token });
-  assert.equal(me.json.user.trialExpired, true);
-  assert.equal((await quota(token, 'items')).used, 1);
-  for (const res of [await claude(token, 'garment-analysis', 'g_t2'), await claude(token, 'garment-analysis', 'g_t1'), await gemini(token, 'try-on'), await gemini(token, 'garment-fit', 'g_t1')]) {
-    assert.equal(res.status, 402);
-    assert.equal(res.json.error.quota, 'trial');
+  assert.equal((await gemini(token, 'shop-photo', 'g_t1')).status, 200);
+  assert.equal((await gemini(token, 'try-on')).status, 200);
+  // Studio, Modell, Stil-Chat, Shop-Anprobe, Gruppenfoto: nur im Abo
+  const locked = [
+    [await gemini(token, 'garment-fit', 'g_t1'), 'studio'],
+    [await gemini(token, 'avatar'), 'studio'],
+    [await gemini(token, 'avatar-back'), 'studio'],
+    [await chatAsk(token), 'styleChat'],
+    [await claude(token, 'shop-check', 's_t1'), 'shopTryOn'],
+    [await claude(token, 'photo-detect', 'grp_t1'), 'groupPhoto'],
+    [await gemini(token, 'garment-extract', 'g_t1'), 'groupPhoto'],
+  ];
+  for (const [res, feature] of locked) {
+    assert.equal(res.status, 402, feature);
+    assert.equal(res.json.error.quota, 'feature');
+    assert.equal(res.json.error.feature, feature);
   }
-  // Sicherung und Löschen bleiben möglich
-  assert.equal((await call('/v1/backup/state', { token, method: 'PUT', body: { garments: [] } })).status, 200);
-  // Mit Abo geht es weiter, ohne Testphase
+  // Gesperrtes kostet nichts
+  assert.equal((await quota(token, 'tryOns')).used, 1);
+  assert.equal((await quota(token, 'items')).used, 1);
+  // Cloud-Sicherung schreiben nur im Abo; Neupreis-Suche ebenso
+  assert.equal((await call('/v1/backup/state', { token, method: 'PUT', body: { garments: [] } })).status, 402);
+  assert.equal((await call('/v1/backup/files/g_1.png', { token, method: 'PUT', body: 'PNGDATA', headers: { 'content-type': 'image/png' } })).status, 402);
+  const price = await call('/v1/prices/lookup', { token, method: 'POST', body: { brand: 'Marke Ohne Treffer', category: 'tops', subcategory: 'Bluse', gender: 'women', name: 'Bluse', ref: 'g_t1' } });
+  assert.equal(price.status, 402);
+  assert.equal(price.json.error.feature, 'value');
+  // Mit Abo geht alles
   assert.equal((await admin({ userId, plan: 'plus' })).status, 200);
-  const plus = await call('/v1/me', { token });
-  assert.equal(plus.json.user.trialExpired, false);
-  assert.equal(plus.json.user.trialEndsAt, null);
-  assert.equal((await claude(token, 'garment-analysis', 'g_t2')).status, 200);
-  // Abo abgelaufen: zurück in die beendete Testphase, keine neue
+  assert.equal((await gemini(token, 'garment-fit', 'g_t1')).status, 200);
+  assert.equal((await chatAsk(token)).status, 200);
+  assert.equal((await call('/v1/backup/state', { token, method: 'PUT', body: { garments: [] } })).status, 200);
+  // Abo abgelaufen: zurück auf Kostenlos. Teile bleiben, Sicherung lässt sich weiter lesen.
   assert.equal((await admin({ userId, plan: 'free' })).status, 200);
-  assert.equal((await claude(token, 'garment-analysis', 'g_t3')).status, 402);
+  assert.equal((await quota(token, 'items')).used, 1);
+  assert.equal((await claude(token, 'garment-analysis', 'g_t2')).status, 200);
+  assert.equal((await gemini(token, 'garment-fit', 'g_t1')).status, 402);
+  assert.equal((await call('/v1/backup/state', { token })).status, 200);
 });
 
-test('Stil-Chat: eigenes Kontingent (Testphase 15 Fragen), Rückgabe bei Fehlern, gesperrt nach der Testphase', async () => {
+test('Probezeit im Store (14 Tage gratis): Abo-Funktionen mit eigenem kleinen Budget, nach der ersten Zahlung das volle Abo', async () => {
   mockMode = 'ok';
   const { token, userId } = await newAccount();
-  const ask = () =>
-    call('/v1/anthropic/v1/messages', {
-      token,
-      method: 'POST',
-      headers: { 'x-ks-kind': 'style-chat', 'x-ks-ref': 'c_test1' },
-      body: { model: 'claude-sonnet-5-5', max_tokens: 3000, messages: [{ role: 'user', content: 'Was ziehe ich morgen an?' }] },
-    });
+  const hook = (event) => call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event } });
+  const t0 = Date.now();
+  assert.equal((await hook({ type: 'INITIAL_PURCHASE', period_type: 'TRIAL', app_user_id: userId, product_id: 'plus_yearly', price: 0, expiration_at_ms: t0 + 14 * 86400_000, event_timestamp_ms: t0 })).status, 200);
+  let me = (await call('/v1/me', { token })).json;
+  assert.equal(me.user.plan, 'plus');
+  assert.equal(me.user.storeTrial, true);
+  assert.equal((await quota(token, 'items')).limit, 120);
+  assert.equal((await quota(token, 'shopPhotos')).limit, 12);
+  assert.deepEqual(await quota(token, 'tryOns'), { key: 'tryOns', used: 0, limit: 10, lifetime: true });
+  assert.deepEqual(await quota(token, 'styleChat'), { key: 'styleChat', used: 0, limit: 10, lifetime: true });
+  assert.equal((await quota(token, 'avatars')).limit, 1);
+  // Shop-Fotos: 12 Teile, das 13. nicht
+  for (let i = 0; i < 12; i++) assert.equal((await gemini(token, 'shop-photo', `g_st${i}`)).status, 200);
+  const photo = await gemini(token, 'shop-photo', 'g_st12');
+  assert.equal(photo.status, 402);
+  assert.equal(photo.json.error.quota, 'shopPhotos');
+  assert.match(photo.json.error.message, /Probezeit/);
+  // Anpassen ans Studio-Modell: 24 Bilder insgesamt
+  for (let i = 0; i < 24; i++) assert.equal((await gemini(token, 'garment-fit', `g_st${i % 12}`)).status, 200, `Anpassung ${i + 1}`);
+  assert.equal((await gemini(token, 'garment-fit', 'g_st0')).status, 402);
+  // Anproben: 10, einmalig; Shop-Anprobe prüft höchstens so oft
+  for (let i = 0; i < 10; i++) assert.equal((await gemini(token, 'try-on')).status, 200);
+  const tryOn = await gemini(token, 'try-on');
+  assert.equal(tryOn.status, 402);
+  assert.match(tryOn.json.error.message, /Probezeit/);
+  for (let i = 0; i < 10; i++) assert.equal((await claude(token, 'shop-check', `s_st${i}`)).status, 200);
+  assert.equal((await claude(token, 'shop-check', 's_st10')).status, 402);
+  // Stil-Chat: 10 Fragen
+  for (let i = 0; i < 10; i++) assert.equal((await chatAsk(token, 'c_st')).status, 200);
+  const chat = await chatAsk(token, 'c_st');
+  assert.equal(chat.status, 402);
+  assert.equal(chat.json.error.quota, 'styleChat');
+  assert.match(chat.json.error.message, /10 Stil-Fragen der Probezeit/);
+  // Ein Modell
+  assert.equal((await gemini(token, 'avatar')).status, 200);
+  assert.equal((await gemini(token, 'avatar')).status, 402);
+  // Kostenkonto: noch kein Geld geflossen, also kein Mindestwert aus dem Abo-Preis (anders als beim bezahlten Abo)
+  const creditOf = async (id) => (await call(`/v1/admin/guard?user=${id}`, { headers: { authorization: 'Bearer admin-test' } })).json.account;
+  const paid = await paidAccount('plus');
+  const trialCredit = await creditOf(userId);
+  assert.equal(trialCredit.earnedUsd, 0);
+  assert.ok(trialCredit.limitUsd < (await creditOf(paid.userId)).limitUsd - 1, JSON.stringify(trialCredit));
+  // Erste Zahlung: volle Mengen
+  assert.equal((await hook({ type: 'RENEWAL', period_type: 'NORMAL', app_user_id: userId, product_id: 'plus_yearly', price: 59.99, expiration_at_ms: t0 + 379 * 86400_000, event_timestamp_ms: t0 + 1 })).status, 200);
+  me = (await call('/v1/me', { token })).json;
+  assert.equal(me.user.storeTrial, false);
+  assert.equal((await quota(token, 'shopPhotos')).limit, null);
+  assert.equal((await quota(token, 'tryOns')).lifetime, false);
+  assert.equal((await gemini(token, 'shop-photo', 'g_st12')).status, 200);
+  assert.equal((await gemini(token, 'garment-fit', 'g_st12')).status, 200);
+  assert.equal((await chatAsk(token, 'c_st')).status, 200);
+  // Probezeit gekündigt und abgelaufen: zurück auf Kostenlos
+  const other = await newAccount();
+  await hook({ type: 'INITIAL_PURCHASE', period_type: 'TRIAL', app_user_id: other.userId, product_id: 'premium_monthly', price: 0, expiration_at_ms: t0 + 14 * 86400_000, event_timestamp_ms: t0 });
+  assert.equal((await call('/v1/me', { token: other.token })).json.user.storeTrial, true);
+  await hook({ type: 'EXPIRATION', app_user_id: other.userId, event_timestamp_ms: t0 + 5 });
+  const back = (await call('/v1/me', { token: other.token })).json.user;
+  assert.equal(back.plan, 'free');
+  assert.equal(back.storeTrial, false);
+});
+
+test('Stil-Chat: eigenes Kontingent, Rückgabe bei Fehlern', async () => {
+  mockMode = 'ok';
+  const { token, userId } = await paidAccount('plus', { plan: { period: 'month' } });
+  const ask = () => chatAsk(token);
   assert.equal((await ask()).status, 200);
-  assert.deepEqual(await quota(token, 'styleChat'), { key: 'styleChat', used: 1, limit: 15, lifetime: true });
+  assert.deepEqual(await quota(token, 'styleChat'), { key: 'styleChat', used: 1, limit: 40, lifetime: false });
   // Fehler beim Anbieter: Frage zählt nicht
   mockMode = 'fail';
   assert.equal((await ask()).status, 500);
   mockMode = 'ok';
   assert.equal((await quota(token, 'styleChat')).used, 1);
-  for (let i = 1; i < 15; i++) assert.equal((await ask()).status, 200);
+  for (let i = 1; i < 40; i++) assert.equal((await ask()).status, 200);
   const over = await ask();
   assert.equal(over.status, 402);
   assert.equal(over.json.error.quota, 'styleChat');
-  // Testphase: einmalig, nicht „diesen Monat“
-  assert.equal(over.json.error.message, 'Deine 15 Stil-Fragen der Testphase sind aufgebraucht. Mit Plus geht die Beratung weiter.');
+  assert.equal(over.json.error.message, 'Deine Stil-Fragen für diesen Monat sind aufgebraucht.');
   // Zählt weder Teile noch Anproben
   assert.equal((await quota(token, 'items')).used, 0);
   assert.equal((await quota(token, 'tryOns')).used, 0);
-  // Mit Plus: 40 pro Monat, Premium 120
-  assert.equal((await admin({ userId, plan: 'plus' })).status, 200);
-  assert.equal((await quota(token, 'styleChat')).limit, 40);
-  assert.deepEqual(await quota(token, 'styleChat'), { key: 'styleChat', used: 0, limit: 40, lifetime: false });
-  assert.equal((await ask()).status, 200);
-  // Testphase vorbei: gesperrt
-  assert.equal((await admin({ userId, plan: 'free', trialStartedAt: Date.now() - 15 * 86400_000 })).status, 200);
-  const trial = await ask();
-  assert.equal(trial.status, 402);
-  assert.equal(trial.json.error.quota, 'trial');
+  // Premium 120
+  assert.equal((await admin({ userId, plan: 'premium' })).status, 200);
+  assert.equal((await quota(token, 'styleChat')).limit, 120);
 });
 
 test('Stil-Chat: festes Modell, begrenzte Antwortlänge und Anfragegröße', async () => {
   mockMode = 'ok';
-  const { token } = await newAccount();
+  const { token } = await paidAccount();
   const ask = (body) => call('/v1/anthropic/v1/messages', { token, method: 'POST', headers: { 'x-ks-kind': 'style-chat', 'x-ks-ref': 'c_pin1' }, body });
   const msg = [{ role: 'user', content: 'Was ziehe ich an?' }];
   // Anderes (teureres) Modell: abgelehnt
@@ -265,44 +357,51 @@ test('Code-Eingaben (Vorschau und Übernahme): IP-Bremse', async () => {
   assert.equal((await call('/v1/backup/peek', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.10' }, body: { code: 'AAAA-AAAA-AAAA-AAAA' } })).status, 404);
 });
 
-test('Gleiches Gerät bekommt keine zweite Testphase (auch nach Neuinstallation)', async () => {
+test('Gleiches Gerät: einmalige Mengen der kostenlosen Stufe gelten je Gerät (auch nach Neuinstallation)', async () => {
   mockMode = 'ok';
   const device = 'android-1234567890abcdef';
-  // Konto aus der Zeit vor der Testphase (ohne Gerät), Testphase vor 15 Tagen begonnen.
+  // Konto ohne Gerät verbraucht seine Anproben
   const legacy = await newAccount();
   for (let i = 0; i < 2; i++) assert.equal((await gemini(legacy.token, 'try-on')).status, 200);
-  assert.equal((await admin({ userId: legacy.userId, plan: 'free', trialStartedAt: Date.now() - 15 * 86400_000 })).status, 200);
+  for (let i = 0; i < 3; i++) assert.equal((await gemini(legacy.token, 'shop-photo', `g_dev${i}`)).status, 200);
   assert.equal((await call('/v1/me', { token: legacy.token })).json.user.hasDevice, false);
   // Beim nächsten Abruf meldet die App ihr Gerät.
   const linked = (await call('/v1/me', { token: legacy.token, headers: { 'x-ks-device': device } })).json;
   assert.equal(linked.user.hasDevice, true);
-  assert.equal(linked.user.trialExpired, true);
-  // Neu installiert: neues Konto, aber Beginn und Verbrauch vom Gerät.
+  // Neu installiert: neues Konto, aber Verbrauch vom Gerät.
   const again = await newAccount({ device });
   const me = (await call('/v1/me', { token: again.token })).json;
-  assert.equal(me.user.trialExpired, true);
   assert.equal(me.quotas.find((q) => q.key === 'tryOns').used, 2);
+  assert.equal(me.quotas.find((q) => q.key === 'shopPhotos').used, 3);
+  assert.equal(me.quotas.find((q) => q.key === 'newItems').used, 3);
   assert.equal((await gemini(again.token, 'try-on')).status, 402);
-  // Konto gelöscht und neu angelegt: weiterhin keine neue Testphase.
+  assert.equal((await gemini(again.token, 'shop-photo', 'g_devX')).status, 402);
+  // Konto gelöscht und neu angelegt: weiterhin kein frisches Kontingent.
   assert.equal((await call('/v1/me', { token: again.token, method: 'DELETE' })).status, 200);
   const third = await newAccount({ device });
-  assert.equal((await call('/v1/me', { token: third.token })).json.user.trialExpired, true);
-  // Anderes Gerät: frische Testphase
+  assert.equal((await gemini(third.token, 'try-on')).status, 402);
+  // Anderes Gerät: frisch
   const other = await newAccount({ device: 'android-ffffffffffffffff' });
   const fresh = (await call('/v1/me', { token: other.token })).json;
-  assert.equal(fresh.user.trialExpired, false);
   assert.equal(fresh.quotas.find((q) => q.key === 'tryOns').used, 0);
   // Ungültige Kennung wird ignoriert
   const odd = await newAccount({ device: 'x' });
   assert.equal((await call('/v1/me', { token: odd.token })).json.user.hasDevice, false);
 });
 
-test('Viele neue Konten von einer Adresse: ab dem 21. ohne Testphase', async () => {
+test('Viele neue Konten von einer Adresse: ab dem 21. ohne kostenlose KI', async () => {
+  mockMode = 'ok';
   const ip = '192.0.2.77';
   let last;
   for (let i = 0; i < 21; i++) last = await newAccount({ ip });
   const me = (await call('/v1/me', { token: last.token })).json;
   assert.equal(me.user.trialExpired, true);
+  const blocked = await claude(last.token, 'garment-analysis', 'g_mass1');
+  assert.equal(blocked.status, 402);
+  assert.equal(blocked.json.error.quota, 'trial');
+  // Mit Abo geht es auch dort
+  assert.equal((await admin({ userId: last.userId, plan: 'plus' })).status, 200);
+  assert.equal((await claude(last.token, 'garment-analysis', 'g_mass1')).status, 200);
   const fresh = await newAccount();
   assert.equal((await call('/v1/me', { token: fresh.token })).json.user.trialExpired, false);
 });
@@ -340,50 +439,63 @@ test('Verbindungsanzeige: Probe liest den Upload, Bildaufruf meldet die Rechenze
   assert.match(res.headers.get('access-control-expose-headers') ?? '', /x-ks-upstream-ms/);
 });
 
-test('Schrank voll: Testphase nimmt höchstens 25 Teile auf', async () => {
+test('Schrank voll: Kostenlos nimmt höchstens 40 Teile auf, auf Lebenszeit 50 Aufnahmen', async () => {
   mockMode = 'ok';
   const { token } = await newAccount();
-  for (let i = 0; i < 25; i++) assert.equal((await claude(token, 'garment-analysis', `g_full${i}`)).status, 200);
-  const full = await claude(token, 'garment-analysis', 'g_full25');
+  for (let i = 0; i < 40; i++) assert.equal((await claude(token, 'garment-analysis', `g_full${i}`)).status, 200);
+  const full = await claude(token, 'garment-analysis', 'g_full40');
   assert.equal(full.status, 402);
   assert.equal(full.json.error.quota, 'items');
+  assert.match(full.json.error.message, /Platz für 40 Teile/);
   // Weitere Analyse eines vorhandenen Teils ist erlaubt
   assert.equal((await claude(token, 'garment-analysis', 'g_full3')).status, 200);
   // Löschen gibt Platz frei
   assert.equal((await call('/v1/garments/g_full0', { token, method: 'DELETE' })).status, 200);
-  assert.equal((await claude(token, 'garment-analysis', 'g_full25')).status, 200);
+  assert.equal((await claude(token, 'garment-analysis', 'g_full40')).status, 200);
   // Abgleich: alles außer zwei Teilen ist weg
   const sync = await call('/v1/garments/sync', { token, method: 'POST', body: { ids: ['g_full1', 'g_full2'] } });
-  assert.equal(sync.json.released, 23);
+  assert.equal(sync.json.released, 38);
   assert.equal((await quota(token, 'items')).used, 2);
+  // Aussortieren und neu aufnehmen geht nicht endlos: 50 Aufnahmen insgesamt
+  for (let i = 41; i < 50; i++) assert.equal((await claude(token, 'garment-analysis', `g_full${i}`)).status, 200, `Aufnahme ${i + 1}`);
+  const over = await claude(token, 'garment-analysis', 'g_full50');
+  assert.equal(over.status, 402);
+  assert.equal(over.json.error.quota, 'newItems');
 });
 
-test('Testphase: 5 Shop-Fotos, Pro-Modell nur für Shop-Fotos, Anproben einmalig 5', async () => {
+test('Kostenlos: 3 Shop-Fotos und 2 Anproben zum Ausprobieren, Pro-Modell nur für Shop-Fotos', async () => {
   mockMode = 'ok';
   const { token } = await newAccount();
-  for (let i = 0; i < 5; i++) assert.equal((await gemini(token, 'shop-photo', `g_s${i}`)).status, 200);
+  for (let i = 0; i < 3; i++) assert.equal((await gemini(token, 'shop-photo', `g_s${i}`)).status, 200);
   // Zweiter Versuch für dasselbe Teil zählt nicht erneut
   assert.equal((await gemini(token, 'shop-photo', 'g_s0', 'gemini-3-pro-image')).status, 200);
-  const sixth = await gemini(token, 'shop-photo', 'g_s5');
-  assert.equal(sixth.status, 402);
-  assert.equal(sixth.json.error.quota, 'shopPhotos');
+  const fourth = await gemini(token, 'shop-photo', 'g_s3');
+  assert.equal(fourth.status, 402);
+  assert.equal(fourth.json.error.quota, 'shopPhotos');
   assert.equal((await gemini(token, 'try-on', null, 'gemini-3-pro-image')).status, 400);
-  for (let i = 0; i < 5; i++) assert.equal((await gemini(token, 'try-on')).status, 200);
-  assert.equal((await gemini(token, 'try-on')).status, 402);
+  for (let i = 0; i < 2; i++) assert.equal((await gemini(token, 'try-on')).status, 200);
+  const third = await gemini(token, 'try-on');
+  assert.equal(third.status, 402);
+  assert.equal(third.json.error.quota, 'tryOns');
+  assert.match(third.json.error.message, /zum Ausprobieren/);
   // KI-Prüfung nur für Teile mit Shop-Foto
   assert.equal((await claude(token, 'studio-check', 'g_s1')).status, 200);
-  // Shop-Anprobe: Screenshot prüfen, höchstens 1 je Anprobe im Kontingent, kein Teil im Schrank
+});
+
+test('Shop-Anprobe im Abo: Prüfen höchstens so oft wie Anproben, kein Teil im Schrank', async () => {
+  mockMode = 'ok';
+  const { token } = await paidAccount('plus', { plan: { storeTrial: true } });
   const itemsBefore = (await quota(token, 'items')).used;
-  for (let i = 0; i < 5; i++) assert.equal((await claude(token, 'shop-check', `s_${i}`)).status, 200);
-  const seventh = await claude(token, 'shop-check', 's_5');
-  assert.equal(seventh.status, 402);
-  assert.equal(seventh.json.error.quota, 'tryOns');
+  for (let i = 0; i < 10; i++) assert.equal((await claude(token, 'shop-check', `s_${i}`)).status, 200);
+  const over = await claude(token, 'shop-check', 's_10');
+  assert.equal(over.status, 402);
+  assert.equal(over.json.error.quota, 'tryOns');
   assert.equal((await quota(token, 'items')).used, itemsBefore);
 });
 
 test('Anpassen ans Studio-Modell zählt zum Teil, nicht zu den Anproben; Obergrenze je Teil', async () => {
   mockMode = 'ok';
-  const { token } = await newAccount();
+  const { token } = await paidAccount();
   assert.equal((await gemini(token, 'garment-fit')).status, 400); // Teil-ID fehlt
   // Je Anpassung zwei Bilder (angezogen + Maske), Vorder- und Rückansicht: Obergrenze 20 Aufrufe je Teil.
   for (let i = 0; i < 20; i++) assert.equal((await gemini(token, 'garment-fit', 'g_fit1')).status, 200);
@@ -395,7 +507,7 @@ test('Anpassen ans Studio-Modell zählt zum Teil, nicht zu den Anproben; Obergre
 
 test('Gruppenfoto: Erkennen über Claude, Lösen eines Teils zählt zum Teil (höchstens 2 je Teil)', async () => {
   mockMode = 'ok';
-  const { token } = await newAccount();
+  const { token } = await paidAccount();
   assert.equal((await claude(token, 'photo-detect', 'grp_1')).status, 200);
   assert.equal((await gemini(token, 'garment-extract')).status, 400); // Teil-ID fehlt
   assert.equal((await gemini(token, 'garment-extract', 'g_ext1')).status, 200);
@@ -407,10 +519,10 @@ test('Gruppenfoto: Erkennen über Claude, Lösen eines Teils zählt zum Teil (h�
 
 test('Rückansicht des persönlichen Modells: begrenzt, ohne Pro-Modell, zählt nicht als Anprobe', async () => {
   mockMode = 'ok';
-  const { token } = await newAccount();
+  const { token } = await paidAccount();
   assert.equal((await gemini(token, 'avatar-back', undefined, 'gemini-3-pro-image')).status, 400);
-  // Kostenlos: 2 Modelle (lebenslang) → höchstens (2 + 1) × 2 Rückansichten.
-  for (let i = 0; i < 6; i++) assert.equal((await gemini(token, 'avatar-back')).status, 200);
+  // Plus: 1 Modell-Wechsel im Jahr → höchstens (1 + 1) × 2 Rückansichten.
+  for (let i = 0; i < 4; i++) assert.equal((await gemini(token, 'avatar-back')).status, 200);
   assert.equal((await gemini(token, 'avatar-back')).status, 402);
   assert.equal((await quota(token, 'tryOns')).used, 0);
 });
@@ -477,7 +589,7 @@ test('Wiederherstellungscode überträgt das Konto, altes Gerät wird abgemeldet
 });
 
 test('Cloud-Sicherung und Konto löschen', async () => {
-  const { token } = await newAccount();
+  const { token } = await paidAccount();
   assert.equal((await call('/v1/backup/state', { token, method: 'PUT', body: { garments: [1, 2] } })).status, 200);
   assert.deepEqual((await call('/v1/backup/state', { token })).json, { garments: [1, 2] });
   assert.equal((await call('/v1/backup/files/g_1.png', { token, method: 'PUT', body: 'PNGDATA', headers: { 'content-type': 'image/png' } })).status, 200);
@@ -527,10 +639,10 @@ test('Cloud-Sicherung und Konto löschen', async () => {
   assert.deepEqual((await call('/v1/backup/files', { token })).json.files, []);
   assert.equal((await call('/v1/backup', { token })).json.bytesUsed, 0);
 
-  // Speicherlimit: Testphase = 50 MB + 4 MB × 25 Teile = 150 MB. Ohne große Uploads: Zähler direkt füllen.
+  // Speicherlimit: Plus = 50 MB + 4 MB × 120 Teile = 530 MB. Ohne große Uploads: Zähler direkt füllen.
   const userId = (await call('/v1/me', { token })).json.user.id;
   execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--command',
-    `INSERT INTO backup_files (user_id, name, bytes) VALUES ('${userId}', 'big.png', ${150 * 1024 * 1024 - 3})`], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+    `INSERT INTO backup_files (user_id, name, bytes) VALUES ('${userId}', 'big.png', ${530 * 1024 * 1024 - 3})`], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
   const full = await call('/v1/backup/files/g_2.png', { token, method: 'PUT', body: 'PNGDATA', headers: { 'content-type': 'image/png' } });
   assert.equal(full.status, 413);
   assert.equal(full.json.error.type, 'backup_full');
@@ -626,7 +738,7 @@ const inline = { inline_data: { mime_type: 'image/jpeg', data: 'AAAA' } };
 
 test('Kostenschutz: nur erlaubte Anfragen (keine Server-Werkzeuge, Ausgabe begrenzt, keine Fremd-URLs, passende Art)', async () => {
   mockMode = 'ok';
-  const { token } = await newAccount();
+  const { token } = await paidAccount();
   const base = { model: 'claude-opus-5-5', max_tokens: 1000, messages: [{ role: 'user', content: 'x' }] };
   const bad = [
     { ...base, tools: [{ type: 'web_search_20250305', name: 'web_search' }] },
@@ -718,7 +830,7 @@ test('Kostenschutz: Tagesdeckel je Konto, Entwickler-Konten ausgenommen, Overrid
 test('Kostenschutz: Kostenkonto = Startguthaben + Anteil am Nettoerlös, Kaufmeldungen nur einmal gebucht', async () => {
   mockMode = 'ok';
   try {
-    assert.equal((await guardAdmin('POST', { trialLifetimeUsd: 0.05, creditShare: 0.5 })).status, 200);
+    assert.equal((await guardAdmin('POST', { trialLifetimeUsd: 0.05, freeLifetimeUsd: 0.05, creditShare: 0.5 })).status, 200);
     const { token, userId } = await newAccount();
     let blocked;
     for (let i = 0; i < 15 && !blocked; i++) {
@@ -829,8 +941,8 @@ test('Kostenschutz: massenhaft neue Konten von einer Adresse werden abgelehnt', 
 });
 
 test('Neupreis-Suche: einmal je Marke + Art für alle Konten, ohne Marke abgelehnt', async () => {
-  const a = await newAccount();
-  const b = await newAccount();
+  const a = await paidAccount();
+  const b = await paidAccount();
   const item = { brand: 'Tommy Hilfiger', category: 'tops', subcategory: 'Hemd', gender: 'men', name: 'Blaues Hemd', ref: 'g_price1' };
   const first = await call('/v1/prices/lookup', { token: a.token, method: 'POST', body: item });
   assert.equal(first.status, 200);
@@ -1042,7 +1154,7 @@ test('Marktplatz: Sofortsperre bei Betrug erstattet offene Verkäufe und sperrt 
 
 test('Bestellmails: Adresse, Auslesen, Eingang, Grenzen, Konto löschen, Funktion aus', async () => {
   mockMode = 'ok';
-  const { token, userId } = await newAccount();
+  const { token, userId } = await paidAccount();
   const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
   const ingest = async (to, raw, from = 'anna@example.com') => {
     const res = await worker.fetch(`/v1/admin/mail/ingest?to=${encodeURIComponent(to)}`, {
@@ -1211,8 +1323,8 @@ async function publicFetch(path, { method = 'GET', cookie, ip = '203.0.113.5', f
   return { status: res.status, headers: res.headers, text: await res.text() };
 }
 
-const d1 = (sql) =>
-  JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', PERSIST, '--json', '--command', sql], { env: { ...process.env, CI: '1' } }).toString())[0].results;
+const d1 = (sql, persist = PERSIST) =>
+  JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', persist, '--json', '--command', sql], { env: { ...process.env, CI: '1' } }).toString())[0].results;
 
 test('Abstimmung und Einladungsbonus: anlegen, abstimmen, Grenzen, Ablauf, löschen, Einladung, Konto löschen, Funktion aus', async () => {
   const owner = await newAccount({ device: 'android-poll-owner-0001' });
@@ -1383,24 +1495,24 @@ test('Abstimmung und Einladungsbonus: anlegen, abstimmen, Grenzen, Ablauf, lösc
   // Bonus erst ab 5 eigenen Teilen und einem Tag Kontoalter – dann für beide 5 Anproben extra
   mockMode = 'ok';
   for (let i = 0; i < 4; i++) assert.equal((await claude(friend.token, 'garment-analysis', `g_ref_${i}`)).status, 200);
-  assert.equal((await quota(friend.token, 'tryOns')).limit, 5);
-  assert.equal((await quota(token, 'tryOns')).limit, 5);
+  assert.equal((await quota(friend.token, 'tryOns')).limit, 2);
+  assert.equal((await quota(token, 'tryOns')).limit, 2);
   assert.equal((await claude(friend.token, 'garment-analysis', 'g_ref_4')).status, 200);
-  assert.equal((await quota(friend.token, 'tryOns')).limit, 5, 'Konto noch keinen Tag alt');
+  assert.equal((await quota(friend.token, 'tryOns')).limit, 2, 'Konto noch keinen Tag alt');
   const waiting = (await call('/v1/referral', { token: friend.token })).json.redeemed;
   assert.equal(waiting.status, 'pending');
   assert.equal(waiting.garments, 5);
   assert.ok(waiting.readyAt > Date.now());
   d1(`UPDATE users SET created_at = ${Date.now() - 25 * 3600_000} WHERE id = '${friend.userId}'`);
-  assert.equal((await quota(friend.token, 'tryOns')).limit, 10, 'Abruf von /v1/me schreibt gut');
-  assert.equal((await quota(token, 'tryOns')).limit, 10);
+  assert.equal((await quota(friend.token, 'tryOns')).limit, 7, 'Abruf von /v1/me schreibt gut');
+  assert.equal((await quota(token, 'tryOns')).limit, 7);
   const info = (await call('/v1/referral', { token })).json;
   assert.equal(info.invited, 1);
   assert.equal((await call('/v1/referral', { token: friend.token })).json.redeemed.status, 'credited');
   // Nur einmal: erneuter Abruf schreibt nicht noch einmal gut
-  assert.equal((await quota(friend.token, 'tryOns')).limit, 10);
+  assert.equal((await quota(friend.token, 'tryOns')).limit, 7);
   // Extra-Anproben werden nach dem regulären Kontingent verbraucht
-  for (let i = 0; i < 10; i++) assert.equal((await gemini(friend.token, 'try-on')).status, 200, `Anprobe ${i + 1}`);
+  for (let i = 0; i < 7; i++) assert.equal((await gemini(friend.token, 'try-on')).status, 200, `Anprobe ${i + 1}`);
   assert.equal((await gemini(friend.token, 'try-on')).status, 402);
   const used = await quota(friend.token, 'tryOns');
   assert.equal(used.limit - used.used, 0);
@@ -1417,14 +1529,14 @@ test('Abstimmung und Einladungsbonus: anlegen, abstimmen, Grenzen, Ablauf, lösc
     fakes.push(f);
   }
   // Frisch angelegt: noch keine Gutschrift, auch nicht für die Einladende
-  assert.equal((await quota(fakes[0].token, 'tryOns')).limit, 5);
-  assert.equal((await quota(host.token, 'tryOns')).limit, 5);
+  assert.equal((await quota(fakes[0].token, 'tryOns')).limit, 2);
+  assert.equal((await quota(host.token, 'tryOns')).limit, 2);
   d1(`UPDATE users SET created_at = ${Date.now() - 25 * 3600_000} WHERE id IN (${fakes.map((f) => `'${f.userId}'`).join(',')})`);
   for (const f of fakes) {
-    assert.equal((await quota(f.token, 'tryOns')).limit, 10, 'Eingeladene bekommt ihren Bonus');
+    assert.equal((await quota(f.token, 'tryOns')).limit, 7, 'Eingeladene bekommt ihren Bonus');
     assert.equal((await call('/v1/me', { token: f.token, method: 'DELETE' })).status, 200);
   }
-  assert.equal((await quota(host.token, 'tryOns')).limit, 5 + 10 * 5, 'höchstens 10 Gutschriften');
+  assert.equal((await quota(host.token, 'tryOns')).limit, 2 + 10 * 5, 'höchstens 10 Gutschriften');
   assert.equal((await call('/v1/referral', { token: host.token })).json.capReached, true);
 
   // Konto löschen: Abstimmungen, Bilder, Code weg
@@ -1519,4 +1631,44 @@ test('Prüfer-Code schaltet Premium für 30 Tage frei, falscher Code nicht', asy
   // Erneut einlösen verlängert nicht doppelt und bleibt Premium
   assert.equal((await redeem('TESTCODE1234')).status, 200);
   assert.equal((await call('/v1/me', { token })).json.user.plan, 'premium');
+});
+
+test('Einstiegs-Probezeit ohne Store (AUTO_TRIAL_DAYS): 14 Tage Plus mit kleinen Mengen, danach kostenlos; je Gerät einmal', async () => {
+  await withWorker({ AUTO_TRIAL_DAYS: '14', ADMIN_TOKEN: 'admin-test' }, async (w, dir) => {
+    const req = async (path, { token, method = 'GET', body, headers = {} } = {}) => {
+      const res = await w.fetch(path, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, json: await res.json() };
+    };
+    const device = 'android-intro-000000001';
+    const created = await req('/v1/auth/anonymous', { method: 'POST', body: { device }, headers: { 'cf-connecting-ip': '10.9.0.1' } });
+    assert.equal(created.status, 201);
+    const { token, userId } = created.json;
+    let me = (await req('/v1/me', { token })).json;
+    assert.equal(me.user.plan, 'plus');
+    assert.equal(me.user.storeTrial, true);
+    assert.equal(me.user.introTrial, true);
+    const days = (me.user.planExpiresAt - Date.now()) / 86400_000;
+    assert.ok(days > 13.9 && days <= 14, `Probezeit ${days} Tage`);
+    assert.equal(me.quotas.find((q) => q.key === 'shopPhotos').limit, 12);
+    assert.equal(me.quotas.find((q) => q.key === 'tryOns').limit, 10);
+    // Abo-Funktion offen, Meldung verweist aufs Abo (es folgt keine Zahlung)
+    const fit = await req('/v1/gemini/v1beta/models/gemini-nano-banana-2.1-image:generateContent', { token, method: 'POST', headers: { 'x-ks-kind': 'garment-fit', 'x-ks-ref': 'g_intro1' }, body: { contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: 'AAAA' } }, { text: 'x' }] }] } });
+    assert.notEqual(fit.status, 402);
+    // Nach 14 Tagen: kostenlose Stufe, Teile bleiben
+    d1(`UPDATE users SET trial_started_at = ${Date.now() - 15 * 86400_000} WHERE id = '${userId}'`, dir);
+    d1(`UPDATE trial_devices SET trial_started_at = ${Date.now() - 15 * 86400_000}`, dir);
+    me = (await req('/v1/me', { token })).json;
+    assert.equal(me.user.plan, 'free');
+    assert.equal(me.user.storeTrial, false);
+    assert.equal(me.user.introTrial, false);
+    assert.equal(me.quotas.find((q) => q.key === 'items').limit, 40);
+    // Neu installiert auf demselben Gerät: keine zweite Probezeit
+    const again = await req('/v1/auth/anonymous', { method: 'POST', body: { device }, headers: { 'cf-connecting-ip': '10.9.0.2' } });
+    assert.equal((await req('/v1/me', { token: again.json.token })).json.user.plan, 'free');
+    // Mit echtem Abo zählt das Abo
+    assert.equal((await req('/v1/admin/plan', { method: 'POST', headers: { authorization: 'Bearer admin-test' }, body: { userId, plan: 'premium' } })).status, 200);
+    me = (await req('/v1/me', { token })).json;
+    assert.equal(me.user.plan, 'premium');
+    assert.equal(me.user.introTrial, false);
+  });
 });

@@ -3,6 +3,7 @@ import { PLANS } from '../../src/domain/plans';
 
 import { codeAttemptBrake, type User } from './auth';
 import { CORS, HttpError, json, readJson, sha256, type Env } from './http';
+import { requireFeature } from './quota';
 
 /**
  * Cloud-Sicherung: der Schrank als JSON (`state`) und die Bilder als Dateien.
@@ -78,6 +79,8 @@ async function readBody(request: Request, max: number): Promise<ArrayBuffer> {
 
 /** PUT /v1/backup/state */
 export async function putBackupState(request: Request, env: Env, user: User): Promise<Response> {
+  // Sichern gehört zum Abo; Wiederherstellen und Löschen bleiben immer möglich.
+  requireFeature(user, 'backup');
   const meta = readMeta(request.headers.get('x-ks-backup-meta'));
   const ifMatch = request.headers.get('if-match')?.replace(/^W\//, '').replace(/"/g, '').trim() || null;
   const force = request.headers.get('x-ks-force') === '1';
@@ -113,6 +116,8 @@ export async function putBackupState(request: Request, env: Env, user: User): Pr
 
 /** PUT /v1/backup/files/<name> */
 export async function putBackupFile(request: Request, env: Env, user: User, name: string): Promise<Response> {
+  // Sichern gehört zum Abo; Wiederherstellen und Löschen bleiben immer möglich.
+  requireFeature(user, 'backup');
   const key = fileKey(user, name);
   const data = await readBody(request, MAX_FILE_BYTES);
   const existing = await env.DB.prepare('SELECT bytes FROM backup_files WHERE user_id = ? AND name = ?').bind(user.id, name).first<{ bytes: number }>();

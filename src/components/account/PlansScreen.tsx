@@ -8,6 +8,7 @@ import { Badge, Button, Card, IconButton, Notice, Screen, TextLink, Txt } from '
 import {
   PLAN_IDS,
   PLANS,
+  STORE_TRIAL_LIMITS,
   formatEur,
   planFeatures,
   planRank,
@@ -56,7 +57,7 @@ export function PlansScreen() {
   const reason = recommendReason(recommended, count);
   const quotas: QuotaStatus[] = [
     ...(items ? [items] : []),
-    ...(status?.quotas ?? []).filter((q) => q.limit != null && (q.key === 'tryOns' || q.key === 'shopPhotos' || q.key === 'styleChat')),
+    ...(status?.quotas ?? []).filter((q) => q.limit != null && q.limit > 0 && (q.key === 'tryOns' || q.key === 'shopPhotos' || q.key === 'styleChat')),
   ];
   const maxSaving = Math.max(...PLAN_IDS.map((id) => yearlySavingPercent(PLANS[id]) ?? 0));
 
@@ -73,7 +74,7 @@ export function PlansScreen() {
       <ScrollView contentContainerStyle={styles.content} testID="plans-scroll">
         <View style={styles.intro}>
           <Txt variant="display">{trial?.expired ? t('Mach weiter, wo du aufgehört hast.') : t('Dein ganzer Kleiderschrank. Jeden Tag das passende Outfit.')}</Txt>
-          <Txt muted>{t('Mit einem Abo passt alles hinein, was du besitzt: als einheitliche Shop-Fotos, zum Anprobieren im Studio und mit Vorschlägen, die deinen Stil lernen.')}</Txt>
+          <Txt muted>{t('Mit Plus passt alles hinein, was du besitzt: als einheitliche Shop-Fotos, zum Anprobieren im Studio und mit Vorschlägen für das Wetter von heute.')}</Txt>
         </View>
 
         {summary.items > 0 ? (
@@ -89,7 +90,7 @@ export function PlansScreen() {
         {backend && !signedOut ? (
           <View style={styles.block} testID="plans-usage">
             <Txt variant="label" style={styles.blockTitle}>
-              {trial ? t('Deine Testphase: {left}', { left: trialLeftLabel(trial) }) : t('Dein Abo: {plan}', { plan: PLANS[currentId ?? 'free'].label })}
+              {trial ? t('Deine Testphase: {left}', { left: trialLeftLabel(trial) }) : currentId === 'free' ? t('Du nutzt Tuckly kostenlos') : status?.user.storeTrial ? t('Deine Probezeit mit {plan}', { plan: PLANS[currentId ?? 'plus'].label }) : t('Dein Abo: {plan}', { plan: PLANS[currentId ?? 'free'].label })}
             </Txt>
             <Card>
               {quotas.map((q) => (
@@ -139,11 +140,16 @@ export function PlansScreen() {
         </View>
 
         <View style={[styles.block, styles.footer]}>
-          <FooterLine icon="shield-checkmark-outline" text={t('Wird ein Limit erreicht, endet die Testphase oder ein Abo, geht nichts verloren: Alle Teile bleiben und sind mit dem nächsten Abo sofort wieder da.')} />
+          <FooterLine icon="shield-checkmark-outline" text={t('Wird ein Limit erreicht oder endet ein Abo, geht nichts verloren: Alle Teile bleiben und sind mit dem nächsten Abo sofort wieder da.')} />
           <FooterLine icon="refresh-outline" text={t('Jederzeit kündbar über den App Store bzw. Google Play.')} />
           <Txt variant="caption" style={{ paddingLeft: spacing.xl + spacing.xs }}>
             {t('Preise inkl. MwSt. Maßgeblich ist der Preis im Store.')}
           </Txt>
+          {store.offers.some((o) => o.freeTrialDays) ? (
+            <Txt variant="caption" style={{ paddingLeft: spacing.xl + spacing.xs }} testID="plans-trial-note">
+              {t('Die Gratis-Probezeit gibt es einmal. Kündigst du sie nicht mindestens 24 Stunden vor ihrem Ende im Store, beginnt danach das Abo zum angegebenen Preis. In der Probezeit bekommen die ersten {items} Teile ein Shop-Foto und du hast {tryOns} Anproben; dein ganzer Schrank folgt mit der ersten Zahlung.', { items: STORE_TRIAL_LIMITS.shopPhotos, tryOns: STORE_TRIAL_LIMITS.tryOns.count })}
+            </Txt>
+          ) : null}
           {store.available ? (
             <Txt variant="caption" style={{ paddingLeft: spacing.xl + spacing.xs }}>
               {t('Das Abo verlängert sich automatisch um die gewählte Laufzeit, wenn du es nicht mindestens 24 Stunden vor Ablauf im Store kündigst.')}
@@ -274,8 +280,10 @@ function PlanCard({
   // Mit Store-Angebot gilt dessen Preis (Landeswährung, Store-Aktionen).
   const yearPrice = offer?.priceString ?? formatEur(plan.priceYearEur ?? 0);
   const priceNote = !paid
-    ? t('{days} Tage kostenlos, danach Plus oder Premium', { days: plan.trialDays ?? 14 })
-    : period === 'year'
+    ? t('Dauerhaft kostenlos')
+    : offer?.freeTrialDays
+      ? t('{days} Tage gratis, danach {price}', { days: offer.freeTrialDays, price: period === 'year' ? t('{price} im Jahr', { price: yearPrice }) : t('{price} im Monat', { price: offer.priceString }) })
+      : period === 'year'
       ? saving
         ? t('{price} im Jahr · {saving} % günstiger als monatlich', { price: yearPrice, saving })
         : t('{price} im Jahr', { price: yearPrice })
@@ -326,7 +334,7 @@ function PlanCard({
             testID={`plan-buy-${plan.id}`}
             small
             variant={recommended ? 'primary' : 'outline'}
-            label={switchPeriod ? (period === 'year' ? t('Auf jährlich wechseln') : t('Auf monatlich wechseln')) : t('{plan} wählen', { plan: plan.label })}
+            label={switchPeriod ? (period === 'year' ? t('Auf jährlich wechseln') : t('Auf monatlich wechseln')) : offer.freeTrialDays ? t('{days} Tage gratis testen', { days: offer.freeTrialDays }) : t('{plan} wählen', { plan: plan.label })}
             loading={busy}
             disabled={busy}
             onPress={() => onBuy(offer)}

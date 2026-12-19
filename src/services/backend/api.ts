@@ -168,6 +168,10 @@ export interface AccountStatus {
     trialEndsAt?: number | null;
     trialExpired?: boolean;
     hasDevice?: boolean;
+    /** Gratis-Probezeit im Store läuft (kleinere Probe-Kontingente). */
+    storeTrial?: boolean;
+    /** Einstiegs-Probezeit ohne Store: endet von selbst in der kostenlosen Stufe (kein Abo folgt). */
+    introTrial?: boolean;
   };
   plan: Plan;
   quotas: QuotaStatus[];

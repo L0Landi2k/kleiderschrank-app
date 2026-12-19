@@ -11,6 +11,8 @@ export interface Env {
   ADMIN_TOKEN?: string;
   /** Prüfer-Zugang (review.ts): SHA-256 der gültigen Codes, kommagetrennt. Leer = aus. */
   REVIEW_CODE_SHA256?: string;
+  /** Tage Einstiegs-Probezeit ohne Store (leer/0 = aus). */
+  AUTO_TRIAL_DAYS?: string;
   ANTHROPIC_BASE_URL: string;
   GEMINI_BASE_URL: string;
   /** Marktplatz: "1" = für alle an. Sonst nur für die Konto-IDs in MARKET_TESTERS (kommagetrennt). */

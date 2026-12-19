@@ -8,6 +8,7 @@ import type { FittedLayer, Garment, Profile } from '@/domain/types';
 import { t } from '@/i18n';
 import { extractFit } from '@/services/background/remover';
 import { deleteImage, readImageBase64, saveImage } from '@/services/storage/images';
+import { hasFeature } from '@/store/account';
 import { useWardrobe } from '@/store/wardrobe';
 
 import { getStudioProvider, isStudioAvailable } from './index';
@@ -289,7 +290,8 @@ const parseJob = (job: string): { id: string; side: FitSide } =>
  * `side`: Vorder- (Standard) oder Rückansicht.
  */
 export function enqueueFit(ids: string[], options: { front?: boolean; side?: FitSide } = {}): void {
-  if (!isStudioAvailable() || !ids.length) return;
+  // Ohne Studio (kostenlose Stufe) wird nichts angepasst; nach dem Upgrade holt das Studio es nach.
+  if (!isStudioAvailable() || !ids.length || !hasFeature('studio')) return;
   const side = options.side ?? 'front';
   const jobs = ids.map((id) => jobOf(id, side));
   const s = useFitQueue.getState();
@@ -310,7 +312,7 @@ export function enqueueFit(ids: string[], options: { front?: boolean; side?: Fit
  * Rückansichten nur auf Abruf. Demo-Teile nur, wenn sie in `priority` stehen.
  */
 export function resumeFits(priority: string[] = []): void {
-  if (!isStudioAvailable()) return;
+  if (!isStudioAvailable() || !hasFeature('studio')) return;
   const key = studioBase().key;
   const candidates = useWardrobe
     .getState()

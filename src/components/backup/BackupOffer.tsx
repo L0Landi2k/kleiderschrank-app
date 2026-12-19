@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { TextLink, Txt } from '@/components/ui';
 import { t } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
+import { useFeature } from '@/store/account';
 import { useBackup } from '@/store/backup';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
@@ -19,7 +20,9 @@ export function BackupOffer() {
   const own = useWardrobe((s) => s.garments.filter((g) => !g.demo).length);
   const show = useBackup((s) => s.hydrated && !s.enabled && !s.offerDismissed && !s.signedOut && !s.restore);
   const [open, setOpen] = useState(false);
-  if (!isBackendMode() || (!show && !open) || own < BACKUP_OFFER_MIN) return null;
+  const backupIncluded = useFeature('backup');
+  // Die Sicherung gehört zum Abo: kostenlos kein Angebot (im Profil steht der Hinweis dazu).
+  if (!isBackendMode() || !backupIncluded || (!show && !open) || own < BACKUP_OFFER_MIN) return null;
   return (
     <View style={styles.box} testID="backup-offer">
       <Ionicons name="cloud-upload-outline" size={18} color={colors.highlight} />

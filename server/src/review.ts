@@ -44,7 +44,7 @@ export async function redeemCode(request: Request, env: Env, user: User): Promis
   }
   const now = Date.now();
   const expiresAt = Math.max(user.planExpiresAt ?? 0, now + REVIEW_DAYS * 86_400_000);
-  await env.DB.prepare("UPDATE users SET plan = 'premium', billing_period = 'month', plan_expires_at = ?, plan_updated_at = ? WHERE id = ?")
+  await env.DB.prepare("UPDATE users SET plan = 'premium', billing_period = 'month', plan_expires_at = ?, plan_updated_at = ?, store_trial = 0 WHERE id = ?")
     .bind(expiresAt, now, user.id)
     .run();
   await addCredit(env, user.id, REVIEW_CREDIT_USD, `review:${user.id}`);
