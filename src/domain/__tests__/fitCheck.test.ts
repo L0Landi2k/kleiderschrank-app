@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { fitCorrection, sanitizeFitCheck, shouldCheckFit } from '../fitCheck';
+import { fitCorrection, preferRefit, sanitizeFitCheck, shouldCheckFit } from '../fitCheck';
 
 describe('fitCheck', () => {
   it('prüft nur Vorderansicht am eingebauten Modell und nicht Schmuck', () => {
@@ -39,5 +39,13 @@ describe('fitCheck', () => {
   it('kürzt sehr lange Anweisungen', () => {
     const r = sanitizeFitCheck({ ok: false, issues: [{ aspect: 'details', fix: 'a'.repeat(1000) }] });
     expect(r.issues[0].fix.length).toBe(240);
+  });
+
+  it('übernimmt die Korrektur nur, wenn sie besser geprüft wird', () => {
+    const bad = { ok: false, issues: [{ aspect: 'length' as const, fix: 'a' }, { aspect: 'details' as const, fix: 'b' }] };
+    expect(preferRefit(bad, null)).toBe(false);
+    expect(preferRefit(bad, { ok: true, issues: [] })).toBe(true);
+    expect(preferRefit(bad, { ok: false, issues: [bad.issues[0]] })).toBe(true);
+    expect(preferRefit(bad, bad)).toBe(false);
   });
 });

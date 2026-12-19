@@ -33,7 +33,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   und im Worker freigestellt (`src/domain/fitMask.ts`: Unterschied zum Basisbild). Ebenen liegen deckungsgleich auf dem
   Basisbild (`assets/studio/`, bzw. persönliches Modell) und werden in `FittedCanvas` kombiniert. Neues Basisbild = neu anpassen.
   Am eingebauten Modell prüft Sonnet jede neue Anpassung einmal gegen das Produktfoto (`src/domain/fitCheck.ts`, Art `fit-check`,
-  zählt in `PER_ITEM_CAPS.fits`); bei klarem Fehler (Länge, Schnitt, Details) genau eine Neuanpassung mit Korrektur. Persönliches Modell: keine Prüfung (Bilder nur an Google).
+  zählt in `PER_ITEM_CAPS.fits`); bei klarem Fehler (Länge, Schnitt, Details) genau eine Neuanpassung mit Korrektur, übernommen nur, wenn eine zweite Prüfung sie besser findet. Persönliches Modell: keine Prüfung (Bilder nur an Google).
 - Ladezeiten: Heute-Karten zeigen das Outfit sofort aus den Studio-Ebenen (`FittedPreview`), das Anprobe-Foto blendet danach
   darüber, auf der ersten Karte erst nach 2,5 s Verweilen (`src/domain/autoTryOn.ts`, ohne Ebenen sofort); nie bezahlt vorab rendern (Kontingent/Kosten). Studio passt je 3 Nachbarteile vorab an (einmal je Teil, nach kurzem Verweilen).
   Verbindungsanzeige `src/services/network/quality.ts` + `src/domain/netQuality.ts`: Probe `/v1/net/probe`, Server meldet

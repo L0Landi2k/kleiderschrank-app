@@ -62,6 +62,7 @@ export function fitCheckSystem(category: Category): string {
     `especially ${FOCUS[category]}.`,
     'Ignore normal differences: folds, lighting, slight colour shift from lighting, perspective, how the fabric drapes on a body, the rest of the outfit.',
     'If image 1 itself is damaged (cut-out holes, blotches), do not report what image 2 copied from that damage.',
+    'Do report parts that do not belong to the garment, such as a care label, hanger or dark mannequin neck copied from image 1.',
     'For each real difference write one short English instruction for the image generator that describes the correct look of the item (not what was wrong).',
     'When in doubt, answer ok.',
   ].join('\n');
@@ -85,7 +86,17 @@ export function sanitizeFitCheck(raw: unknown): FitCheckResult {
 export function fitCorrection(result: FitCheckResult | null | undefined): string | null {
   if (!result || result.ok || !result.issues.length) return null;
   return [
-    'Correction from a quality check of a previous attempt, follow image 2 exactly:',
+    'Correction from a quality check of a previous attempt, follow image 2 exactly (but never copy labels, hangers or mannequin parts from it):',
     ...result.issues.map((i) => `- ${i.fix}`),
   ].join('\n');
+}
+
+/**
+ * Neuanpassung nur übernehmen, wenn die zweite Prüfung sie besser findet: bestanden oder weniger Mängel.
+ * Ohne Ergebnis der zweiten Prüfung bleibt die erste Fassung (eine Korrektur darf nie verschlechtern).
+ */
+export function preferRefit(first: FitCheckResult, second: FitCheckResult | null | undefined): boolean {
+  if (!second) return false;
+  if (second.ok) return true;
+  return second.issues.length < first.issues.length;
 }
