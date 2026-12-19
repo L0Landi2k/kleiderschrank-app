@@ -1,6 +1,6 @@
 import { PLANS } from '../../src/domain/plans';
 
-import { authenticate, createAnonymous, createRecoveryCode, deleteAccount, linkDevice, recover, type User } from './auth';
+import { authenticate, createAnonymous, createRecoveryCode, deleteAccount, getUser, linkDevice, recover, type User } from './auth';
 import { backupInfo, deleteBackup, deleteBackupFile, getBackup, listBackupFiles, peekBackup, putBackupFile, putBackupState } from './backup';
 import { adminSetPlan, revenueCatWebhook } from './billing';
 import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listInbox, pairExtension, postInbox, unpairExtensions } from './inbox';
@@ -41,6 +41,7 @@ import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
 import { redeemCode } from './review';
+import { rewardsSummary, settleOwedRewards } from './rewards';
 
 /**
  * Backend der App Tuckly (früher „Kleiderschrank“) (Cloudflare Worker).
@@ -103,7 +104,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const me = await linkDevice(env, user, request.headers.get('x-ks-device'));
       // Einladungsbonus gutschreiben, sobald die Eingeladene genug eigene Teile hat.
       await settleReferral(env, me);
-      return json(200, { user: me, plan: PLANS[me.plan], ...(await quotaStatus(env, me)) });
+      // Offene Einladungs-Gutschriften werden zum Geschenkmonat, sobald kein Abo mehr läuft.
+      const current = (await settleOwedRewards(env, me)) ? ((await getUser(env, me.id)) ?? me) : me;
+      return json(200, { user: current, plan: PLANS[current.plan], rewards: await rewardsSummary(env, current.id), ...(await quotaStatus(env, current)) });
     }
     if (method === 'DELETE') return deleteAccount(env, user);
   }

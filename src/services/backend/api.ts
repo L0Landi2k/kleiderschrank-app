@@ -176,7 +176,16 @@ export interface AccountStatus {
     familyChildren?: number;
     /** Familie läuft über das Abo des Partners im Haushalt (dessen Konto-ID). */
     sharedFrom?: string;
+    /** Geschenkmonat (Einladung, Partner): Plus mit Probezeit-Mengen bis hier. Fehlt bei älteren Servern. */
+    giftUntil?: number | null;
+    giftKind?: 'invitee' | 'inviter' | 'partner' | null;
+    /** Erste Zahlung des laufenden Abos (Jahresabo-Angebot). */
+    paidSince?: number | null;
+    /** Ende des letzten bezahlten Abos (Rückhol-Angebot). */
+    paidEndedAt?: number | null;
   };
+  /** Gratismonate aus Einladungen: erhalten bzw. noch offen (werden nach Abo-Ende eingelöst). */
+  rewards?: { months: number; owed: number };
   plan: Plan;
   quotas: QuotaStatus[];
   resetAt: number;

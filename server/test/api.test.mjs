@@ -24,6 +24,9 @@ let images;
 const stripeCalls = [];
 let stripeAccountSeq = 0;
 const WEBHOOK_AUTH = 'Bearer test-webhook';
+/** Aufrufe an den RevenueCat-Mock (Methode + Pfad + Body) und welche Abos er meldet. */
+const rcCalls = [];
+const rcSubscriptions = {};
 
 before(async () => {
   rmSync(PERSIST, { recursive: true, force: true });
@@ -37,6 +40,12 @@ before(async () => {
         return res.end('{"error":{"message":"boom"}}');
       }
       res.writeHead(200, { 'content-type': 'application/json' });
+      if (req.headers.authorization === 'Bearer rc_secret_test') {
+        rcCalls.push({ method: req.method, path: req.url, body: body ? JSON.parse(body) : null });
+        const sub = req.url.match(/^\/v1\/subscribers\/([^/]+)$/);
+        if (sub) return res.end(JSON.stringify({ subscriber: { subscriptions: rcSubscriptions[decodeURIComponent(sub[1])] ?? {} } }));
+        return res.end('{}');
+      }
       if (req.headers.authorization === 'Bearer sk_stripe_test') {
         const form = Object.fromEntries(new URLSearchParams(body));
         stripeCalls.push({ path: req.url, form });
@@ -84,6 +93,9 @@ before(async () => {
       ANTHROPIC_API_KEY: 'sk-test',
       GEMINI_API_KEY: 'g-test',
       REVENUECAT_WEBHOOK_AUTH: WEBHOOK_AUTH,
+      REVENUECAT_API_KEY: 'rc_secret_test',
+      REVENUECAT_BASE_URL: base,
+      INVITE_OFFER_CODE_IOS: 'TUCKLYFREUNDIN',
       ADMIN_TOKEN: 'admin-test',
       // Einstiegs-Probezeit hat ihren eigenen Test; sonst gilt hier die kostenlose Stufe ab dem ersten Tag.
       AUTO_TRIAL_DAYS: '0',
@@ -1923,4 +1935,105 @@ test('Einstiegs-Probezeit ohne Store (AUTO_TRIAL_DAYS): 14 Tage Plus mit kleinen
     assert.equal(me.user.plan, 'premium');
     assert.equal(me.user.introTrial, false);
   });
+});
+
+test('Einladen: Gratismonat für die Einladende erst, wenn die Eingeladene zahlt', async () => {
+  mockMode = 'ok';
+  const hook = (event) => call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event } });
+  const inviter = await newAccount({ device: 'android-reward-inviter-01' });
+  const code = (await call('/v1/referral', { token: inviter.token })).json.code;
+  const friend = await newAccount({ device: 'android-reward-friend-001' });
+  const redeemed = await call('/v1/referral/redeem', { token: friend.token, method: 'POST', body: { code }, headers: { 'cf-connecting-ip': `198.51.100.${++ipCounter % 250}` } });
+  assert.equal(redeemed.status, 200);
+  assert.deepEqual(redeemed.json.inviteOffer, { iosCode: 'TUCKLYFREUNDIN', appleAppId: null }, 'Eingeladene bekommt das Store-Angebot');
+  assert.equal((await call('/v1/me', { token: friend.token })).json.user.plan, 'free', 'kein Server-Geschenk für die Eingeladene');
+
+  // Probezeit im Store (Preis 0): noch keine Belohnung
+  const t0 = Date.now();
+  await hook({ id: 'evt_rw_trial', type: 'INITIAL_PURCHASE', period_type: 'TRIAL', price: 0, app_user_id: friend.userId, product_id: 'plus_monthly', expiration_at_ms: t0 + 30 * 86400_000, event_timestamp_ms: t0 });
+  assert.equal((await call('/v1/me', { token: inviter.token })).json.user.plan, 'free');
+  // Erste Zahlung: Einladende (ohne Abo) bekommt einen Monat Plus mit Probezeit-Mengen
+  await hook({ id: 'evt_rw_paid', type: 'RENEWAL', period_type: 'NORMAL', price: 6.99, app_user_id: friend.userId, product_id: 'plus_monthly', expiration_at_ms: t0 + 60 * 86400_000, event_timestamp_ms: t0 + 1 });
+  const me = (await call('/v1/me', { token: inviter.token })).json;
+  assert.equal(me.user.plan, 'plus');
+  assert.equal(me.user.storeTrial, true, 'kleine Mengen der Probezeit');
+  assert.equal(me.user.giftKind, 'inviter');
+  assert.ok(Math.abs(me.user.giftUntil - (Date.now() + 30 * 86400_000)) < 60_000);
+  assert.deepEqual(me.rewards, { months: 1, owed: 0 });
+  // Zahlerin bekommt den Beginn fürs Jahresabo-Angebot
+  assert.equal((await call('/v1/me', { token: friend.token })).json.user.paidSince, t0 + 1);
+  // Weitere Zahlung: keine zweite Belohnung
+  await hook({ id: 'evt_rw_paid2', type: 'RENEWAL', period_type: 'NORMAL', price: 6.99, app_user_id: friend.userId, product_id: 'plus_monthly', expiration_at_ms: t0 + 90 * 86400_000, event_timestamp_ms: t0 + 2 });
+  assert.deepEqual((await call('/v1/me', { token: inviter.token })).json.rewards, { months: 1, owed: 0 });
+  // Ende des Abos: Zeitpunkt fürs Rückhol-Angebot
+  await hook({ id: 'evt_rw_end', type: 'EXPIRATION', app_user_id: friend.userId, product_id: 'plus_monthly', event_timestamp_ms: t0 + 3 });
+  const ended = (await call('/v1/me', { token: friend.token })).json.user;
+  assert.equal(ended.plan, 'free');
+  assert.equal(ended.paidEndedAt, t0 + 3);
+  assert.equal(ended.paidSince, null);
+});
+
+test('Einladen: zahlende Einladende bekommt die nächste Abbuchung verschoben, sonst eine Gutschrift', async () => {
+  const hook = (event) => call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event } });
+  const t0 = Date.now();
+  const pay = async (userId, id, product = 'plus_monthly') =>
+    hook({ id, type: 'INITIAL_PURCHASE', period_type: 'NORMAL', price: 6.99, app_user_id: userId, product_id: product, expiration_at_ms: t0 + 30 * 86400_000, event_timestamp_ms: t0 });
+  const invite = async (inviter, device) => {
+    const code = (await call('/v1/referral', { token: inviter.token })).json.code;
+    const friend = await newAccount({ device });
+    assert.equal((await call('/v1/referral/redeem', { token: friend.token, method: 'POST', body: { code }, headers: { 'cf-connecting-ip': `198.51.100.${++ipCounter % 250}` } })).status, 200);
+    return friend;
+  };
+
+  // Google: verschieben über RevenueCat
+  const google = await newAccount({ device: 'android-reward-google-001' });
+  await pay(google.userId, 'evt_rw_g');
+  rcSubscriptions[google.userId] = { 'plus_monthly:monat': { store: 'play_store', expires_date: new Date(t0 + 20 * 86400_000).toISOString(), period_type: 'normal' } };
+  const gf = await invite(google, 'android-reward-gfriend-01');
+  await pay(gf.userId, 'evt_rw_gf');
+  const defer = rcCalls.find((c) => c.path === `/v1/subscribers/${google.userId}/subscriptions/plus_monthly/defer`);
+  assert.deepEqual(defer?.body, { extend_by_days: 30 });
+  assert.deepEqual((await call('/v1/me', { token: google.token })).json.rewards, { months: 1, owed: 0 });
+
+  // Apple ohne Transaktions-ID (oder Grenze erreicht): Gutschrift, die nach dem Abo-Ende zum Geschenkmonat wird
+  const apple = await newAccount({ device: 'android-reward-apple-0001' });
+  await pay(apple.userId, 'evt_rw_a');
+  rcSubscriptions[apple.userId] = { plus_monthly: { store: 'app_store', expires_date: new Date(t0 + 20 * 86400_000).toISOString(), period_type: 'normal' } };
+  const af = await invite(apple, 'android-reward-afriend-01');
+  await pay(af.userId, 'evt_rw_af');
+  assert.deepEqual((await call('/v1/me', { token: apple.token })).json.rewards, { months: 0, owed: 1 });
+  await hook({ id: 'evt_rw_a_end', type: 'EXPIRATION', app_user_id: apple.userId, product_id: 'plus_monthly', event_timestamp_ms: t0 + 5 });
+  const after = (await call('/v1/me', { token: apple.token })).json;
+  assert.equal(after.user.plan, 'plus');
+  assert.equal(after.user.giftKind, 'inviter');
+  assert.deepEqual(after.rewards, { months: 1, owed: 0 });
+
+  // Apple mit Transaktion: verlängern mit Grund „Sonstiges“
+  const apple2 = await newAccount({ device: 'android-reward-apple-0002' });
+  await pay(apple2.userId, 'evt_rw_a2');
+  rcSubscriptions[apple2.userId] = { plus_monthly: { store: 'app_store', store_transaction_id: '2000001', expires_date: new Date(t0 + 20 * 86400_000).toISOString(), period_type: 'normal' } };
+  const a2f = await invite(apple2, 'android-reward-afriend-02');
+  await pay(a2f.userId, 'evt_rw_a2f');
+  assert.deepEqual(rcCalls.find((c) => c.path === `/v1/subscribers/${apple2.userId}/subscriptions/2000001/extend`)?.body, { extend_by_days: 30, extend_reason_code: 2 });
+});
+
+test('Partner ohne Abo bekommt beim Beitreten einen Monat Plus (einmal je Gerät)', async () => {
+  const anna = await newAccount({ device: 'android-reward-anna-00001' });
+  await admin({ userId: anna.userId, plan: 'plus', period: 'month' });
+  const ben = await newAccount({ device: 'android-reward-ben-000001' });
+  await call('/v1/household', { token: anna.token, method: 'POST', body: { name: 'Anna' } });
+  const join = async (who) => {
+    const invite = await call('/v1/household/invite', { token: anna.token, method: 'POST' });
+    return call('/v1/household/join', { token: who.token, method: 'POST', body: { code: invite.json.invite.code, name: 'Ben' }, headers: { 'cf-connecting-ip': `198.51.100.${++ipCounter % 250}` } });
+  };
+  assert.equal((await join(ben)).status, 200);
+  const me = (await call('/v1/me', { token: ben.token })).json.user;
+  assert.equal(me.plan, 'plus');
+  assert.equal(me.giftKind, 'partner');
+  assert.equal(me.storeTrial, true);
+  // Austreten und neu angelegtes Konto auf demselben Handy: kein zweiter Monat
+  assert.equal((await call('/v1/me', { token: ben.token, method: 'DELETE' })).status, 200);
+  const again = await newAccount({ device: 'android-reward-ben-000001' });
+  assert.equal((await join(again)).status, 200);
+  assert.equal((await call('/v1/me', { token: again.token })).json.user.plan, 'free');
 });

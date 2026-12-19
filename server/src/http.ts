@@ -52,6 +52,14 @@ export interface Env {
   GUARD_DEV_ACCOUNTS?: string;
   /** Warnungen (Notbremse, Tagesausgaben, auffällige Konten) per POST hierhin, z. B. https://ntfy.sh/<geheimes-thema> (Secret). */
   ALERT_WEBHOOK_URL?: string;
+  /** RevenueCat Secret API key (v1): verschiebt bei Abonnentinnen die nächste Abbuchung als Einladungs-Belohnung (rewards.ts). */
+  REVENUECAT_API_KEY?: string;
+  /** Nur Tests: andere Adresse für die RevenueCat-API. */
+  REVENUECAT_BASE_URL?: string;
+  /** Einladungs-Angebot im App Store: eigener Angebotscode (Offer Code) für „1 Monat Plus gratis“; leer = nur Google. */
+  INVITE_OFFER_CODE_IOS?: string;
+  /** App-Store-ID der App (Zahl), für den Einlöse-Link des Angebotscodes. */
+  APPLE_APP_ID?: string;
   /** Nur Tests: Bilder von lokalen Testservern über http laden. */
   ALLOW_INSECURE_FETCH?: string;
 }

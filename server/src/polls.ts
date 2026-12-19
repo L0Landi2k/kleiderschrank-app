@@ -637,6 +637,9 @@ async function referralOut(env: Env, user: User): Promise<Record<string, unknown
       : null,
     canRedeem: !own && inWindow,
     appUrl: env.APP_URL || null,
+    // Eingeladene: 1 Monat Plus gratis über das Einladungs-Angebot im Store (Google: Angebot mit Tag „einladung“,
+    // Apple: Angebotscode). Die App zeigt es nur, solange noch nichts bezahlt wurde und der Store es anbietet.
+    inviteOffer: own ? { iosCode: env.INVITE_OFFER_CODE_IOS || null, appleAppId: env.APPLE_APP_ID || null } : null,
   };
 }
 
