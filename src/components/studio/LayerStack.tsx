@@ -7,7 +7,8 @@ import type { Category, Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import { colors } from '@/theme';
 
-import { fitCanvas, layerOrderFor, tuckedOrder, tuckLine } from './layout';
+import { fitCanvas, layerOrderFor, tuckedOrder, tuckLine, tuckSpan } from './layout';
+import { TuckedClip } from './TuckedClip';
 
 /** Basisbild, auf dem die Ebenen liegen (eigenes Modell oder das des Partners). */
 export interface StackBase {
@@ -62,16 +63,24 @@ export function LayerStack({
           {order.map((category) => {
             const layer = byCategory[category]?.fitted;
             if (!layer) return null;
-            const [x0, y0, x1, y1] = layer.box;
-            const clip = category === 'tops' && tuckedAt != null;
+            const content = (
+              <>
+                {layer.halo ? (
+                  <Image source={{ uri: layer.halo.uri }} style={boxStyle(layer.halo.box, W, H)} contentFit="fill" transition={120} />
+                ) : null}
+                <Image source={{ uri: layer.uri }} style={boxStyle(layer.box, W, H)} contentFit="fill" transition={120} />
+              </>
+            );
+            if (category === 'tops' && tuckedAt != null && bottoms) {
+              return (
+                <TuckedClip key={category} W={W} H={H} line={tuckedAt} span={tuckSpan(bottoms.box, bottoms.waistSpan)}>
+                  {content}
+                </TuckedClip>
+              );
+            }
             return (
-              <View key={category} style={clip ? [styles.clip, { width: W, height: tuckedAt * H }] : StyleSheet.absoluteFill} pointerEvents="none">
-                <Image
-                  source={{ uri: layer.uri }}
-                  style={{ position: 'absolute', left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H }}
-                  contentFit="fill"
-                  transition={120}
-                />
+              <View key={category} style={StyleSheet.absoluteFill} pointerEvents="none">
+                {content}
               </View>
             );
           })}
@@ -81,7 +90,11 @@ export function LayerStack({
   );
 }
 
+/** Lage einer Ebene im Basisbild (normiert) in Punkten. */
+function boxStyle([x0, y0, x1, y1]: [number, number, number, number], W: number, H: number) {
+  return { position: 'absolute' as const, left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H };
+}
+
 const styles = StyleSheet.create({
   box: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  clip: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
 });

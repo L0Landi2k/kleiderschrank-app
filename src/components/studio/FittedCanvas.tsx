@@ -10,7 +10,8 @@ import { t } from '@/i18n';
 import type { StudioBase } from '@/services/studio/fit';
 import { colors } from '@/theme';
 
-import { fittedTarget, layerOrderFor, PEEK_OFFSET, tuckedOrder, tuckLine, type FittedBox } from './layout';
+import { fittedTarget, layerOrderFor, PEEK_OFFSET, tuckedOrder, tuckLine, tuckSpan, type FittedBox } from './layout';
+import { TuckedClip } from './TuckedClip';
 import { useStudio } from './studioStore';
 
 /** Ab diesem Anteil der Canvas-Breite (oder bei schnellem Wisch) wird gewechselt. */
@@ -100,15 +101,24 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
                   return n && nLayer ? <PeekLayer key={`peek-${side}`} layer={nLayer} side={side} W={W} H={H} dragX={dragX} /> : null;
                 })
               : null;
-          return (
-            <View
-              key={category}
-              style={category === 'tops' && tuckedAt != null ? [styles.clip, { width: W, height: tuckedAt * H }] : StyleSheet.absoluteFill}
-              pointerEvents="none">
+          const content = (
+            <>
               {g && layer ? (
                 <LayerView key={`${g.id}|${layer.uri}`} garment={g} layer={layer} category={category} W={W} H={H} dragX={isActive ? dragX : undefined} />
               ) : null}
               {peeks}
+            </>
+          );
+          if (category === 'tops' && tuckedAt != null && bottomsLayer) {
+            return (
+              <TuckedClip key={category} W={W} H={H} line={tuckedAt} span={tuckSpan(bottomsLayer.box, bottomsLayer.waistSpan)}>
+                {content}
+              </TuckedClip>
+            );
+          }
+          return (
+            <View key={category} style={StyleSheet.absoluteFill} pointerEvents="none">
+              {content}
             </View>
           );
         })}
@@ -152,9 +162,13 @@ function LayerView({
     opacity: fade.value,
     transform: [{ translateX: enter.value + (dragX ? dragX.value : 0) }],
   }));
+  // Jacken: Saum neben dem Umriss liegt unter der Jacke und wandert beim Wischen mit (siehe `outerwearHalo`).
   return (
-    <Animated.View style={[boxStyle(layer.box, W, H), style]} testID={`fitted-${category}`}>
-      <Image source={{ uri: layer.uri }} style={styles.fill} contentFit="fill" accessibilityLabel={garment.name} />
+    <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
+      {layer.halo ? <Image source={{ uri: layer.halo.uri }} style={boxStyle(layer.halo.box, W, H)} contentFit="fill" /> : null}
+      <View style={boxStyle(layer.box, W, H)} testID={`fitted-${category}`}>
+        <Image source={{ uri: layer.uri }} style={styles.fill} contentFit="fill" accessibilityLabel={garment.name} />
+      </View>
     </Animated.View>
   );
 }
@@ -179,5 +193,4 @@ function PeekLayer({ layer, side, W, H, dragX }: { layer: FittedLayer; side: 1 |
 const styles = StyleSheet.create({
   canvas: { backgroundColor: colors.tile, overflow: 'hidden' },
   fill: { width: '100%', height: '100%' },
-  clip: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
 });

@@ -115,11 +115,12 @@ function rebaseLayer(l: FittedLayer | undefined): FittedLayer | undefined {
     uri: rebaseImageUri(l.uri) ?? l.uri,
     source: rebaseImageUri(l.source),
     matte: rebaseImageUri(l.matte),
+    halo: l.halo && { ...l.halo, uri: rebaseImageUri(l.halo.uri) ?? l.halo.uri },
   };
 }
 
 function imageFiles(g: Garment): string[] {
-  const layers = [g.fitted, g.fittedBack].flatMap((l) => (l ? [l.uri, l.source, l.matte] : []));
+  const layers = [g.fitted, g.fittedBack].flatMap((l) => (l ? [l.uri, l.source, l.matte, l.halo?.uri] : []));
   return [...new Set([g.imageUri, g.originalUri, g.cutout?.uri, g.studio?.uri, g.back?.uri, g.backOriginalUri, ...layers].filter((u): u is string => !!u))];
 }
 

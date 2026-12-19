@@ -297,6 +297,17 @@ export function tuckLine(bottomsBox: readonly [number, number, number, number], 
   return y0 + Math.min(0.02, (y1 - y0) * 0.035);
 }
 
+/**
+ * Breite, in der ein reingestecktes Oberteil am Bund endet (normiert). Außerhalb (Ärmel, Manschetten neben
+ * der Hüfte) bleibt es sichtbar. Ohne gemessenen Bund: Rahmen der Hose etwas eingerückt.
+ */
+export function tuckSpan(bottomsBox: readonly [number, number, number, number], waistSpan?: readonly [number, number]): [number, number] {
+  if (waistSpan && waistSpan[1] > waistSpan[0]) return [waistSpan[0], waistSpan[1]];
+  const [x0, , x1] = bottomsBox;
+  const inset = (x1 - x0) * 0.1;
+  return [x0 + inset, x1 - inset];
+}
+
 /** Oberteil direkt unter die Hose legen (Stiefel über enger Hose bleiben, wo sie sind). */
 export function tuckedOrder(order: Category[]): Category[] {
   const next: Category[] = order.filter((c) => c !== 'tops');

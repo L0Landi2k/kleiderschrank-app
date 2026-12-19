@@ -29,10 +29,11 @@ import { describeStudioError, StudioError } from './types';
 /**
  * Version des Verfahrens. Erhöhen, wenn Prompt/Freisteller deutlich besser werden.
  * 1 = erste Fassung, 2 = Schatten unter offenen Teilen, 3 = Maskenbild der KI (auch hautfarbene Teile sauber),
- * 4 = weiche Kanten ohne Farbsaum, Schatten aus dem KI-Bild, gemessener Bund (refineLayer).
+ * 4 = weiche Kanten ohne Farbsaum, Schatten aus dem KI-Bild, gemessener Bund (refineLayer),
+ * 5 = Saum neben Jacken (`halo`) gegen herausschauende Oberteile, Kontaktschatten unter dem Saum.
  * Ebenen mit gespeicherten KI-Bildern (`source`, `matte`) werden dann ohne neue Anprobe neu freigestellt.
  */
-export const FIT_VERSION = 4;
+export const FIT_VERSION = 5;
 
 /** Upload-Größe der Teile (das Modell rechnet ohnehin mit fester Auflösung). */
 const ITEM_SIDE = 768;
@@ -246,17 +247,20 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
   const stamp = Date.now().toString(36);
   const tag = side === 'back' ? 'fitb' : 'fit';
   const uri = await saveImage(`${g.id}_${tag}${stamp}.png`, result.png);
+  const halo = result.halo ? { uri: await saveImage(`${g.id}_${tag}halo${stamp}.png`, result.halo.png), box: result.halo.box } : undefined;
   source ??= await saveImage(`${g.id}_${tag}src${stamp}${dressed.startsWith('data:image/png') ? '.png' : '.jpg'}`, dressed);
   matteUri ??= await saveImage(`${g.id}_${tag}matte${stamp}${matte.startsWith('data:image/png') ? '.png' : '.jpg'}`, matte);
   const current = useWardrobe.getState().garments.find((x) => x.id === g.id);
   // Teil gelöscht oder (Rückansicht) die Rückseite wurde inzwischen neu fotografiert.
   if (!current || (side === 'back' && current.back?.uri !== g.back?.uri)) {
     void deleteImage(uri);
+    if (halo) void deleteImage(halo.uri);
     return;
   }
-  useWardrobe.getState().updateGarment(g.id, marks(side, { layer: { base: base.key, uri, box: result.box, waist: result.waist, version: FIT_VERSION, source, matte: matteUri } }));
+  useWardrobe.getState().updateGarment(g.id, marks(side, { layer: { base: base.key, uri, box: result.box, waist: result.waist, waistSpan: result.waistSpan, halo, version: FIT_VERSION, source, matte: matteUri } }));
   const old = layerFor(current, side);
   if (old && old.uri !== uri) void deleteImage(old.uri);
+  if (old?.halo && old.halo.uri !== halo?.uri) void deleteImage(old.halo.uri);
   if (old?.source && old.source !== source) void deleteImage(old.source);
   if (old?.matte && old.matte !== matteUri) void deleteImage(old.matte);
 }
@@ -264,7 +268,7 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
 /** Ebene der Rückansicht verwerfen (z. B. neues Foto der Rückseite). */
 export function dropBackFit(g: Garment): Partial<Garment> {
   const old = g.fittedBack;
-  if (old) for (const uri of [old.uri, old.source, old.matte]) if (uri) void deleteImage(uri);
+  if (old) for (const uri of [old.uri, old.source, old.matte, old.halo?.uri]) if (uri) void deleteImage(uri);
   return { fittedBack: undefined, fittedBackPending: undefined, fittedBackError: undefined };
 }
 

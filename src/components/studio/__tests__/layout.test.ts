@@ -9,6 +9,7 @@ import {
   layerOrderFor,
   tuckedOrder,
   tuckLine,
+  tuckSpan,
   accessorySpot,
   anchorsForCanvas,
   applySelection,
@@ -317,5 +318,14 @@ describe('Bundlinie', () => {
     // Gemessener Bund liegt unter einzelnen höheren Pixeln (Gürtelschlaufe): Linie knapp darunter.
     expect(tuckLine([0.3, 0.38, 0.7, 0.67], 0.395)).toBeCloseTo(0.4037, 3);
     expect(tuckLine([0.3, 0.38, 0.7, 0.67], 0.9)).toBeCloseTo(0.39);
+  });
+});
+
+describe('tuckSpan', () => {
+  it('nimmt die gemessene Bundbreite, sonst den eingerückten Rahmen', () => {
+    expect(tuckSpan([0.3, 0.4, 0.7, 0.9], [0.35, 0.62])).toEqual([0.35, 0.62]);
+    const [a, b] = tuckSpan([0.3, 0.4, 0.7, 0.9]);
+    expect(a).toBeCloseTo(0.34);
+    expect(b).toBeCloseTo(0.66);
   });
 });
