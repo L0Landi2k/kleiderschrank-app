@@ -98,6 +98,7 @@ before(async () => {
       // Kostenschutz: In den übrigen Tests sollen nur die Kontingente greifen; eigene Tests setzen ihn zur Laufzeit scharf.
       GUARD_CONFIG: JSON.stringify({ globalDayUsd: 100000, trialDayUsd: 100000, trialLifetimeUsd: 100000, userPerMinute: 100000, userPerHour: 100000, ipPerMinute: 100000 }),
       GUARD_DEV_ACCOUNTS: 'u_dev_from_env',
+      REVIEW_CODE_SHA256: '0787fa8a9f113d45acdacb06636d6988d97e07046a35c282e4acd0db099b1de0',
     },
   });
 });
@@ -1498,4 +1499,24 @@ test('Abo: Modell-Wechsel je Kalenderjahr (Plus 1), Anzeige „im Jahr“', asyn
   const q = await quota(token, 'avatars');
   assert.equal(q.limit, 1);
   assert.equal(q.yearly, true);
+});
+
+test('Prüfer-Code schaltet Premium für 30 Tage frei, falscher Code nicht', async () => {
+  const { token } = await newAccount();
+  const redeem = (code) => call('/v1/redeem', { token, method: 'POST', body: { code } });
+  assert.equal((await call('/v1/redeem', { method: 'POST', body: { code: 'TESTCODE1234' } })).status, 401);
+  const wrong = await redeem('FALSCH-12345');
+  assert.equal(wrong.status, 400);
+  assert.equal(wrong.json.error.type, 'invalid_code');
+  assert.equal((await call('/v1/me', { token })).json.user.plan, 'free');
+  // Schreibweise egal: klein, mit Bindestrichen und Leerzeichen
+  const ok = await redeem(' testc-ode12 34 ');
+  assert.equal(ok.status, 200);
+  const days = (ok.json.expiresAt - Date.now()) / 86400_000;
+  assert.ok(days > 29.9 && days <= 30, `${days} Tage`);
+  const me = (await call('/v1/me', { token })).json;
+  assert.equal(me.user.plan, 'premium');
+  // Erneut einlösen verlängert nicht doppelt und bleibt Premium
+  assert.equal((await redeem('TESTCODE1234')).status, 200);
+  assert.equal((await call('/v1/me', { token })).json.user.plan, 'premium');
 });

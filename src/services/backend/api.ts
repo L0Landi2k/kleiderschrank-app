@@ -191,6 +191,10 @@ export async function createRecoveryCode(): Promise<{ code: string }> {
   return result;
 }
 
+/** Prüfer-Code einlösen (Store-Prüfung): schaltet Premium für 30 Tage frei. Falscher Code = BackendError mit type `invalid_code`. */
+export const redeemCode = (code: string) =>
+  apiJson<{ ok: boolean; plan: string; expiresAt: number }>('/v1/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
+
 /** Konto mit Wiederherstellungscode auf dieses Gerät holen. */
 export async function recoverAccount(code: string): Promise<void> {
   let res: Response;

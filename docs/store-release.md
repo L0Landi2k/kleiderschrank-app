@@ -45,3 +45,13 @@ Workflow **Actions → „Store-Build (Play / App Store)“** von Hand starten (
 Texte als Entwurf unter `legal/` (eigener PR). Die App verlinkt fest auf `https://tuckly.de/datenschutz`, `/nutzungsbedingungen`,
 `/impressum`, Kontakt `support@tuckly.de`. Diese Seiten müssen vor dem Store-Start online sein.
 Erhöht sich der Umfang der Einwilligung (neuer KI-Dienst o. Ä.), `CONSENT_VERSION` in `src/domain/legal.ts` hochzählen.
+
+## 5. Prüfer-Zugang (Play „Anmeldedaten“, App Review)
+
+Store-Prüfer dürfen weder kaufen noch Testphasen nutzen, brauchen aber Zugriff auf alles. Deshalb:
+
+- In der App: Profil → Abo → „Code einlösen“ → Code eingeben → Premium für 30 Tage (erneut einlösen verlängert).
+- Play Console → App-Inhalte → **Anmeldedaten**: „Ja, Teile sind zugangsbeschränkt“, Anleitung mit diesem Weg und dem Code
+  (Nutzername-Feld: „kein Konto nötig“, Passwort-Feld: der Code). App Store Connect: dasselbe in die Review-Notizen.
+- Im Repo steht nur der SHA-256 (`REVIEW_CODE_SHA256` in `server/wrangler.toml`). Neuer Code: zufällig erzeugen (mind. 16 Zeichen),
+  `printf '%s' CODEOHNEBINDESTRICHE | sha256sum` eintragen (alte Hashes kommagetrennt behalten, solange eine Prüfung läuft), Server deployen.

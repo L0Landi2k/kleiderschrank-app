@@ -38,6 +38,7 @@ import { adminRunPollJobs, pollsApiRoute, pollsPublicRoute, runPollJobs, settleR
 import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
+import { redeemCode } from './review';
 
 /**
  * Backend der App Tuckly (früher „Kleiderschrank“) (Cloudflare Worker).
@@ -104,6 +105,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (method === 'DELETE') return deleteAccount(env, user);
   }
   if (method === 'POST' && path === '/v1/auth/recovery-code') return createRecoveryCode(env, user);
+  // Prüfer-Zugang für die Store-Prüfung (review.ts)
+  if (method === 'POST' && path === '/v1/redeem') return redeemCode(request, env, user);
   if (method === 'POST' && path === '/v1/net/probe') return netProbe(request);
 
   if (method === 'POST' && path === '/v1/anthropic/v1/messages') return proxyClaude(request, env, user, ctx);
