@@ -185,6 +185,18 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (`REVIEW_CODE_SHA256` in `server/wrangler.toml`), der Code selbst steht nur in Play Console „Anmeldedaten“ bzw. App-Review-Notizen.
 - Modell-Wechsel (`avatars`) zählen bei Abos je Kalenderjahr (`quotaPeriod`). Nach einem Wechsel passt `resumeFits` nur neue und die
   meistgetragenen Teile sofort neu an (`src/domain/refitPlan.ts`), den Rest beim ersten Gebrauch im Studio. Gleiche Qualität, nur später.
+- Abo-Angebote (`src/domain/offers.ts`, Kauf `src/services/purchases`, Anzeige `src/components/account/OfferCards.tsx`): Jahresabo-Wechsel
+  nach Monat 1 und 3 (11 Monate zum Jahrespreis, Karte auf „Heute“ einmal je Stufe, `profile.yearlyOfferSeen`), Rückkehr 1,99 € ab 30 Tagen
+  nach Abo-Ende, Kündigungsangebot im RevenueCat Customer Center (`react-native-purchases-ui`, nur über geschützten Lader, ältere APKs ohne
+  Modul gehen in die Store-Verwaltung). Store-Angebots-Kennungen `STORE_OFFER_IDS`; ohne Angebot im Store bleibt alles unsichtbar.
+  Gratismonate (`server/src/rewards.ts`, Migration 0016): Eingeladene (Store-Angebot `einladung`), Einladende bei erster Zahlung der Freundin
+  (höchstens 10, laufendes Abo per RevenueCat-API verlängern, sonst `gift_until` = Plus mit Probe-Mengen), Partner beim kostenlosen Beitritt
+  (einmal je Gerät). Schalter `REFERRAL_GIFT_MONTH`. Einrichtung: `docs/store-release.md` Abschnitt 2a.
+- Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
+  eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.
+- Hinweise (`src/domain/nudges.ts`, `src/services/reminders/nudges.ts`): 8 lokale Arten (Probezeit-Ende, Reise, Termin, Wetterumschwung, Serie,
+  Rückblick, Jahresabo, Kostprobe), höchstens 1 am Tag/4 in der Woche, nie 21–7 Uhr, 3 ungeöffnete einer Art → seltener, je Art im Profil
+  abschaltbar (`nudgeOff`). Erlaubnis wird erst nach dem ersten Getragen/gespeicherten Outfit erfragt (`ReminderOffer`).
 
 ## Mehrsprachigkeit
 

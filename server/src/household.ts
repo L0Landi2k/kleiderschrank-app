@@ -15,6 +15,7 @@ import { codeAttemptBrake, type User } from './auth';
 import { CORS, HttpError, json, randomToken, readJson, sha256, type Env } from './http';
 import { familyOnLeave } from './family';
 import { requireFeature } from './quota';
+import { onPartnerJoined } from './rewards';
 
 /**
  * Haushalt: Partner verknüpfen (Regeln in src/domain/household.ts).
@@ -177,6 +178,8 @@ async function joinHousehold(request: Request, env: Env, user: User): Promise<Re
   const members = await membersOf(env, invite.household_id);
   if (!members.length || members.length >= HOUSEHOLD.maxAdults) throw new HttpError(409, 'invalid_request_error', 'Diese Einladung gilt nicht mehr.', { reason: 'full' });
   await env.DB.prepare('INSERT INTO household_members (user_id, household_id, name, joined_at) VALUES (?, ?, ?, ?)').bind(user.id, invite.household_id, name, Date.now()).run();
+  // Ohne eigenes Abo: ein Monat Plus zum Kennenlernen (einmal je Konto und Gerät, nicht bei Familie).
+  await onPartnerJoined(env, user, invite.household_id);
   return json(200, await statusOf(env, user));
 }
 

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import type { NudgeHistory, NudgeKind } from '@/domain/nudges';
 import { DEFAULT_STALE_DAYS } from '@/domain/rotation';
 import { kvStorage } from '@/services/storage/kv';
 
@@ -24,7 +25,20 @@ interface RemindersState {
   notified: Record<string, string>;
   /** Aktuell geplante Ladenhüter-Meldung. */
   pending: { garmentId: string; at: number } | null;
-  set: (patch: Partial<Pick<RemindersState, 'staleDays' | 'staleNotify' | 'dailyNotify' | 'dailyHour' | 'eveningNotify' | 'eveningHour' | 'asked' | 'notified' | 'pending'>>) => void;
+  /** Abgeschaltete Arten weiterer Hinweise (Reise, Wetter, Serie …, siehe `nudges.ts`); alle anderen sind an. */
+  nudgeOff: NudgeKind[];
+  /** Gerade geplante Hinweise (zum Abbestellen und um Zugestelltes zu erkennen). */
+  nudgeScheduled: { id: string; kind: NudgeKind; at: number }[];
+  /** Zugestellte Hinweise der letzten Wochen (Tages-/Wochengrenze, „ungeöffnet“). */
+  nudgeLog: NudgeHistory[];
+  set: (
+    patch: Partial<
+      Pick<
+        RemindersState,
+        'staleDays' | 'staleNotify' | 'dailyNotify' | 'dailyHour' | 'eveningNotify' | 'eveningHour' | 'asked' | 'notified' | 'pending' | 'nudgeOff' | 'nudgeScheduled' | 'nudgeLog'
+      >
+    >,
+  ) => void;
 }
 
 export const useReminders = create<RemindersState>()(
@@ -39,6 +53,9 @@ export const useReminders = create<RemindersState>()(
       asked: false,
       notified: {},
       pending: null,
+      nudgeOff: [],
+      nudgeScheduled: [],
+      nudgeLog: [],
       set: (patch) => set(patch),
     }),
     { name: 'reminders-v1', version: 1, storage: createJSONStorage(() => kvStorage) },

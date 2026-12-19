@@ -26,3 +26,26 @@ export async function restorePurchases(): Promise<boolean> {
 export async function manageSubscriptionUrl(): Promise<string | null> {
   return null;
 }
+
+export type SpecialOfferKind = 'yearlySwitch' | 'invite' | 'winBack';
+export interface SpecialOffer {
+  kind: SpecialOfferKind;
+  offer: StoreOffer;
+  priceString: string;
+  fullPriceString: string;
+}
+export async function loadSpecialOffer(_kind: SpecialOfferKind, _plan: PlanId, _period: BillingPeriod): Promise<SpecialOffer | null> {
+  return null;
+}
+export async function purchaseSpecial(_special: SpecialOffer, _current?: { plan: PlanId; period: BillingPeriod | null } | null): Promise<PurchaseOutcome> {
+  return { status: 'cancelled' };
+}
+export async function redeemAppStoreCode(_code: string | null | undefined, _appleAppId: string | null | undefined): Promise<boolean> {
+  return false;
+}
+export function customerCenterAvailable(): boolean {
+  return false;
+}
+export async function openCustomerCenter(): Promise<boolean> {
+  return false;
+}

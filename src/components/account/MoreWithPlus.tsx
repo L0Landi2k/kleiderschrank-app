@@ -11,8 +11,20 @@ import { useOpenPlans } from './FeatureGate';
  * Unter dem einen Vorschlag der kostenlosen Stufe: was es mit Plus mehr gibt. Die einzige Abo-Fläche auf „Heute“,
  * bewusst unter dem Outfit, damit der Vorschlag selbst oben bleibt.
  */
-export function MoreWithPlus({ more }: { more: number }) {
+export function MoreWithPlus({ more, tasting, onTaster }: { more: number; tasting?: boolean; onTaster?: () => void }) {
   const openPlans = useOpenPlans();
+  if (tasting) {
+    // Kostprobe läuft (heute alle Vorschläge): sagen, was es ist und wie es weitergeht.
+    return (
+      <View style={styles.box} testID="more-with-plus-tasting">
+        <Txt variant="headline">{t('Heute gratis: drei Vorschläge')}</Txt>
+        <Txt variant="small" muted>
+          {t('Mit Plus jeden Tag, passend zum Wetter.')}
+        </Txt>
+        <Button testID="more-with-plus-open" icon="sparkles-outline" variant="secondary" label={t('{days} Tage gratis testen', { days: STORE_TRIAL_DAYS })} onPress={() => openPlans('moreSuggestions')} />
+      </View>
+    );
+  }
   return (
     <View style={styles.box} testID="more-with-plus">
       <Txt variant="headline">
@@ -21,12 +33,19 @@ export function MoreWithPlus({ more }: { more: number }) {
       <Txt variant="small" muted>
         {t('Mit Plus siehst du alle Vorschläge, passend zum Wetter von heute, und ziehst sie im Studio an deinem Modell an.')}
       </Txt>
+      {onTaster ? <Button testID="more-with-plus-taster" icon="gift-outline" label={t('Heute drei Vorschläge ansehen')} onPress={onTaster} /> : null}
       <Button
         testID="more-with-plus-open"
         icon="sparkles-outline"
+        variant={onTaster ? 'secondary' : undefined}
         label={t('{days} Tage gratis testen', { days: STORE_TRIAL_DAYS })}
         onPress={() => openPlans('moreSuggestions')}
       />
+      {onTaster ? (
+        <Txt variant="caption" center>
+          {t('Einmal gratis, ganz ohne Abo')}
+        </Txt>
+      ) : null}
     </View>
   );
 }

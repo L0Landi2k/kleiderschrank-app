@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { shareText } from '@/components/share/shareText';
 import { Button, Notice, TextLink, Txt } from '@/components/ui';
 import { TextField } from '@/components/wardrobe/fields';
+import { MAX_INVITER_MONTHS } from '@/domain/offers';
 import { REFERRAL, referralShareText } from '@/domain/polls';
 import { t, tp } from '@/i18n';
 import { errorText, fetchReferral, redeemReferral, usePollsEnabled, type ReferralInfo } from '@/services/polls';
-import { useAccount } from '@/store/account';
+import { loadSpecialOffer, purchasesAvailable, purchaseSpecial, redeemAppStoreCode, type SpecialOffer } from '@/services/purchases';
+import { useAccount, waitForPlan } from '@/store/account';
 import { colors, radius, spacing, tracking, type as typo } from '@/theme';
 
 /**
@@ -55,6 +57,11 @@ export function InviteSection() {
           bonusTryOns: REFERRAL.bonusTryOns,
         })}
       </Txt>
+      {info?.giftMonth ? (
+        <Txt variant="small" muted testID="invite-gift-rules">
+          {t('Deine Freundin bekommt einen Monat Plus gratis. Schließt sie danach ein Abo ab, schenken wir dir auch einen Monat, bei bis zu {max} Freundinnen.', { max: MAX_INVITER_MONTHS })}
+        </Txt>
+      ) : null}
       <Txt variant="caption" testID="invite-rules">
         {t('Gutschrift frühestens einen Tag nach ihrem Start · für dich bei bis zu {maxCredits} Freundinnen', {
           maxCredits: REFERRAL.maxCreditsPerInviter,
@@ -74,7 +81,7 @@ export function InviteSection() {
               small
               label={shared === 'copied' ? t('Kopiert') : shared === 'shared' ? t('Geteilt') : t('Weitergeben')}
               icon={shared ? 'checkmark' : 'share-outline'}
-              onPress={() => void shareText(referralShareText(info.code, info.appUrl)).then(setShared)}
+              onPress={() => void shareText(referralShareText(info.code, info.appUrl, !!info.giftMonth)).then(setShared)}
             />
           </View>
           {info.capReached ? (
@@ -102,6 +109,7 @@ export function InviteSection() {
               style={styles.flush}
             />
           ) : null}
+          {info.redeemed && info.giftMonth ? <InviteGift offer={info.inviteOffer ?? null} /> : null}
           {info.canRedeem && !entering ? (
             <TextLink testID="invite-enter" label={t('Einladungscode eingeben')} onPress={() => setEntering(true)} />
           ) : null}
@@ -128,6 +136,58 @@ export function InviteSection() {
   );
 }
 
+/**
+ * Geschenk der Eingeladenen: 1 Monat Plus gratis über das Einladungs-Angebot im Store (mit Zahlungsdaten, jederzeit
+ * kündbar). Google: Angebot „einladung“ am Plus-Monatsabo; Apple: Angebotscode. Ohne Angebot im Store bleibt es weg.
+ */
+function InviteGift({ offer }: { offer: { iosCode: string | null; appleAppId: string | null } | null }) {
+  const status = useAccount((s) => s.status);
+  const free = status?.user.plan === 'free';
+  const [special, setSpecial] = useState<SpecialOffer | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const ios = Platform.OS === 'ios';
+  useEffect(() => {
+    if (!free || ios || !purchasesAvailable()) return;
+    let alive = true;
+    void loadSpecialOffer('invite', 'plus', 'month').then((o) => alive && setSpecial(o));
+    return () => {
+      alive = false;
+    };
+  }, [free, ios]);
+  if (!free || (ios ? !offer?.iosCode || !purchasesAvailable() : !special)) return null;
+  const take = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      if (ios) {
+        await redeemAppStoreCode(offer?.iosCode, offer?.appleAppId);
+        return;
+      }
+      const result = await purchaseSpecial(special!, null);
+      if (result.status === 'error') setMessage(result.message);
+      if (result.status === 'ok') {
+        setMessage(t('Danke! Plus wird freigeschaltet …'));
+        await waitForPlan('plus');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={styles.gift} testID="invite-gift">
+      <Txt variant="headline">{t('Dein Geschenk: ein Monat Plus gratis')}</Txt>
+      <Txt variant="small" muted>
+        {special
+          ? t('Danach {price} im Monat, jederzeit im Store kündbar.', { price: special.fullPriceString })
+          : t('Danach zum regulären Preis, jederzeit im Store kündbar.')}
+      </Txt>
+      <Button testID="invite-gift-take" icon="gift-outline" label={t('Gratismonat starten')} loading={busy} onPress={() => void take()} />
+      {message ? <Txt variant="caption">{message}</Txt> : null}
+    </View>
+  );
+}
+
 /** Hinweis, solange der eigene Bonus noch offen ist: erst die Teile, dann das Kontoalter. */
 function pendingText(redeemed: { garments: number; readyAt?: number }): string {
   if (redeemed.garments < REFERRAL.minGarments) {
@@ -149,4 +209,5 @@ const styles = StyleSheet.create({
   enter: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   input: { flex: 1 },
   flush: { marginHorizontal: 0 },
+  gift: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.highlightBg },
 });

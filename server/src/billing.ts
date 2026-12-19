@@ -1,6 +1,7 @@
 import { childProfilesFor, PLANS, productToPlan } from '../../src/domain/plans';
 
 import { addCredit } from './guard';
+import { onPaidEnd, onPayment } from './rewards';
 import { HttpError, json, readJson, safeEqual, type Env } from './http';
 
 /**
@@ -67,6 +68,8 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
   // Kostenkonto: Jeder Geldfluss (Kauf, Verlängerung, Erstattung) bucht den Nettoerlös, unabhängig vom Ereignistyp.
   const net = eventNetUsd(event);
   if (net !== 0) await addCredit(env, userId, net, event.id ?? `${event.type}:${userId}:${at}:${event.price}`);
+  // Erste echte Zahlung: Beginn fürs Jahresabo-Angebot, Belohnung der Einladenden (rewards.ts).
+  if (net > 0 && ACTIVE_EVENTS.has(event.type)) await onPayment(env, userId, at);
 
   if (ACTIVE_EVENTS.has(event.type)) {
     // Bei einem Stufenwechsel gilt das neue Produkt.
@@ -80,6 +83,7 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
       .bind(product.plan, product.period, event.expiration_at_ms ?? null, at, event.period_type === 'TRIAL' ? 1 : 0, product.children ?? 1, userId, at)
       .run();
   } else if (event.type === 'EXPIRATION') {
+    await onPaidEnd(env, userId, at);
     await env.DB.prepare(
       `UPDATE users SET plan = 'free', billing_period = NULL, plan_expires_at = NULL, store_trial = 0, plan_updated_at = ?
        WHERE id = ? AND (plan_updated_at IS NULL OR plan_updated_at <= ?)`,

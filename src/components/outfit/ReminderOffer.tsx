@@ -7,7 +7,7 @@ import { useReminders } from '@/store/reminders';
 import { colors, radius, spacing } from '@/theme';
 
 /**
- * Einmaliges Angebot, Erinnerungen einzuschalten – erst nachdem das erste Outfit eingetragen ist,
+ * Einmaliges Angebot, Erinnerungen einzuschalten – erst nachdem das erste Outfit gespeichert oder eingetragen ist,
  * also in dem Moment, in dem der Nutzen klar ist. Danach nur noch über das Profil.
  */
 /** Steht das Angebot gerade an? (Auf „Heute“ ersetzt es dann einmalig die Serien-Karte.) */
@@ -33,7 +33,7 @@ export function ReminderOffer({ show }: { show: boolean }) {
       <Txt variant="title">{t('Morgens ans Outfit erinnern?')}</Txt>
       <Txt variant="small" muted>
         {t(
-          'Jeden Morgen um {dailyHour}:15 Uhr liegen deine Vorschläge bereit, und du erfährst, wenn Teile lange ungetragen bleiben. Uhrzeit und Umfang änderst du jederzeit im Profil.',
+          'Jeden Morgen um {dailyHour}:15 Uhr liegen deine Vorschläge bereit. Dazu ein kurzer Hinweis, wenn sich etwas lohnt, etwa vor einer Reise oder einem Wetterumschwung, höchstens einer am Tag. Uhrzeit und Umfang änderst du jederzeit im Profil.',
           { dailyHour },
         )}
       </Txt>

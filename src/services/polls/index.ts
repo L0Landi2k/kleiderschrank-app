@@ -55,6 +55,10 @@ export interface ReferralInfo {
   redeemed: { status: 'pending' | 'credited'; garments: number; readyAt?: number } | null;
   canRedeem: boolean;
   appUrl: string | null;
+  /** Einladungen versprechen „1 Monat Plus gratis“ (Store-Angebote eingerichtet). Fehlt bei älteren Servern. */
+  giftMonth?: boolean;
+  /** Eingelöst: Angebotscode für den App Store (Android nimmt das Angebot „einladung“ aus Google Play). */
+  inviteOffer?: { iosCode: string | null; appleAppId: string | null } | null;
 }
 
 async function json<T>(path: string, init: RequestInit = {}): Promise<T> {

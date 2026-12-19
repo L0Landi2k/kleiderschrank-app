@@ -26,11 +26,12 @@ import {
 } from '@/domain/plans';
 import { locale, t, tp } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
-import { loadStoreOffers, manageSubscriptionUrl, purchase, purchasesAvailable, restorePurchases, type StoreOffer } from '@/services/purchases';
+import { loadStoreOffers, manageSubscriptionUrl, openCustomerCenter, purchase, purchasesAvailable, restorePurchases, type StoreOffer } from '@/services/purchases';
 import { useAccount, useTrial, waitForPlan } from '@/store/account';
 import { useBackup } from '@/store/backup';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
+import { PlansOffers } from './OfferCards';
 import { OfflineLine, QuotaBar } from './QuotaBar';
 import { SummaryCard } from './SummaryCard';
 import { useItemUsage, useWardrobeSummary } from './usage';
@@ -82,6 +83,12 @@ export function PlansScreen() {
           <Txt variant="display">{trial?.expired ? t('Mach weiter, wo du aufgehört hast.') : t('Dein ganzer Kleiderschrank. Jeden Tag das passende Outfit.')}</Txt>
           <Txt muted>{t('Mit Plus passt alles hinein, was du besitzt: als einheitliche Shop-Fotos, zum Anprobieren im Studio und mit Vorschlägen für das Wetter von heute.')}</Txt>
         </View>
+
+        {backend && !signedOut ? (
+          <View style={styles.block}>
+            <PlansOffers />
+          </View>
+        ) : null}
 
         {summary.items > 0 ? (
           <View style={styles.block}>
@@ -168,7 +175,18 @@ export function PlansScreen() {
           <View style={styles.links}>
             {store.available ? <TextLink testID="plans-restore" label={t('Käufe wiederherstellen')} disabled={store.busy} onPress={() => void store.restore()} /> : null}
             {store.available && currentId && currentId !== 'free' ? (
-              <TextLink testID="plans-manage" label={t('Abo verwalten')} onPress={() => void manageSubscriptionUrl().then((url) => (url ? Linking.openURL(url) : undefined))} />
+              <TextLink
+                testID="plans-manage"
+                label={t('Abo verwalten')}
+                // Kundencenter (RevenueCat): Kündigen mit Grund und passendem Angebot; sonst die Abo-Seite im Store.
+                onPress={() =>
+                  void openCustomerCenter().then(async (shown) => {
+                    if (shown) return void useAccount.getState().refresh();
+                    const url = await manageSubscriptionUrl();
+                    if (url) await Linking.openURL(url);
+                  })
+                }
+              />
             ) : null}
           </View>
           <LegalLinks />

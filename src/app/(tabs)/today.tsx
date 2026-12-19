@@ -6,6 +6,9 @@ import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstanc
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { MoreWithPlus } from '@/components/account/MoreWithPlus';
+import { useYearlyOfferDue, YearlyOfferCard } from '@/components/account/OfferCards';
+import { useTaster } from '@/components/account/useTaster';
+import { TASTER_SUGGESTIONS } from '@/domain/tasters';
 import { SignedOutNotice } from '@/components/backup/SignedOutNotice';
 import { ChatEntry } from '@/components/chat/ChatEntry';
 import { CalendarLine, CalendarOffer, useCalendarOfferDue, useCalendarToday } from '@/components/outfit/CalendarHint';
@@ -73,15 +76,21 @@ export default function TodayScreen() {
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const removePlan = useWardrobe((s) => s.removePlan);
   const recapMonth = useRecapOffer();
+  // Monatskundinnen nach Monat 1 und 3: Wechsel aufs Jahresabo (nur, wenn der Store das Angebot hat).
+  const yearlyOffer = useYearlyOfferDue();
   const quizDue = useStyleQuizDue();
-  // Erinnerungs-Angebot (einmalig, nach dem ersten Eintrag) steht an der Stelle der Serie.
-  const reminderDue = useReminderOfferDue(wearLog.length > 0);
+  // Erinnerungs-Angebot (einmalig, nach dem ersten gespeicherten oder getragenen Outfit) steht an der Stelle der Serie.
+  const reminderDue = useReminderOfferDue(wearLog.length > 0 || outfits.length > 0);
   const signedOut = useBackup((s) => s.signedOut) && isBackendMode();
   // Kostenlose Stufe: ein Vorschlag je Anlass, nach Jahreszeit statt nach dem Wetter von heute.
   const liveWeather = useFeature('liveWeather');
   const moreSuggestions = useFeature('moreSuggestions');
   const chatIncluded = useFeature('styleChat');
   const weekIncluded = useFeature('weekPlan');
+  // Kostproben der kostenlosen Stufe (je einmal): ein Tag mit allen Vorschlägen, eine Woche planen.
+  const moreTaster = useTaster('moreSuggestions');
+  const weekTaster = useTaster('weekPlan').state;
+  const showAll = moreSuggestions || moreTaster.state === 'active';
 
   const now = new Date();
   const today = isoDate(now);
@@ -188,7 +197,7 @@ export default function TodayScreen() {
   const byId = new Map(allGarments.map((g) => [g.id, g]));
   const allVisible = batch.list.filter((s) => !disliked.includes(s.key) && s.garmentIds.every((id) => byId.has(id)));
   // Kostenlos: der beste Vorschlag. Lehnt sie ihn ab, rückt der nächste nach (kein totes Ende).
-  const visible = moreSuggestions ? allVisible : allVisible.slice(0, 1);
+  const visible = moreSuggestions ? allVisible : showAll ? allVisible.slice(0, TASTER_SUGGESTIONS) : allVisible.slice(0, 1);
   const wornToday = new Set(wearLog.filter((w) => w.date === today).map((w) => outfitKey(w.garmentIds)));
   const savedByKey = new Map(outfits.map((o) => [outfitKey(o.garmentIds), o.id]));
   // Geplant: heute (nur gültige Pläne) und morgen (für den Kalender-Knopf auf den Karten).
@@ -339,6 +348,8 @@ export default function TodayScreen() {
             <TripTeaser trip={teaserTrip} />
           ) : recapMonth ? (
             <RecapTeaser month={recapMonth} testID="recap-teaser-today" />
+          ) : yearlyOffer ? (
+            <YearlyOfferCard stage={yearlyOffer.stage} special={yearlyOffer.special} />
           ) : reminderDue ? (
             <ReminderOffer show />
           ) : calendarOfferDue ? null : quizDue ? (
@@ -362,9 +373,9 @@ export default function TodayScreen() {
             style={styles.planned}
           />
         ) : null}
-        {planning && weekIncluded ? (
+        {planning && (weekIncluded || weekTaster === 'available' || weekTaster === 'active') ? (
           <View style={styles.weekLink}>
-            <TextLink testID="open-week" label={t('Ganze Woche planen')} onPress={() => router.push('/week' as never)} />
+            <TextLink testID="open-week" label={weekIncluded || weekTaster === 'active' ? t('Ganze Woche planen') : t('Ganze Woche planen (einmal gratis)')} onPress={() => router.push('/week' as never)} />
           </View>
         ) : null}
         {!planning && todayPlan ? (
@@ -449,7 +460,11 @@ export default function TodayScreen() {
           {moreSuggestions ? (
             <Button testID="reshuffle" label={t('Neue Vorschläge')} icon="shuffle" variant="secondary" onPress={reshuffle} />
           ) : (
-            <MoreWithPlus more={Math.max(0, allVisible.length - visible.length)} />
+            <MoreWithPlus
+              more={Math.max(0, allVisible.length - visible.length)}
+              tasting={moreTaster.state === 'active'}
+              onTaster={moreTaster.state === 'available' && allVisible.length > 1 ? moreTaster.start : undefined}
+            />
           )}
         </View>
       </ScrollView>

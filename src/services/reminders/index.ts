@@ -11,6 +11,7 @@ import { useReminders } from '@/store/reminders';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors } from '@/theme';
 
+import { markNudgeOpened, plannedNudges, settleDelivered } from './nudges';
 import { planStaleNotification } from './plan';
 
 /**
@@ -28,9 +29,12 @@ const STALE_ID = 'stale-reminder';
 const DAILY_ID = 'daily-outfit';
 /** Abend-Erinnerungen als Einzeltermine (evening-0 …), damit Abende mit fertigem Plan ausgelassen werden. */
 const EVENING_PREFIX = 'evening-';
+/** Weitere Hinweise (Reise, Wetter, Serie …) als „nudge-<kennung>“. */
+const NUDGE_PREFIX = 'nudge-';
 const STALE_CATEGORY = 'stale';
 const CHANNEL_ROTATION = 'rotation';
 const CHANNEL_DAILY = 'daily';
+const CHANNEL_TIPS = 'tips';
 
 let cached: Lib | null | undefined;
 function lib(): Lib | null {
@@ -61,6 +65,33 @@ function handleResponse(n: Lib, response: ResponseLike): void {
   const data = response.notification.request.content.data ?? {};
   const garmentId = typeof data.garmentId === 'string' ? data.garmentId : undefined;
   const go = () => {
+    if (data.type === 'nudge') {
+      if (typeof data.nudgeId === 'string') markNudgeOpened(data.nudgeId);
+      const param = typeof data.param === 'string' ? data.param : undefined;
+      switch (data.to) {
+        case 'tomorrow':
+          openTab('/(tabs)/today', { day: 'tomorrow' });
+          return;
+        case 'diary':
+          router.navigate('/(tabs)/diary' as never);
+          return;
+        case 'recap':
+          router.push((param ? `/recap/${param}` : '/(tabs)/diary') as never);
+          return;
+        case 'trip':
+          router.push((param ? `/trip/${param}` : '/trip') as never);
+          return;
+        case 'plans':
+          router.push((param ? `/plans?offer=${param}` : '/plans') as never);
+          return;
+        case 'week':
+          router.push('/week' as never);
+          return;
+        default:
+          openTab('/(tabs)/today');
+          return;
+      }
+    }
     if (data.type === 'daily' || data.type === 'evening') {
       openTab('/(tabs)/today', data.type === 'evening' ? { day: 'tomorrow' } : undefined);
       return;
@@ -113,6 +144,12 @@ export function initReminders(): void {
         importance: n.AndroidImportance.DEFAULT,
         lightColor: colors.highlight,
       });
+      void n.setNotificationChannelAsync(CHANNEL_TIPS, {
+        name: t('Hinweise'),
+        description: t('Reise, Wetterumschwung, Termine, Serie und Monatsrückblick: höchstens ein Hinweis am Tag'),
+        importance: n.AndroidImportance.DEFAULT,
+        lightColor: colors.highlight,
+      });
     }
     void n.setNotificationCategoryAsync(STALE_CATEGORY, [
       { identifier: 'outfit', buttonTitle: t('Outfit damit'), options: { opensAppToForeground: true } },
@@ -153,12 +190,36 @@ export async function syncReminders(): Promise<void> {
     const wanted = settings.staleNotify || settings.dailyNotify || settings.eveningNotify;
     const granted = wanted ? (await n.getPermissionsAsync()).granted : false;
 
+    const now = new Date();
+    // Weitere Hinweise: Zugestelltes ins Protokoll, Geplantes abbestellen (wird unten neu geplant).
+    const history = settleDelivered(now.getTime());
+    for (const old of useReminders.getState().nudgeScheduled) await n.cancelScheduledNotificationAsync(`${NUDGE_PREFIX}${old.id}`).catch(() => undefined);
+    useReminders.getState().set({ nudgeScheduled: [] });
+    // Hinweise gibt es nur, wenn die Erlaubnis da ist (die fragen wir erst nach dem ersten Outfit).
+    const nudgesGranted = granted || (useReminders.getState().asked && (await n.getPermissionsAsync()).granted);
+
     await n.cancelScheduledNotificationAsync(STALE_ID).catch(() => undefined);
     await n.cancelScheduledNotificationAsync(DAILY_ID).catch(() => undefined);
     for (let i = 0; i < EVENING_REMINDER_DAYS; i++) await n.cancelScheduledNotificationAsync(`${EVENING_PREFIX}${i}`).catch(() => undefined);
-    if (!granted) return;
 
-    const now = new Date();
+    const nudges = nudgesGranted ? await plannedNudges(now, history).catch(() => []) : [];
+    for (const nudge of nudges) {
+      await n.scheduleNotificationAsync({
+        identifier: `${NUDGE_PREFIX}${nudge.id}`,
+        content: {
+          title: nudge.title,
+          body: nudge.body,
+          data: { type: 'nudge', nudgeId: nudge.id, kind: nudge.kind, to: nudge.target.to, ...(nudge.target.param ? { param: nudge.target.param } : {}) },
+          color: colors.highlight,
+        },
+        trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: nudge.at, channelId: CHANNEL_TIPS },
+      });
+    }
+    useReminders.getState().set({ nudgeScheduled: nudges.map((x) => ({ id: x.id, kind: x.kind, at: x.at.getTime() })) });
+    // An Abenden mit einem Hinweis (Wetter, Termin, Serie) fällt die Abend-Erinnerung weg: eine Meldung reicht.
+    const eveningsTaken = new Set(nudges.filter((x) => x.at.getHours() >= 17).map((x) => isoDate(x.at)));
+
+    if (!granted) return;
     // Eine geplante Meldung, deren Zeitpunkt vorbei ist, wurde zugestellt: Teil als gemeldet merken.
     let notified = settings.notified;
     if (settings.pending && settings.pending.at <= now.getTime()) {
@@ -207,7 +268,7 @@ export async function syncReminders(): Promise<void> {
 
     if (settings.eveningNotify) {
       const { planned, garments } = useWardrobe.getState();
-      const times = eveningReminderTimes(now, settings.eveningHour, planned, garments);
+      const times = eveningReminderTimes(now, settings.eveningHour, planned, garments).filter((d) => !eveningsTaken.has(isoDate(d)));
       for (const [i, date] of times.entries()) {
         await n.scheduleNotificationAsync({
           identifier: `${EVENING_PREFIX}${i}`,

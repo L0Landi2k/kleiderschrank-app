@@ -4,6 +4,7 @@ import { PLANS, type BillingPeriod, type PlanId } from '../../src/domain/plans';
 import { guardConfig, logEvent } from './guard';
 import { HttpError, json, randomToken, readJson, sha256, type Env } from './http';
 import { deleteAccountStatements as pollStatements } from './polls';
+import { deleteRewardStatements } from './rewards';
 
 /**
  * Anmeldung: Beim ersten Start legt die App ein anonymes Konto an und bekommt
@@ -32,6 +33,13 @@ export interface User {
   familyChildren: number;
   /** Stufe „family“ kommt vom Partner im Haushalt (dessen Konto zahlt). */
   sharedFrom?: string;
+  /** Geschenkmonat (Einladung, Partner) läuft bis hier: Plus mit Probezeit-Mengen, nur ohne eigenes Abo. */
+  giftUntil: number | null;
+  giftKind: string | null;
+  /** Erste Zahlung des laufenden bezahlten Abos (Jahresabo-Angebot nach Monat 1 und 3). */
+  paidSince: number | null;
+  /** Ende des letzten bezahlten Abos (Rückhol-Angebot). */
+  paidEndedAt: number | null;
 }
 
 interface UserRow {
@@ -44,6 +52,10 @@ interface UserRow {
   device_hash: string | null;
   store_trial?: number | null;
   family_children?: number | null;
+  gift_until?: number | null;
+  gift_kind?: string | null;
+  paid_since?: number | null;
+  paid_ended_at?: number | null;
 }
 
 /**
@@ -57,12 +69,15 @@ export function toUser(row: UserRow, env?: Pick<Env, 'AUTO_TRIAL_DAYS'>, now = D
   // kleinen Mengen der Probezeit; danach gilt die kostenlose Stufe. Je Gerät einmal (Beginn wandert mit dem Gerät).
   const days = Number(env?.AUTO_TRIAL_DAYS ?? 0);
   const introEnds = !active && !blocked && days > 0 ? (row.trial_started_at ?? row.created_at) + days * 86400_000 : 0;
-  const intro = introEnds > now;
+  // Geschenkmonat (Einladung, Partner): wie die Einstiegs-Probezeit Plus mit kleinen Mengen, nur ohne eigenes Abo.
+  const gift = !active && !blocked && (row.gift_until ?? 0) > now;
+  const intro = introEnds > now || gift;
+  const trialEnds = Math.max(introEnds, gift ? row.gift_until! : 0);
   return {
     id: row.id,
     plan: active ? (row.plan as PlanId) : intro ? 'plus' : 'free',
     billingPeriod: active ? ((row.billing_period as BillingPeriod | null) ?? 'month') : intro ? 'year' : null,
-    planExpiresAt: active ? row.plan_expires_at : intro ? introEnds : null,
+    planExpiresAt: active ? row.plan_expires_at : intro ? trialEnds : null,
     createdAt: row.created_at,
     trialEndsAt: null,
     trialExpired: !active && blocked,
@@ -70,10 +85,14 @@ export function toUser(row: UserRow, env?: Pick<Env, 'AUTO_TRIAL_DAYS'>, now = D
     storeTrial: intro || (active && !!row.store_trial),
     introTrial: intro,
     familyChildren: row.family_children ?? 1,
+    giftUntil: gift ? row.gift_until! : null,
+    giftKind: gift ? (row.gift_kind ?? null) : null,
+    paidSince: active && !row.store_trial ? (row.paid_since ?? null) : null,
+    paidEndedAt: row.paid_ended_at ?? null,
   };
 }
 
-const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash, store_trial, family_children';
+const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash, store_trial, family_children, gift_until, gift_kind, paid_since, paid_ended_at';
 
 /** Neue Konten je IP-Adresse und Tag, ab denen keine neue Testphase mehr vergeben wird (WLAN-Haushalte bleiben weit darunter). */
 export const SIGNUPS_PER_IP_DAY = 20;
@@ -293,6 +312,7 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     env.DB.prepare("UPDATE listings SET status = 'removed' WHERE seller_id = ? AND status IN ('draft', 'active')").bind(user.id),
     // Abstimmungen und Einladungen (Bilder liegen unter <konto-id>/polls/ und sind oben schon weg).
     ...pollStatements(env, user.id),
+    ...deleteRewardStatements(env, user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
   ]);
   return json(200, { deleted: true });

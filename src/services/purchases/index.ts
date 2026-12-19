@@ -1,5 +1,6 @@
-import { NativeModules, Platform } from 'react-native';
+import { Linking, NativeModules, Platform } from 'react-native';
 
+import { STORE_OFFER_IDS } from '@/domain/offers';
 import { productToPlan, storeProductId, type BillingPeriod, type PlanId } from '@/domain/plans';
 import { t } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
@@ -17,6 +18,10 @@ import { reportError } from '@/services/crash';
 
 type PurchasesLib = typeof import('react-native-purchases');
 type PurchasesPackage = import('react-native-purchases').PurchasesPackage;
+type SubscriptionOption = import('react-native-purchases').SubscriptionOption;
+type PurchasesStoreProductDiscount = import('react-native-purchases').PurchasesStoreProductDiscount;
+type PurchasesWinBackOffer = import('react-native-purchases').PurchasesWinBackOffer;
+type PurchasesUiLib = typeof import('react-native-purchases-ui');
 
 const API_KEY: string =
   Platform.OS === 'ios' ? (process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '') : (process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? '');
@@ -142,4 +147,139 @@ export async function manageSubscriptionUrl(): Promise<string | null> {
     }
   }
   return Platform.OS === 'ios' ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions';
+}
+
+// ── Sonder-Angebote (Jahresabo-Wechsel, Einladung, Rückholung) ─────────────────────────────────────────────────
+
+export type SpecialOfferKind = 'yearlySwitch' | 'invite' | 'winBack';
+
+/**
+ * Ein Angebot, das der Store dieser Kundin gerade macht. Google liefert nur Angebote, für die sie berechtigt ist
+ * (`subscriptionOptions` mit dem Tag aus `STORE_OFFER_IDS`); Apple über Werbe- bzw. Win-back-Angebote mit dieser
+ * Kennung. Fehlt es im Store, gibt es kein Angebot und die App zeigt nichts.
+ */
+export interface SpecialOffer {
+  kind: SpecialOfferKind;
+  offer: StoreOffer;
+  /** Preis des Angebots wie im Store („49,99 €“, „0,00 €“). */
+  priceString: string;
+  /** Regulärer Preis danach. */
+  fullPriceString: string;
+  option?: SubscriptionOption;
+  discount?: PurchasesStoreProductDiscount;
+  winBack?: PurchasesWinBackOffer;
+}
+
+const TAG: Record<SpecialOfferKind, string> = { yearlySwitch: STORE_OFFER_IDS.yearlySwitch, invite: STORE_OFFER_IDS.invite, winBack: STORE_OFFER_IDS.winBack };
+
+/** Angebot für Stufe und Laufzeit suchen (z. B. Jahresabo-Wechsel: `plus`, `year`). */
+export async function loadSpecialOffer(kind: SpecialOfferKind, plan: PlanId, period: BillingPeriod): Promise<SpecialOffer | null> {
+  const rc = lib();
+  if (!rc || !configuredFor) return null;
+  try {
+    const offer = (await loadStoreOffers()).find((o) => o.plan === plan && o.period === period && (o.children ?? 1) === 1);
+    if (!offer) return null;
+    const product = offer.pkg.product;
+    const tag = TAG[kind];
+    if (Platform.OS === 'android') {
+      const option = product.subscriptionOptions?.find((o) => !o.isBasePlan && (o.tags.includes(tag) || o.id.endsWith(`:${tag}`)));
+      const phase = option?.pricingPhases[0];
+      if (!option || !phase) return null;
+      return { kind, offer, option, priceString: phase.price.formatted, fullPriceString: option.fullPricePhase?.price.formatted ?? product.priceString };
+    }
+    if (kind === 'winBack') {
+      const offers = await rc.default.getEligibleWinBackOffersForPackage(offer.pkg).catch(() => undefined);
+      const winBack = offers?.find((o) => o.identifier === tag);
+      return winBack ? { kind, offer, winBack, priceString: winBack.priceString, fullPriceString: product.priceString } : null;
+    }
+    const discount = product.discounts?.find((d) => d.identifier === tag);
+    return discount ? { kind, offer, discount, priceString: discount.priceString, fullPriceString: product.priceString } : null;
+  } catch (e) {
+    reportError(e, 'purchases.special');
+    return null;
+  }
+}
+
+/** Sonder-Angebot kaufen. `current` = laufendes Abo (Google stellt dann um statt ein zweites Abo anzulegen). */
+export async function purchaseSpecial(special: SpecialOffer, current?: { plan: PlanId; period: BillingPeriod | null } | null): Promise<PurchaseOutcome> {
+  const rc = lib();
+  if (!rc) return { status: 'error', message: t('Käufe sind in dieser Version noch nicht möglich.') };
+  try {
+    if (special.option) {
+      const old = current && current.plan !== 'free' && current.period ? storeProductId(current.plan, current.period) : null;
+      await rc.default.purchaseSubscriptionOption(special.option, old ? { oldProductIdentifier: old } : null);
+    } else if (special.winBack) {
+      await rc.default.purchasePackageWithWinBackOffer(special.offer.pkg, special.winBack);
+    } else if (special.discount) {
+      const promo = await rc.default.getPromotionalOffer(special.offer.pkg.product, special.discount);
+      if (!promo) return { status: 'error', message: t('Dieses Angebot gilt für dein Store-Konto gerade nicht.') };
+      await rc.default.purchaseDiscountedPackage(special.offer.pkg, promo);
+    } else {
+      return { status: 'error', message: t('Dieses Angebot gilt für dein Store-Konto gerade nicht.') };
+    }
+    return { status: 'ok' };
+  } catch (e) {
+    if ((e as { userCancelled?: boolean } | null)?.userCancelled) return { status: 'cancelled' };
+    reportError(e, 'purchases.special.buy');
+    const message = e instanceof Error && e.message ? e.message : t('Der Kauf hat nicht geklappt. Bitte später noch einmal versuchen.');
+    return { status: 'error', message };
+  }
+}
+
+/**
+ * Einladungs-Angebot im App Store: eigener Angebotscode (vom Server). Öffnet die Einlöse-Seite mit vorausgefülltem
+ * Code bzw. das Einlöse-Fenster. Liefert false, wenn das hier nicht geht (Android nutzt `loadSpecialOffer('invite', …)`).
+ */
+export async function redeemAppStoreCode(code: string | null | undefined, appleAppId: string | null | undefined): Promise<boolean> {
+  const rc = lib();
+  if (Platform.OS !== 'ios' || !rc || !code) return false;
+  try {
+    if (appleAppId) {
+      await Linking.openURL(`https://apps.apple.com/redeem?ctx=offercodes&id=${encodeURIComponent(appleAppId)}&code=${encodeURIComponent(code)}`);
+    } else {
+      await rc.default.presentCodeRedemptionSheet();
+    }
+    return true;
+  } catch (e) {
+    reportError(e, 'purchases.redeem');
+    return false;
+  }
+}
+
+// ── Kundencenter (Kündigen mit Grund und Angebot) ─────────────────────────────────────────────────────────────
+
+let cachedUi: PurchasesUiLib | null | undefined;
+function uiLib(): PurchasesUiLib | null {
+  if (cachedUi !== undefined) return cachedUi;
+  try {
+    cachedUi =
+      lib() && NativeModules.RNCustomerCenter
+        ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+          (require('react-native-purchases-ui') as PurchasesUiLib)
+        : null;
+  } catch {
+    cachedUi = null;
+  }
+  return cachedUi;
+}
+
+/**
+ * RevenueCat-Kundencenter: Abo verwalten und kündigen. Beim Kündigen fragt es nach dem Grund und zeigt das im
+ * RevenueCat-Dashboard eingerichtete Angebot (z. B. „Zu teuer“ → 2 Monate zum halben Preis). Gibt es das Modul
+ * nicht (ältere App, Web), öffnet `manageSubscriptionUrl()` die Abo-Seite im Store.
+ */
+export function customerCenterAvailable(): boolean {
+  return uiLib() != null && !!configuredFor;
+}
+
+export async function openCustomerCenter(): Promise<boolean> {
+  const ui = uiLib();
+  if (!ui || !configuredFor) return false;
+  try {
+    await ui.default.presentCustomerCenter();
+    return true;
+  } catch (e) {
+    reportError(e, 'purchases.customerCenter');
+    return false;
+  }
 }
