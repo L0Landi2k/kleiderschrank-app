@@ -1,5 +1,6 @@
-// Landingpage tuckly.de: statische Seiten kommen aus site/dist (Workers Assets); hier nur die Warteliste.
-// Die Tabelle liegt in derselben D1-Datenbank wie das Backend (Migration server/migrations/0012_waitlist.sql).
+// Landingpage tuckly.de: statische Seiten kommen aus site/dist (Workers Assets); hier Warteliste und Besucherzählung.
+// Die Tabellen liegen in derselben D1-Datenbank wie das Backend (Migrationen 0012_waitlist.sql, 0020_site_visits.sql).
+import { classifyVisit, isBot, berlinDayHour } from './visits';
 
 interface Env {
   DB: D1Database;
@@ -8,6 +9,8 @@ interface Env {
   SITE_IP_SECRET?: string;
   /** "0" schließt die Warteliste (Formular meldet Fehler, nichts wird gespeichert). */
   WAITLIST_ENABLED?: string;
+  /** "0" schaltet die Besucherzählung ab. */
+  VISITS_ENABLED?: string;
   /** Brevo (Double-Opt-in-Mail). Ohne diese drei Werte wird nur gespeichert, keine Mail verschickt. */
   BREVO_API_KEY?: string;
   BREVO_LIST_ID?: string;
@@ -47,6 +50,54 @@ async function ipHash(ip: string, secret: string): Promise<string> {
   return [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Zufälliger Schlüssel des Tages (Tabelle site_salt). Ältere Tage werden gelöscht: danach lässt sich kein Hash mehr nachrechnen. */
+let saltCache: { day: string; salt: string } | null = null;
+async function dailySalt(env: Env, day: string): Promise<string> {
+  if (saltCache?.day === day) return saltCache.salt;
+  const fresh = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  await env.DB.prepare('INSERT OR IGNORE INTO site_salt (day, salt) VALUES (?, ?)').bind(day, fresh).run();
+  const row = await env.DB.prepare('SELECT salt FROM site_salt WHERE day = ?').bind(day).first<{ salt: string }>();
+  await env.DB.prepare('DELETE FROM site_salt WHERE day < ?').bind(day).run();
+  saltCache = { day, salt: row?.salt ?? fresh };
+  return saltCache.salt;
+}
+
+/** Tages-Hash für die Besucherzählung: IP + Browserkennung + Zufallsschlüssel des Tages, gekürzt. Morgen ergibt dieselbe Person einen anderen Wert. */
+async function visitorHash(req: Request, env: Env): Promise<string> {
+  const ip = req.headers.get('cf-connecting-ip') ?? '';
+  const ua = req.headers.get('user-agent') ?? '';
+  const { day } = berlinDayHour(Date.now());
+  const data = new TextEncoder().encode(`${await dailySalt(env, day)}|${ip}|${ua}`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return [...digest.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Zählt einen Seitenaufruf (nur Menschen, nur ausgelieferte HTML-Seiten). Fehler bremsen die Seite nie. */
+async function countVisit(req: Request, res: Response, env: Env): Promise<void> {
+  try {
+    if (env.VISITS_ENABLED === '0' || req.method !== 'GET' || res.status !== 200) return;
+    if (!(res.headers.get('content-type') ?? '').includes('text/html')) return;
+    const ua = req.headers.get('user-agent') ?? '';
+    if (isBot(ua, req.headers)) return;
+    const url = new URL(req.url);
+    const cf = (req as Request & { cf?: IncomingRequestCfProperties }).cf;
+    const v = classifyVisit(url, req.headers.get('referer'), ua, req.headers.get('accept-language'));
+    const now = Date.now();
+    const { day, hour } = berlinDayHour(now);
+    await env.DB.prepare(
+      `INSERT INTO site_visits (ts, day, hour, visitor, path, source, ref_host, utm_source, utm_medium, utm_campaign,
+        country, region, city, device, os, browser, lang) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(now, day, hour, await visitorHash(req, env), v.path, v.source, v.refHost, v.utmSource, v.utmMedium, v.utmCampaign,
+        cf?.country ?? null, cf?.region ?? null, cf?.city ?? null, v.device, v.os, v.browser, v.lang)
+      .run();
+    // Gelegentlich aufräumen: älter als 14 Monate weg.
+    if (Math.random() < 0.01) await env.DB.prepare('DELETE FROM site_visits WHERE ts < ?').bind(now - 425 * 86_400_000).run();
+  } catch (e) {
+    console.error('visit', String(e).slice(0, 200));
+  }
+}
+
 async function waitlist(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (req.method !== 'POST') return json(405, { error: 'method' });
   if (env.WAITLIST_ENABLED === '0') return json(503, { error: 'closed' });
@@ -72,11 +123,12 @@ async function waitlist(req: Request, env: Env, ctx: ExecutionContext): Promise<
     .first<{ n: number }>();
   if ((recent?.n ?? 0) >= MAX_PER_HOUR) return json(429, { error: 'rate' });
   // Doppelte Eintragung: still ignorieren (verrät nicht, wer schon auf der Liste steht). Wer sich abgemeldet hatte, steht wieder drauf.
+  const visitor = await visitorHash(req, env).catch(() => null);
   const result = await env.DB.prepare(
-    `INSERT INTO waitlist (email, created_at, consent, source, ip_hash) VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO waitlist (email, created_at, consent, source, ip_hash, visitor) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(email) DO UPDATE SET unsubscribed_at = NULL, consent = excluded.consent WHERE waitlist.unsubscribed_at IS NOT NULL`,
   )
-    .bind(email, now, CONSENT, source, hash)
+    .bind(email, now, CONSENT, source, hash, visitor)
     .run();
   // Nur bei neuer (bzw. erneuter) Eintragung eine Bestätigungsmail – sonst ließe sich jemand mit Mails fluten.
   if (result.meta.changes > 0) ctx.waitUntil(sendDoubleOptIn(env, email, new URL(req.url).origin));
@@ -91,6 +143,8 @@ export default {
     if (url.pathname === '/ratgeber' || url.pathname.startsWith('/ratgeber/')) {
       return Response.redirect(`${url.origin}/blog${url.pathname.slice('/ratgeber'.length) || '/'}${url.search}`, 301);
     }
-    return env.ASSETS.fetch(req);
+    const res = await env.ASSETS.fetch(req);
+    ctx.waitUntil(countVisit(req, res, env));
+    return res;
   },
 } satisfies ExportedHandler<Env>;

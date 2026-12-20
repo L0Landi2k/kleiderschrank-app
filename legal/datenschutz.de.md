@@ -236,9 +236,34 @@ und löschen sie, wenn die Anfrage erledigt ist und keine Aufbewahrungspflicht b
 
 Die Website wird über Cloudflare (Cloudflare Workers) ausgeliefert. Beim Aufruf verarbeitet Cloudflare technisch notwendige
 Verbindungsdaten (IP-Adresse, Zeitpunkt, aufgerufene Seite, Browserkennung), um die Seite auszuliefern und vor Angriffen zu schützen
-(Art. 6 Abs. 1 lit. f DSGVO). Wir setzen keine Cookies, keine Analyse- oder Werbe-Werkzeuge und laden keine Inhalte von Drittanbietern
-(auch keine Schriften); deshalb gibt es kein Einwilligungsbanner. Wir werten diese Daten nicht aus; Cloudflare
-speichert sie nur kurzzeitig nach eigenen Regeln.
+(Art. 6 Abs. 1 lit. f DSGVO). Cloudflare speichert sie nur kurzzeitig nach eigenen Regeln. Schriften und Bilder laden wir von unserem eigenen Server.
+
+#### Besucherzählung ohne Cookies
+
+Damit wir wissen, wie viele Menschen die Website besuchen und woher sie kommen, zählen wir jeden Seitenaufruf in unserer Datenbank bei
+Cloudflare (D1): Zeitpunkt, aufgerufene Seite, Herkunft (die Domain der verweisenden Seite, z. B. google.de, Kampagnen-Angaben aus dem Link
+wie `utm_source` und die App, falls du die Seite in der Instagram- oder TikTok-App öffnest), Land, Region und Stadt (von Cloudflare aus der
+IP-Adresse abgeleitet), Gerätetyp, Betriebssystem, Browser und bevorzugte Sprache. Die IP-Adresse selbst speichern wir nicht. Um Besucher je Tag
+zu zählen, bilden wir aus IP-Adresse, Browserkennung und einem zufälligen Schlüssel, den wir nach einem Tag löschen, einen gekürzten Hash; er
+lässt sich nicht auf dich zurückführen und erlaubt kein Wiedererkennen über Tage. Trägst du dich in die Warteliste ein, speichern wir diesen
+Tages-Hash dort mit, um zu sehen, welche Quelle Anmeldungen bringt. Wir setzen dafür keine Cookies und lesen nichts von deinem Gerät aus.
+Rechtsgrundlage ist unser berechtigtes Interesse, unsere Website und Werbung zu verbessern (Art. 6 Abs. 1 lit. f DSGVO). Die Einträge löschen
+wir nach 14 Monaten.
+
+#### Google Analytics (nur mit Einwilligung)
+
+Wenn du im Hinweis auf der Website „Alle akzeptieren“ wählst, nutzen wir Google Analytics 4 der Google Ireland Limited (Gordon House,
+Barrow Street, Dublin 4, Irland). Google setzt dazu Cookies (z. B. `_ga`, Laufzeit bis 2 Jahre) und verarbeitet deine IP-Adresse (in der EU
+gekürzt, nicht gespeichert), Geräte- und Browserangaben, ungefähren Standort, aufgerufene Seiten, Verweildauer, Herkunft und Ereignisse wie das
+Eintragen in die Warteliste. Mit **Google-Signalen** verknüpft Google diese Daten mit Informationen aus Google-Konten von Menschen, die bei
+Google angemeldet sind und personalisierte Werbung erlaubt haben; daraus erhalten wir nur zusammengefasste, geschätzte Angaben zu
+Altersgruppen, Geschlecht und Interessen unserer Besucher, nie über einzelne Personen. Zweck: verstehen, wer sich für Tuckly interessiert,
+die Website verbessern und Werbung gezielter schalten. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).
+Ohne Einwilligung lädt die Website nichts von Google. Google kann Daten in die USA übermitteln; Google LLC ist nach dem EU-US Data Privacy
+Framework zertifiziert (Art. 45 DSGVO). Wir haben die Datenverarbeitungsbedingungen von Google abgeschlossen. Analytics-Daten werden nach
+14 Monaten gelöscht. Du kannst deine Einwilligung jederzeit unten auf jeder Seite unter „Cookie-Einstellungen“ widerrufen; die Google-Cookies
+werden dann gelöscht. Deine bei Google gespeicherten Aktivitäten kannst du unter https://myactivity.google.com einsehen und löschen, personalisierte
+Werbung unter https://adssettings.google.com abschalten. Deine Wahl selbst speichern wir im Speicher deines Browsers (kein Cookie), für 12 Monate.
 
 #### Warteliste
 
@@ -329,6 +354,7 @@ und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 - Kinderprofile: bis du das Profil entfernst oder dein Konto löschst.
 - Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.
 - Nutzungsstatistik: aktive Tage 400 Tage, Schritte mit Kontobezug bis zur Kontolöschung, Tagessummen ohne Kontobezug unbefristet.
+- Besucherzählung der Website und Google Analytics: 14 Monate.
 - Missbrauchsprotokoll: 90 Tage. Hashes bekannter Geräte: solange es kostenlose Kontingente gibt.
 - KI-Anbieter: siehe 3.3. Abrechnungsdaten: gesetzliche Fristen (bis zu 10 Jahre).
 

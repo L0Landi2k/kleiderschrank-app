@@ -18,7 +18,7 @@ document.querySelectorAll('[data-waitlist]').forEach((form) => {
       });
       if (res.status === 429) say('Zu viele Versuche. Bitte probier es später noch einmal.', 'err');
       else if (!res.ok) say('Das hat nicht geklappt. Bitte versuch es noch einmal.', 'err');
-      else { say('Fast geschafft: Wir haben dir eine E-Mail geschickt. Bitte bestätige darin deine Adresse.', 'ok'); form.reset(); }
+      else { window.tucklyTrack?.('generate_lead', { form: form.closest('section')?.className || '' }); say('Fast geschafft: Wir haben dir eine E-Mail geschickt. Bitte bestätige darin deine Adresse.', 'ok'); form.reset(); }
     } catch {
       say('Keine Verbindung. Bitte versuch es noch einmal.', 'err');
     } finally {

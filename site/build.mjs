@@ -16,8 +16,9 @@ const robots = index ? '' : '<meta name="robots" content="noindex, nofollow">';
 const year = new Date().getFullYear();
 const footer = `<footer class="foot"><div class="wrap foot-in">
   <span>© ${year} Tuckly</span>
-  <nav aria-label="Rechtliches"><a href="/blog/">Blog</a><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/nutzungsbedingungen">Nutzungsbedingungen</a><a href="/konto-loeschen">Konto löschen</a></nav>
-</div></footer>`;
+  <nav aria-label="Rechtliches"><a href="/blog/">Blog</a><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/nutzungsbedingungen">Nutzungsbedingungen</a><a href="/konto-loeschen">Konto löschen</a><button type="button" class="linkbtn" data-consent-open>Cookie-Einstellungen</button></nav>
+</div></footer>
+<script src="/consent.js" defer></script>`;
 const form = (id) => `<form class="wl" data-waitlist novalidate>
   <div class="wl-row">
     <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
@@ -184,7 +185,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(src, 'img'), join(out, 'img'), { recursive: true });
 cpSync(join(src, 'fonts'), join(out, 'fonts'), { recursive: true });
-for (const f of ['styles.css', 'waitlist.js', 'motion.js', 'favicon.svg', 'favicon.ico', '_headers']) cpSync(join(src, f), join(out, f));
+for (const f of ['styles.css', 'waitlist.js', 'motion.js', 'consent.js', 'favicon.svg', 'favicon.ico', '_headers']) cpSync(join(src, f), join(out, f));
 
 const home = readFileSync(join(src, 'index.html'), 'utf8')
   .replace('<!--ROBOTS-->', robots)

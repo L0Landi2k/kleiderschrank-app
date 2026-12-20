@@ -10,9 +10,13 @@ directory = "./dist"
 binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
+# Seitenaufrufe laufen durch den Worker (Besucherzählung, site/visits.ts); Bilder, Schriften, CSS und JS kommen direkt.
+run_worker_first = ["/*", "!/img/*", "!/fonts/*", "!/styles.css", "!/motion.js", "!/waitlist.js", "!/favicon.*", "!/blog/feed.xml", "!/sitemap.xml", "!/robots.txt"]
 
 [vars]
 WAITLIST_ENABLED = "1"
+# Besucherzählung ohne Cookies (Migration 0020); "0" schaltet sie ab.
+VISITS_ENABLED = "1"
 # Brevo-Liste und Double-Opt-in-Vorlage (IDs aus dem Brevo-Konto: Liste „Tuckly Warteliste“ #3, Vorlage „Warteliste Double-Opt-in“ #1, Absender Tuckly <hallo@tuckly.de>). Der API-Schlüssel kommt als Secret (GitHub-Secret BREVO_API_KEY).
 BREVO_LIST_ID = "3"
 BREVO_DOI_TEMPLATE_ID = "1"
