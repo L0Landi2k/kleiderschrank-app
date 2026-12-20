@@ -27,6 +27,8 @@ const WEBHOOK_AUTH = 'Bearer test-webhook';
 /** Aufrufe an den RevenueCat-Mock (Methode + Pfad + Body) und welche Abos er meldet. */
 const rcCalls = [];
 const rcSubscriptions = {};
+/** An den Brevo-Mock geschickte Mails. */
+const brevoMails = [];
 
 before(async () => {
   rmSync(PERSIST, { recursive: true, force: true });
@@ -40,6 +42,10 @@ before(async () => {
         return res.end('{"error":{"message":"boom"}}');
       }
       res.writeHead(200, { 'content-type': 'application/json' });
+      if (req.headers['api-key'] === 'brevo-test') {
+        brevoMails.push(JSON.parse(body));
+        return res.end('{"messageId":"m1"}');
+      }
       if (req.headers.authorization === 'Bearer rc_secret_test') {
         rcCalls.push({ method: req.method, path: req.url, body: body ? JSON.parse(body) : null });
         const sub = req.url.match(/^\/v1\/subscribers\/([^/]+)$/);
@@ -109,6 +115,9 @@ before(async () => {
       LEGAL_PRIVACY_URL: 'https://example.test/datenschutz',
       POLL_IP_SECRET: 'poll-secret-test',
       ALLOW_INSECURE_FETCH: '1',
+      BREVO_API_KEY: 'brevo-test',
+      BREVO_BASE_URL: base,
+      PUBLIC_API_URL: 'https://api.test',
       // Kostenschutz: In den übrigen Tests sollen nur die Kontingente greifen; eigene Tests setzen ihn zur Laufzeit scharf.
       GUARD_CONFIG: JSON.stringify({ globalDayUsd: 100000, trialDayUsd: 100000, trialLifetimeUsd: 100000, userPerMinute: 100000, userPerHour: 100000, ipPerMinute: 100000 }),
       GUARD_DEV_ACCOUNTS: 'u_dev_from_env',
@@ -2036,4 +2045,61 @@ test('Partner ohne Abo bekommt beim Beitreten einen Monat Plus (einmal je Gerät
   const again = await newAccount({ device: 'android-reward-ben-000001' });
   assert.equal((await join(again)).status, 200);
   assert.equal((await call('/v1/me', { token: again.token })).json.user.plan, 'free');
+});
+
+test('freiwillige E-Mail: Einwilligung, Double-Opt-in, Rückhol-Mail, Abmelden', async () => {
+  const { token, userId } = await newAccount();
+  assert.deepEqual((await call('/v1/marketing', { token })).json, { enabled: true, status: 'none' });
+  // Ohne Einwilligung und mit kaputter Adresse: nichts.
+  assert.equal((await call('/v1/marketing', { token, method: 'POST', body: { email: 'anna@example.de', lang: 'de' } })).status, 400);
+  assert.equal((await call('/v1/marketing', { token, method: 'POST', body: { email: 'kaputt', consent: true } })).status, 400);
+  const before = brevoMails.length;
+  const sub = await call('/v1/marketing', { token, method: 'POST', body: { email: ' Anna@Example.de ', lang: 'de', consent: true } });
+  assert.equal(sub.status, 200);
+  assert.equal(sub.json.status, 'pending');
+  assert.equal(sub.json.email, 'an•••@example.de');
+  const confirmMail = brevoMails[before];
+  assert.equal(confirmMail.to[0].email, 'anna@example.de');
+  assert.match(confirmMail.subject, /bestätige/);
+  const link = confirmMail.textContent.match(/(\/m\/confirm\?t=[\w-]+)/)[1];
+  // Vor der Bestätigung keine Werbung (und unbestätigt bleibt die Adresse höchstens 7 Tage).
+  const later = Date.now() + 40 * 86_400_000;
+  const run = (now) => call('/v1/admin/marketing/run', { method: 'POST', headers: { authorization: 'Bearer admin-test' }, body: { now } });
+  assert.equal((await run(Date.now() + 86_400_000)).json.sent, 0);
+  // GET zeigt nur den Knopf (Link-Scanner bestätigen nicht), POST bestätigt.
+  const page = await call(link);
+  assert.equal(page.status, 200);
+  assert.match(page.json, /<form method="post"/);
+  assert.equal((await call('/v1/marketing', { token })).json.status, 'pending');
+  const t = link.split('t=')[1];
+  const confirmed = await call('/m/confirm', { method: 'POST', body: `t=${t}`, headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  assert.equal(confirmed.status, 200);
+  assert.match(confirmed.json, /Danke/);
+  assert.equal((await call('/v1/marketing', { token })).json.status, 'confirmed');
+  // Link nur einmal gültig.
+  assert.equal((await call(link)).status, 404);
+
+  // App heute geöffnet: keine Mail. 40 Tage später ohne App: „Dein Schrank hat noch so viel zu bieten“.
+  assert.equal((await run(Date.now())).json.sent, 0);
+  const count = brevoMails.length;
+  assert.equal((await run(later)).json.sent, 1);
+  const mail = brevoMails[count];
+  assert.equal(mail.tags[0], 'inactive');
+  assert.match(mail.headers['List-Unsubscribe'], /^<https:\/\/api\.test\/m\/unsub\?u=/);
+  assert.equal(mail.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
+  // Abstand: am nächsten Tag nicht noch einmal.
+  assert.equal((await run(later + 86_400_000)).json.sent, 0);
+
+  // Abmelden per Link (One-Click-POST) löscht die Adresse.
+  const unsub = mail.headers['List-Unsubscribe'].slice(1, -1).replace('https://api.test', '');
+  assert.equal((await call(unsub.replace(/s=\w+/, 's=falsch'))).status, 404);
+  const done = await call(unsub, { method: 'POST', body: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  assert.equal(done.status, 200);
+  assert.deepEqual((await call('/v1/marketing', { token })).json, { enabled: true, status: 'none' });
+
+  // Widerruf in der App und Kontolöschung räumen auf.
+  await call('/v1/marketing', { token, method: 'POST', body: { email: 'anna@example.de', lang: 'en', consent: true } });
+  assert.equal((await call('/v1/marketing', { token, method: 'DELETE' })).json.status, 'none');
+  assert.equal((await call('/v1/marketing', { token })).json.status, 'none');
+  assert.ok(userId);
 });

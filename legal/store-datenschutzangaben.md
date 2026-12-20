@@ -31,6 +31,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 | App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate, geteilter Schrank und Vorschläge bei Partner-Verknüpfung) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit |
 | Nachrichten → **E-Mails** (weitergeleitete Bestellmails, nur wenn Funktion aktiv) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
+| Personenbezogene Daten → **E-Mail-Adresse** (freiwillig für Neuigkeiten per E-Mail, Double-Opt-in) | Ja | Nein | Optional | Entwickler-Kommunikation, Marketing |
 | Finanzinformationen → **Kaufverlauf** (Abo über RevenueCat) | Ja | Nein | Optional | App-Funktionen, Kontoverwaltung |
 | Finanzinformationen → **Zahlungsinformationen** (nur Marktplatz, über Stripe) | erst mit Marktplatz | Nein | Optional | App-Funktionen |
 | Personenbezogene Daten → **Adresse** (nur Marktplatz-Versand) | erst mit Marktplatz | Ja (an Verkäuferin) | Optional | App-Funktionen |
@@ -39,7 +40,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 | Standort → **Ungefährer Standort** | **Nein** – keine Geräteortung; der Ort wird von Hand gewählt und direkt an Open-Meteo geschickt. [[Vorsichtshalber prüfen, ob Google den getippten Ort als „ungefähr“ wertet; wenn unsicher: „Ungefährer Standort, optional, App-Funktionen“ angeben.]] | | | |
 | Kalender | **Nein** – wird nur auf dem Gerät gelesen |
 
-Nicht erhoben: Name, E-Mail-Adresse (außer Support-Mails), Telefonnummer, Kontakte, Gesundheit, Web-Verlauf (die Erweiterung sendet nur
+Nicht erhoben: Name, E-Mail-Adresse (außer Support-Mails und freiwillig „Neuigkeiten per E-Mail“), Telefonnummer, Kontakte, Gesundheit, Web-Verlauf (die Erweiterung sendet nur
 die eine Seite, die man per Rechtsklick wählt → unter „Sonstige nutzergenerierte Inhalte“), Werbe-ID.
 
 Weitere Play-Formulare:
@@ -65,6 +66,7 @@ Tracking: **Nein** (kein App Tracking Transparency nötig).
 | Benutzerinhalte → **Andere Benutzerinhalte** (Sicherung, Chat, Abstimmung, Inserate, Partner-Verknüpfung) | Ja | App-Funktionalität |
 | Benutzerinhalte → **E-Mails oder Textnachrichten** (Bestellmails, wenn aktiv) | Ja | App-Funktionalität |
 | Kennungen → **Benutzer-ID** | Ja | App-Funktionalität |
+| Kontaktinformationen → **E-Mail-Adresse** (freiwillig, Neuigkeiten per E-Mail) | Ja | Marketing durch Entwickler |
 | Kennungen → **Geräte-ID** (Hash der iOS-Geräte-Kennung) | Ja | App-Funktionalität (Betrugsschutz kostenlose Kontingente) |
 | Käufe → **Kaufverlauf** | Ja | App-Funktionalität |
 | Diagnose → **Absturzdaten**, **Sonstige Diagnosedaten** | Ja (Konto-ID wird mitgeschickt) [[oder Nein, falls Sentry ohne Konto-ID konfiguriert wird]] | App-Funktionalität |

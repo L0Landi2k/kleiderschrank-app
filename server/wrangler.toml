@@ -50,6 +50,13 @@ LEGAL_PRIVACY_URL = "https://tuckly.de/datenschutz"
 GUARD_CONFIG = ""
 # Entwickler-/Test-Konten (Konto-IDs, kommagetrennt): hohe eigene Deckel, keine Anfragebremse, laufen auch bei Not-Aus.
 GUARD_DEV_ACCOUNTS = "u_VO1nQM_-4LLYtIim"
+# Freiwillige E-Mail (Rückhol-Mail nach Abo-Ende, Erinnerung nach 30 Tagen ohne App; nur mit Double-Opt-in, src/marketing.ts).
+# Aus, solange das Secret BREVO_API_KEY fehlt; "0" schaltet trotz Schlüssel ab. Absender muss bei Brevo bestätigt sein.
+MARKETING_ENABLED = "1"
+MARKETING_SENDER = "hallo@tuckly.de"
+PUBLIC_API_URL = "https://kleiderschrank-api.andreasesser13.workers.dev"
+# "1" = Rückhol-Mail nennt „1 Monat Plus für 1,99 €“ (erst, wenn das Store-Angebot „rueckkehr“ eingerichtet ist).
+WINBACK_OFFER = "0"
 # Bestellmails: Domain der persönlichen Adressen (schrank-xxxxxxxx@MAIL_DOMAIN). Leer = Funktion aus, die App zeigt nichts.
 MAIL_DOMAIN = ""
 # Prüfer-Zugang für die Store-Prüfung (src/review.ts): SHA-256 des Codes (ohne Bindestriche, Großbuchstaben), mehrere kommagetrennt.

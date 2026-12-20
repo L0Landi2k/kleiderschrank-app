@@ -37,6 +37,7 @@ import {
 } from './market';
 import { adminIngestMail, createMailAddress, deleteMailAddress, mailStatus, receiveMail } from './mail';
 import { adminRunPollJobs, pollsApiRoute, pollsPublicRoute, runPollJobs, settleReferral } from './polls';
+import { adminRunMarketing, marketingPublicRoute, marketingStatus, marketingSubscribe, marketingUnsubscribe, runMarketingJobs, touchMarketing } from './marketing';
 import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
@@ -91,6 +92,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const res = await pollsPublicRoute(request, env, path, method);
     if (res) return res;
   }
+  // Werbe-Mails: Double-Opt-in und Abmelden (ohne Anmeldung), siehe marketing.ts
+  if (path === '/m/confirm' || path === '/m/unsub') {
+    const res = await marketingPublicRoute(request, env, path, method);
+    if (res) return res;
+  }
+  if (method === 'POST' && path === '/v1/admin/marketing/run') return adminRunMarketing(request, env);
   const adminClaim = path.match(/^\/v1\/admin\/market\/claims\/(o_[\w-]{1,32})$/);
   if (method === 'POST' && adminClaim) return adminDecideClaim(request, env, adminClaim[1]);
   const adminRep = path.match(/^\/v1\/admin\/market\/orders\/(o_[\w-]{1,32})\/report$/);
@@ -106,6 +113,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       await settleReferral(env, me);
       // Offene Einladungs-Gutschriften werden zum Geschenkmonat, sobald kein Abo mehr läuft.
       const current = (await settleOwedRewards(env, me)) ? ((await getUser(env, me.id)) ?? me) : me;
+      // Für „lange nicht geöffnet“ (nur Konten mit freiwilliger E-Mail).
+      ctx.waitUntil(touchMarketing(env, me.id));
       return json(200, { user: current, plan: PLANS[current.plan], rewards: await rewardsSummary(env, current.id), ...(await quotaStatus(env, current)) });
     }
     if (method === 'DELETE') return deleteAccount(env, user);
@@ -135,6 +144,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   const inbox = path.match(/^\/v1\/inbox\/(i_[\w-]{1,32})(\/image)?$/);
   if (inbox && method === 'GET' && inbox[2]) return getInboxImage(env, user, inbox[1]);
   if (inbox && method === 'DELETE' && !inbox[2]) return deleteInboxItem(env, user, inbox[1]);
+
+  if (path === '/v1/marketing') {
+    if (method === 'GET') return marketingStatus(env, user);
+    if (method === 'POST') return marketingSubscribe(request, env, user);
+    if (method === 'DELETE') return marketingUnsubscribe(env, user);
+  }
 
   if (method === 'GET' && path === '/v1/mail') return mailStatus(env, user);
   if (path === '/v1/mail/address') {
@@ -224,6 +239,7 @@ export default {
     ctx.waitUntil(runMarketJobs(env));
     ctx.waitUntil(runPollJobs(env));
     ctx.waitUntil(runGuardJobs(env));
+    ctx.waitUntil(runMarketingJobs(env));
   },
   // Bestellmails über Cloudflare Email Routing (Adressen siehe wrangler.toml, `addresses`).
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {

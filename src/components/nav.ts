@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-type Tab = '/(tabs)/today' | '/(tabs)/studio';
+type Tab = '/(tabs)' | '/(tabs)/today' | '/(tabs)/studio';
 
 /**
  * Wechselt aus einem darüberliegenden Bildschirm (Teil-Detail, Rotation, Benachrichtigung) zu

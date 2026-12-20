@@ -12,6 +12,7 @@ import { describeAiError, getAiClient } from '@/services/ai/client';
 import { needsStudio } from '@/services/studio';
 import { cancelStudioQueue, enqueueStudio, useStudioQueue } from '@/services/studio/queue';
 import { AccountSection } from '@/components/account/AccountSection';
+import { MarketingMailSection } from '@/components/account/MarketingMailSection';
 import { BackupSection } from '@/components/backup/BackupSection';
 import { useMarketEnabled } from '@/services/market';
 import { InviteSection } from '@/components/poll/InviteSection';
@@ -98,6 +99,7 @@ export function ProfileScreen() {
         </Section>
         <Section title={t('Erinnerungen')}>
           <RemindersSection />
+          <MarketingMailSection />
         </Section>
         <WeatherSection />
         <HouseholdRow />

@@ -194,9 +194,17 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (einmal je Gerät). Schalter `REFERRAL_GIFT_MONTH`. Einrichtung: `docs/store-release.md` Abschnitt 2a.
 - Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
   eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.
-- Hinweise (`src/domain/nudges.ts`, `src/services/reminders/nudges.ts`): 8 lokale Arten (Probezeit-Ende, Reise, Termin, Wetterumschwung, Serie,
-  Rückblick, Jahresabo, Kostprobe), höchstens 1 am Tag/4 in der Woche, nie 21–7 Uhr, 3 ungeöffnete einer Art → seltener, je Art im Profil
-  abschaltbar (`nudgeOff`). Erlaubnis wird erst nach dem ersten Getragen/gespeicherten Outfit erfragt (`ReminderOffer`).
+- Hinweise (`src/domain/nudges.ts`, `src/domain/personalNudges.ts`, `src/services/reminders/nudges.ts`): 14 lokale Arten (Probezeit-Ende, Reise,
+  Termin, Wetterumschwung, Kinder, Serie, Rückblick, Lieblingsteil lange nicht getragen, neues Teil, Saisonwechsel, Jahrestag, Wochenstart, Jahresabo,
+  Kostprobe), persönlich mit Ort, Teilnamen, Look für morgen (`tomorrowLook` = erster Vorschlag wie auf „Heute → Morgen“) und Kindernamen; je Art
+  mehrere Textvarianten über `variant(id, …)`. Höchstens 1 am Tag/4 in der Woche, nie 21–7 Uhr, 3 ungeöffnete einer Art → seltener, je Art im Profil
+  abschaltbar (`nudgeOff`; „Kinder“ nur sichtbar mit Kinderprofilen). Baby-Hinweis nur mit Baby-Schalter und ohne Empfehlung in der Meldung.
+  Erlaubnis wird erst nach dem ersten Getragen/gespeicherten Outfit erfragt (`ReminderOffer`).
+- Freiwillige E-Mail (`src/domain/marketingMail.ts`, Server `server/src/marketing.ts` + `marketingText.ts` (Mailtexte in 9 Sprachen), Migration 0017,
+  Profil → Erinnerungen → „Neuigkeiten per E-Mail“): nur mit ausdrücklicher Einwilligung + Double-Opt-in (Bestätigen per Knopf auf `/m/confirm`),
+  Abmelden über `/m/unsub` (auch List-Unsubscribe-One-Click) oder in der App = Adresse gelöscht. Täglicher Zeitjob: Rückhol-Mail ab 30 Tagen nach
+  Abo-Ende, sonst nach 30 Tagen ohne App; höchstens alle 60 Tage, insgesamt 3. Versand über Brevo (Secret `BREVO_API_KEY`, aus ohne Schlüssel);
+  `WINBACK_OFFER = "1"` nennt das Rückkehr-Angebot erst, wenn es im Store eingerichtet ist.
 
 ## Mehrsprachigkeit
 

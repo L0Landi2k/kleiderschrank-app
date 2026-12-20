@@ -146,8 +146,21 @@ If you allow it, the app reads events from your device calendar to suggest occas
 
 ### 3.13 Reminders
 
-Reminders and tips (e.g. before a trip or a change in the weather) are **local notifications** on your device, planned from the data on
-the device; calendar events never leave it. We use no push service and store no push tokens.
+Reminders and tips (e.g. before a trip or a change in the weather, about favourite pieces you have not worn in a while, or about your
+children's sizes and winter clothes) are **local notifications** on your device, planned from the data on the device; calendar events
+never leave it. We use no push service and store no push tokens.
+
+#### News by email (optional)
+
+In your profile you can optionally enter an email address to receive news and offers from Tuckly now and then, for example a
+come-back offer about a month after your subscription ended, or a reminder if you have not opened the app for about a month (at most
+every two months, at most three such emails in total). For this we store with your account at Cloudflare: the address, the language,
+time and wording ID of your consent, time and IP address of the confirmation (proof), the day you last used the app, and time and type
+of the last email sent. To select emails we also use your subscription tier and the end of your last subscription. We only write to you
+after you confirm via the link in our email (double opt-in); if you do not confirm, we delete the address after 7 days. Legal basis is
+your consent (Art. 6(1)(a) GDPR, § 7(2) German Unfair Competition Act). You can withdraw it at any time via the unsubscribe link in every
+email, in your profile or by emailing support@tuckly.de; we then delete the address immediately. Emails are sent via Brevo (Sendinblue
+SAS, 106 boulevard Haussmann, 75008 Paris, France) as our processor (Art. 28 GDPR); Brevo processes the data in the EU.
 
 ### 3.14 Crash reports (Sentry)
 
@@ -231,6 +244,7 @@ Clauses** (Art. 46(2)(c) GDPR).
 - Partner link: shared wardrobe until you turn sharing off or the link ends; suggestions 30 days at most; invite code 7 days.
 - Child profiles: until you remove the profile or delete your account.
 - Waitlist: until you unsubscribe, at the latest 6 months after the launch message.
+- News by email: until you withdraw consent or delete your account; unconfirmed addresses 7 days.
 - Abuse log: 90 days. Hashes of known devices: as long as free quotas are offered.
 - AI providers: see 3.3. Billing data: statutory periods (up to 10 years).
 
