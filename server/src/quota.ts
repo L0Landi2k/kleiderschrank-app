@@ -19,6 +19,7 @@ import {
 import { TRIP_READS_PER_DAY } from '../../src/domain/tripShare';
 
 import type { User } from './auth';
+import { recordForSale } from './rollout';
 import { HttpError, json, readJson, type Env } from './http';
 
 /**
@@ -171,6 +172,9 @@ async function bumpCounter(env: Env, user: User, key: string, quota: QuotaKey, l
 /** Einladungsbonus (polls.ts): gutgeschriebene und davon verbrauchte Extra-Anproben, beide einmalig. */
 export const BONUS_TRY_ONS = 'bonusTryOns';
 const BONUS_TRY_ONS_USED = 'bonusTryOnsUsed';
+/** Gekaufte Modell-Wechsel (extras.ts); hier statt dort definiert, damit quota.ts nicht von extras.ts abhängt. */
+export const BONUS_AVATARS = 'bonusAvatars';
+export const BONUS_AVATARS_USED = 'bonusAvatarsUsed';
 
 /** Anprobe: erst das reguläre Kontingent, dann Extra-Anproben aus dem Einladungsbonus. */
 async function reserveTryOn(env: Env, user: User): Promise<() => Promise<void>> {
@@ -184,7 +188,26 @@ async function reserveTryOn(env: Env, user: User): Promise<() => Promise<void>> 
   throw quotaError('tryOns', user);
 }
 
-/** Extra-Anproben gutschreiben (Einladungsbonus). */
+/** Gekaufte Modell-Wechsel (Zusatzkauf, extras.ts): erst das Kontingent der Stufe, dann die gekauften. */
+async function reserveAvatar(env: Env, user: User): Promise<() => Promise<void>> {
+  const spec = limitsFor(user.plan, user.storeTrial).avatars;
+  const period = periodFor(spec);
+  if (await increment(env, user.id, 'avatars', period, spec.count)) return () => decrement(env, user.id, 'avatars', period);
+  const granted = await bonusGranted(env, user.id, BONUS_AVATARS);
+  if (granted > 0 && (await increment(env, user.id, BONUS_AVATARS_USED, 'lifetime', granted))) {
+    return () => decrement(env, user.id, BONUS_AVATARS_USED, 'lifetime');
+  }
+  throw quotaError('avatars', user);
+}
+
+const bonusGranted = (env: Env, userId: string, key: string) => counter(env, userId, key, 'lifetime');
+
+async function bonusLeft(env: Env, userId: string, grantedKey: string, usedKey: string): Promise<number> {
+  const [granted, used] = await Promise.all([counter(env, userId, grantedKey, 'lifetime'), counter(env, userId, usedKey, 'lifetime')]);
+  return Math.max(0, granted - used);
+}
+
+/** Extra-Anproben gutschreiben (Einladungsbonus, Anproben-Paket). */
 export async function grantBonusTryOns(env: Env, userId: string, n: number): Promise<void> {
   await env.DB.prepare(
     `INSERT INTO counters (user_id, key, period, count) VALUES (?1, ?2, 'lifetime', ?3)
@@ -240,14 +263,19 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       return reserveTryOn(env, user);
     case 'shop-check':
       // Shop-Anprobe: Prüfen gehört zur Anprobe (die selbst als Anprobe zählt); großzügig, aber begrenzt.
-      return bumpCounter(env, user, 'shopChecks', 'tryOns', limits.tryOns.count * SHOP_CHECKS_PER_TRY_ON, limits.tryOns.lifetime);
+      // Extra-Anproben (Einladung, Anproben-Paket) erlauben entsprechend mehr Prüfungen.
+      return bumpCounter(env, user, 'shopChecks', 'tryOns', (limits.tryOns.count + (await bonusLeft(env, user.id, BONUS_TRY_ONS, BONUS_TRY_ONS_USED))) * SHOP_CHECKS_PER_TRY_ON, limits.tryOns.lifetime);
     case 'avatar':
-      return bumpCounter(env, user, 'avatars', 'avatars', limits.avatars.count, limits.avatars);
-    case 'avatar-back':
-      // Rückansicht gehört zum persönlichen Modell: höchstens zwei je erlaubtem Modell.
-      return bumpCounter(env, user, 'avatarBacks', 'avatars', (limits.avatars.count + 1) * 2, limits.avatars);
-    case 'body-anchors':
-      return bumpCounter(env, user, 'bodyAnchors', 'avatars', (limits.avatars.count + 1) * BODY_ANCHORS_PER_AVATAR, limits.avatars);
+      return reserveAvatar(env, user);
+    case 'avatar-back': {
+      // Rückansicht gehört zum persönlichen Modell: höchstens zwei je erlaubtem Modell (gekaufte Wechsel zählen mit).
+      const extra = await bonusGranted(env, user.id, BONUS_AVATARS);
+      return bumpCounter(env, user, 'avatarBacks', 'avatars', (limits.avatars.count + extra + 1) * 2, limits.avatars);
+    }
+    case 'body-anchors': {
+      const extra = await bonusGranted(env, user.id, BONUS_AVATARS);
+      return bumpCounter(env, user, 'bodyAnchors', 'avatars', (limits.avatars.count + extra + 1) * BODY_ANCHORS_PER_AVATAR, limits.avatars);
+    }
     case 'style-chat':
       return bumpCounter(env, user, 'styleChat', 'styleChat', limits.styleChat.count, limits.styleChat.lifetime);
     case 'trip-read': {
@@ -267,7 +295,7 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
 export async function quotaStatus(env: Env, user: User): Promise<{ quotas: QuotaStatus[]; resetAt: number }> {
   const plan = PLANS[user.plan];
   const l = limitsFor(user.plan, user.storeTrial);
-  const [items, newItems, shopPhotos, tryOns, avatars, styleChat, bonus, bonusUsed] = await Promise.all([
+  const [items, newItems, shopPhotos, tryOns, avatars, styleChat, bonus, bonusUsed, avatarsLeft] = await Promise.all([
     activeItems(env, user.id),
     counter(env, user.id, 'newItems', periodOf(l.newItems.lifetime)),
     counter(env, user.id, 'shopPhotos', 'lifetime'),
@@ -276,15 +304,16 @@ export async function quotaStatus(env: Env, user: User): Promise<{ quotas: Quota
     counter(env, user.id, 'styleChat', periodOf(l.styleChat.lifetime)),
     counter(env, user.id, BONUS_TRY_ONS, 'lifetime'),
     counter(env, user.id, BONUS_TRY_ONS_USED, 'lifetime'),
+    bonusLeft(env, user.id, BONUS_AVATARS, BONUS_AVATARS_USED),
   ]);
   // Übrige Extra-Anproben erhöhen das Limit (verbrauchte zählen nicht in „used“, das gehört zum Zeitraum).
-  const bonusLeft = Math.max(0, bonus - bonusUsed);
+  const tryOnsLeft = Math.max(0, bonus - bonusUsed);
   const quotas: QuotaStatus[] = [
     { key: 'items', used: items, limit: l.maxItems, lifetime: true },
     { key: 'newItems', used: newItems, limit: newItemsLimit(plan, user.billingPeriod), lifetime: l.newItems.lifetime },
     { key: 'shopPhotos', used: shopPhotos, limit: l.shopPhotos === 'all' ? null : l.shopPhotos, lifetime: true },
-    { key: 'tryOns', used: tryOns, limit: l.tryOns.count + bonusLeft, lifetime: l.tryOns.lifetime },
-    { key: 'avatars', used: avatars, limit: l.avatars.count, lifetime: l.avatars.lifetime, yearly: l.avatars.yearly },
+    { key: 'tryOns', used: tryOns, limit: l.tryOns.count + tryOnsLeft, lifetime: l.tryOns.lifetime },
+    { key: 'avatars', used: avatars, limit: l.avatars.count + avatarsLeft, lifetime: l.avatars.lifetime, yearly: l.avatars.yearly },
     { key: 'styleChat', used: styleChat, limit: l.styleChat.count, lifetime: l.styleChat.lifetime },
   ];
   return { quotas, resetAt: nextResetAt() };
@@ -302,7 +331,7 @@ export async function deleteGarment(env: Env, user: User, id: string): Promise<R
  * gelöschte Teile), geben ihren Platz frei.
  */
 export async function syncGarments(request: Request, env: Env, user: User): Promise<Response> {
-  const { body } = await readJson<{ ids?: unknown }>(request, 200_000);
+  const { body } = await readJson<{ ids?: unknown; forSale?: unknown }>(request, 200_000);
   if (!Array.isArray(body.ids) || body.ids.some((id) => typeof id !== 'string')) throw new HttpError(400, 'invalid_request_error', 'ids fehlt.');
   const keep = new Set(body.ids as string[]);
   const { results } = await env.DB.prepare('SELECT id FROM garments WHERE user_id = ? AND deleted_at IS NULL').bind(user.id).all<{ id: string }>();
@@ -311,5 +340,7 @@ export async function syncGarments(request: Request, env: Env, user: User): Prom
   if (gone.length) {
     await env.DB.batch(gone.map((id) => env.DB.prepare('UPDATE garments SET deleted_at = ? WHERE user_id = ? AND id = ?').bind(now, user.id, id)));
   }
+  // Aussortierte, noch nicht verkaufte Teile (für die automatische Freischaltung des Marktplatzes).
+  await recordForSale(env, user.id, body.forSale);
   return json(200, { released: gone.length });
 }

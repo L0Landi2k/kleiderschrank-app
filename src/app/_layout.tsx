@@ -27,6 +27,7 @@ import { watchShopInbox } from '@/services/shop/inbox';
 import { useSettings } from '@/store/settings';
 import { useTrips } from '@/store/trips';
 import { useWardrobe } from '@/store/wardrobe';
+import { forSaleCount } from '@/domain/rotation';
 import { colors, FONT_ASSETS } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -65,7 +66,12 @@ function RootLayout() {
 
   // Konto (Backend): anlegen bzw. prüfen, Schrank abgleichen, Abo-Stand laden.
   useEffect(() => {
-    if (hydrated) void initAccount(useWardrobe.getState().garments.map((g) => g.id));
+    if (!hydrated) return;
+    const garments = useWardrobe.getState().garments;
+    void initAccount(
+      garments.map((g) => g.id),
+      forSaleCount(garments),
+    );
   }, [hydrated]);
 
   // Cloud-Sicherung: sobald Schrank und Reisen geladen sind (ohne Backend passiert nichts).

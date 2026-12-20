@@ -1,4 +1,5 @@
 import type { User } from './auth';
+import { assertRedeemAllowed, countRedeemFail, redeemGift } from './extras';
 import { addCredit, logEvent } from './guard';
 import { HttpError, json, readJson, safeEqual, type Env } from './http';
 
@@ -27,18 +28,25 @@ async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** POST /v1/redeem {code} → { ok, plan, expiresAt } */
+/** POST /v1/redeem {code} → { ok, plan, expiresAt } – Gutschein (verschenktes Abo, extras.ts) oder Prüfer-Code. */
 export async function redeemCode(request: Request, env: Env, user: User): Promise<Response> {
+  await assertRedeemAllowed(env, user.id);
+  const { body } = await readJson<{ code?: unknown }>(request, 500);
+  const raw = typeof body.code === 'string' ? body.code : '';
+  const gift = await redeemGift(env, user, raw);
+  if (gift) return gift;
   const hashes = (env.REVIEW_CODE_SHA256 ?? '')
     .split(',')
     .map((h) => h.trim().toLowerCase())
     .filter((h) => /^[0-9a-f]{64}$/.test(h));
-  if (!hashes.length) throw new HttpError(404, 'not_found_error', 'Unbekannter Code.');
-  const { body } = await readJson<{ code?: unknown }>(request, 500);
-  const code = typeof body.code === 'string' ? normalizeCode(body.code) : '';
-  if (code.length < 8 || code.length > 64) throw new HttpError(400, 'invalid_code', 'Unbekannter Code.');
+  const code = normalizeCode(raw);
+  if (!hashes.length || code.length < 8 || code.length > 64) {
+    await countRedeemFail(env, user.id);
+    throw new HttpError(400, 'invalid_code', 'Unbekannter Code.');
+  }
   const hash = await sha256Hex(code);
   if (!hashes.some((h) => safeEqual(h, hash))) {
+    await countRedeemFail(env, user.id);
     await logEvent(env, 'redeem_fail', user.id, null, 'Prüfer-Code falsch');
     throw new HttpError(400, 'invalid_code', 'Unbekannter Code.');
   }
