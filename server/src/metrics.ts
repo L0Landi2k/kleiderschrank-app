@@ -1,0 +1,472 @@
+import {
+  dayKey,
+  evaluateKpis,
+  EUR_PER_USD,
+  FUNNEL,
+  METRIC_THRESHOLDS,
+  planBucket,
+  sanitizeEvents,
+  type MetricAlert,
+  type MetricKpis,
+  type PlanBucket,
+  type ServerEvent,
+} from '../../src/domain/metrics';
+
+import type { User } from './auth';
+import { json, readJson, requireAdmin, type Env } from './http';
+
+/**
+ * Nutzungsmessung: anonym, auf dem eigenen Server, ohne Werbe-Tracker und ohne Inhalte.
+ *
+ * - Die App meldet Schritte (`POST /v1/metrics`, Namen in src/domain/metrics.ts), nur mit Zustimmung im Profil.
+ * - Der Server trägt selbst ein: aktive Tage (bei `/v1/me`), Kontoanlage, Probezeit, Zahlung, Kündigung,
+ *   Ablauf, Rückkehr und Erlös (RevenueCat-Webhook, billing.ts).
+ * - Auswertung: `GET /v1/admin/metrics` (JSON, mit `?format=html` als Seite), täglich über den Workflow
+ *   „Kennzahlen täglich“ auf den Zweig `kennzahlen` gelegt; Schwellen und Warnungen in `evaluateKpis`.
+ * Alles mit Konto-Bezug (metric_marks, metric_active) fällt mit dem Konto weg; metric_daily sind reine Summen.
+ */
+
+const DAY = 86_400_000;
+/** Aktive Tage so lange aufheben (Wiederkehr über ein Jahr). */
+const ACTIVE_KEEP_DAYS = 400;
+
+const upsertDaily = (env: Env, day: string, name: string, kind: string, bucket: string, n: number) =>
+  env.DB.prepare(
+    `INSERT INTO metric_daily (day, name, kind, bucket, n) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (day, name, kind, bucket) DO UPDATE SET n = n + excluded.n`,
+  ).bind(day, name, kind, bucket, n);
+
+/** Konto war heute aktiv (bei `/v1/me`); beim ersten Mal auch die Kontoanlage zählen. */
+export async function recordActive(env: Env, user: User, now = Date.now()): Promise<void> {
+  try {
+    const [, signup] = await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO metric_active (day, user_id, bucket) VALUES (?, ?, ?)').bind(dayKey(now), user.id, planBucket(user)),
+      env.DB.prepare(`INSERT OR IGNORE INTO metric_marks (user_id, name, at) VALUES (?, 'signup', ?)`).bind(user.id, user.createdAt),
+    ]);
+    if (signup.meta.changes) await upsertDaily(env, dayKey(user.createdAt), 'signup', '', '', 1).run();
+  } catch (e) {
+    // Messung darf nie den eigentlichen Aufruf stören.
+    console.error('metrics', e);
+  }
+}
+
+/** POST /v1/metrics {events: [{name, kind?, at?}]} – Schritte aus der App (unbekannte fallen still weg). */
+export async function postMetrics(request: Request, env: Env, user: User): Promise<Response> {
+  const { body } = await readJson<{ events?: unknown }>(request, 20_000);
+  const events = sanitizeEvents(body.events);
+  if (events.length) {
+    const bucket = planBucket(user);
+    await env.DB.batch(
+      events.flatMap((e) => [
+        env.DB.prepare('INSERT OR IGNORE INTO metric_marks (user_id, name, at) VALUES (?, ?, ?)').bind(user.id, e.name, e.at),
+        upsertDaily(env, dayKey(e.at!), e.name, e.kind ?? '', bucket, 1),
+      ]),
+    );
+  }
+  await recordActive(env, user);
+  return json(200, { accepted: events.length });
+}
+
+/** Ereignis vom Server selbst (Webhook): erstes Mal je Konto merken, je Tag zählen. Liefert, ob es das erste Mal war. */
+export async function recordServerEvent(env: Env, userId: string, name: ServerEvent, opts: { at?: number; kind?: string; bucket?: PlanBucket } = {}): Promise<boolean> {
+  const at = opts.at ?? Date.now();
+  try {
+    const [mark] = await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO metric_marks (user_id, name, at) VALUES (?, ?, ?)').bind(userId, name, at),
+      upsertDaily(env, dayKey(at), name, opts.kind ?? '', opts.bucket ?? '', 1),
+    ]);
+    return !!mark.meta.changes;
+  } catch (e) {
+    console.error('metrics', e);
+    return false;
+  }
+}
+
+/** Erlös (netto, USD) je Tag und Stufe; Erstattungen negativ. */
+export async function recordRevenue(env: Env, usd: number, plan: string, at = Date.now()): Promise<void> {
+  if (!usd) return;
+  await upsertDaily(env, dayKey(at), 'revenue', '', plan, usd)
+    .run()
+    .catch((e) => console.error('metrics', e));
+}
+
+/** Webhook-Ereignis von RevenueCat in Kennzahlen übersetzen (nach der Verbuchung in billing.ts). */
+export async function recordBilling(env: Env, e: { type: string; userId: string; at: number; net: number; plan?: string; trial: boolean; active: boolean }): Promise<void> {
+  if (e.net !== 0) await recordRevenue(env, e.net, e.plan ?? '', e.at);
+  if (e.net < 0) await recordServerEvent(env, e.userId, 'refund', { at: e.at, kind: e.plan });
+  if (e.type === 'INITIAL_PURCHASE' && e.trial) await recordServerEvent(env, e.userId, 'trial_start', { at: e.at, kind: e.plan, bucket: 'trial' });
+  if (e.active && e.net > 0) {
+    const first = await recordServerEvent(env, e.userId, 'paid', { at: e.at, kind: e.plan, bucket: 'paid' });
+    if (!first) {
+      // Schon einmal bezahlt: Rückkehr, wenn das Abo seit der letzten Zahlung abgelaufen war, sonst Verlängerung.
+      const marks = await all<{ name: string; at: number }>(env, `SELECT name, at FROM metric_marks WHERE user_id = ? AND name IN ('expire', 'return')`, e.userId);
+      const lastExpire = marks.find((m) => m.name === 'expire')?.at ?? 0;
+      const lastReturn = marks.find((m) => m.name === 'return')?.at ?? 0;
+      if (lastExpire > lastReturn) {
+        await env.DB.prepare(`INSERT INTO metric_marks (user_id, name, at) VALUES (?, 'return', ?) ON CONFLICT (user_id, name) DO UPDATE SET at = excluded.at`).bind(e.userId, e.at).run();
+        await upsertDaily(env, dayKey(e.at), 'return', e.plan ?? '', 'paid', 1).run();
+      } else await upsertDaily(env, dayKey(e.at), 'renewal', e.plan ?? '', 'paid', 1).run();
+    }
+  }
+  if (e.type === 'CANCELLATION') await recordServerEvent(env, e.userId, 'cancel', { at: e.at, kind: e.plan, bucket: 'paid' });
+  if (e.type === 'EXPIRATION') {
+    // Letzten Ablauf merken (für „Rückkehr“), nicht nur den ersten.
+    await env.DB.prepare(`INSERT INTO metric_marks (user_id, name, at) VALUES (?, 'expire', ?) ON CONFLICT (user_id, name) DO UPDATE SET at = excluded.at`).bind(e.userId, e.at).run();
+    await upsertDaily(env, dayKey(e.at), 'expire', e.plan ?? '', '', 1).run();
+  }
+}
+
+/** Zum Löschen des Kontos (auth.ts). */
+export function deleteMetricStatements(env: Env, userId: string): D1PreparedStatement[] {
+  return [env.DB.prepare('DELETE FROM metric_marks WHERE user_id = ?').bind(userId), env.DB.prepare('DELETE FROM metric_active WHERE user_id = ?').bind(userId)];
+}
+
+/** Zeitjob: alte aktive Tage entfernen. */
+export async function runMetricJobs(env: Env, now = Date.now()): Promise<void> {
+  await env.DB.prepare('DELETE FROM metric_active WHERE day < ?').bind(dayKey(now - ACTIVE_KEEP_DAYS * DAY)).run();
+}
+
+// ── Auswertung ─────────────────────────────────────────────────────────────────────
+
+/** Montag der Woche aus einem ms-Zeitstempel (SQLite). */
+const WEEK_SQL = (col: string) => `date(${col} / 1000, 'unixepoch', 'weekday 0', '-6 days')`;
+/** Gruppe nach dem heutigen Stand des Kontos (für Kosten ohne passenden aktiven Tag). */
+const BUCKET_SQL = (now: number) =>
+  `CASE WHEN u.plan = 'free' OR (u.plan_expires_at IS NOT NULL AND u.plan_expires_at <= ${Math.floor(now)}) THEN 'free' WHEN u.store_trial = 1 THEN 'trial' ELSE 'paid' END`;
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+const share = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 1000 : null);
+
+export interface CohortRow {
+  week: string;
+  accounts: number;
+  /** Anteil (0–1) je Schritt. */
+  steps: Record<string, number | null>;
+  /** Wieder aktiv an Tag 7–13 bzw. 28–34 (null = Kohorte noch zu jung). */
+  d7: number | null;
+  d28: number | null;
+}
+
+export interface MetricsReport {
+  generatedAt: number;
+  days: number;
+  accounts: { total: number; new1: number; new7: number; new30: number };
+  now: { paying: number; storeTrial: number; byPlan: Record<string, number> };
+  active: { dau: number; wau: number; mau: number; byBucket30: Record<string, number>; daily: { day: string; total: number; free: number; trial: number; paid: number }[] };
+  funnel: { window: { step: string; label: string; users: number; share: number | null }[]; lifetime: { step: string; label: string; users: number; share: number | null }[] };
+  cohorts: CohortRow[];
+  money: {
+    revenueEur30: number;
+    revenueEurTotal: number;
+    aiCostEur30: Record<string, number>;
+    aiCostEurTotal: number;
+    conversion: number | null;
+    profitPerInstallEur: number | null;
+    costPerFreeUserEur30: number | null;
+    revenuePerPayingEur30: number | null;
+  };
+  events30: Record<string, number>;
+  nudges30: { kind: string; sent: number; opened: number; openRate: number | null }[];
+  offers30: { kind: string; seen: number }[];
+  referrals: { created30: number; credited30: number; paid30: number; total: number; paidTotal: number };
+  guard: { creditHits30: number; creditHitsPaid30: number; brakeEvents24h: number };
+  kpis: MetricKpis;
+  alerts: MetricAlert[];
+  thresholds: typeof METRIC_THRESHOLDS;
+}
+
+type Row = Record<string, unknown>;
+const num = (v: unknown) => (typeof v === 'number' ? v : Number(v ?? 0) || 0);
+
+async function all<T = Row>(env: Env, sql: string, ...binds: unknown[]): Promise<T[]> {
+  return (await env.DB.prepare(sql).bind(...binds).all<T>()).results ?? [];
+}
+async function one<T = Row>(env: Env, sql: string, ...binds: unknown[]): Promise<T> {
+  return ((await env.DB.prepare(sql).bind(...binds).first<T>()) ?? {}) as T;
+}
+
+/** Bericht über die letzten `days` Tage (Trichter, Tageswerte) plus Gesamtwerte und Wochen-Kohorten. */
+export async function buildReport(env: Env, now = Date.now(), days = 30): Promise<MetricsReport> {
+  const since = now - days * DAY;
+  const d1 = now - DAY;
+  const d7 = now - 7 * DAY;
+  const d30 = now - 30 * DAY;
+  const today = dayKey(now);
+  const yesterday = dayKey(now - DAY);
+
+  const acc = await one(env, 'SELECT COUNT(*) AS total, SUM(created_at >= ?) AS new1, SUM(created_at >= ?) AS new7, SUM(created_at >= ?) AS new30 FROM users', d1, d7, d30);
+  const plans = await all<{ plan: string; store_trial: number; n: number }>(
+    env,
+    `SELECT plan, store_trial, COUNT(*) AS n FROM users WHERE plan != 'free' AND (plan_expires_at IS NULL OR plan_expires_at > ?) GROUP BY plan, store_trial`,
+    now,
+  );
+  const byPlan: Record<string, number> = {};
+  let paying = 0;
+  let storeTrial = 0;
+  for (const p of plans) {
+    if (p.store_trial) storeTrial += p.n;
+    else {
+      paying += p.n;
+      byPlan[p.plan] = (byPlan[p.plan] ?? 0) + p.n;
+    }
+  }
+
+  // Aktive
+  const dailyRows = await all<{ day: string; bucket: string; n: number }>(env, 'SELECT day, bucket, COUNT(*) AS n FROM metric_active WHERE day >= ? GROUP BY day, bucket ORDER BY day', dayKey(since));
+  const dailyMap = new Map<string, { day: string; total: number; free: number; trial: number; paid: number }>();
+  for (let t = since + DAY; t <= now; t += DAY) dailyMap.set(dayKey(t), { day: dayKey(t), total: 0, free: 0, trial: 0, paid: 0 });
+  for (const r of dailyRows) {
+    const d = dailyMap.get(r.day) ?? { day: r.day, total: 0, free: 0, trial: 0, paid: 0 };
+    d.total += r.n;
+    if (r.bucket === 'free' || r.bucket === 'trial' || r.bucket === 'paid') d[r.bucket] += r.n;
+    dailyMap.set(r.day, d);
+  }
+  const daily = [...dailyMap.values()].sort((a, b) => a.day.localeCompare(b.day));
+  const distinct = async (from: number, bucket?: string) =>
+    num((await one(env, `SELECT COUNT(DISTINCT user_id) AS n FROM metric_active WHERE day >= ? ${bucket ? 'AND bucket = ?' : ''}`, dayKey(from), ...(bucket ? [bucket] : []))).n);
+  const wau = await distinct(now - 6 * DAY);
+  const mau = await distinct(now - 29 * DAY);
+  const byBucket30: Record<string, number> = {};
+  for (const b of ['free', 'trial', 'paid']) byBucket30[b] = await distinct(now - 29 * DAY, b);
+  const dauOf = (day: string) => daily.find((d) => d.day === day)?.total ?? 0;
+  const prev7 = Array.from({ length: 7 }, (_, i) => dauOf(dayKey(now - (i + 2) * DAY)));
+
+  // Trichter
+  const funnelFor = async (from: number) => {
+    const total = num((await one(env, 'SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', from)).n);
+    const rows = await all<{ name: string; n: number }>(env, 'SELECT m.name, COUNT(*) AS n FROM metric_marks m JOIN users u ON u.id = m.user_id WHERE u.created_at >= ? GROUP BY m.name', from);
+    const by = new Map(rows.map((r) => [r.name, r.n]));
+    return FUNNEL.map(({ step, label }) => {
+      const users = step === 'signup' ? total : (by.get(step) ?? 0);
+      return { step, label, users, share: share(users, total) };
+    });
+  };
+
+  // Kohorten (8 Wochen)
+  const cohortFrom = now - 8 * 7 * DAY;
+  const sizes = await all<{ wk: string; n: number }>(env, `SELECT ${WEEK_SQL('created_at')} AS wk, COUNT(*) AS n FROM users WHERE created_at >= ? GROUP BY wk ORDER BY wk`, cohortFrom);
+  const cohortSteps = ['items_1', 'items_5', 'first_outfit', 'studio_open', 'offer_seen', 'trial_start', 'paid'];
+  const marks = await all<{ wk: string; name: string; n: number }>(
+    env,
+    `SELECT ${WEEK_SQL('u.created_at')} AS wk, m.name, COUNT(*) AS n FROM users u JOIN metric_marks m ON m.user_id = u.id
+     WHERE u.created_at >= ? AND m.name IN (${cohortSteps.map(() => '?').join(',')}) GROUP BY wk, m.name`,
+    cohortFrom,
+    ...cohortSteps,
+  );
+  const back = (from: number, to: number) =>
+    all<{ wk: string; n: number }>(
+      env,
+      `SELECT ${WEEK_SQL('u.created_at')} AS wk, COUNT(DISTINCT u.id) AS n FROM users u JOIN metric_active a ON a.user_id = u.id
+       WHERE u.created_at >= ? AND a.day >= date(u.created_at / 1000, 'unixepoch', '+${from} days') AND a.day <= date(u.created_at / 1000, 'unixepoch', '+${to} days')
+       GROUP BY wk`,
+      cohortFrom,
+    );
+  const [back7, back28] = await Promise.all([back(7, 13), back(28, 34)]);
+  const cohorts: CohortRow[] = sizes.map(({ wk, n }) => {
+    const weekStart = Date.parse(`${wk}T00:00:00Z`);
+    const steps: Record<string, number | null> = {};
+    for (const s of cohortSteps) steps[s] = share(marks.find((m) => m.wk === wk && m.name === s)?.n ?? 0, n);
+    // Erst auswerten, wenn alle Konten der Woche das Zeitfenster ganz hinter sich haben.
+    const ripe = (endDay: number) => weekStart + (7 + endDay) * DAY <= now;
+    return {
+      week: wk,
+      accounts: n,
+      steps,
+      d7: ripe(14) ? share(back7.find((b) => b.wk === wk)?.n ?? 0, n) : null,
+      d28: ripe(35) ? share(back28.find((b) => b.wk === wk)?.n ?? 0, n) : null,
+    };
+  });
+
+  // Geld
+  const rev30 = num((await one(env, `SELECT SUM(n) AS n FROM metric_daily WHERE name = 'revenue' AND day >= ?`, dayKey(d30))).n);
+  const revAll = num((await one(env, `SELECT SUM(n) AS n FROM metric_daily WHERE name = 'revenue'`)).n);
+  const costRows = await all<{ b: string; usd: number; users: number }>(
+    env,
+    `SELECT COALESCE(a.bucket, ${BUCKET_SQL(now)}) AS b, SUM(g.cost_usd) AS usd, COUNT(DISTINCT g.user_id) AS users
+     FROM usage g JOIN users u ON u.id = g.user_id
+     LEFT JOIN metric_active a ON a.user_id = g.user_id AND a.day = date(g.at / 1000, 'unixepoch')
+     WHERE g.at >= ? GROUP BY b`,
+    d30,
+  );
+  const aiCostEur30: Record<string, number> = { free: 0, trial: 0, paid: 0 };
+  for (const c of costRows) aiCostEur30[c.b] = r2(num(c.usd) * EUR_PER_USD);
+  const costAll = num((await one(env, 'SELECT SUM(cost_usd) AS n FROM usage')).n);
+
+  // Ereignisse (30 Tage)
+  const evRows = await all<{ name: string; kind: string; n: number }>(env, 'SELECT name, kind, SUM(n) AS n FROM metric_daily WHERE day >= ? GROUP BY name, kind', dayKey(d30));
+  const events30: Record<string, number> = {};
+  for (const e of evRows) if (e.name !== 'revenue') events30[e.name] = (events30[e.name] ?? 0) + num(e.n);
+  const kinds = new Set(evRows.filter((e) => e.name === 'nudge_sent' || e.name === 'nudge_open').map((e) => e.kind));
+  const nudges30 = [...kinds].sort().map((kind) => {
+    const sent = num(evRows.find((e) => e.name === 'nudge_sent' && e.kind === kind)?.n);
+    const opened = num(evRows.find((e) => e.name === 'nudge_open' && e.kind === kind)?.n);
+    return { kind: kind || '?', sent, opened, openRate: share(opened, sent) };
+  });
+  const offers30 = evRows.filter((e) => e.name === 'offer_seen').map((e) => ({ kind: e.kind || '?', seen: num(e.n) })).sort((a, b) => b.seen - a.seen);
+
+  const refs = await one(
+    env,
+    'SELECT COUNT(*) AS total, SUM(created_at >= ?1) AS c30, SUM(credited_at >= ?1) AS cr30, SUM(paid_at >= ?1) AS p30, SUM(paid_at IS NOT NULL) AS paid FROM referrals',
+    d30,
+  );
+
+  const hits = await one(env, `SELECT COUNT(DISTINCT user_id) AS n, COUNT(DISTINCT CASE WHEN type = 'cap_credit' THEN user_id END) AS paid FROM guard_events WHERE type IN ('cap_credit', 'cap_creditTrial') AND at >= ?`, d30);
+  const brake = await one(env, `SELECT SUM(type = 'alert') AS alerts, MAX(type = 'paused') AS paused FROM guard_events WHERE at >= ? AND type IN ('alert', 'paused')`, d1);
+
+  // Kennzahlen für den Check
+  const matured = await one(
+    env,
+    `SELECT COUNT(*) AS n, SUM(EXISTS (SELECT 1 FROM metric_marks m WHERE m.user_id = u.id AND m.name = 'paid')) AS paid FROM users u WHERE u.created_at < ?`,
+    now - 14 * DAY,
+  );
+  const young = await one(
+    env,
+    `SELECT COUNT(*) AS n, SUM(NOT EXISTS (SELECT 1 FROM metric_marks m WHERE m.user_id = u.id AND m.name = 'items_1')
+       AND NOT EXISTS (SELECT 1 FROM garments g WHERE g.user_id = u.id)) AS none FROM users u WHERE u.created_at >= ? AND u.created_at < ?`,
+    d30,
+    now - 2 * DAY,
+  );
+  const kpis: MetricKpis = {
+    maturedAccounts: num(matured.n),
+    maturedPaid: num(matured.paid),
+    freeActive30: byBucket30.free,
+    freeCostEur30: aiCostEur30.free,
+    paying,
+    creditHits30: num(hits.n),
+    cancels30: events30.cancel ?? 0,
+    dauLastDay: dauOf(yesterday),
+    dauPrev7Avg: prev7.reduce((a, b) => a + b, 0) / 7,
+    youngAccounts: num(young.n),
+    youngNoItem: num(young.none),
+    brakeEvents24h: num(brake.alerts) + num(brake.paused),
+  };
+  const total = num(acc.total);
+
+  return {
+    generatedAt: now,
+    days,
+    accounts: { total, new1: num(acc.new1), new7: num(acc.new7), new30: num(acc.new30) },
+    now: { paying, storeTrial, byPlan },
+    active: { dau: dauOf(today), wau, mau, byBucket30, daily },
+    funnel: { window: await funnelFor(since), lifetime: await funnelFor(0) },
+    cohorts,
+    money: {
+      revenueEur30: r2(rev30 * EUR_PER_USD),
+      revenueEurTotal: r2(revAll * EUR_PER_USD),
+      aiCostEur30,
+      aiCostEurTotal: r2(costAll * EUR_PER_USD),
+      conversion: share(kpis.maturedPaid, kpis.maturedAccounts),
+      profitPerInstallEur: total ? r2(((revAll - costAll) * EUR_PER_USD) / total) : null,
+      costPerFreeUserEur30: byBucket30.free ? r2(aiCostEur30.free / byBucket30.free) : null,
+      revenuePerPayingEur30: paying ? r2((rev30 * EUR_PER_USD) / paying) : null,
+    },
+    events30,
+    nudges30,
+    offers30,
+    referrals: { created30: num(refs.c30), credited30: num(refs.cr30), paid30: num(refs.p30), total: num(refs.total), paidTotal: num(refs.paid) },
+    guard: { creditHits30: num(hits.n), creditHitsPaid30: num(hits.paid), brakeEvents24h: kpis.brakeEvents24h },
+    kpis,
+    alerts: evaluateKpis(kpis),
+    thresholds: METRIC_THRESHOLDS,
+  };
+}
+
+/** GET /v1/admin/metrics?days=30&format=html|md – Auswertung (nur mit ADMIN_TOKEN); ohne format JSON. */
+export async function adminMetrics(request: Request, env: Env): Promise<Response> {
+  requireAdmin(request, env);
+  const url = new URL(request.url);
+  const days = Math.min(90, Math.max(7, Number(url.searchParams.get('days')) || 30));
+  const report = await buildReport(env, Date.now(), days);
+  if (url.searchParams.get('format') === 'md') return new Response(renderMarkdown(report), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-store' } });
+  if (url.searchParams.get('format') === 'html') {
+    return new Response(renderHtml(report), {
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+        'x-robots-tag': 'noindex, nofollow',
+      },
+    });
+  }
+  return json(200, report, { 'cache-control': 'no-store' });
+}
+
+// ── Darstellung (Markdown für den täglichen Bericht, HTML für den Browser) ───────────────
+
+const fmtPct = (v: number | null) => (v == null ? '–' : `${Math.round(v * 1000) / 10} %`);
+const fmtEur = (v: number | null) => (v == null ? '–' : `${v.toFixed(2).replace('.', ',')} €`);
+
+/** Bericht als Markdown (gleiche Inhalte wie die HTML-Seite; der Workflow legt ihn als BERICHT.md ab). */
+export function renderMarkdown(r: MetricsReport): string {
+  const lines: string[] = [];
+  const stamp = new Date(r.generatedAt).toISOString().slice(0, 16).replace('T', ' ');
+  lines.push(`# Tuckly Kennzahlen (${stamp} UTC)`, '');
+  if (r.alerts.length) {
+    lines.push('## ⚠️ Auffällig', '');
+    for (const a of r.alerts) lines.push(`- ${a.text}`);
+  } else lines.push('## ✅ Alles im Rahmen', '', 'Keine Schwelle überschritten (oder noch zu wenig Daten für eine Aussage).');
+  lines.push('', '## Überblick', '');
+  lines.push('| Kennzahl | Wert |', '|---|---|');
+  lines.push(`| Konten gesamt | ${r.accounts.total} |`, `| Neu (24 Std. / 7 / 30 Tage) | ${r.accounts.new1} / ${r.accounts.new7} / ${r.accounts.new30} |`);
+  lines.push(`| Aktiv heute / 7 Tage / 30 Tage | ${r.active.dau} / ${r.active.wau} / ${r.active.mau} |`);
+  lines.push(`| Aktiv 30 Tage: kostenlos / Probezeit / zahlend | ${r.active.byBucket30.free} / ${r.active.byBucket30.trial} / ${r.active.byBucket30.paid} |`);
+  lines.push(`| Zahlend jetzt | ${r.now.paying} (${Object.entries(r.now.byPlan).map(([p, n]) => `${p} ${n}`).join(', ') || '–'}) |`, `| Probezeit im Store | ${r.now.storeTrial} |`);
+  lines.push(`| Umwandlung (Konten > 14 Tage) | ${fmtPct(r.money.conversion)} |`);
+  lines.push(`| Erlös netto 30 Tage / gesamt | ${fmtEur(r.money.revenueEur30)} / ${fmtEur(r.money.revenueEurTotal)} |`);
+  lines.push(`| KI-Kosten 30 Tage (kostenlos / Probe / zahlend) | ${fmtEur(r.money.aiCostEur30.free)} / ${fmtEur(r.money.aiCostEur30.trial)} / ${fmtEur(r.money.aiCostEur30.paid)} |`);
+  lines.push(`| Kosten je aktiver Gratisnutzerin (30 Tage) | ${fmtEur(r.money.costPerFreeUserEur30)} |`);
+  lines.push(`| Erlös je Zahlender (30 Tage) | ${fmtEur(r.money.revenuePerPayingEur30)} |`);
+  lines.push(`| Gewinn je Installation (gesamt) | ${fmtEur(r.money.profitPerInstallEur)} |`);
+  lines.push(`| Kündigungen / Rückkehr (30 Tage) | ${r.events30.cancel ?? 0} / ${r.events30.return ?? 0} |`);
+  lines.push(`| Kostenkonto-Treffer (30 Tage, davon zahlend) | ${r.guard.creditHits30} (${r.guard.creditHitsPaid30}) |`);
+  lines.push(`| Einladungen 30 Tage (angenommen / bezahlt) | ${r.referrals.created30} (${r.referrals.credited30} / ${r.referrals.paid30}) |`);
+  lines.push('', `## Trichter (Konten der letzten ${r.days} Tage)`, '', '| Schritt | Konten | Anteil |', '|---|---:|---:|');
+  for (const f of r.funnel.window) lines.push(`| ${f.label} | ${f.users} | ${fmtPct(f.share)} |`);
+  lines.push('', '## Kohorten nach Woche der Anlage', '', '| Woche | Konten | 1 Teil | 5 Teile | Outfit | Studio | Angebot | Probe | Bezahlt | Tag 7 | Tag 28 |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+  for (const c of r.cohorts) {
+    const s = c.steps;
+    lines.push(`| ${c.week} | ${c.accounts} | ${fmtPct(s.items_1)} | ${fmtPct(s.items_5)} | ${fmtPct(s.first_outfit)} | ${fmtPct(s.studio_open)} | ${fmtPct(s.offer_seen)} | ${fmtPct(s.trial_start)} | ${fmtPct(s.paid)} | ${fmtPct(c.d7)} | ${fmtPct(c.d28)} |`);
+  }
+  if (r.nudges30.length) {
+    lines.push('', '## Hinweise (30 Tage)', '', '| Art | zugestellt | geöffnet | Quote |', '|---|---:|---:|---:|');
+    for (const n of r.nudges30) lines.push(`| ${n.kind} | ${n.sent} | ${n.opened} | ${fmtPct(n.openRate)} |`);
+  }
+  if (r.offers30.length) {
+    lines.push('', '## Abo-Angebote gesehen (30 Tage, nach Ort)', '', '| Ort | gesehen |', '|---|---:|');
+    for (const o of r.offers30) lines.push(`| ${o.kind} | ${o.seen} |`);
+  }
+  lines.push('', `## Tagesaktive (${r.days} Tage)`, '', '| Tag | gesamt | kostenlos | Probe | zahlend |', '|---|---:|---:|---:|---:|');
+  for (const d of [...r.active.daily].reverse().slice(0, 14)) lines.push(`| ${d.day} | ${d.total} | ${d.free} | ${d.trial} | ${d.paid} |`);
+  lines.push('', '_Anonym gezählt auf dem eigenen Server (keine Werbe-Tracker). Schwellen: src/domain/metrics.ts._');
+  return lines.join('\n') + '\n';
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** Sehr einfache Seite: Markdown-Tabellen in HTML. */
+export function renderHtml(r: MetricsReport): string {
+  const md = renderMarkdown(r).split('\n');
+  const out: string[] = [];
+  let table: string[][] | null = null;
+  const flush = () => {
+    if (!table) return;
+    const [head, , ...rows] = table;
+    out.push(`<table><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`);
+    table = null;
+  };
+  for (const line of md) {
+    if (line.startsWith('|')) {
+      (table ??= []).push(line.slice(1, -1).split('|').map((c) => c.trim()));
+      continue;
+    }
+    flush();
+    if (line.startsWith('# ')) out.push(`<h1>${esc(line.slice(2))}</h1>`);
+    else if (line.startsWith('## ')) out.push(`<h2>${esc(line.slice(3))}</h2>`);
+    else if (line.startsWith('- ')) out.push(`<p class="warn">${esc(line.slice(2))}</p>`);
+    else if (line.trim()) out.push(`<p>${esc(line.replace(/_/g, ''))}</p>`);
+  }
+  flush();
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tuckly Kennzahlen</title>
+<style>body{font:15px/1.45 system-ui,sans-serif;margin:24px auto;max-width:960px;padding:0 16px;color:#222}table{border-collapse:collapse;margin:8px 0 20px;width:100%}th,td{border-bottom:1px solid #e5e5e5;padding:6px 8px;text-align:left}td:not(:first-child),th:not(:first-child){text-align:right}.warn{background:#fff4e5;border-left:4px solid #f59e0b;padding:8px 12px}h2{margin-top:28px}</style></head><body>${out.join('\n')}</body></html>`;
+}
+

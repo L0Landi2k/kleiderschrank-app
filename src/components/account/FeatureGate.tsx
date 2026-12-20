@@ -6,6 +6,7 @@ import { Button, EmptyState, Header, IconButton, Screen, TextLink } from '@/comp
 import { featureLabel, STORE_TRIAL_DAYS, type PlanFeature } from '@/domain/plans';
 import { tasterButton, tasterNote, type TasterKind } from '@/domain/tasters';
 import { t } from '@/i18n';
+import { useTrackSeen } from '@/services/metrics';
 import { useFeature } from '@/store/account';
 import { spacing } from '@/theme';
 
@@ -48,6 +49,7 @@ export function useOpenPlans(): (feature?: PlanFeature) => void {
 export function FeatureLocked({ feature, icon = 'sparkles-outline', taster, onTaster }: { feature: PlanFeature; icon?: IconName; taster?: TasterKind; onTaster?: () => void }) {
   const router = useRouter();
   const openPlans = useOpenPlans();
+  useTrackSeen('offer_seen', `gate_${feature}`);
   return (
     <View style={{ flex: 1, justifyContent: 'center' }} testID={`feature-locked-${feature}`}>
       <EmptyState

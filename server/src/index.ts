@@ -35,6 +35,7 @@ import {
   stripeWebhook,
   updateListing,
 } from './market';
+import { adminMetrics, postMetrics, recordActive, runMetricJobs } from './metrics';
 import { adminIngestMail, createMailAddress, deleteMailAddress, mailStatus, receiveMail } from './mail';
 import { adminRunPollJobs, pollsApiRoute, pollsPublicRoute, runPollJobs, settleReferral } from './polls';
 import { lookupPrice } from './prices';
@@ -54,6 +55,7 @@ import { rewardsSummary, settleOwedRewards } from './rewards';
  * - Marktplatz mit Käuferschutz (ausgeschaltet bis MARKET_ENABLED, siehe market.ts)
  * - Bestellmails weiterleiten → Teile (ausgeschaltet bis MAIL_DOMAIN, siehe mail.ts)
  * - Haushalt: Partner verknüpfen, Schrank teilen, Outfits vorschlagen (siehe household.ts)
+ * - Kennzahlen: anonyme Messung des Wegs bis zum Abo, Auswertung /v1/admin/metrics (siehe metrics.ts)
  * - Freundinnen-Abstimmung /p/<id> und Einladungsbonus (ausgeschaltet bis POLLS_ENABLED, siehe polls.ts)
  */
 
@@ -70,6 +72,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'POST' && path === '/v1/backup/peek') return peekBackup(request, env);
   if (method === 'POST' && path === '/v1/webhooks/revenuecat') return revenueCatWebhook(request, env);
   if (method === 'POST' && path === '/v1/admin/plan') return adminSetPlan(request, env);
+  // Kennzahlen: Trichter, Kohorten, Kosten, Warnungen (siehe metrics.ts)
+  if (method === 'GET' && path === '/v1/admin/metrics') return adminMetrics(request, env);
   // Kostenschutz: Stand, Grenzwerte zur Laufzeit, Not-Aus (siehe guard.ts)
   if (path === '/v1/admin/guard') {
     if (method === 'GET') return adminGuardStatus(request, env);
@@ -106,6 +110,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       await settleReferral(env, me);
       // Offene Einladungs-Gutschriften werden zum Geschenkmonat, sobald kein Abo mehr läuft.
       const current = (await settleOwedRewards(env, me)) ? ((await getUser(env, me.id)) ?? me) : me;
+      // Aktiver Tag für die Kennzahlen (anonym, ohne Inhalte).
+      await recordActive(env, current);
       return json(200, { user: current, plan: PLANS[current.plan], rewards: await rewardsSummary(env, current.id), ...(await quotaStatus(env, current)) });
     }
     if (method === 'DELETE') return deleteAccount(env, user);
@@ -114,6 +120,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   // Prüfer-Zugang für die Store-Prüfung (review.ts)
   if (method === 'POST' && path === '/v1/redeem') return redeemCode(request, env, user);
   if (method === 'POST' && path === '/v1/net/probe') return netProbe(request);
+  if (method === 'POST' && path === '/v1/metrics') return postMetrics(request, env, user);
 
   if (method === 'POST' && path === '/v1/anthropic/v1/messages') return proxyClaude(request, env, user, ctx);
   if (method === 'GET' && path === '/v1/gemini/v1beta/models') return geminiModels(env);
@@ -224,6 +231,7 @@ export default {
     ctx.waitUntil(runMarketJobs(env));
     ctx.waitUntil(runPollJobs(env));
     ctx.waitUntil(runGuardJobs(env));
+    ctx.waitUntil(runMetricJobs(env));
   },
   // Bestellmails über Cloudflare Email Routing (Adressen siehe wrangler.toml, `addresses`).
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {

@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { claudeCostUsd, imageCost, type ClaudeUsage, type GeminiUsage, type UsageEvent, type UsageKind } from '@/domain/costs';
 import { newId } from '@/domain/id';
 import { kvStorage } from '@/services/storage/kv';
+import { trackAiKind } from '@/services/metrics/bus';
 
 /** Obergrenze, damit der Speicher klein bleibt; die ältesten Einträge fallen heraus. */
 const MAX_EVENTS = 2000;
@@ -40,6 +41,7 @@ export function recordClaudeUsage(kind: UsageKind, model: string, usage: ClaudeU
       costUsd: claudeCostUsd(model, u),
       ref,
     });
+    trackAiKind(kind);
   } catch {
     // Kosten-Protokoll ist nur Beiwerk.
   }
@@ -50,6 +52,7 @@ export function recordImageUsage(kind: UsageKind, model: string, usage: GeminiUs
   try {
     const cost = imageCost(model, usage, images, inputImages);
     useUsage.getState().record({ kind, provider: 'google', model, images, ref, ...cost });
+    trackAiKind(kind);
   } catch {
     // Kosten-Protokoll ist nur Beiwerk.
   }

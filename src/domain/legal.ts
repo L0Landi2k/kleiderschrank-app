@@ -43,9 +43,11 @@ export interface ConsentRecord {
   bodyPhotoAt: number | null;
   /** Absturzberichte senden (berechtigtes Interesse, abschaltbar; Standard an). */
   crashReports: boolean;
+  /** Nutzung anonym auswerten (eigener Server, keine Werbe-Tracker; berechtigtes Interesse, abschaltbar; Standard an). Fehlt bei älteren Einträgen = an. */
+  usageStats?: boolean;
 }
 
-export const EMPTY_CONSENT: ConsentRecord = { version: 0, acceptedAt: null, bodyPhotoAt: null, crashReports: true };
+export const EMPTY_CONSENT: ConsentRecord = { version: 0, acceptedAt: null, bodyPhotoAt: null, crashReports: true, usageStats: true };
 
 /** Muss der Einwilligungsdialog (wieder) erscheinen? */
 export function needsConsent(record: ConsentRecord, current: number = CONSENT_VERSION): boolean {
@@ -53,8 +55,8 @@ export function needsConsent(record: ConsentRecord, current: number = CONSENT_VE
 }
 
 /** Zustimmung zum Dialog: Version und Zeitpunkt festhalten, Körperfoto bleibt wie es ist. */
-export function acceptConsent(record: ConsentRecord, crashReports: boolean, now: number = Date.now(), version: number = CONSENT_VERSION): ConsentRecord {
-  return { ...record, version, acceptedAt: now, crashReports };
+export function acceptConsent(record: ConsentRecord, crashReports: boolean, now: number = Date.now(), version: number = CONSENT_VERSION, usageStats: boolean = record.usageStats !== false): ConsentRecord {
+  return { ...record, version, acceptedAt: now, crashReports, usageStats };
 }
 
 /** Widerruf der KI-Einwilligung: Dialog erscheint wieder; das Körperfoto hängt daran und fällt mit weg. */

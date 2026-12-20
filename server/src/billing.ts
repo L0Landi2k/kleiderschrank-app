@@ -1,6 +1,7 @@
 import { childProfilesFor, PLANS, productToPlan } from '../../src/domain/plans';
 
 import { addCredit } from './guard';
+import { recordBilling } from './metrics';
 import { onPaidEnd, onPayment } from './rewards';
 import { HttpError, json, readJson, safeEqual, type Env } from './http';
 
@@ -71,9 +72,12 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
   // Erste echte Zahlung: Beginn fürs Jahresabo-Angebot, Belohnung der Einladenden (rewards.ts).
   if (net > 0 && ACTIVE_EVENTS.has(event.type)) await onPayment(env, userId, at);
 
+  // Kennzahlen: Probezeit, Zahlung, Rückkehr, Kündigung, Ablauf, Erlös (metrics.ts).
+  const product = productToPlan(event.type === 'PRODUCT_CHANGE' ? (event.new_product_id ?? event.product_id) : event.product_id);
+  await recordBilling(env, { type: event.type, userId, at, net, plan: product?.plan, trial: event.period_type === 'TRIAL', active: ACTIVE_EVENTS.has(event.type) });
+
   if (ACTIVE_EVENTS.has(event.type)) {
     // Bei einem Stufenwechsel gilt das neue Produkt.
-    const product = productToPlan(event.type === 'PRODUCT_CHANGE' ? (event.new_product_id ?? event.product_id) : event.product_id);
     if (!product) return json(200, { ignored: 'unknown product' });
     // Gratis-Probezeit: Stufe gilt, aber mit Probe-Kontingenten, bis eine bezahlte Meldung kommt.
     await env.DB.prepare(

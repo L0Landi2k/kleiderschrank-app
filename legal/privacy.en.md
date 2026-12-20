@@ -215,6 +215,18 @@ parental responsibility. You can remove a profile at any time; we then delete it
 keeps a copy of the list; deleting your account deletes your copy. If the subscription ends, the list stays readable until you remove
 it or delete your account. Legal basis: Art. 6(1)(b) GDPR (a feature you use yourself).
 
+### 3.20 Usage statistics (anonymous, our own server)
+
+To see which features help and where Tuckly falls short, our own server (Cloudflare, see 3.4) counts which steps are reached in the
+app, e.g. "first item added", "Studio opened", "subscription page opened", "purchase started/completed", "reminder delivered/opened"
+(with the reminder type), plus the days the app was used and subscription events from RevenueCat (trial, payment, cancellation,
+expiry). For each step we store only the first time it was reached, with timestamp and your anonymous account ID, plus daily totals
+without any account link. **No photos, wardrobe content, text you enter, location or advertising ID; nothing is shared with third
+parties and no third-party analytics or advertising services are used.** You can switch usage statistics off at any time (consent
+dialog or Profile → Privacy → "Analyse usage anonymously"); the app then stops sending steps. Active days are deleted after 400 days,
+everything linked to your account at the latest when the account is deleted. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a
+useful, economically viable app) and Section 25(2) no. 2 TDDDG for sending from the app.
+
 ## 4. Recipients and international transfers
 
 Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, Apple/Google as
@@ -231,6 +243,7 @@ Clauses** (Art. 46(2)(c) GDPR).
 - Partner link: shared wardrobe until you turn sharing off or the link ends; suggestions 30 days at most; invite code 7 days.
 - Child profiles: until you remove the profile or delete your account.
 - Waitlist: until you unsubscribe, at the latest 6 months after the launch message.
+- Usage statistics: active days 400 days, account-linked steps until the account is deleted, daily totals without account link indefinitely.
 - Abuse log: 90 days. Hashes of known devices: as long as free quotas are offered.
 - AI providers: see 3.3. Billing data: statutory periods (up to 10 years).
 
@@ -244,9 +257,9 @@ the Bavarian Data Protection Authority (BayLDA), Promenade 18, 91522 Ansbach, Ge
 
 ### Right to object (Art. 21 GDPR)
 
-**Where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), e.g. abuse protection, binding free quotas to a device or crash
+**Where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), e.g. abuse protection, binding free quotas to a device, usage statistics or crash
 reports, you may object at any time on grounds relating to your particular situation. We will then stop, unless we can demonstrate
-compelling legitimate grounds that override your interests or the processing serves legal claims. You can switch off crash reports in
+compelling legitimate grounds that override your interests or the processing serves legal claims. You can switch off crash reports and usage statistics in
 the app; for everything else, email support@tuckly.de.**
 
 ## 7. No obligation, no automated decisions

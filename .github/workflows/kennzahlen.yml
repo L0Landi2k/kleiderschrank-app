@@ -1,0 +1,64 @@
+name: 'Kennzahlen täglich'
+
+# Holt jeden Morgen die anonymen Kennzahlen vom Server (/v1/admin/metrics, siehe server/src/metrics.ts) und legt sie
+# auf dem Zweig `kennzahlen` ab: BERICHT.md (lesbar auf GitHub), aktuell.json und verlauf/JJJJ-MM-TT.json.
+# Claude liest den Zweig täglich (geplante Aufgabe) und meldet sich bei Auffälligkeiten bzw. einmal pro Woche.
+# Bei Warnungen zusätzlich eine Push-Nachricht, wenn das Repo-Secret ALERT_WEBHOOK_URL gesetzt ist (z. B. ntfy.sh).
+on:
+  schedule:
+    - cron: '15 4 * * *' # 05:15 Uhr deutscher Winterzeit
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kennzahlen
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kennzahlen holen
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          URL: ${{ vars.API_URL || 'https://kleiderschrank-api.andreasesser13.workers.dev' }}
+        run: |
+          set -euo pipefail
+          ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          mkdir -p out
+          curl -fsS --retry 3 "$URL/v1/admin/metrics?days=30" -H "authorization: Bearer $ADMIN_TOKEN" > out/aktuell.json
+          curl -fsS --retry 3 "$URL/v1/admin/metrics?days=30&format=md" -H "authorization: Bearer $ADMIN_TOKEN" > out/BERICHT.md
+          jq -e '.generatedAt' out/aktuell.json > /dev/null
+          cat out/BERICHT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Auf Zweig kennzahlen ablegen
+        run: |
+          set -euo pipefail
+          DAY=$(date -u +%F)
+          git config --global user.name 'tuckly-kennzahlen'
+          git config --global user.email 'actions@users.noreply.github.com'
+          REPO="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git clone --quiet --depth 1 --branch kennzahlen "$REPO" store 2>/dev/null; then :; else
+            git init --quiet store && git -C store checkout --quiet --orphan kennzahlen && git -C store remote add origin "$REPO"
+          fi
+          mkdir -p store/verlauf
+          cp out/aktuell.json "store/verlauf/$DAY.json"
+          cp out/aktuell.json out/BERICHT.md store/
+          cd store
+          git add -A
+          git diff --cached --quiet || git commit --quiet -m "Kennzahlen $DAY"
+          git push --quiet origin kennzahlen
+
+      - name: Warnung senden
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          N=$(jq '.alerts | length' out/aktuell.json)
+          echo "Auffälligkeiten: $N"
+          if [ "$N" -gt 0 ] && [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
+            jq -r '"Tuckly Kennzahlen: " + ([.alerts[].text] | join("\n"))' out/aktuell.json | curl -fsS -X POST --data-binary @- "$ALERT_WEBHOOK_URL" > /dev/null || true
+          fi

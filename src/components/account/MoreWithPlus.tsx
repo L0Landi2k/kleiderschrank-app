@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Button, Txt } from '@/components/ui';
 import { STORE_TRIAL_DAYS } from '@/domain/plans';
 import { t, tp } from '@/i18n';
+import { useTrackSeen } from '@/services/metrics';
 import { colors, radius, spacing } from '@/theme';
 
 import { useOpenPlans } from './FeatureGate';
@@ -13,6 +14,7 @@ import { useOpenPlans } from './FeatureGate';
  */
 export function MoreWithPlus({ more, tasting, onTaster }: { more: number; tasting?: boolean; onTaster?: () => void }) {
   const openPlans = useOpenPlans();
+  useTrackSeen('offer_seen', tasting ? 'today_tasting' : 'today_more');
   if (tasting) {
     // Kostprobe läuft (heute alle Vorschläge): sagen, was es ist und wie es weitergeht.
     return (

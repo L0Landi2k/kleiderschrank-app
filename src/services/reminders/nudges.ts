@@ -18,6 +18,7 @@ import { formatEur, PLANS } from '@/domain/plans';
 import { tasterTripId } from '@/domain/tasters';
 import { weatherFor } from '@/domain/weather';
 import { calendarAvailable, calendarPermission, eventsBetween } from '@/services/calendar';
+import { track } from '@/services/metrics';
 import { loadSpecialOffer } from '@/services/purchases';
 import { currentPlan, hasFeature, useAccount } from '@/store/account';
 import { useReminders } from '@/store/reminders';
@@ -36,6 +37,8 @@ export function settleDelivered(now: number): NudgeHistory[] {
   const delivered = nudgeScheduled.filter((n) => n.at <= now);
   const keepFrom = now - 60 * 86_400_000;
   const log = [...nudgeLog, ...delivered.map((n) => ({ ...n, opened: false }))].filter((h) => h.at >= keepFrom).slice(-60);
+  // Kennzahlen: zugestellt je Art (Öffnungsquote in der Auswertung).
+  for (const n of delivered) track('nudge_sent', n.kind);
   if (delivered.length || log.length !== nudgeLog.length) set({ nudgeLog: log, nudgeScheduled: nudgeScheduled.filter((n) => n.at > now) });
   return log;
 }
@@ -44,6 +47,8 @@ export function settleDelivered(now: number): NudgeHistory[] {
 export function markNudgeOpened(id: string): void {
   const { nudgeScheduled, nudgeLog, set } = useReminders.getState();
   const known = nudgeLog.find((h) => h.id === id);
+  const kindOf = known?.kind ?? nudgeScheduled.find((n) => n.id === id)?.kind;
+  if (kindOf) track('nudge_open', kindOf);
   if (known) {
     set({ nudgeLog: nudgeLog.map((h) => (h.id === id ? { ...h, opened: true } : h)) });
     return;

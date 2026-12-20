@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -27,6 +27,7 @@ import {
 import { locale, t, tp } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { loadStoreOffers, manageSubscriptionUrl, openCustomerCenter, purchase, purchasesAvailable, restorePurchases, type StoreOffer } from '@/services/purchases';
+import { useTrackSeen } from '@/services/metrics';
 import { useAccount, useTrial, waitForPlan } from '@/store/account';
 import { useBackup } from '@/store/backup';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
@@ -43,6 +44,9 @@ import { useItemUsage, useWardrobeSummary } from './usage';
  */
 export function PlansScreen() {
   const router = useRouter();
+  // Kennzahlen: Abo-Seite geöffnet, mit Herkunft (gesperrte Funktion bzw. direkt).
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  useTrackSeen('plans_open', typeof from === 'string' ? from : 'direct');
   const status = useAccount((s) => s.status);
   const error = useAccount((s) => s.error);
   const backend = isBackendMode();

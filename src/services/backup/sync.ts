@@ -15,6 +15,7 @@ import {
   setSignedOutListener,
   startFreshAccount,
 } from '@/services/backend/api';
+import { track } from '@/services/metrics';
 import { hasFeature, initAccount, useAccount } from '@/store/account';
 import { useBackup } from '@/store/backup';
 import { useReminders } from '@/store/reminders';
@@ -271,6 +272,7 @@ function wardrobeChanged(a: ReturnType<typeof useWardrobe.getState>, b: ReturnTy
 export async function switchBackupOn(): Promise<{ code: string }> {
   const { code } = await createRecoveryCode();
   patch({ enabled: true, offerDismissed: true, pause: null });
+  track('backup_on');
   // Erste Sicherung abwarten (Fortschritt steht im Store); ohne Netz geht es später von selbst weiter.
   await runBackup({ manual: true });
   return { code };

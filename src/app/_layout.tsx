@@ -15,6 +15,7 @@ import { loadDemoWardrobe } from '@/services/demo';
 import { isStudioAvailable } from '@/services/studio';
 import { resumePriceLookups } from '@/services/pricing/newPrice';
 import { resumeFits } from '@/services/studio/fit';
+import { startMetricsWatch } from '@/services/metrics';
 import { initReminders, syncReminders } from '@/services/reminders';
 import { resumeStudioQueue } from '@/services/studio/queue';
 import { initCrashReporting, wrapRoot } from '@/services/crash';
@@ -72,6 +73,11 @@ function RootLayout() {
   const tripsHydrated = useTrips((s) => s.hydrated);
   useEffect(() => {
     if (hydrated && tripsHydrated) startBackupSync();
+  }, [hydrated, tripsHydrated]);
+
+  // Kennzahlen (anonym): Meilensteine aus Schrank und Reisen ableiten und gesammelte Schritte senden.
+  useEffect(() => {
+    if (hydrated && tripsHydrated) startMetricsWatch();
   }, [hydrated, tripsHydrated]);
 
   // Haushalt (Partner): Stand holen und den geteilten Schrank aktuell halten.

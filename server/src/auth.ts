@@ -4,6 +4,7 @@ import { PLANS, type BillingPeriod, type PlanId } from '../../src/domain/plans';
 import { guardConfig, logEvent } from './guard';
 import { HttpError, json, randomToken, readJson, sha256, type Env } from './http';
 import { deleteAccountStatements as pollStatements } from './polls';
+import { deleteMetricStatements } from './metrics';
 import { deleteRewardStatements } from './rewards';
 
 /**
@@ -313,6 +314,7 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     // Abstimmungen und Einladungen (Bilder liegen unter <konto-id>/polls/ und sind oben schon weg).
     ...pollStatements(env, user.id),
     ...deleteRewardStatements(env, user.id),
+    ...deleteMetricStatements(env, user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
   ]);
   return json(200, { deleted: true });

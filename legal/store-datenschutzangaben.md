@@ -36,6 +36,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 | Personenbezogene Daten → **Adresse** (nur Marktplatz-Versand) | erst mit Marktplatz | Ja (an Verkäuferin) | Optional | App-Funktionen |
 | Gerät oder andere IDs → **Geräte-/sonstige IDs** (anonyme Konto-ID, gehashte Android-ID) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit, Kontoverwaltung |
 | App-Infos und -Leistung → **Absturzprotokolle**, **Diagnose** (Sentry) | Ja | Nein | Optional (abschaltbar) | Analyse (Stabilität) |
+| App-Aktivitäten → **App-Interaktionen** (anonyme Nutzungsstatistik auf eigenem Server: erreichte Schritte, aktive Tage, Abo-Ereignisse) | Ja | Nein | Optional (abschaltbar) | Analyse |
 | Standort → **Ungefährer Standort** | **Nein** – keine Geräteortung; der Ort wird von Hand gewählt und direkt an Open-Meteo geschickt. [[Vorsichtshalber prüfen, ob Google den getippten Ort als „ungefähr“ wertet; wenn unsicher: „Ungefährer Standort, optional, App-Funktionen“ angeben.]] | | | |
 | Kalender | **Nein** – wird nur auf dem Gerät gelesen |
 
@@ -67,6 +68,7 @@ Tracking: **Nein** (kein App Tracking Transparency nötig).
 | Kennungen → **Benutzer-ID** | Ja | App-Funktionalität |
 | Kennungen → **Geräte-ID** (Hash der iOS-Geräte-Kennung) | Ja | App-Funktionalität (Betrugsschutz kostenlose Kontingente) |
 | Käufe → **Kaufverlauf** | Ja | App-Funktionalität |
+| Nutzungsdaten → **Produktinteraktion** (anonyme Nutzungsstatistik, eigener Server, abschaltbar) | Ja (anonyme Konto-ID) | Analyse |
 | Diagnose → **Absturzdaten**, **Sonstige Diagnosedaten** | Ja (Konto-ID wird mitgeschickt) [[oder Nein, falls Sentry ohne Konto-ID konfiguriert wird]] | App-Funktionalität |
 | Kontaktinformationen → **Physische Adresse**, Finanzinfos → **Zahlungsinfo** | erst mit Marktplatz | App-Funktionalität |
 
