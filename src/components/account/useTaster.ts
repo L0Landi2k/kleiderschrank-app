@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { isoDate } from '@/domain/catalog';
 import { tasterAllowsNewTrip, tasterState, tasterTripId, type TasterKind, type TasterState } from '@/domain/tasters';
+import { track } from '@/services/metrics';
 import { useIsFree } from '@/store/account';
 import { useTrips } from '@/store/trips';
 import { useWardrobe } from '@/store/wardrobe';
@@ -30,7 +31,9 @@ export function useTaster(kind: TasterKind): { state: TasterState | 'off'; start
     allowsNewTrip: kind === 'trip' && tasterAllowsNewTrip(log, trips),
     start: () => {
       const current = useWardrobe.getState().profile.tasters ?? {};
-      if (!current[kind]) setProfile({ tasters: { ...current, [kind]: { date: isoDate() } } });
+      if (current[kind]) return;
+      setProfile({ tasters: { ...current, [kind]: { date: isoDate() } } });
+      track('taster', kind);
     },
   };
 }

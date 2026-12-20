@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Screen, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { AI_PROCESSORS, MIN_AGE } from '@/domain/legal';
 import { t } from '@/i18n';
+import { isBackendMode } from '@/services/backend/api';
 import { crashReportingAvailable } from '@/services/crash';
 import { useConsent } from '@/store/consent';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
@@ -19,6 +20,7 @@ import { LegalLinks, openLegal } from './LegalLinks';
 export function ConsentScreen() {
   const [confirmed, setConfirmed] = useState(false);
   const [crash, setCrash] = useState(true);
+  const [stats, setStats] = useState(true);
   return (
     <View style={StyleSheet.absoluteFill} testID="consent-screen">
       <Screen edges={['top', 'left', 'right', 'bottom']}>
@@ -39,15 +41,26 @@ export function ConsentScreen() {
             <Point icon="person-outline" title={t('Kein Name, keine E-Mail')} text={t('Dein Konto ist anonym. Du kannst es jederzeit im Profil samt allen Daten löschen.')} />
           </View>
 
-          {crashReportingAvailable() ? (
+          {crashReportingAvailable() || isBackendMode() ? (
             <View style={styles.card}>
-              <ToggleRow
-                testID="consent-crash"
-                label={t('Absturzberichte senden')}
-                hint={t('Hilft uns, Fehler schnell zu beheben. Ohne Fotos und ohne persönliche Daten.')}
-                value={crash}
-                onChange={setCrash}
-              />
+              {crashReportingAvailable() ? (
+                <ToggleRow
+                  testID="consent-crash"
+                  label={t('Absturzberichte senden')}
+                  hint={t('Hilft uns, Fehler schnell zu beheben. Ohne Fotos und ohne persönliche Daten.')}
+                  value={crash}
+                  onChange={setCrash}
+                />
+              ) : null}
+              {isBackendMode() ? (
+                <ToggleRow
+                  testID="consent-usage"
+                  label={t('Nutzung anonym auswerten')}
+                  hint={t('Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.')}
+                  value={stats}
+                  onChange={setStats}
+                />
+              ) : null}
             </View>
           ) : null}
 
@@ -64,7 +77,7 @@ export function ConsentScreen() {
             </Txt>
           </Pressable>
 
-          <Button testID="consent-accept" label={t('Zustimmen und loslegen')} disabled={!confirmed} onPress={() => useConsent.getState().accept(crash)} />
+          <Button testID="consent-accept" label={t('Zustimmen und loslegen')} disabled={!confirmed} onPress={() => useConsent.getState().accept(crash, stats)} />
           <Txt variant="caption" center>
             {t('Ohne diese Zustimmung kann Tuckly keine Fotos erkennen. Du kannst sie jederzeit im Profil unter „Datenschutz“ widerrufen.')}
           </Txt>

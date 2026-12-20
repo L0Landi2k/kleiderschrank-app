@@ -14,6 +14,7 @@ import { forWardrobe } from '@/domain/gender';
 import { CATEGORIES, type Category, type Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import { describeStudioError, isStudioAvailable } from '@/services/studio';
+import { useTrackSeen } from '@/services/metrics';
 import {
   enqueueFit,
   ensureBackBase,
@@ -80,6 +81,7 @@ const SIDE = 44;
 const GHOST = { width: 84, height: 112 } as const;
 
 export function StudioScreen() {
+  useTrackSeen('studio_open');
   const hydrated = useWardrobe((s) => s.hydrated);
   const garments = useActiveGarments();
   const profile = useWardrobe((s) => s.profile);

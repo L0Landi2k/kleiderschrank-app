@@ -9,6 +9,7 @@ import { REFERRAL, referralShareText } from '@/domain/polls';
 import { t, tp } from '@/i18n';
 import { errorText, fetchReferral, redeemReferral, usePollsEnabled, type ReferralInfo } from '@/services/polls';
 import { loadSpecialOffer, purchasesAvailable, purchaseSpecial, redeemAppStoreCode, type SpecialOffer } from '@/services/purchases';
+import { track } from '@/services/metrics';
 import { useAccount, waitForPlan } from '@/store/account';
 import { colors, radius, spacing, tracking, type as typo } from '@/theme';
 
@@ -81,7 +82,10 @@ export function InviteSection() {
               small
               label={shared === 'copied' ? t('Kopiert') : shared === 'shared' ? t('Geteilt') : t('Weitergeben')}
               icon={shared ? 'checkmark' : 'share-outline'}
-              onPress={() => void shareText(referralShareText(info.code, info.appUrl, !!info.giftMonth)).then(setShared)}
+              onPress={() => {
+                track('invite_share');
+                void shareText(referralShareText(info.code, info.appUrl, !!info.giftMonth)).then(setShared);
+              }}
             />
           </View>
           {info.capReached ? (

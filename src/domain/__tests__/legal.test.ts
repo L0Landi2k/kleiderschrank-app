@@ -9,7 +9,8 @@ describe('Einwilligung', () => {
 
   it('hält Version, Zeitpunkt und Absturzberichte fest', () => {
     const r = acceptConsent(EMPTY_CONSENT, false, 1000);
-    expect(r).toEqual({ version: CONSENT_VERSION, acceptedAt: 1000, bodyPhotoAt: null, crashReports: false });
+    expect(r).toEqual({ version: CONSENT_VERSION, acceptedAt: 1000, bodyPhotoAt: null, crashReports: false, usageStats: true });
+    expect(acceptConsent(EMPTY_CONSENT, true, 1000, CONSENT_VERSION, false).usageStats).toBe(false);
     expect(needsConsent(r)).toBe(false);
   });
 

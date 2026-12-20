@@ -176,6 +176,12 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Kostenkonto: Über die Lebenszeit darf ein Konto höchstens `trialLifetimeUsd` + `creditShare` × Nettoerlös kosten (Nettoerlös aus dem
   RevenueCat-Webhook: `price` × (1 − Steuer − Provision), Erstattungen negativ, je Ereignis-ID einmal; Mindestwert = ein Zeitraum des
   aktuellen Abos; von Hand über `/v1/admin/plan` mit `creditUsd`). Stand eines Kontos: `GET /v1/admin/guard?user=u_…`.
+- Kennzahlen (`src/domain/metrics.ts` App **und** Server, `server/src/metrics.ts`, Migration 0020, App `src/services/metrics`): anonyme Schritte
+  (`track`/`trackOnce`/`useTrackSeen`, Namen nur aus `APP_EVENTS`, Unterart nur feste Kennungen) → `POST /v1/metrics`; Meilensteine leitet
+  `startMetricsWatch` aus den Speichern ab; Dienste ohne Speicher-Import melden über `services/metrics/bus`. Server zählt aktive Tage (`/v1/me`)
+  und Abo-Ereignisse (RevenueCat-Webhook). Schalter „Nutzung anonym auswerten“ (`consent.usageStats`). Auswertung `GET /v1/admin/metrics`
+  (JSON, `format=md|html`), Schwellen in `evaluateKpis`; Workflow „Kennzahlen täglich“ legt den Bericht auf den Zweig `kennzahlen`.
+  Neuer Schritt im Trichter = in `APP_EVENTS` eintragen (sonst verwirft der Server ihn).
 - Tragweise (`src/domain/styling.ts`, ohne KI): Hemd rein/raus nach Förmlichkeit (Anlass-Mitte, sonst Mittel der Teile) und Machart
   (`Garment.tuck` aus der Erkennung), Sakko zu nur förmlich, Leinenhemd locker gekrempelt; nie etwas erfinden (kein Gürtel, keine Schuhe, die nicht angezogen sind).
   Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.
@@ -197,7 +203,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Gratismonate (`server/src/rewards.ts`, Migration 0016): Eingeladene (Store-Angebot `einladung`), Einladende bei erster Zahlung der Freundin
   (höchstens 10, laufendes Abo per RevenueCat-API verlängern, sonst `gift_until` = Plus mit Probe-Mengen), Partner beim kostenlosen Beitritt
   (einmal je Gerät). Schalter `REFERRAL_GIFT_MONTH`. Einrichtung: `docs/store-release.md` Abschnitt 2a.
-- Zusatzkäufe (`src/domain/extras.ts`, Server `server/src/extras.ts`, Migration 0019, Anzeige `src/components/account/ExtrasSection.tsx`):
+- Zusatzkäufe (`src/domain/extras.ts`, Server `server/src/extras.ts`, Migration 0020, Anzeige `src/components/account/ExtrasSection.tsx`):
   verbrauchbare Einmalkäufe `pack_tryons_20` (2,99 €, `bonusTryOns`), `pack_avatar_change` (9,99 €, `bonusAvatars`), Gutscheine
   `gift_plus_3m|gift_plus_12m|gift_premium_12m` (Code `TG-…`, Einlösen über `/v1/redeem`, Store-Abo geht vor). Buchung per RevenueCat-Webhook
   je Transaktion einmal, Erstattung nimmt zurück. Schalter `PACKS_ENABLED`/`GIFT_ENABLED` (oder `EXTRAS_TESTERS`), `/v1/me` meldet `extras`.
@@ -213,7 +219,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   mehrere Textvarianten über `variant(id, …)`. Höchstens 1 am Tag/4 in der Woche, nie 21–7 Uhr, 3 ungeöffnete einer Art → seltener, je Art im Profil
   abschaltbar (`nudgeOff`; „Kinder“ nur sichtbar mit Kinderprofilen). Baby-Hinweis nur mit Baby-Schalter und ohne Empfehlung in der Meldung.
   Erlaubnis wird erst nach dem ersten Getragen/gespeicherten Outfit erfragt (`ReminderOffer`).
-- Freiwillige E-Mail (`src/domain/marketingMail.ts`, Server `server/src/marketing.ts` + `marketingText.ts` (Mailtexte in 9 Sprachen), Migration 0019,
+- Freiwillige E-Mail (`src/domain/marketingMail.ts`, Server `server/src/marketing.ts` + `marketingText.ts` (Mailtexte in 9 Sprachen), Migration 0020,
   Profil → Erinnerungen → „Neuigkeiten per E-Mail“): nur mit ausdrücklicher Einwilligung + Double-Opt-in (Bestätigen per Knopf auf `/m/confirm`),
   Abmelden über `/m/unsub` (auch List-Unsubscribe-One-Click) oder in der App = Adresse gelöscht. Täglicher Zeitjob: Rückhol-Mail ab 30 Tagen nach
   Abo-Ende, sonst nach 30 Tagen ohne App; höchstens alle 60 Tage, insgesamt 3. Versand über Brevo (Secret `BREVO_API_KEY`, aus ohne Schlüssel);

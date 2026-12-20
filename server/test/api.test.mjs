@@ -2104,6 +2104,66 @@ test('freiwillige E-Mail: Einwilligung, Double-Opt-in, Rückhol-Mail, Abmelden',
   assert.ok(userId);
 });
 
+test('Kennzahlen: Schritte aus der App, Webhook-Ereignisse, Auswertung mit Trichter, Erlös und Löschen', async () => {
+  const ADMIN = { authorization: 'Bearer admin-test' };
+  const report = async () => (await call('/v1/admin/metrics', { headers: ADMIN })).json;
+  assert.equal((await call('/v1/admin/metrics')).status, 401);
+  const before = await report();
+
+  const { token, userId } = await newAccount();
+  assert.equal((await call('/v1/me', { token })).status, 200);
+  // Unbekannte Namen und Freitext fallen weg; doppelte Meilensteine zählen je Konto einmal im Trichter.
+  const sent = await call('/v1/metrics', {
+    token,
+    method: 'POST',
+    body: { events: [{ name: 'consent' }, { name: 'items_1' }, { name: 'items_1' }, { name: 'offer_seen', kind: 'feature_gate' }, { name: 'nudge_sent', kind: 'streak' }, { name: 'nudge_open', kind: 'streak' }, { name: 'hack' }, { name: 'offer_seen', kind: 'Mein Name' }] },
+  });
+  assert.equal(sent.status, 200);
+  assert.equal(sent.json.accepted, 7);
+  assert.equal((await call('/v1/metrics', { method: 'POST', body: { events: [] } })).status, 401);
+
+  const hook = (event) => call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event } });
+  const t0 = Date.now();
+  await hook({ id: 'm1', type: 'INITIAL_PURCHASE', period_type: 'TRIAL', app_user_id: userId, product_id: 'plus_monthly', price: 0, expiration_at_ms: t0 + 14 * 86400_000, event_timestamp_ms: t0 });
+  await hook({ id: 'm2', type: 'RENEWAL', period_type: 'NORMAL', app_user_id: userId, product_id: 'plus_monthly', price: 7.5, tax_percentage: 0.16, commission_percentage: 0.15, expiration_at_ms: t0 + 30 * 86400_000, event_timestamp_ms: t0 + 1000 });
+  await hook({ id: 'm3', type: 'CANCELLATION', app_user_id: userId, product_id: 'plus_monthly', event_timestamp_ms: t0 + 2000 });
+  await hook({ id: 'm4', type: 'EXPIRATION', app_user_id: userId, product_id: 'plus_monthly', event_timestamp_ms: t0 + 3000 });
+  await hook({ id: 'm5', type: 'INITIAL_PURCHASE', period_type: 'NORMAL', app_user_id: userId, product_id: 'plus_monthly', price: 7.5, tax_percentage: 0.16, commission_percentage: 0.15, expiration_at_ms: t0 + 60 * 86400_000, event_timestamp_ms: t0 + 4000 });
+
+  const r = await report();
+  assert.equal(r.accounts.total, before.accounts.total + 1);
+  assert.ok(r.active.dau >= 1);
+  const step = (name) => r.funnel.window.find((f) => f.step === name).users - before.funnel.window.find((f) => f.step === name).users;
+  assert.equal(step('signup'), 1);
+  assert.equal(step('items_1'), 1);
+  assert.equal(step('offer_seen'), 1);
+  assert.equal(step('trial_start'), 1);
+  assert.equal(step('paid'), 1);
+  const ev = (name) => (r.events30[name] ?? 0) - (before.events30[name] ?? 0);
+  assert.equal(ev('cancel'), 1);
+  assert.equal(ev('expire'), 1);
+  assert.equal(ev('return'), 1);
+  assert.equal(ev('items_1'), 2);
+  // Erlös: 2 × 7,50 × (1 − 0,16 − 0,15) USD in EUR
+  assert.ok(Math.abs(r.money.revenueEur30 - before.money.revenueEur30 - 2 * 7.5 * 0.69 * 0.93) < 0.02);
+  assert.ok(r.nudges30.some((n) => n.kind === 'streak' && n.sent >= 1 && n.opened >= 1));
+  assert.ok(r.offers30.some((o) => o.kind === 'feature_gate'));
+  assert.ok(Array.isArray(r.alerts));
+  assert.ok(r.cohorts.length >= 1);
+
+  const html = await worker.fetch('/v1/admin/metrics?format=html', { headers: ADMIN });
+  assert.equal(html.status, 200);
+  assert.match(html.headers.get('content-type'), /text\/html/);
+  assert.match(await html.text(), /Tuckly Kennzahlen/);
+
+  // Konto löschen: Schritte und aktive Tage mit Konto-Bezug sind weg, die Tagessummen bleiben.
+  assert.equal((await call('/v1/me', { token, method: 'DELETE' })).status, 200);
+  const after = await report();
+  assert.equal(after.accounts.total, before.accounts.total);
+  assert.equal(after.funnel.lifetime.find((f) => f.step === 'paid').users, before.funnel.lifetime.find((f) => f.step === 'paid').users);
+  assert.equal((after.events30.cancel ?? 0) - (before.events30.cancel ?? 0), 1);
+});
+
 const rcHook = (event) => call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event } });
 let extraTx = 0;
 /** Einmalkauf wie RevenueCat ihn meldet (Preis in USD, Steuer/Provision wie im Store). */
