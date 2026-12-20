@@ -10,7 +10,7 @@ import { t } from '../i18n';
 
 export const PRICES_AS_OF = '2026-11-28';
 
-export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat', 'mail-import', 'photo-detect', 'garment-extract', 'fit-check'] as const;
+export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat', 'mail-import', 'photo-detect', 'garment-extract', 'fit-check', 'trip-read'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
@@ -29,6 +29,7 @@ export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
   'photo-detect': t('Teile auf Gruppenfoto finden'),
   'garment-extract': t('Teil aus Gruppenfoto lösen'),
   'fit-check': t('Anpassung prüfen'),
+  'trip-read': t('Reise aus Screenshot'),
 };
 
 export type UsageProvider = 'anthropic' | 'google';
@@ -208,6 +209,8 @@ export const REFERENCE_UNIT_USD: Record<UsageKind, number> = {
   'garment-extract': 0.039,
   // Anpassung prüfen: Sonnet vergleicht Produktfoto und angezogenes Bild (2 Bilder, kurze JSON-Antwort).
   'fit-check': 0.012,
+  // Haiku liest einen Buchungs-Screenshot (1 Bild, kurze JSON-Antwort).
+  'trip-read': 0.003,
 };
 
 export interface UnitCost {

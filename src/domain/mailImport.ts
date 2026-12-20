@@ -37,7 +37,7 @@ export interface MailItem extends ShopProductInfo {
 }
 
 /** `trial`: Testphase vorbei, ohne Abo wird nichts mehr ausgelesen (getrennt von der Tagesgrenze `limit`). */
-export type MailStatus = 'ok' | 'no_order' | 'unknown' | 'limit' | 'trial' | 'failed' | 'verify';
+export type MailStatus = 'ok' | 'no_order' | 'unknown' | 'limit' | 'trial' | 'failed' | 'verify' | 'trip';
 
 /** Ein Eintrag „zuletzt empfangen“ (ohne Inhalt der Mail). */
 export interface MailLogEntry {
@@ -339,6 +339,8 @@ export function mailLogLine(e: MailLogEntry): string {
         : t('{shop}{parts} erkannt', { shop, parts: n(e.items) });
     case 'no_order':
       return t('Keine Bestellung erkannt');
+    case 'trip':
+      return t('{shop}Reise erkannt – wartet unter „Koffer packen“', { shop });
     case 'limit':
       return t('Heute schon viele Mails – bitte morgen noch einmal weiterleiten');
     case 'trial':

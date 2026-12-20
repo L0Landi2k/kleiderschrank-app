@@ -13,7 +13,7 @@ import { t } from '@/i18n';
 
 type SharingLib = typeof import('expo-sharing');
 
-export type SharedInput = { kind: 'image'; uri: string } | { kind: 'link'; url: string; text?: string };
+export type SharedInput = { kind: 'image'; uri: string } | { kind: 'link'; url: string; text?: string } | { kind: 'text'; text: string };
 
 /** Höchstzahl Bilder aus einem Teilen-Vorgang. */
 export const MAX_SHARED_IMAGES = 5;
@@ -88,6 +88,8 @@ export async function readShared(): Promise<SharedInput[]> {
     if (p.shareType === 'text' || p.shareType === 'url' || p.contentType === 'website') {
       const url = (p.contentType === 'website' && p.contentUri && extractUrl(p.contentUri)) || extractUrl(p.value);
       if (url && !out.some((o) => o.kind === 'link')) out.push({ kind: 'link', url, text: p.value || undefined });
+      // Reiner Text ohne Link (z. B. kopierte Buchungsbestätigung): für „Reise teilen“.
+      else if (!url && p.value?.trim() && !out.some((o) => o.kind === 'text')) out.push({ kind: 'text', text: p.value.slice(0, 20_000) });
     }
   }
   clearShared();

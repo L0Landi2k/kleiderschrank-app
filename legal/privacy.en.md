@@ -27,7 +27,9 @@ No data protection officer has been appointed because the legal requirements (§
 
 On first launch the app creates an account with a random ID (e.g. `u_…`) and a secret access key stored in your device's secure
 storage. On our server we store: account ID, hash of the access key, creation date, subscription tier and term, trial status, usage
-counters (e.g. number of recognised items, try-ons) and the cost of AI calls.
+counters (e.g. number of recognised items, try-ons), the cost of AI calls, when the app last contacted us (to within 6 hours) and the
+number of your sorted-out, not yet sold items (only the number, nothing about the items). We use the last two only in aggregate to decide
+when features such as the marketplace are worthwhile.
 
 To ensure the free quotas can only be used once per device, the app sends a device identifier (Android: Android ID; iOS: a random
 identifier stored only on this device). We store **only an irreversible hash** of it. This hash remains on a list "device
@@ -59,6 +61,7 @@ storage). We have no access to them unless you use cloud backup (3.6). **Backgro
 | Shop try-on / purchase advice | screenshot or product image from a shop, short summary of your wardrobe (categories, colours, styles – no photos) | Anthropic, Google |
 | Style chat | your messages, summary of your wardrobe and style profile | Anthropic |
 | Order email import (3.8) | text of the forwarded order email | Anthropic |
+| Trip from a booking screenshot (3.8, only on request) | screenshot of your booking | Anthropic |
 
 **Photos of you:** a full-body photo is very personal. It may allow inferences about appearance, body shape or – e.g. through clothing
 or aids – religion or health. We use it **only** to create your personal try-on model and dress it. There is **no biometric
@@ -95,6 +98,9 @@ Legal basis: Art. 6(1)(b) and (f) GDPR. Cloudflare's data processing terms apply
 You buy subscriptions via the App Store or Google Play; Apple/Google process the payment and we receive **no payment details**. We use
 **RevenueCat, Inc.** (USA) to manage subscriptions; it receives your anonymous account ID and store receipts and tells us tier, term,
 price and refunds. Legal basis: Art. 6(1)(b) and (c) GDPR. Billing records are kept for statutory periods (up to 10 years).
+This also applies to one-off purchases (try-on pack, model change, gift subscription). For a gift code we store the code, the account that
+bought it and the account that redeems it, with the time. If you delete your account we remove the link to it; a gifted code that has not
+been redeemed yet stays redeemable for the recipient.
 
 ### 3.6 Cloud backup (optional)
 
@@ -115,6 +121,13 @@ You can forward order confirmations to your personal Tuckly address. The email i
 once (structured shop data or Anthropic Claude, to find items, images and product links) and **not stored**. We keep only a short log
 (time, shop, number of items; at most the last 20 entries) and the found product images/details in your inbox until you accept or delete
 them. Only forward emails you received yourself. Legal basis: Art. 6(1)(b) GDPR.
+
+**Travel bookings:** if you forward a booking confirmation (hotel, holiday flat, flight), we read only the **place(s) and travel dates**
+from the email's structured data, without AI. This trip draft stays on our server until the app picks it up or you discard it, at most
+30 days. Name, booking number and price are not taken over. If you share a booking from another app (e.g. Booking.com, Airbnb) with Tuckly
+or paste a link or text, **your device** loads the page itself and reads the place and dates; our server is not involved. Only if you
+explicitly tap "Choose a booking screenshot" is that image sent to Anthropic to read the place and dates; it is not stored. As with any
+trip, the place is sent to Open-Meteo to get the weather.
 
 ### 3.9 "Which outfit?" polls and invitations (only once enabled)
 

@@ -129,11 +129,11 @@ export function canAddGarment(localCount: number): { ok: true } | { ok: false; l
 }
 
 /** Beim App-Start: Konto anlegen bzw. prüfen, Schrank abgleichen, Stand laden. */
-export async function initAccount(garmentIds: string[]): Promise<void> {
+export async function initAccount(garmentIds: string[], forSale?: number): Promise<void> {
   if (!isBackendMode()) return;
   // Während einer Wiederherstellung ist der Schrank hier noch leer: kein Abgleich, sonst gibt der Server alle Plätze frei.
   await backupHydrated();
-  if (!isRestoring() && !useBackup.getState().signedOut) await syncGarments(garmentIds).catch(() => undefined);
+  if (!isRestoring() && !useBackup.getState().signedOut) await syncGarments(garmentIds, forSale).catch(() => undefined);
   await useAccount.getState().refresh();
 }
 

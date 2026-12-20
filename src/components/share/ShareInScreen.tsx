@@ -15,6 +15,7 @@ import { enqueueQuickImport, isQuickImportAvailable } from '@/services/quickImpo
 import { downloadSharedImage, readShared, shareInAvailable, type SharedInput } from '@/services/shareIn';
 import { resolveLink } from '@/services/shareIn/resolve';
 import { isShopTryOnAvailable, startShopTryOn } from '@/services/shop/tryOn';
+import { isTripShare, prefillFromDraft, readSharedTrip, tripFormHref } from '@/services/trip/share';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing, TILE_ASPECT } from '@/theme';
@@ -24,6 +25,7 @@ type State =
   | { kind: 'empty' }
   | { kind: 'images'; uris: string[] }
   | { kind: 'resolving'; url: string }
+  | { kind: 'trip'; url?: string }
   | { kind: 'product'; url: string; imageUrl: string; product: ShopProductInfo }
   | { kind: 'noImage'; url: string; product?: ShopProductInfo };
 
@@ -65,6 +67,16 @@ export function ShareInScreen() {
       const items: SharedInput[] = await readShared().catch(() => []);
       const images = items.filter((i): i is Extract<SharedInput, { kind: 'image' }> => i.kind === 'image').map((i) => i.uri);
       const link = items.find((i): i is Extract<SharedInput, { kind: 'link' }> => i.kind === 'link');
+      const text = [link?.text, items.find((i): i is Extract<SharedInput, { kind: 'text' }> => i.kind === 'text')?.text].filter(Boolean).join('\n');
+      if (!images.length && isTripShare(link?.url, text)) {
+        // Reise (Booking.com, Airbnb, Buchungstext): Ort und Daten lesen, dann ins Reise-Formular zum Prüfen.
+        setState({ kind: 'trip', url: link?.url });
+        const draft = await readSharedTrip({ url: link?.url, text }).catch(() => null);
+        const prefill = draft ? await prefillFromDraft(draft).catch(() => null) : null;
+        const href = tripFormHref(prefill ?? {});
+        router.replace({ pathname: href.pathname, params: { ...(prefill ? href.params : {}), shared: '1' } } as never);
+        return;
+      }
       if (images.length) {
         setState({ kind: 'images', uris: images });
       } else if (link) {
@@ -161,12 +173,16 @@ export function ShareInScreen() {
         action={<Button testID="share-in-home" label={t('Zur Startseite')} icon="home-outline" onPress={() => router.replace('/')} />}
       />
     );
-  } else if (!hydrated || !settingsLoaded || state.kind === 'reading' || state.kind === 'resolving') {
+  } else if (!hydrated || !settingsLoaded || state.kind === 'reading' || state.kind === 'resolving' || state.kind === 'trip') {
     body = (
       <View style={styles.center} testID="share-in-loading">
         <ActivityIndicator color={colors.text} />
         <Txt variant="small" muted center>
-          {state.kind === 'resolving' ? t('Wir sehen uns die Seite an … ({host})', { host: hostOf(state.url) }) : t('Einen Moment …')}
+          {state.kind === 'resolving'
+            ? t('Wir sehen uns die Seite an … ({host})', { host: hostOf(state.url) })
+            : state.kind === 'trip'
+              ? t('Wir lesen deine Reise …')
+              : t('Einen Moment …')}
         </Txt>
       </View>
     );
@@ -183,7 +199,7 @@ export function ShareInScreen() {
       <EmptyState
         icon="image-outline"
         title={t('Nichts angekommen')}
-        text={t('Teile ein Foto, einen Screenshot oder den Link einer Produktseite mit Tuckly. Videos gehen nicht.')}
+        text={t('Teile ein Foto, einen Screenshot, den Link einer Produktseite oder eine Reisebuchung mit Tuckly. Videos gehen nicht.')}
         action={<Button testID="share-in-home" label={t('Zur Startseite')} icon="home-outline" onPress={() => router.replace('/')} />}
       />
     );

@@ -1,5 +1,6 @@
 import type { BackupMeta, BackupPreview } from '@/domain/backup';
 import type { MailLogEntry } from '@/domain/mailImport';
+import type { ExtrasStatus, GiftId } from '@/domain/extras';
 import type { Plan, PlanId, BillingPeriod, QuotaStatus } from '@/domain/plans';
 import { t } from '@/i18n';
 import { getSecret, setSecret } from '@/services/storage/secret';
@@ -184,6 +185,8 @@ export interface AccountStatus {
     /** Ende des letzten bezahlten Abos (Rückhol-Angebot). */
     paidEndedAt?: number | null;
   };
+  /** Zusatzkäufe sichtbar (Anproben-Paket/Modell-Wechsel bzw. Abo verschenken). Fehlt bei älteren Servern = aus. */
+  extras?: ExtrasStatus;
   /** Gratismonate aus Einladungen: erhalten bzw. noch offen (werden nach Abo-Ende eingelöst). */
   rewards?: { months: number; owed: number };
   plan: Plan;
@@ -197,8 +200,9 @@ export async function fetchAccount(): Promise<AccountStatus> {
   return apiJson<AccountStatus>('/v1/me', device ? { headers: { 'x-ks-device': device } } : {});
 }
 
-export const syncGarments = (ids: string[]) =>
-  apiJson<{ released: number }>('/v1/garments/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids }) });
+/** Schrank abgleichen; `forSale` = Zahl aussortierter, unverkaufter Teile (nur die Zahl, für die Marktplatz-Freischaltung). */
+export const syncGarments = (ids: string[], forSale?: number) =>
+  apiJson<{ released: number }>('/v1/garments/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(forSale == null ? { ids } : { ids, forSale }) });
 
 export const releaseGarment = (id: string) => apiJson<{ ok: boolean }>(`/v1/garments/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
@@ -208,9 +212,25 @@ export async function createRecoveryCode(): Promise<{ code: string }> {
   return result;
 }
 
-/** Prüfer-Code einlösen (Store-Prüfung): schaltet Premium für 30 Tage frei. Falscher Code = BackendError mit type `invalid_code`. */
+/**
+ * Code einlösen: Gutschein (verschenktes Abo, `gift: true`) oder Prüfer-Code (Store-Prüfung, Premium für 30 Tage).
+ * Falscher Code = BackendError mit type `invalid_code`; laufendes Abo = `already_subscribed`; zu viele Versuche = 429.
+ */
 export const redeemCode = (code: string) =>
-  apiJson<{ ok: boolean; plan: string; expiresAt: number }>('/v1/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
+  apiJson<{ ok: boolean; plan: PlanId; expiresAt: number; gift?: boolean }>('/v1/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
+
+export interface GiftCodeInfo {
+  code: string;
+  gift: GiftId | null;
+  plan: PlanId;
+  months: number;
+  createdAt: number;
+  expiresAt: number;
+  status: 'open' | 'redeemed' | 'expired' | 'revoked';
+}
+
+/** Gekaufte Gutscheine dieses Kontos (Abo verschenken). */
+export const fetchExtras = () => apiJson<ExtrasStatus & { giftCodes: GiftCodeInfo[] }>('/v1/extras');
 
 /** Konto mit Wiederherstellungscode auf dieses Gerät holen. */
 export async function recoverAccount(code: string): Promise<void> {
@@ -372,3 +392,12 @@ export const fetchMarketing = () => apiJson<MarketingStatus>('/v1/marketing');
 export const subscribeMarketing = (email: string, lang: string, consentVersion: string) =>
   apiJson<MarketingStatus>('/v1/marketing', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, lang, consent: true, consentVersion }) });
 export const unsubscribeMarketing = () => apiJson<MarketingStatus>('/v1/marketing', { method: 'DELETE' });
+
+/** Reise-Entwürfe aus weitergeleiteten Buchungsmails (nur Ort und Daten, siehe server/src/tripInbox.ts). */
+export interface TripInboxItem {
+  id: string;
+  createdAt: number;
+  draft: unknown;
+}
+export const fetchTripInbox = () => apiJson<{ items: TripInboxItem[] }>('/v1/trip-inbox');
+export const deleteTripInboxItem = (id: string) => apiJson<{ ok: boolean }>(`/v1/trip-inbox/${encodeURIComponent(id)}`, { method: 'DELETE' });

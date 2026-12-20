@@ -17,6 +17,7 @@ import { AUTO_TRY_ON_SEEN_MS, autoTryOnAllowed, autoTryOnDelay, autoTryOnResumed
 import { isoDate } from '@/domain/catalog';
 import type { StylingOptions } from '@/domain/styling';
 import { tryOnsLeft, useAccount, useFeature } from '@/store/account';
+import { TryOnPackHint } from '@/components/account/ExtrasSection';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
@@ -294,6 +295,8 @@ export function TryOnPanel({
           </Txt>
         </View>
       )}
+      {/* Anproben verbraucht: Paket anbieten (nur wenn freigeschaltet und im Store vorhanden). */}
+      {error ? <TryOnPackHint testID={`${testID}-pack`} /> : null}
     </View>
   );
 }

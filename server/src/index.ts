@@ -36,12 +36,15 @@ import {
   updateListing,
 } from './market';
 import { adminIngestMail, createMailAddress, deleteMailAddress, mailStatus, receiveMail } from './mail';
+import { cleanupTripInbox, deleteTripDraft, listTripInbox } from './tripInbox';
 import { adminRunPollJobs, pollsApiRoute, pollsPublicRoute, runPollJobs, settleReferral } from './polls';
 import { adminRunMarketing, marketingPublicRoute, marketingStatus, marketingSubscribe, marketingUnsubscribe, runMarketingJobs, touchMarketing } from './marketing';
 import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
 import { redeemCode } from './review';
+import { extrasRoute, extrasStatus } from './extras';
+import { adminRollout, runRolloutJobs } from './rollout';
 import { rewardsSummary, settleOwedRewards } from './rewards';
 
 /**
@@ -52,7 +55,8 @@ import { rewardsSummary, settleOwedRewards } from './rewards';
  * - Neupreis-Suche: je Marke + Art einmal für alle (Wertschätzung)
  * - Abos: Status per RevenueCat-Webhook
  * - Cloud-Sicherung: Schrank und Bilder in R2
- * - Marktplatz mit Käuferschutz (ausgeschaltet bis MARKET_ENABLED, siehe market.ts)
+ * - Marktplatz mit Käuferschutz (ausgeschaltet bis MARKET_ENABLED oder automatische Freischaltung, siehe market.ts, rollout.ts)
+ * - Zusatzkäufe: Anproben-Paket, Modell-Wechsel, Abo verschenken (ausgeschaltet bis PACKS_ENABLED/GIFT_ENABLED, siehe extras.ts)
  * - Bestellmails weiterleiten → Teile (ausgeschaltet bis MAIL_DOMAIN, siehe mail.ts)
  * - Haushalt: Partner verknüpfen, Schrank teilen, Outfits vorschlagen (siehe household.ts)
  * - Freundinnen-Abstimmung /p/<id> und Einladungsbonus (ausgeschaltet bis POLLS_ENABLED, siehe polls.ts)
@@ -71,6 +75,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'POST' && path === '/v1/backup/peek') return peekBackup(request, env);
   if (method === 'POST' && path === '/v1/webhooks/revenuecat') return revenueCatWebhook(request, env);
   if (method === 'POST' && path === '/v1/admin/plan') return adminSetPlan(request, env);
+  // Automatische Freischaltung (Marktplatz ab genug Nutzerinnen), siehe rollout.ts
+  if ((method === 'GET' || method === 'POST') && path === '/v1/admin/rollout') return adminRollout(request, env);
   // Kostenschutz: Stand, Grenzwerte zur Laufzeit, Not-Aus (siehe guard.ts)
   if (path === '/v1/admin/guard') {
     if (method === 'GET') return adminGuardStatus(request, env);
@@ -115,7 +121,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const current = (await settleOwedRewards(env, me)) ? ((await getUser(env, me.id)) ?? me) : me;
       // Für „lange nicht geöffnet“ (nur Konten mit freiwilliger E-Mail).
       ctx.waitUntil(touchMarketing(env, me.id));
-      return json(200, { user: current, plan: PLANS[current.plan], rewards: await rewardsSummary(env, current.id), ...(await quotaStatus(env, current)) });
+      return json(200, { user: current, plan: PLANS[current.plan], rewards: await rewardsSummary(env, current.id), extras: extrasStatus(env, current.id), ...(await quotaStatus(env, current)) });
     }
     if (method === 'DELETE') return deleteAccount(env, user);
   }
@@ -123,6 +129,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   // Prüfer-Zugang für die Store-Prüfung (review.ts)
   if (method === 'POST' && path === '/v1/redeem') return redeemCode(request, env, user);
   if (method === 'POST' && path === '/v1/net/probe') return netProbe(request);
+  // Zusatzkäufe: Schalter und gekaufte Gutscheine (extras.ts)
+  if (method === 'GET' && path === '/v1/extras') return extrasRoute(env, user);
 
   if (method === 'POST' && path === '/v1/anthropic/v1/messages') return proxyClaude(request, env, user, ctx);
   if (method === 'GET' && path === '/v1/gemini/v1beta/models') return geminiModels(env);
@@ -150,6 +158,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (method === 'POST') return marketingSubscribe(request, env, user);
     if (method === 'DELETE') return marketingUnsubscribe(env, user);
   }
+
+  // Reise-Entwürfe aus weitergeleiteten Buchungsmails (siehe tripInbox.ts)
+  if (method === 'GET' && path === '/v1/trip-inbox') return listTripInbox(env, user);
+  const tripDraft = path.match(/^\/v1\/trip-inbox\/(r_[\w-]{1,32})$/);
+  if (tripDraft && method === 'DELETE') return deleteTripDraft(env, user, tripDraft[1]);
 
   if (method === 'GET' && path === '/v1/mail') return mailStatus(env, user);
   if (path === '/v1/mail/address') {
@@ -240,6 +253,8 @@ export default {
     ctx.waitUntil(runPollJobs(env));
     ctx.waitUntil(runGuardJobs(env));
     ctx.waitUntil(runMarketingJobs(env));
+    ctx.waitUntil(cleanupTripInbox(env));
+    ctx.waitUntil(runRolloutJobs(env).then(() => undefined));
   },
   // Bestellmails über Cloudflare Email Routing (Adressen siehe wrangler.toml, `addresses`).
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {

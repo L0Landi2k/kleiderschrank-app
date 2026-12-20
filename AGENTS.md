@@ -59,6 +59,11 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Kapsel aus der Outfit-Engine je Reisetag, Wetter am Ziel (Open-Meteo, bis 16 Tage, sonst Jahreszeit), Packliste mit Extras.
   Mehrere Orte (`Trip.stops`, `src/domain/tripStops.ts`): Wetter je Ort, am Wechseltag vorsichtige Mischung (`legs` für die Anzeige).
   „Für alle Fälle“ (`src/domain/tripReserve.ts`): möglicher Regen/Kälte, die die Kapsel nicht abdeckt → höchstens 2 begründete Reserve-Teile (`reserveIds`).
+  Reise teilen (`src/domain/tripShare.ts`, App **und** Server, ohne KI): Buchungslink/-text aus Booking.com, Airbnb & Co. über `/share`
+  (`isTripShare` → Seite auf dem Gerät laden, Daten aus URL-Parametern/JSON-LD, Ort per Open-Meteo-Suche) → `/trip/new?prefill=<JSON>`
+  (immer über `sanitizeTripPrefill`, Formular zum Bestätigen). Im Formular „Aus Buchung übernehmen“ (`TripImport`): Text/Link einfügen oder
+  mit Abo Screenshot → Haiku (Art `trip-read`, Modell fest, Tageszähler). Weitergeleitete Buchungsmail mit schema.org-Reservierung →
+  `trip_inbox` (Migration 0018, nur Ort + Daten, 30 Tage) → Karte auf `/trip` (`MailTripCards`).
 - Einstieg: Einwilligung → Willkommen mit Schranktyp (`EmptyWardrobe`) → kurze Tour über die fünf Reiter (`src/domain/tour.ts`, `src/components/tour/AppTour.tsx`
   im Reiter-Layout; einmal, `profile.tourSeen`, erneut über Profil → „Kurze Tour ansehen“). Hooks nie hinter einen frühen Rücksprung setzen.
 - „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit sichtbar bleibt; solange der Hinweis auf den Wetter-Ort steht, wartet das Stil-Quiz.
@@ -192,6 +197,14 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Gratismonate (`server/src/rewards.ts`, Migration 0016): Eingeladene (Store-Angebot `einladung`), Einladende bei erster Zahlung der Freundin
   (höchstens 10, laufendes Abo per RevenueCat-API verlängern, sonst `gift_until` = Plus mit Probe-Mengen), Partner beim kostenlosen Beitritt
   (einmal je Gerät). Schalter `REFERRAL_GIFT_MONTH`. Einrichtung: `docs/store-release.md` Abschnitt 2a.
+- Zusatzkäufe (`src/domain/extras.ts`, Server `server/src/extras.ts`, Migration 0019, Anzeige `src/components/account/ExtrasSection.tsx`):
+  verbrauchbare Einmalkäufe `pack_tryons_20` (2,99 €, `bonusTryOns`), `pack_avatar_change` (9,99 €, `bonusAvatars`), Gutscheine
+  `gift_plus_3m|gift_plus_12m|gift_premium_12m` (Code `TG-…`, Einlösen über `/v1/redeem`, Store-Abo geht vor). Buchung per RevenueCat-Webhook
+  je Transaktion einmal, Erstattung nimmt zurück. Schalter `PACKS_ENABLED`/`GIFT_ENABLED` (oder `EXTRAS_TESTERS`), `/v1/me` meldet `extras`.
+- Automatische Freischaltung (`src/domain/rollout.ts`, `server/src/rollout.ts`): Zeitjob misst täglich aktive Konten (`users.last_seen_at`,
+  30 Tage) und aussortierte, unverkaufte Teile (`for_sale`, App meldet die Zahl beim Schrank-Abgleich); Marktplatz ab 5.000 an 7 Tagen in Folge
+  + 1.000 Teile → Laufzeit-Schalter `rollout_state` + Nachricht (ohne Stripe-Secrets nur Nachricht). `ROLLOUT_AUTO = "0"` = nur melden,
+  Stand/von Hand: `/v1/admin/rollout`. `marketEnabledFor` ist dadurch async.
 - Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
   eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.
 - Hinweise (`src/domain/nudges.ts`, `src/domain/personalNudges.ts`, `src/services/reminders/nudges.ts`): 14 lokale Arten (Probezeit-Ende, Reise,
@@ -200,7 +213,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   mehrere Textvarianten über `variant(id, …)`. Höchstens 1 am Tag/4 in der Woche, nie 21–7 Uhr, 3 ungeöffnete einer Art → seltener, je Art im Profil
   abschaltbar (`nudgeOff`; „Kinder“ nur sichtbar mit Kinderprofilen). Baby-Hinweis nur mit Baby-Schalter und ohne Empfehlung in der Meldung.
   Erlaubnis wird erst nach dem ersten Getragen/gespeicherten Outfit erfragt (`ReminderOffer`).
-- Freiwillige E-Mail (`src/domain/marketingMail.ts`, Server `server/src/marketing.ts` + `marketingText.ts` (Mailtexte in 9 Sprachen), Migration 0017,
+- Freiwillige E-Mail (`src/domain/marketingMail.ts`, Server `server/src/marketing.ts` + `marketingText.ts` (Mailtexte in 9 Sprachen), Migration 0019,
   Profil → Erinnerungen → „Neuigkeiten per E-Mail“): nur mit ausdrücklicher Einwilligung + Double-Opt-in (Bestätigen per Knopf auf `/m/confirm`),
   Abmelden über `/m/unsub` (auch List-Unsubscribe-One-Click) oder in der App = Adresse gelöscht. Täglicher Zeitjob: Rückhol-Mail ab 30 Tagen nach
   Abo-Ende, sonst nach 30 Tagen ohne App; höchstens alle 60 Tage, insgesamt 3. Versand über Brevo (Secret `BREVO_API_KEY`, aus ohne Schlüssel);

@@ -33,7 +33,10 @@ Für alle Fragen zum Datenschutz erreichst du uns unter support@tuckly.de.
 
 Beim ersten Start erzeugt die App ein Konto mit zufälliger Kennung (z. B. `u_…`) und einem geheimen Zugangsschlüssel, der im sicheren
 Speicher deines Geräts liegt. Auf unserem Server speichern wir: Kontokennung, Hash des Zugangsschlüssels, Erstellungsdatum, Abo-Stufe
-und -Laufzeit, Probezeit-Stand, Zählerstände (z. B. Zahl der erkannten Teile, Anproben) und die Kosten der KI-Aufrufe.
+und -Laufzeit, Probezeit-Stand, Zählerstände (z. B. Zahl der erkannten Teile, Anproben), die Kosten der KI-Aufrufe, den Zeitpunkt
+des letzten Kontakts der App (auf 6 Stunden genau) und die Zahl deiner aussortierten, noch nicht verkauften Teile (nur die Zahl, ohne
+Angaben zu den Teilen). Die beiden letzten Werte nutzen wir nur zusammengefasst, um zu entscheiden, ab wann sich Funktionen wie der
+Marktplatz lohnen.
 
 Damit die kostenlosen Kontingente nur einmal je Gerät genutzt werden können, übermittelt die App eine Gerätekennung
 (Android: Android-ID; iOS: eine zufällige, nur auf diesem Gerät gespeicherte Kennung). Auf dem Server speichern wir davon **nur einen
@@ -71,6 +74,7 @@ Für folgende Funktionen übermittelt die App Daten über unseren Server an KI-D
 | Shop-Anprobe / Kaufberatung | Screenshot oder Produktbild aus einem Shop, Kurzbeschreibung deines Schranks (Kategorien, Farben, Stile – keine Fotos) | Anthropic, Google |
 | Stil-Chat | deine Nachrichten, Kurzbeschreibung deines Schranks und Stilprofils | Anthropic |
 | Bestellmail-Import (3.8) | Text der weitergeleiteten Bestellmail | Anthropic |
+| Reise aus Buchungs-Screenshot (3.8, nur auf Wunsch) | Screenshot deiner Buchung | Anthropic |
 
 **Fotos von dir:** Ein Ganzkörperfoto ist ein besonders persönliches Datum. Es kann Rückschlüsse etwa auf Aussehen, Körperform oder
 (z. B. durch Kleidung oder Hilfsmittel) auf Religion oder Gesundheit zulassen. Wir verwenden es **ausschließlich**, um dein persönliches
@@ -115,6 +119,10 @@ Abos kaufst du über den App Store (Apple) bzw. Google Play. Die Zahlung wickeln
 Zahlungsdaten** (keine Karten- oder Kontonummern). Zur Verwaltung der Abos nutzen wir **RevenueCat, Inc.** (USA). RevenueCat erhält von
 der App deine anonyme Kontokennung und die Kaufbelege der Stores und meldet uns Abo-Stufe, Laufzeit, Preis und Erstattungen.
 
+Das gilt auch für Einmalkäufe (Anproben-Paket, Modell-Wechsel, Abo-Gutschein). Für einen Gutschein speichern wir den Code, das Konto,
+das ihn gekauft hat, und das Konto, das ihn einlöst, mit Zeitpunkt. Löschst du dein Konto, entfernen wir den Bezug zu deinem Konto;
+ein verschenkter, noch nicht eingelöster Code bleibt für die Beschenkte einlösbar.
+
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag), Art. 6 Abs. 1 lit. c DSGVO (steuerliche Aufbewahrung).
 - Mit RevenueCat gelten dessen Bedingungen zur Auftragsverarbeitung (Art. 28 DSGVO).
 - Abrechnungsdaten bewahren wir nach den steuerrechtlichen Fristen (bis zu 10 Jahre, §§ 147 AO, 257 HGB) auf.
@@ -146,6 +154,13 @@ Du kannst Bestellbestätigungen an deine persönliche Tuckly-Adresse weiterleite
 Bilder und Produktlinks zu finden) und **nicht gespeichert**. Wir behalten nur ein kurzes Protokoll (Zeit, Shop, Anzahl erkannter Teile,
 höchstens die letzten 20 Einträge) und die gefundenen Produktbilder/-angaben in deinem Eingang, bis du sie übernimmst oder löschst.
 Bitte leite nur Mails weiter, die du selbst erhalten hast. Die Adresse kannst du jederzeit löschen oder neu erzeugen.
+
+**Reisebuchungen:** Leitest du eine Buchungsbestätigung (Hotel, Ferienwohnung, Flug) weiter, lesen wir ohne KI aus den strukturierten
+Daten der Mail nur **Ort(e) und Reisedaten**. Dieser Reise-Entwurf liegt auf unserem Server, bis die App ihn abholt oder du ihn verwirfst,
+höchstens 30 Tage. Name, Buchungsnummer und Preis werden nicht übernommen. Teilst du eine Buchung aus einer anderen App (z. B. Booking.com,
+Airbnb) mit Tuckly oder fügst einen Link oder Text ein, lädt **dein Gerät** die Seite selbst und liest Ort und Daten heraus; unser Server
+ist daran nicht beteiligt. Nur wenn du ausdrücklich „Screenshot der Buchung wählen“ tippst, geht dieses Bild an Anthropic, um Ort und
+Daten zu lesen; es wird nicht gespeichert. Den Ort schicken wir wie bei jeder Reise an Open-Meteo (3.11), um das Wetter abzufragen.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
 
