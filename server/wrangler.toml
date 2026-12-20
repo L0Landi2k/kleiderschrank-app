@@ -30,6 +30,15 @@ BABY_TESTERS = "u_VO1nQM_-4LLYtIim"
 # Marktplatz: aus, bis genug Nutzer da sind ("1" = an). Tester: Konto-IDs kommagetrennt.
 MARKET_ENABLED = "0"
 MARKET_TESTERS = ""
+# Automatische Freischaltung (src/rollout.ts): Marktplatz schaltet sich ein, sobald 5.000 Konten (aktiv in den letzten
+# 30 Tagen) an 7 Tagen in Folge da sind und 1.000 aussortierte Teile auf Verkauf warten; ohne Stripe-Secrets nur Nachricht
+# an ALERT_WEBHOOK_URL. "0" = nur melden, nie selbst einschalten. Stand/Ausschalten: GET/POST /v1/admin/rollout.
+ROLLOUT_AUTO = "1"
+# Zusatzkäufe (src/extras.ts): Anproben-Paket 2,99 €, Modell-Wechsel 9,99 € ("1" = an) bzw. Abo verschenken.
+# Erst einschalten, wenn die Produkte in Play Console/App Store Connect/RevenueCat angelegt sind (docs/store-release.md).
+PACKS_ENABLED = "0"
+GIFT_ENABLED = "0"
+EXTRAS_TESTERS = ""
 # Freundinnen-Abstimmung „Welches Outfit?“ + Einladungsbonus: aus bis zum Store-Start ("1" = an). Tester: Konto-IDs kommagetrennt.
 POLLS_ENABLED = "0"
 # Einladen: "1" = Freundin bekommt 1 Monat Plus gratis über das Store-Angebot „einladung“ (erst nach Einrichtung in

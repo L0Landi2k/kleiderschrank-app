@@ -26,6 +26,13 @@ export interface Env {
   /** Marktplatz: "1" = für alle an. Sonst nur für die Konto-IDs in MARKET_TESTERS (kommagetrennt). */
   MARKET_ENABLED?: string;
   MARKET_TESTERS?: string;
+  /** Automatische Freischaltung (rollout.ts): "0" = Zeitjob prüft und meldet nur, schaltet nichts ein. */
+  ROLLOUT_AUTO?: string;
+  /** Zusatzkäufe (extras.ts): "1" = Anproben-Paket/Modell-Wechsel bzw. Abo verschenken für alle sichtbar. */
+  PACKS_ENABLED?: string;
+  GIFT_ENABLED?: string;
+  /** Konto-IDs (kommagetrennt), die Zusatzkäufe vorab sehen. */
+  EXTRAS_TESTERS?: string;
   /** Stripe Connect (Geheimnisse). Ohne Schlüssel lehnt der Server Käufe mit 503 ab. */
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;

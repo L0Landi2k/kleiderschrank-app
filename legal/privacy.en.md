@@ -27,7 +27,9 @@ No data protection officer has been appointed because the legal requirements (§
 
 On first launch the app creates an account with a random ID (e.g. `u_…`) and a secret access key stored in your device's secure
 storage. On our server we store: account ID, hash of the access key, creation date, subscription tier and term, trial status, usage
-counters (e.g. number of recognised items, try-ons) and the cost of AI calls.
+counters (e.g. number of recognised items, try-ons), the cost of AI calls, when the app last contacted us (to within 6 hours) and the
+number of your sorted-out, not yet sold items (only the number, nothing about the items). We use the last two only in aggregate to decide
+when features such as the marketplace are worthwhile.
 
 To ensure the free quotas can only be used once per device, the app sends a device identifier (Android: Android ID; iOS: a random
 identifier stored only on this device). We store **only an irreversible hash** of it. This hash remains on a list "device
@@ -95,6 +97,9 @@ Legal basis: Art. 6(1)(b) and (f) GDPR. Cloudflare's data processing terms apply
 You buy subscriptions via the App Store or Google Play; Apple/Google process the payment and we receive **no payment details**. We use
 **RevenueCat, Inc.** (USA) to manage subscriptions; it receives your anonymous account ID and store receipts and tells us tier, term,
 price and refunds. Legal basis: Art. 6(1)(b) and (c) GDPR. Billing records are kept for statutory periods (up to 10 years).
+This also applies to one-off purchases (try-on pack, model change, gift subscription). For a gift code we store the code, the account that
+bought it and the account that redeems it, with the time. If you delete your account we remove the link to it; a gifted code that has not
+been redeemed yet stays redeemable for the recipient.
 
 ### 3.6 Cloud backup (optional)
 

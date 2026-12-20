@@ -2097,3 +2097,139 @@ test('Kennzahlen: Schritte aus der App, Webhook-Ereignisse, Auswertung mit Trich
   assert.equal(after.funnel.lifetime.find((f) => f.step === 'paid').users, before.funnel.lifetime.find((f) => f.step === 'paid').users);
   assert.equal((after.events30.cancel ?? 0) - (before.events30.cancel ?? 0), 1);
 });
+
+const rcHook = (event) => call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event } });
+let extraTx = 0;
+/** Einmalkauf wie RevenueCat ihn meldet (Preis in USD, Steuer/Provision wie im Store). */
+const buyExtra = (userId, productId, extra = {}) =>
+  rcHook({ id: `evt_x${++extraTx}`, type: 'NON_RENEWING_PURCHASE', app_user_id: userId, product_id: productId, transaction_id: `tx_${extraTx}`, price: 3.2, tax_percentage: 0.16, commission_percentage: 0.15, event_timestamp_ms: Date.now(), ...extra });
+
+test('Zusatzkäufe: Anproben-Paket und Modell-Wechsel per Webhook, je Kauf einmal, Erstattung nimmt Unverbrauchtes zurück', async () => {
+  mockMode = 'ok';
+  const { token, userId } = await paidAccount('plus');
+  // Schalter: standardmäßig aus, die App zeigt nichts
+  assert.deepEqual((await call('/v1/me', { token })).json.extras, { packs: false, gifts: false });
+
+  const before = (await quota(token, 'tryOns')).limit;
+  const bought = await buyExtra(userId, 'pack_tryons_20');
+  assert.equal(bought.status, 200);
+  assert.equal(bought.json.pack, 'tryOns20');
+  assert.equal((await quota(token, 'tryOns')).limit, before + 20);
+  // Wiederholte Meldung desselben Kaufs bucht nicht doppelt
+  assert.equal((await rcHook({ id: 'evt_again', type: 'NON_RENEWING_PURCHASE', app_user_id: userId, product_id: 'pack_tryons_20', transaction_id: `tx_${extraTx}`, price: 3.2 })).json.duplicate, true);
+  assert.equal((await quota(token, 'tryOns')).limit, before + 20);
+  // Kein Abo-Wechsel durch den Einmalkauf
+  assert.equal((await call('/v1/me', { token })).json.user.plan, 'plus');
+
+  // Erstattung: 20 unverbraucht → zurück
+  const refund = await rcHook({ id: 'evt_refund', type: 'CANCELLATION', app_user_id: userId, product_id: 'pack_tryons_20', transaction_id: `tx_${extraTx}`, price: -3.2 });
+  assert.equal(refund.json.refunded, true);
+  assert.equal((await quota(token, 'tryOns')).limit, before);
+
+  // Modell-Wechsel: Plus hat einen im Jahr; danach erst mit gekauftem Wechsel
+  assert.equal((await gemini(token, 'avatar')).status, 200);
+  assert.equal((await gemini(token, 'avatar')).status, 402);
+  assert.equal((await quota(token, 'avatars')).limit, 1);
+  assert.equal((await buyExtra(userId, 'pack_avatar_change:base', { price: 10.7 })).json.pack, 'avatarChange');
+  assert.equal((await quota(token, 'avatars')).limit, 2);
+  assert.equal((await gemini(token, 'avatar')).status, 200);
+  assert.equal((await gemini(token, 'avatar-back')).status, 200);
+  const third = await gemini(token, 'avatar');
+  assert.equal(third.status, 402);
+  assert.equal(third.json.error.quota, 'avatars');
+});
+
+test('Abo verschenken: Gutschein per Kauf, einlösen, verlängern, Abo geht vor, Erstattung macht offenen Gutschein ungültig', async () => {
+  const buyer = await newAccount();
+  assert.equal((await buyExtra(buyer.userId, 'gift_plus_3m', { price: 21.4 })).json.gift, 'plus3');
+  assert.equal((await buyExtra(buyer.userId, 'gift_plus_12m', { price: 64.2 })).json.gift, 'plus12');
+  const list = (await call('/v1/extras', { token: buyer.token })).json;
+  assert.equal(list.giftCodes.length, 2);
+  assert.match(list.giftCodes[0].code, /^TG-[A-Z2-9]{5}-[A-Z2-9]{5}$/);
+  assert.ok(list.giftCodes.every((g) => g.status === 'open'));
+  // Käuferin bleibt kostenlos (Geschenk ist kein eigenes Abo)
+  assert.equal((await call('/v1/me', { token: buyer.token })).json.user.plan, 'free');
+  const code3 = list.giftCodes.find((g) => g.gift === 'plus3').code;
+  const code12 = list.giftCodes.find((g) => g.gift === 'plus12').code;
+
+  const friend = await newAccount();
+  const redeem = (t, code) => call('/v1/redeem', { token: t, method: 'POST', body: { code } });
+  const ok = await redeem(friend.token, code3.toLowerCase().replace(/-/g, ' '));
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.plan, 'plus');
+  const days = (ok.json.expiresAt - Date.now()) / 86400_000;
+  assert.ok(days > 91 && days <= 92, `${days} Tage`);
+  const me = (await call('/v1/me', { token: friend.token })).json;
+  assert.equal(me.user.plan, 'plus');
+  assert.equal(me.user.storeTrial, false, 'Geschenk = volle Mengen');
+  assert.equal((await redeem(friend.token, code3)).status, 409);
+  // Zweites Geschenk derselben Stufe verlängert
+  const longer = await redeem(friend.token, code12);
+  assert.equal(longer.status, 200);
+  assert.ok(longer.json.expiresAt - ok.json.expiresAt > 360 * 86400_000);
+  const status = (await call('/v1/extras', { token: buyer.token })).json.giftCodes;
+  assert.ok(status.every((g) => g.status === 'redeemed'));
+
+  // Laufendes Store-Abo geht vor
+  assert.equal((await buyExtra(buyer.userId, 'gift_premium_12m', { price: 107 })).json.gift, 'premium12');
+  const premiumCode = (await call('/v1/extras', { token: buyer.token })).json.giftCodes.find((g) => g.gift === 'premium12').code;
+  const subscriber = await paidAccount('plus');
+  const blocked = await redeem(subscriber.token, premiumCode);
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.json.error.reason, 'subscribed');
+
+  // Erstattung: offener Gutschein wird ungültig
+  await rcHook({ id: 'evt_gift_refund', type: 'CANCELLATION', app_user_id: buyer.userId, product_id: 'gift_premium_12m', transaction_id: `tx_${extraTx}`, price: -107 });
+  const stranger = await newAccount();
+  assert.equal((await redeem(stranger.token, premiumCode)).status, 400);
+  assert.equal((await call('/v1/extras', { token: buyer.token })).json.giftCodes.find((g) => g.gift === 'premium12').status, 'revoked');
+
+  // Durchprobieren wird gebremst
+  for (let i = 0; i < 9; i++) assert.equal((await redeem(stranger.token, 'TG-AAAAA-AAAAA')).status, 400);
+  assert.equal((await redeem(stranger.token, 'TG-AAAAA-AAAAB')).status, 429);
+});
+
+test('Automatische Freischaltung: Marktplatz ab 5.000 aktiven Konten an 7 Tagen und 1.000 Teilen zum Verkaufen', async () => {
+  const sql = (dir, command) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', dir, '--command', command], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+  const seed = (dir, n, forSale) => {
+    const now = Date.now();
+    sql(dir, `WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < ${n}) INSERT INTO users (id, token_hash, created_at, last_seen_at, for_sale) SELECT 'u_seed' || i, 'h' || i, ${now}, ${now - 86400_000}, CASE WHEN i <= 100 THEN ${forSale / 100} ELSE 0 END FROM s`);
+    const days = [];
+    for (let d = 1; d <= 6; d++) days.push(`('${new Date(now - d * 86400_000).toISOString().slice(0, 10)}', ${n}, ${forSale}, ${now})`);
+    sql(dir, `INSERT INTO rollout_metrics (day, mau, for_sale, at) VALUES ${days.join(', ')}`);
+  };
+  const run = (w) => w.fetch('/v1/admin/rollout', { method: 'POST', headers: { authorization: 'Bearer admin-test', 'content-type': 'application/json' }, body: '{"run":true}' }).then((r) => r.json());
+  const marketOn = async (w) => {
+    const acc = await (await w.fetch('/v1/auth/anonymous', { method: 'POST', headers: { 'cf-connecting-ip': '10.7.7.7' } })).json();
+    return (await (await w.fetch('/v1/market/status', { headers: { authorization: `Bearer ${acc.token}` } })).json()).enabled;
+  };
+
+  // Ohne Stripe-Schlüssel: nur Nachricht, Marktplatz bleibt aus
+  await withWorker({ ADMIN_TOKEN: 'admin-test', MARKET_ENABLED: '0' }, async (w, dir) => {
+    seed(dir, 5000, 1200);
+    const res = await run(w);
+    assert.equal(res.measured, true);
+    assert.deepEqual(res.notified, ['market']);
+    assert.deepEqual(res.enabled, []);
+    assert.equal(await marketOn(w), false);
+    const status = await (await w.fetch('/v1/admin/rollout', { headers: { authorization: 'Bearer admin-test' } })).json();
+    assert.equal(status.rules[0].streak, 7);
+    assert.deepEqual(status.rules[0].missing, ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET']);
+  });
+
+  // Mit Stripe: schaltet sich ein; zu wenig Teile zum Verkaufen: bleibt aus
+  await withWorker({ ADMIN_TOKEN: 'admin-test', MARKET_ENABLED: '0', STRIPE_SECRET_KEY: 'sk', STRIPE_WEBHOOK_SECRET: 'wh' }, async (w, dir) => {
+    seed(dir, 5000, 500);
+    assert.deepEqual((await run(w)).enabled, []);
+    assert.equal(await marketOn(w), false);
+    sql(dir, 'UPDATE users SET for_sale = 10 WHERE id IN (SELECT id FROM users LIMIT 120)');
+    sql(dir, 'UPDATE rollout_metrics SET for_sale = 1200');
+    assert.deepEqual((await run(w)).enabled, ['market']);
+    assert.equal(await marketOn(w), true);
+    // Von Hand aus bleibt aus, auch wenn die Schwelle weiter erfüllt ist
+    const off = await w.fetch('/v1/admin/rollout', { method: 'POST', headers: { authorization: 'Bearer admin-test', 'content-type': 'application/json' }, body: '{"feature":"market","enabled":false}' });
+    assert.equal(off.status, 200);
+    assert.deepEqual((await run(w)).enabled, []);
+    assert.equal(await marketOn(w), false);
+  });
+});

@@ -32,6 +32,7 @@ import { useAccount, useTrial, waitForPlan } from '@/store/account';
 import { useBackup } from '@/store/backup';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
+import { ExtrasSection } from './ExtrasSection';
 import { PlansOffers } from './OfferCards';
 import { OfflineLine, QuotaBar } from './QuotaBar';
 import { SummaryCard } from './SummaryCard';
@@ -159,6 +160,9 @@ export function PlansScreen() {
           </View>
           )}
         </View>
+
+        {/* Zusatzkäufe (Anproben-Paket, Modell-Wechsel, Abo verschenken): nur wenn der Server sie freigibt. */}
+        {backend && !signedOut ? <ExtrasSection /> : null}
 
         <View style={[styles.block, styles.footer]}>
           <FooterLine icon="shield-checkmark-outline" text={t('Wird ein Limit erreicht oder endet ein Abo, geht nichts verloren: Alle Teile bleiben und sind mit dem nächsten Abo sofort wieder da.')} />

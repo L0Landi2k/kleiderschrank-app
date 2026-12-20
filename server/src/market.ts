@@ -24,12 +24,14 @@ import {
 
 import type { User } from './auth';
 import { CORS, HttpError, json, randomToken, readJson, safeEqual, type Env } from './http';
+import { rolloutEnabled } from './rollout';
 import { accountLink, createCheckout, createSellerAccount, getAccount, refund, stripeConfigured, transfer, verifyWebhook } from './stripe';
 
 /**
  * Marktplatz mit Käuferschutz (Konzept: Claude-Doc „Marktplatz-Konzept mit Käuferschutz“).
  *
- * - Ausgeschaltet, bis MARKET_ENABLED = "1" (oder Konto in MARKET_TESTERS): sonst 404.
+ * - Ausgeschaltet, bis MARKET_ENABLED = "1", die automatische Freischaltung greift (rollout.ts: 5.000 aktive
+ *   Nutzerinnen an 7 Tagen in Folge + 1.000 Teile zum Verkaufen) oder das Konto in MARKET_TESTERS steht: sonst 404.
  * - Kaufen und Verkaufen nur mit aktivem Abo; Stöbern für alle.
  * - Geld liegt bei Stripe, bis die Käuferin freigibt (72 h nach Zustellung, sonst automatisch);
  *   Überweisung an den Verkäufer 24 h nach Freigabe, abzüglich 10 % + 0,50 €.
@@ -43,8 +45,10 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 // ── Schalter und Zugang ──────────────────────────────────────────────────────────
 
-export function marketEnabledFor(env: Env, userId: string | null): boolean {
+export async function marketEnabledFor(env: Env, userId: string | null): Promise<boolean> {
   if (env.MARKET_ENABLED === '1') return true;
+  // Automatisch freigeschaltet, sobald genug Nutzerinnen da sind (rollout.ts).
+  if (await rolloutEnabled(env, 'market')) return true;
   if (!userId) return false;
   return (env.MARKET_TESTERS ?? '')
     .split(',')
@@ -52,8 +56,8 @@ export function marketEnabledFor(env: Env, userId: string | null): boolean {
     .includes(userId);
 }
 
-function gate(env: Env, user: User): void {
-  if (!marketEnabledFor(env, user.id)) throw new HttpError(404, 'market_disabled', 'Den Marktplatz gibt es noch nicht.');
+async function gate(env: Env, user: User): Promise<void> {
+  if (!(await marketEnabledFor(env, user.id))) throw new HttpError(404, 'market_disabled', 'Den Marktplatz gibt es noch nicht.');
 }
 
 async function isBanned(env: Env, user: User): Promise<boolean> {
@@ -280,7 +284,7 @@ export async function runMarketJobs(env: Env, now = Date.now()): Promise<number>
 
 /** GET /v1/market/status – ist der Marktplatz für dieses Konto an, darf es handeln? */
 export async function marketStatus(env: Env, user: User): Promise<Response> {
-  if (!marketEnabledFor(env, user.id)) return json(200, { enabled: false });
+  if (!(await marketEnabledFor(env, user.id))) return json(200, { enabled: false });
   const banned = await isBanned(env, user);
   const denial = marketDenial({ plan: user.plan, banned });
   const seller = await sellerRow(env, user.id);
@@ -355,7 +359,7 @@ function checkPrice(price: unknown, shipping: unknown): { price: number; shippin
 
 /** POST /v1/market/listings – Entwurf anlegen. Fotos danach hochladen, dann veröffentlichen. */
 export async function createListing(request: Request, env: Env, user: User): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   await requireTrader(env, user);
   const { body } = await readJson<ListingInput>(request, 20_000);
   const title = (body.title ?? '').trim().slice(0, 80);
@@ -377,7 +381,7 @@ export async function createListing(request: Request, env: Env, user: User): Pro
 
 /** PUT /v1/market/listings/:id/photos/:n – Foto (0 = Shop-Foto, 1… = echte Fotos). */
 export async function putListingPhoto(request: Request, env: Env, user: User, id: string, n: number): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const l = await getListing(env, id);
   if (l.seller_id !== user.id) throw new HttpError(404, 'not_found_error', 'Inserat nicht gefunden.');
   if (l.status !== 'draft' && l.status !== 'active') throw new HttpError(409, 'conflict', 'Das Inserat ist reserviert oder verkauft.');
@@ -403,7 +407,7 @@ async function readPhoto(request: Request): Promise<{ bytes: ArrayBuffer; type: 
 
 /** GET /v1/market/listings/:id/photos/:n */
 export async function getListingPhoto(env: Env, user: User, id: string, n: number): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const l = await getListing(env, id);
   if (l.status === 'draft' && l.seller_id !== user.id) throw new HttpError(404, 'not_found_error', 'Foto nicht gefunden.');
   const obj = await env.BACKUP.get(`market/${id}/${n}`);
@@ -413,7 +417,7 @@ export async function getListingPhoto(env: Env, user: User, id: string, n: numbe
 
 /** POST /v1/market/listings/:id/publish – nur mit Pflichtfotos und innerhalb der Grenzen für neue Verkäufer. */
 export async function publishListing(env: Env, user: User, id: string): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   await requireTrader(env, user);
   const l = await getListing(env, id);
   if (l.seller_id !== user.id) throw new HttpError(404, 'not_found_error', 'Inserat nicht gefunden.');
@@ -436,7 +440,7 @@ export async function publishListing(env: Env, user: User, id: string): Promise<
 
 /** PATCH /v1/market/listings/:id {priceCents?, shippingCents?, description?} – solange nicht reserviert. */
 export async function updateListing(request: Request, env: Env, user: User, id: string): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const l = await getListing(env, id);
   if (l.seller_id !== user.id) throw new HttpError(404, 'not_found_error', 'Inserat nicht gefunden.');
   if (l.status !== 'draft' && l.status !== 'active') throw new HttpError(409, 'conflict', 'Das Inserat ist reserviert oder verkauft.');
@@ -452,7 +456,7 @@ export async function updateListing(request: Request, env: Env, user: User, id: 
 
 /** DELETE /v1/market/listings/:id – zurückziehen, solange niemand gekauft hat. */
 export async function removeListing(env: Env, user: User, id: string): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const l = await getListing(env, id);
   if (l.seller_id !== user.id) throw new HttpError(404, 'not_found_error', 'Inserat nicht gefunden.');
   if (l.status === 'reserved' || l.status === 'sold') throw new HttpError(409, 'conflict', 'Das Teil ist schon gekauft.');
@@ -465,7 +469,7 @@ export async function removeListing(env: Env, user: User, id: string): Promise<R
  * keine gesperrten Verkäufer); die App sortiert mit Schrank und Stilprofil auf dem Gerät.
  */
 export async function listListings(request: Request, env: Env, user: User): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const url = new URL(request.url);
   const category = url.searchParams.get('category');
   const rows = await env.DB.prepare(
@@ -482,7 +486,7 @@ export async function listListings(request: Request, env: Env, user: User): Prom
 
 /** GET /v1/market/listings/:id – mit Verkäuferprofil (Fakten statt nur Sterne). */
 export async function getListingDetail(env: Env, user: User, id: string): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const l = await getListing(env, id);
   if (l.status === 'draft' && l.seller_id !== user.id) throw new HttpError(404, 'not_found_error', 'Inserat nicht gefunden.');
   return json(200, { listing: listingOut(l), seller: await sellerProfile(env, l.seller_id) });
@@ -505,7 +509,7 @@ async function sellerProfile(env: Env, sellerId: string) {
 
 /** GET /v1/market/me – eigene Inserate und Bestellungen (als Käuferin und Verkäufer). */
 export async function myMarket(env: Env, user: User): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const listings = await env.DB.prepare("SELECT * FROM listings WHERE seller_id = ? AND status != 'removed' ORDER BY created_at DESC LIMIT 200")
     .bind(user.id)
     .all<ListingRow>();
@@ -519,7 +523,7 @@ export async function myMarket(env: Env, user: User): Promise<Response> {
 
 /** POST /v1/market/seller/onboard – Stripe-Seite für Ausweisprüfung und IBAN. */
 export async function sellerOnboard(env: Env, user: User): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   await requireTrader(env, user);
   let s = await sellerRow(env, user.id);
   if (!s?.stripe_account) {
@@ -538,7 +542,7 @@ export async function sellerOnboard(env: Env, user: User): Promise<Response> {
 
 /** POST /v1/market/seller/refresh – Status beim Zahlungsdienst abfragen (nach Rückkehr von Stripe). */
 export async function sellerRefresh(env: Env, user: User): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const s = await sellerRow(env, user.id);
   if (!s?.stripe_account) return json(200, { payoutsEnabled: false });
   const acct = await getAccount(env, s.stripe_account);
@@ -550,7 +554,7 @@ export async function sellerRefresh(env: Env, user: User): Promise<Response> {
 
 /** POST /v1/market/listings/:id/buy – Inserat reservieren und Stripe-Bezahlseite öffnen. */
 export async function buyListing(env: Env, user: User, id: string): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   await requireTrader(env, user);
   if (!stripeConfigured(env)) throw new HttpError(503, 'payments_not_configured', 'Zahlungen sind noch nicht eingerichtet.');
   const l = await getListing(env, id);
@@ -624,7 +628,7 @@ interface ActionBody {
 
 /** POST /v1/market/orders/:id/:action */
 export async function orderAction(request: Request, env: Env, user: User, id: string, action: string): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const o = await getOrder(env, id);
   const role = roleOf(o, user);
   if (!(action in ACTION_HANDLERS)) throw new HttpError(404, 'not_found_error', 'Unbekannte Aktion.');
@@ -696,7 +700,7 @@ const ACTION_HANDLERS: Record<OrderAction, Handler> = {
 
 /** PUT /v1/market/orders/:id/claim-photos/:n – Reklamationsfoto (vor dem Absenden der Reklamation). */
 export async function putClaimPhoto(request: Request, env: Env, user: User, id: string, n: number): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const o = await getOrder(env, id);
   if (roleOf(o, user) !== 'buyer' || !canDo('claim', 'buyer', o.status)) throw new HttpError(409, 'conflict', 'Reklamation ist hier nicht möglich.');
   if (n < 1 || n > MARKET.maxClaimPhotos) throw new HttpError(400, 'invalid_request_error', `Höchstens ${MARKET.maxClaimPhotos} Fotos.`);
@@ -707,7 +711,7 @@ export async function putClaimPhoto(request: Request, env: Env, user: User, id: 
 
 /** GET /v1/market/orders/:id – mit Reklamation und Verlauf. */
 export async function orderDetail(env: Env, user: User, id: string): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const o = await getOrder(env, id);
   roleOf(o, user);
   const claim = await env.DB.prepare('SELECT reason, text, photo_count, seller_note, decision FROM claims WHERE order_id = ?').bind(id).first();
@@ -719,7 +723,7 @@ export async function orderDetail(env: Env, user: User, id: string): Promise<Res
 
 /** GET/POST /v1/market/orders/:id/messages – Chat je Bestellung, ohne Kontaktdaten. */
 export async function orderMessages(request: Request, env: Env, user: User, id: string): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const o = await getOrder(env, id);
   roleOf(o, user);
   if (request.method === 'POST') {
@@ -737,7 +741,7 @@ export async function orderMessages(request: Request, env: Env, user: User, id: 
 
 /** POST /v1/market/orders/:id/rating {stars, text} – nach Abschluss, je Seite einmal. */
 export async function rateOrder(request: Request, env: Env, user: User, id: string): Promise<Response> {
-  gate(env, user);
+  await gate(env, user);
   const o = await getOrder(env, id);
   const role = roleOf(o, user);
   if (!['released', 'paid_out'].includes(o.status)) throw new HttpError(409, 'conflict', 'Bewerten geht nach Abschluss.');

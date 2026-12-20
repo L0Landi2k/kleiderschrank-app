@@ -1,7 +1,10 @@
+import { productToExtra } from '../../src/domain/extras';
 import { childProfilesFor, PLANS, productToPlan } from '../../src/domain/plans';
 
+import { onExtraPurchase } from './extras';
+
 import { addCredit } from './guard';
-import { recordBilling } from './metrics';
+import { recordBilling, recordRevenue } from './metrics';
 import { onPaidEnd, onPayment } from './rewards';
 import { HttpError, json, readJson, safeEqual, type Env } from './http';
 
@@ -32,6 +35,9 @@ interface RevenueCatEvent {
   event_timestamp_ms?: number;
   /** TRIAL = Gratis-Probezeit, INTRO = Einführungspreis, NORMAL = regulär bezahlt. */
   period_type?: string;
+  /** Store-Transaktion (Einmalkäufe: gleich bei Kauf und Erstattung). */
+  transaction_id?: string;
+  original_transaction_id?: string;
   /** TRANSFER: Käufe wandern von diesen Konten … */
   transferred_from?: string[];
   /** … zu diesen (z. B. „Käufe wiederherstellen“ nach Neuinstallation ohne Wiederherstellungscode). */
@@ -66,6 +72,14 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
   const userId = ids[0];
   const at = event.event_timestamp_ms ?? Date.now();
 
+  // Zusatzkäufe (Anproben-Paket, Modell-Wechsel, Abo verschenken): eigene Buchung in extras.ts, kein Abo-Wechsel.
+  const extra = productToExtra(event.product_id);
+  if (extra && event.product_id) {
+    // Kennzahlen: Erlös der Zusatzkäufe getrennt vom Abo (Stufe „extra“).
+    await recordRevenue(env, eventNetUsd(event), 'extra', at);
+    return json(200, await onExtraPurchase(env, event, userId, event.product_id, extra, eventNetUsd(event)));
+  }
+
   // Kostenkonto: Jeder Geldfluss (Kauf, Verlängerung, Erstattung) bucht den Nettoerlös, unabhängig vom Ereignistyp.
   const net = eventNetUsd(event);
   if (net !== 0) await addCredit(env, userId, net, event.id ?? `${event.type}:${userId}:${at}:${event.price}`);
@@ -74,7 +88,7 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
 
   // Kennzahlen: Probezeit, Zahlung, Rückkehr, Kündigung, Ablauf, Erlös (metrics.ts).
   const product = productToPlan(event.type === 'PRODUCT_CHANGE' ? (event.new_product_id ?? event.product_id) : event.product_id);
-  await recordBilling(env, { type: event.type, userId, at, net, plan: product?.plan, trial: event.period_type === 'TRIAL', active: ACTIVE_EVENTS.has(event.type) });
+  await recordBilling(env, { type: event.type, userId, at, net, plan: product?.plan, trial: event.period_type === 'TRIAL', active: ACTIVE_EVENTS.has(event.type) && !!product });
 
   if (ACTIVE_EVENTS.has(event.type)) {
     // Bei einem Stufenwechsel gilt das neue Produkt.

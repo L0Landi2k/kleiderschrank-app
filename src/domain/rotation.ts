@@ -33,6 +33,11 @@ export function activeGarments<T extends Pick<Garment, 'archivedAt'>>(garments: 
   return garments.filter((g) => !g.archivedAt);
 }
 
+/** Aussortiert und noch nicht verkauft (Angebot für einen späteren Marktplatz; meldet die App anonym als Zahl). */
+export function forSaleCount(garments: readonly Pick<Garment, 'archivedAt' | 'soldPrice'>[]): number {
+  return garments.filter((g) => !!g.archivedAt && g.soldPrice == null).length;
+}
+
 export function archivedGarments<T extends Pick<Garment, 'archivedAt'>>(garments: readonly T[]): T[] {
   return garments.filter((g) => !!g.archivedAt).sort((a, b) => (b.archivedAt ?? 0) - (a.archivedAt ?? 0));
 }

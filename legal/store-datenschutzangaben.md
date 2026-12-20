@@ -29,9 +29,9 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 | Fotos und Videos → **Fotos** | Ja | Nein | Erforderlich (ohne KI-Einwilligung ist die App nicht nutzbar) | App-Funktionen |
 | Personenbezogene Daten → **Sonstige Infos** (KI-Modell aus eigenem Foto, optional Foto von hinten) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate, geteilter Schrank und Vorschläge bei Partner-Verknüpfung) | Ja | Nein | Optional | App-Funktionen |
-| App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit |
+| App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung, letzter Kontakt der App, Zahl aussortierter Teile) | Ja | Nein | Erforderlich | App-Funktionen, Analysen, Betrugsprävention/Sicherheit |
 | Nachrichten → **E-Mails** (weitergeleitete Bestellmails, nur wenn Funktion aktiv) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
-| Finanzinformationen → **Kaufverlauf** (Abo über RevenueCat) | Ja | Nein | Optional | App-Funktionen, Kontoverwaltung |
+| Finanzinformationen → **Kaufverlauf** (Abo und Einmalkäufe wie Anproben-Paket oder Abo-Gutschein, über RevenueCat) | Ja | Nein | Optional | App-Funktionen, Kontoverwaltung |
 | Finanzinformationen → **Zahlungsinformationen** (nur Marktplatz, über Stripe) | erst mit Marktplatz | Nein | Optional | App-Funktionen |
 | Personenbezogene Daten → **Adresse** (nur Marktplatz-Versand) | erst mit Marktplatz | Ja (an Verkäuferin) | Optional | App-Funktionen |
 | Gerät oder andere IDs → **Geräte-/sonstige IDs** (anonyme Konto-ID, gehashte Android-ID) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit, Kontoverwaltung |
@@ -67,8 +67,8 @@ Tracking: **Nein** (kein App Tracking Transparency nötig).
 | Benutzerinhalte → **E-Mails oder Textnachrichten** (Bestellmails, wenn aktiv) | Ja | App-Funktionalität |
 | Kennungen → **Benutzer-ID** | Ja | App-Funktionalität |
 | Kennungen → **Geräte-ID** (Hash der iOS-Geräte-Kennung) | Ja | App-Funktionalität (Betrugsschutz kostenlose Kontingente) |
-| Käufe → **Kaufverlauf** | Ja | App-Funktionalität |
-| Nutzungsdaten → **Produktinteraktion** (anonyme Nutzungsstatistik, eigener Server, abschaltbar) | Ja (anonyme Konto-ID) | Analyse |
+| Käufe → **Kaufverlauf** (Abo, Einmalkäufe, Gutscheine) | Ja | App-Funktionalität |
+| Nutzungsdaten → **Produktinteraktion** (anonyme Nutzungsstatistik auf eigenem Server, abschaltbar; letzter Kontakt der App, Zahl aussortierter Teile) | Ja (anonyme Konto-ID) | Analysen |
 | Diagnose → **Absturzdaten**, **Sonstige Diagnosedaten** | Ja (Konto-ID wird mitgeschickt) [[oder Nein, falls Sentry ohne Konto-ID konfiguriert wird]] | App-Funktionalität |
 | Kontaktinformationen → **Physische Adresse**, Finanzinfos → **Zahlungsinfo** | erst mit Marktplatz | App-Funktionalität |
 

@@ -42,6 +42,8 @@ import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
 import { redeemCode } from './review';
+import { extrasRoute, extrasStatus } from './extras';
+import { adminRollout, runRolloutJobs } from './rollout';
 import { rewardsSummary, settleOwedRewards } from './rewards';
 
 /**
@@ -52,7 +54,8 @@ import { rewardsSummary, settleOwedRewards } from './rewards';
  * - Neupreis-Suche: je Marke + Art einmal für alle (Wertschätzung)
  * - Abos: Status per RevenueCat-Webhook
  * - Cloud-Sicherung: Schrank und Bilder in R2
- * - Marktplatz mit Käuferschutz (ausgeschaltet bis MARKET_ENABLED, siehe market.ts)
+ * - Marktplatz mit Käuferschutz (ausgeschaltet bis MARKET_ENABLED oder automatische Freischaltung, siehe market.ts, rollout.ts)
+ * - Zusatzkäufe: Anproben-Paket, Modell-Wechsel, Abo verschenken (ausgeschaltet bis PACKS_ENABLED/GIFT_ENABLED, siehe extras.ts)
  * - Bestellmails weiterleiten → Teile (ausgeschaltet bis MAIL_DOMAIN, siehe mail.ts)
  * - Haushalt: Partner verknüpfen, Schrank teilen, Outfits vorschlagen (siehe household.ts)
  * - Kennzahlen: anonyme Messung des Wegs bis zum Abo, Auswertung /v1/admin/metrics (siehe metrics.ts)
@@ -74,6 +77,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'POST' && path === '/v1/admin/plan') return adminSetPlan(request, env);
   // Kennzahlen: Trichter, Kohorten, Kosten, Warnungen (siehe metrics.ts)
   if (method === 'GET' && path === '/v1/admin/metrics') return adminMetrics(request, env);
+  // Automatische Freischaltung (Marktplatz ab genug Nutzerinnen), siehe rollout.ts
+  if ((method === 'GET' || method === 'POST') && path === '/v1/admin/rollout') return adminRollout(request, env);
   // Kostenschutz: Stand, Grenzwerte zur Laufzeit, Not-Aus (siehe guard.ts)
   if (path === '/v1/admin/guard') {
     if (method === 'GET') return adminGuardStatus(request, env);
@@ -112,7 +117,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const current = (await settleOwedRewards(env, me)) ? ((await getUser(env, me.id)) ?? me) : me;
       // Aktiver Tag für die Kennzahlen (anonym, ohne Inhalte).
       await recordActive(env, current);
-      return json(200, { user: current, plan: PLANS[current.plan], rewards: await rewardsSummary(env, current.id), ...(await quotaStatus(env, current)) });
+      return json(200, { user: current, plan: PLANS[current.plan], rewards: await rewardsSummary(env, current.id), extras: extrasStatus(env, current.id), ...(await quotaStatus(env, current)) });
     }
     if (method === 'DELETE') return deleteAccount(env, user);
   }
@@ -121,6 +126,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'POST' && path === '/v1/redeem') return redeemCode(request, env, user);
   if (method === 'POST' && path === '/v1/net/probe') return netProbe(request);
   if (method === 'POST' && path === '/v1/metrics') return postMetrics(request, env, user);
+  // Zusatzkäufe: Schalter und gekaufte Gutscheine (extras.ts)
+  if (method === 'GET' && path === '/v1/extras') return extrasRoute(env, user);
 
   if (method === 'POST' && path === '/v1/anthropic/v1/messages') return proxyClaude(request, env, user, ctx);
   if (method === 'GET' && path === '/v1/gemini/v1beta/models') return geminiModels(env);
@@ -232,6 +239,7 @@ export default {
     ctx.waitUntil(runPollJobs(env));
     ctx.waitUntil(runGuardJobs(env));
     ctx.waitUntil(runMetricJobs(env));
+    ctx.waitUntil(runRolloutJobs(env).then(() => undefined));
   },
   // Bestellmails über Cloudflare Email Routing (Adressen siehe wrangler.toml, `addresses`).
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {

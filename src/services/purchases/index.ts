@@ -301,3 +301,44 @@ export async function openCustomerCenter(): Promise<boolean> {
     return false;
   }
 }
+
+// ── Zusatzkäufe (Anproben-Paket, Modell-Wechsel, Abo verschenken) ───────────────────────────────────────────────
+
+type PurchasesStoreProduct = import('react-native-purchases').PurchasesStoreProduct;
+
+export interface ExtraOffer {
+  productId: string;
+  /** Preis wie im Store, in der Landeswährung. */
+  priceString: string;
+  product: PurchasesStoreProduct;
+}
+
+/**
+ * Einmalkäufe aus dem Store (verbrauchbar). Gebucht wird auf dem Server per Webhook (server/src/extras.ts);
+ * nach dem Kauf fragt die App /v1/me bzw. /v1/extras neu ab. Fehlt ein Produkt im Store, fehlt es hier.
+ */
+export async function loadExtraOffers(productIds: readonly string[]): Promise<ExtraOffer[]> {
+  const rc = lib();
+  if (!rc || !configuredFor || !productIds.length) return [];
+  try {
+    const products = await rc.default.getProducts([...productIds], rc.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+    return products.map((product) => ({ productId: product.identifier, priceString: product.priceString, product }));
+  } catch (e) {
+    reportError(e, 'purchases.extras');
+    return [];
+  }
+}
+
+export async function purchaseExtra(offer: ExtraOffer): Promise<PurchaseOutcome> {
+  const rc = lib();
+  if (!rc) return { status: 'error', message: t('Käufe sind in dieser Version noch nicht möglich.') };
+  try {
+    await rc.default.purchaseStoreProduct(offer.product);
+    return { status: 'ok' };
+  } catch (e) {
+    if ((e as { userCancelled?: boolean } | null)?.userCancelled) return { status: 'cancelled' };
+    reportError(e, 'purchases.extras.buy');
+    const message = e instanceof Error && e.message ? e.message : t('Der Kauf hat nicht geklappt. Bitte später noch einmal versuchen.');
+    return { status: 'error', message };
+  }
+}
