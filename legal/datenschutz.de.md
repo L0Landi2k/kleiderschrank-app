@@ -345,8 +345,7 @@ dann sendet die App keine Schritte mehr. Aktive Tage und Abo-Ereignisse fallen b
 gezählt. Aktive Tage werden nach 400 Tagen gelöscht, alles mit Kontobezug spätestens mit dem Konto; Tagessummen bleiben ohne Kontobezug.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer nützlichen, wirtschaftlich tragfähigen App) und
-  § 25 Abs. 2 Nr. 2 TDDDG für das Senden aus der App. [[Vom Anwalt prüfen lassen: ggf. Einwilligung nach § 25 Abs. 1 TDDDG nötig;
-  dann den Schalter im Einwilligungsdialog ohne Vorauswahl anzeigen.]]
+  § 25 Abs. 2 Nr. 2 TDDDG für das Senden aus der App.
 
 ## 4. Empfänger und Übermittlung in Drittländer
 

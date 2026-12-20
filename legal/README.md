@@ -36,6 +36,8 @@ Die Shop-Texte von ModernMasterpieces sind Shopify-Standardtexte und taugten nur
 
 1. § 25 Abs. 2 Nr. 2 TDDDG: reicht er für den Geräte-Hash (Gerätebindung der kostenlosen Kontingente) und für Sentry mit Schalter „an“, oder braucht es
    eine Einwilligung (dann Schalter standardmäßig aus)?
+   Gleiche Frage für die anonyme Nutzungsstatistik (Datenschutz 3.20, Schalter „Nutzung anonym auswerten“, Standard an): reicht § 25 Abs. 2 Nr. 2
+   TDDDG, oder braucht es eine Einwilligung nach § 25 Abs. 1 (dann Schalter im Einwilligungsdialog ohne Vorauswahl)?
 2. Kopplungsverbot Art. 7 Abs. 4 DSGVO: App ohne KI-Einwilligung nicht nutzbar (PR 45).
 3. Widerrufsrecht und § 356a BGB (Widerrufsbutton) bei Abos über App Store/Google Play; § 309 Nr. 9 BGB bei Jahresabos.
 4. „Faire Nutzung“/Kostengrenze transparent genug (§ 307 Abs. 1 S. 2 BGB)?
