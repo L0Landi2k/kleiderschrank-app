@@ -37,7 +37,8 @@ Logik: `src/domain/offers.ts`, Kauf: `src/services/purchases`, Server-Belohnunge
    Preis von Plus 49,99 € bzw. Premium 84,99 €.
    - Google Play: an `plus_yearly` und `premium_yearly` je ein Angebot mit Tag `jahreswechsel` (Einführungspreis für einen Zeitraum,
      Berechtigung „Entwickler-bestimmt“).
-   - App Store: Werbeangebot (Promotional Offer) mit Kennung `jahreswechsel` an beiden Jahresabos; in RevenueCat den
+   - App Store: Werbeangebot (Promotional Offer) mit Kennung `jahreswechsel` (Plus) bzw. `jahreswechsel_premium` (Kennungen müssen
+     in der ganzen App eindeutig sein; die App erkennt `<kennung>_…`); in RevenueCat den
      In-App-Purchase-Schlüssel (`.p8`) hinterlegen, sonst kann das SDK Werbeangebote nicht signieren.
 2. **Einladung** (Eingeladene: 1 Monat Plus gratis; Einladende: 1 Gratismonat, sobald die Freundin zahlt, höchstens 10-mal):
    - Google Play: an `plus_monthly` ein Angebot mit Tag `einladung` (kostenloser Zeitraum 1 Monat, „Entwickler-bestimmt“).
@@ -53,7 +54,8 @@ Logik: `src/domain/offers.ts`, Kauf: `src/services/purchases`, Server-Belohnunge
    - Google Play: an `plus_monthly` ein Angebot mit Tag `rueckkehr` (Einführungspreis 1,99 € für 1 Monat, Berechtigung „Rückgewinnung“).
    - App Store: Rückgewinnungsangebot (Win-back Offer) für `plus_monthly`, Kennung `rueckkehr`, 1,99 € für 1 Monat.
 5. **Kündigungsangebot** (2 Monate zum halben Preis): RevenueCat → Customer Center einrichten (Kündigungs-Umfrage mit „Zu teuer“ →
-   Werbeangebot). Google: Angebot mit Tag `halbpreis`, App Store: Werbeangebot `halbpreis`, je 50 % für 2 Monate an den Monatsabos.
+   Werbeangebot). Google: Angebot mit Tag `halbpreis`, App Store: Werbeangebot `halbpreis` (Plus) bzw. `halbpreis_<stufe>`, je 50 % für 2 Monate an den Monatsabos.
+   Rückgewinnungsangebot und eigener Angebotscode lassen sich bei Apple erst anlegen, wenn die Abos genehmigt sind (nach der ersten Prüfung).
    Die App öffnet das Customer Center unter Abo → „Abo verwalten“ (ab der nächsten App-Version mit `react-native-purchases-ui` 11.1, passend zu `react-native-purchases`;
    ältere Apps landen wie bisher in der Store-Verwaltung).
 

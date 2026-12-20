@@ -184,6 +184,14 @@ export interface SpecialOffer {
   winBack?: PurchasesWinBackOffer;
 }
 
+/**
+ * Apple verlangt Angebots-Kennungen, die in der ganzen App eindeutig sind. Darum heißen sie am zweiten Abo
+ * `<kennung>_<stufe>` (z. B. `jahreswechsel_premium`); beides gilt als dasselbe Angebot.
+ */
+function matchesOfferId(id: string | null | undefined, tag: string): boolean {
+  return !!id && (id === tag || id.startsWith(`${tag}_`));
+}
+
 const TAG: Record<SpecialOfferKind, string> = { yearlySwitch: STORE_OFFER_IDS.yearlySwitch, invite: STORE_OFFER_IDS.invite, winBack: STORE_OFFER_IDS.winBack };
 
 /** Angebot für Stufe und Laufzeit suchen (z. B. Jahresabo-Wechsel: `plus`, `year`). */
@@ -203,10 +211,10 @@ export async function loadSpecialOffer(kind: SpecialOfferKind, plan: PlanId, per
     }
     if (kind === 'winBack') {
       const offers = await rc.default.getEligibleWinBackOffersForPackage(offer.pkg).catch(() => undefined);
-      const winBack = offers?.find((o) => o.identifier === tag);
+      const winBack = offers?.find((o) => matchesOfferId(o.identifier, tag));
       return winBack ? { kind, offer, winBack, priceString: winBack.priceString, fullPriceString: product.priceString } : null;
     }
-    const discount = product.discounts?.find((d) => d.identifier === tag);
+    const discount = product.discounts?.find((d) => matchesOfferId(d.identifier, tag));
     return discount ? { kind, offer, discount, priceString: discount.priceString, fullPriceString: product.priceString } : null;
   } catch (e) {
     reportError(e, 'purchases.special');
