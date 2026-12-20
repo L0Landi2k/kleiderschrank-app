@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, TextLink, Txt } from '@/components/ui';
-import { t } from '@/i18n';
+import { PLANS } from '@/domain/plans';
+import { locale, t } from '@/i18n';
 import { BackendError, redeemCode } from '@/services/backend/api';
 import { useAccount } from '@/store/account';
 import { colors, radius, spacing, type as typo } from '@/theme';
 
 /**
- * „Code einlösen“ im Profil: für Prüferinnen der Stores (Premium ohne Kauf, siehe server/src/review.ts).
+ * „Code einlösen“ im Profil: Gutscheine (verschenktes Abo, server/src/extras.ts) und Prüfer-Codes der Stores
+ * (Premium ohne Kauf, server/src/review.ts).
  * Unauffällig als Textlink; das Feld erscheint erst nach dem Antippen.
  */
 export function RedeemCode() {
@@ -22,13 +24,16 @@ export function RedeemCode() {
     setBusy(true);
     setMessage(null);
     try {
-      await redeemCode(code);
+      const res = await redeemCode(code);
       await useAccount.getState().refresh();
-      setMessage({ ok: true, text: t('Code eingelöst. Premium ist jetzt freigeschaltet.') });
+      const until = new Date(res.expiresAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+      setMessage({
+        ok: true,
+        text: res.gift ? t('Gutschein eingelöst. {plan} läuft jetzt bis {date}. Viel Freude!', { plan: PLANS[res.plan]?.label ?? res.plan, date: until }) : t('Code eingelöst. Premium ist jetzt freigeschaltet.'),
+      });
       setCode('');
     } catch (e) {
-      const invalid = e instanceof BackendError && (e.type === 'invalid_code' || e.status === 404);
-      setMessage({ ok: false, text: invalid ? t('Dieser Code ist nicht gültig.') : e instanceof Error ? e.message : t('Das hat nicht geklappt. Bitte später noch einmal.') });
+      setMessage({ ok: false, text: redeemErrorText(e) });
     } finally {
       setBusy(false);
     }
@@ -63,6 +68,17 @@ export function RedeemCode() {
       ) : null}
     </View>
   );
+}
+
+function redeemErrorText(e: unknown): string {
+  if (e instanceof BackendError) {
+    if (e.type === 'already_subscribed') return t('Du hast gerade ein Abo. Löse den Gutschein ein, wenn es abgelaufen ist, oder verschenke ihn weiter.');
+    if (e.status === 429) return t('Zu viele falsche Codes. Bitte morgen noch einmal versuchen.');
+    if (e.status === 409) return t('Dieser Gutschein wurde schon eingelöst.');
+    if (e.status === 410) return t('Dieser Gutschein ist abgelaufen.');
+    if (e.type === 'invalid_code' || e.status === 404) return t('Dieser Code ist nicht gültig.');
+  }
+  return e instanceof Error ? e.message : t('Das hat nicht geklappt. Bitte später noch einmal.');
 }
 
 const styles = StyleSheet.create({

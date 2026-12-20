@@ -49,3 +49,15 @@ export function customerCenterAvailable(): boolean {
 export async function openCustomerCenter(): Promise<boolean> {
   return false;
 }
+
+export interface ExtraOffer {
+  productId: string;
+  priceString: string;
+  product: unknown;
+}
+export async function loadExtraOffers(_productIds: readonly string[]): Promise<ExtraOffer[]> {
+  return [];
+}
+export async function purchaseExtra(_offer: ExtraOffer): Promise<PurchaseOutcome> {
+  return { status: 'cancelled' };
+}

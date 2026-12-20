@@ -33,7 +33,10 @@ Für alle Fragen zum Datenschutz erreichst du uns unter support@tuckly.de.
 
 Beim ersten Start erzeugt die App ein Konto mit zufälliger Kennung (z. B. `u_…`) und einem geheimen Zugangsschlüssel, der im sicheren
 Speicher deines Geräts liegt. Auf unserem Server speichern wir: Kontokennung, Hash des Zugangsschlüssels, Erstellungsdatum, Abo-Stufe
-und -Laufzeit, Probezeit-Stand, Zählerstände (z. B. Zahl der erkannten Teile, Anproben) und die Kosten der KI-Aufrufe.
+und -Laufzeit, Probezeit-Stand, Zählerstände (z. B. Zahl der erkannten Teile, Anproben), die Kosten der KI-Aufrufe, den Zeitpunkt
+des letzten Kontakts der App (auf 6 Stunden genau) und die Zahl deiner aussortierten, noch nicht verkauften Teile (nur die Zahl, ohne
+Angaben zu den Teilen). Die beiden letzten Werte nutzen wir nur zusammengefasst, um zu entscheiden, ab wann sich Funktionen wie der
+Marktplatz lohnen.
 
 Damit die kostenlosen Kontingente nur einmal je Gerät genutzt werden können, übermittelt die App eine Gerätekennung
 (Android: Android-ID; iOS: eine zufällige, nur auf diesem Gerät gespeicherte Kennung). Auf dem Server speichern wir davon **nur einen
@@ -114,6 +117,10 @@ automatisch nach ihrem Zeitfenster.
 Abos kaufst du über den App Store (Apple) bzw. Google Play. Die Zahlung wickeln Apple bzw. Google ab; wir erhalten **keine
 Zahlungsdaten** (keine Karten- oder Kontonummern). Zur Verwaltung der Abos nutzen wir **RevenueCat, Inc.** (USA). RevenueCat erhält von
 der App deine anonyme Kontokennung und die Kaufbelege der Stores und meldet uns Abo-Stufe, Laufzeit, Preis und Erstattungen.
+
+Das gilt auch für Einmalkäufe (Anproben-Paket, Modell-Wechsel, Abo-Gutschein). Für einen Gutschein speichern wir den Code, das Konto,
+das ihn gekauft hat, und das Konto, das ihn einlöst, mit Zeitpunkt. Löschst du dein Konto, entfernen wir den Bezug zu deinem Konto;
+ein verschenkter, noch nicht eingelöster Code bleibt für die Beschenkte einlösbar.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag), Art. 6 Abs. 1 lit. c DSGVO (steuerliche Aufbewahrung).
 - Mit RevenueCat gelten dessen Bedingungen zur Auftragsverarbeitung (Art. 28 DSGVO).

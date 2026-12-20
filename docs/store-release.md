@@ -59,6 +59,53 @@ Logik: `src/domain/offers.ts`, Kauf: `src/services/purchases`, Server-Belohnunge
 
 Kostproben (erster Koffer, drei Vorschläge, Wochenplan, Schrankwert) und die 8 Hinweise brauchen nichts im Store.
 
+### 2b. Zusatzkäufe (Anproben-Paket, Modell-Wechsel, Abo verschenken)
+
+Gebaut und ausgeschaltet (`PACKS_ENABLED`, `GIFT_ENABLED` in `server/wrangler.toml`; Vorab-Test: Konto-IDs in `EXTRAS_TESTERS`).
+Logik: `src/domain/extras.ts`, Kauf: `src/services/purchases` (`loadExtraOffers`/`purchaseExtra`), Buchung: `server/src/extras.ts`.
+Alles **verbrauchbare Einmalkäufe** (Google Play: „In-App-Produkt“, App Store: „Consumable“), **Produkt-IDs genau so**:
+
+| Produkt-ID | Was | DE und Euro-Länder | Polen | Türkei | UK | USA |
+|---|---|---|---|---|---|---|
+| `pack_tryons_20` | 20 Extra-Anproben (verfallen nicht, erst nach dem Monatskontingent) | 2,99 € | 13,99 zł | 169,99 TL | 2,49 £ | 2,99 $ |
+| `pack_avatar_change` | ein zusätzlicher Modell-Wechsel | 9,99 € | 46,99 zł | 559,99 TL | 8,49 £ | 9,99 $ |
+| `gift_plus_3m` | Gutschein 3 Monate Plus | 19,99 € | 94,99 zł | 1.119,99 TL | 16,99 £ | 19,99 $ |
+| `gift_plus_12m` | Gutschein 1 Jahr Plus | 59,99 € | 275,99 zł | 3.329,99 TL | 50,99 £ | 53,99 $ |
+| `gift_premium_12m` | Gutschein 1 Jahr Premium | 99,99 € | 458,99 zł | 5.549,99 TL | 84,99 £ | 89,99 $ |
+
+1. Produkte in beiden Stores anlegen und in RevenueCat importieren (kein Offering nötig, die App fragt per Produkt-ID).
+2. Der vorhandene Webhook reicht: RevenueCat meldet den Kauf (`NON_RENEWING_PURCHASE`), der Server bucht genau einmal je
+   Transaktion; Erstattung (`CANCELLATION`, negativer Preis) nimmt Unverbrauchtes zurück bzw. macht offene Gutscheine ungültig.
+3. Pakete erscheinen nur für Abonnentinnen (Abo-Seite, unter der Anprobe, wenn die Anproben verbraucht sind). Gutscheine kann jede kaufen;
+   der Code (`TG-XXXXX-XXXXX`, ein Jahr gültig) steht danach auf der Abo-Seite zum Teilen und wird unter „Code einlösen“ eingelöst.
+   Ein laufendes Store-Abo geht vor (Einlösen erst nach Ablauf), ein laufendes Geschenk derselben Stufe wird verlängert.
+4. Danach `PACKS_ENABLED = "1"` bzw. `GIFT_ENABLED = "1"` setzen (Server-Deploy, kein App-Update nötig).
+
+### 2c. Länderpreise (Stand 20.12.2026, Kurse EZB 18.12.)
+
+Euro-Länder zahlen die deutschen Preise. Polen, Türkei, UK und USA bekommen eigene Preise mit ähnlicher Marge wie Deutschland.
+In Google Play **nicht** die vorgeschlagenen „lokalen Preise“ übernehmen (in TR/PL oft weit darunter). Türkische Preise jedes
+Vierteljahr prüfen (Lira verliert schnell an Wert). Alle anderen Länder rechnen die Stores vom Euro-Preis um.
+
+| Land | Plus Monat | Plus Jahr | Premium Monat | Premium Jahr | Familie Monat | Familie Jahr |
+|---|---|---|---|---|---|---|
+| Deutschland und Euro-Länder | 6,99 € | 59,99 € | 10,99 € | 99,99 € | 12,99 € | 109,99 € |
+| Polen | 32,99 zł | 275,99 zł | 50,99 zł | 458,99 zł | 59,99 zł | 504,99 zł |
+| Türkei | 389,99 TL | 3.329,99 TL | 609,99 TL | 5.549,99 TL | 729,99 TL | 6.109,99 TL |
+| UK | 5,99 £ | 50,99 £ | 9,99 £ | 84,99 £ | 10,99 £ | 92,99 £ |
+| USA (zzgl. Sales Tax) | 6,99 $ | 53,99 $ | 9,99 $ | 89,99 $ | 11,99 $ | 98,99 $ |
+
+### 2d. Marktplatz schaltet sich selbst ein
+
+`server/src/rollout.ts` (Regeln `src/domain/rollout.ts`): Der Zeitjob misst einmal am Tag die aktiven Konten (letzte 30 Tage) und die
+aussortierten, noch nicht verkauften Teile. Sind es an **7 Tagen in Folge mindestens 5.000 aktive Konten und 1.000 Teile**, schaltet der
+Server den Marktplatz zur Laufzeit ein (ohne Deploy) und schickt eine Nachricht an `ALERT_WEBHOOK_URL`. Fehlen `STRIPE_SECRET_KEY` oder
+`STRIPE_WEBHOOK_SECRET`, kommt nur die Nachricht (einmal pro Woche) und der Marktplatz bleibt aus, bis sie gesetzt sind.
+- Stand: `GET /v1/admin/rollout` (ADMIN_TOKEN). Von Hand: `POST /v1/admin/rollout {"feature":"market","enabled":false}` (bleibt dann aus)
+  bzw. `{"run":true}` für einen sofortigen Tageslauf.
+- `ROLLOUT_AUTO = "0"`: nur melden, nie selbst einschalten.
+- Weitere Funktionen nach demselben Muster: Eintrag in `ROLLOUT_RULES` und je ein Fall in `missingFor`/`alreadyOn`.
+
 ## 3. Store-Builds (EAS)
 
 Workflow **Actions → „Store-Build (Play / App Store)“** von Hand starten (Plattform wählen, optional „einreichen“).

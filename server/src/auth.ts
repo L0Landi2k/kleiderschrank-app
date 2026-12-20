@@ -3,6 +3,7 @@ import { PLANS, type BillingPeriod, type PlanId } from '../../src/domain/plans';
 
 import { guardConfig, logEvent } from './guard';
 import { HttpError, json, randomToken, readJson, sha256, type Env } from './http';
+import { touchLastSeen } from './rollout';
 import { deleteAccountStatements as pollStatements } from './polls';
 import { deleteRewardStatements } from './rewards';
 
@@ -56,6 +57,7 @@ interface UserRow {
   gift_kind?: string | null;
   paid_since?: number | null;
   paid_ended_at?: number | null;
+  last_seen_at?: number | null;
 }
 
 /**
@@ -92,7 +94,7 @@ export function toUser(row: UserRow, env?: Pick<Env, 'AUTO_TRIAL_DAYS'>, now = D
   };
 }
 
-const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash, store_trial, family_children, gift_until, gift_kind, paid_since, paid_ended_at';
+const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash, store_trial, family_children, gift_until, gift_kind, paid_since, paid_ended_at, last_seen_at';
 
 /** Neue Konten je IP-Adresse und Tag, ab denen keine neue Testphase mehr vergeben wird (WLAN-Haushalte bleiben weit darunter). */
 export const SIGNUPS_PER_IP_DAY = 20;
@@ -149,6 +151,8 @@ export async function authenticate(request: Request, env: Env): Promise<User> {
   if (!token.startsWith('ks_')) throw new HttpError(401, 'authentication_error', 'Nicht angemeldet.');
   const row = await env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE token_hash = ?`).bind(await sha256(token)).first<UserRow>();
   if (!row) throw new HttpError(401, 'authentication_error', 'Anmeldung abgelaufen. Bitte die App neu starten.');
+  // Aktive Konten für die automatische Freischaltung (rollout.ts).
+  await touchLastSeen(env, row.id, row.last_seen_at);
   return withFamilyPlan(env, toUser(row, env));
 }
 
@@ -313,6 +317,10 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     // Abstimmungen und Einladungen (Bilder liegen unter <konto-id>/polls/ und sind oben schon weg).
     ...pollStatements(env, user.id),
     ...deleteRewardStatements(env, user.id),
+    // Zusatzkäufe: Käufe vergessen; verschenkte, noch offene Gutscheine bleiben für die Beschenkte einlösbar (ohne Konto-Bezug).
+    env.DB.prepare('DELETE FROM extra_purchases WHERE user_id = ?').bind(user.id),
+    env.DB.prepare("UPDATE gift_codes SET buyer_id = '' WHERE buyer_id = ?").bind(user.id),
+    env.DB.prepare("UPDATE gift_codes SET redeemed_by = '' WHERE redeemed_by = ?").bind(user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
   ]);
   return json(200, { deleted: true });
