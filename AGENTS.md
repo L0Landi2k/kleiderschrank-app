@@ -192,6 +192,14 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Gratismonate (`server/src/rewards.ts`, Migration 0016): Eingeladene (Store-Angebot `einladung`), Einladende bei erster Zahlung der Freundin
   (höchstens 10, laufendes Abo per RevenueCat-API verlängern, sonst `gift_until` = Plus mit Probe-Mengen), Partner beim kostenlosen Beitritt
   (einmal je Gerät). Schalter `REFERRAL_GIFT_MONTH`. Einrichtung: `docs/store-release.md` Abschnitt 2a.
+- Zusatzkäufe (`src/domain/extras.ts`, Server `server/src/extras.ts`, Migration 0017, Anzeige `src/components/account/ExtrasSection.tsx`):
+  verbrauchbare Einmalkäufe `pack_tryons_20` (2,99 €, `bonusTryOns`), `pack_avatar_change` (9,99 €, `bonusAvatars`), Gutscheine
+  `gift_plus_3m|gift_plus_12m|gift_premium_12m` (Code `TG-…`, Einlösen über `/v1/redeem`, Store-Abo geht vor). Buchung per RevenueCat-Webhook
+  je Transaktion einmal, Erstattung nimmt zurück. Schalter `PACKS_ENABLED`/`GIFT_ENABLED` (oder `EXTRAS_TESTERS`), `/v1/me` meldet `extras`.
+- Automatische Freischaltung (`src/domain/rollout.ts`, `server/src/rollout.ts`): Zeitjob misst täglich aktive Konten (`users.last_seen_at`,
+  30 Tage) und aussortierte, unverkaufte Teile (`for_sale`, App meldet die Zahl beim Schrank-Abgleich); Marktplatz ab 5.000 an 7 Tagen in Folge
+  + 1.000 Teile → Laufzeit-Schalter `rollout_state` + Nachricht (ohne Stripe-Secrets nur Nachricht). `ROLLOUT_AUTO = "0"` = nur melden,
+  Stand/von Hand: `/v1/admin/rollout`. `marketEnabledFor` ist dadurch async.
 - Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
   eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.
 - Hinweise (`src/domain/nudges.ts`, `src/services/reminders/nudges.ts`): 8 lokale Arten (Probezeit-Ende, Reise, Termin, Wetterumschwung, Serie,

@@ -1,4 +1,7 @@
+import { productToExtra } from '../../src/domain/extras';
 import { childProfilesFor, PLANS, productToPlan } from '../../src/domain/plans';
+
+import { onExtraPurchase } from './extras';
 
 import { addCredit } from './guard';
 import { onPaidEnd, onPayment } from './rewards';
@@ -31,6 +34,9 @@ interface RevenueCatEvent {
   event_timestamp_ms?: number;
   /** TRIAL = Gratis-Probezeit, INTRO = Einführungspreis, NORMAL = regulär bezahlt. */
   period_type?: string;
+  /** Store-Transaktion (Einmalkäufe: gleich bei Kauf und Erstattung). */
+  transaction_id?: string;
+  original_transaction_id?: string;
   /** TRANSFER: Käufe wandern von diesen Konten … */
   transferred_from?: string[];
   /** … zu diesen (z. B. „Käufe wiederherstellen“ nach Neuinstallation ohne Wiederherstellungscode). */
@@ -64,6 +70,10 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
   if (!ids.length) return json(200, { ignored: 'unknown user' });
   const userId = ids[0];
   const at = event.event_timestamp_ms ?? Date.now();
+
+  // Zusatzkäufe (Anproben-Paket, Modell-Wechsel, Abo verschenken): eigene Buchung in extras.ts, kein Abo-Wechsel.
+  const extra = productToExtra(event.product_id);
+  if (extra && event.product_id) return json(200, await onExtraPurchase(env, event, userId, event.product_id, extra, eventNetUsd(event)));
 
   // Kostenkonto: Jeder Geldfluss (Kauf, Verlängerung, Erstattung) bucht den Nettoerlös, unabhängig vom Ereignistyp.
   const net = eventNetUsd(event);
