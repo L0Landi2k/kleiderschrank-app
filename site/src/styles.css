@@ -414,3 +414,13 @@ nav a:not(.pill):hover { color: var(--ink); }
 @media (max-width: 1000px) { .price-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) { .family-grid { grid-template-columns: 1fr; } .family, .prices { padding: 80px 0; } }
 @media (max-width: 640px) { .price-grid { grid-template-columns: 1fr; } .fam-card { padding: 26px 22px; } .price-card .per { min-height: 0; } }
+
+/* Einwilligungs-Banner (consent.js) */
+.consent { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 50; max-width: 720px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; box-shadow: 0 18px 50px rgba(20,20,20,.16); font-size: 15px; line-height: 1.55; color: var(--muted); }
+.consent strong { color: var(--ink); }
+.consent a { color: var(--ink); }
+.consent-row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.consent-row .pill { flex: 1 1 140px; padding: 0 14px; }
+@media (max-width: 520px) { .consent { padding: 16px; font-size: 14px; bottom: 10px; left: 10px; right: 10px; } }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; min-height: 44px; }
+.linkbtn:hover { color: var(--ink); }

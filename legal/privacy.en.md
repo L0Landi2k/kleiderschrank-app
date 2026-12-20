@@ -1,6 +1,6 @@
 # Privacy Policy for the Tuckly app
 
-Last updated: 13 December 2026
+Last updated: 20 December 2026
 
 This policy applies to the app "Tuckly: Smart Wardrobe" (Android, iOS, web version), the browser extension "Tuckly – Send to try-on",
 the public poll pages of Tuckly and the website tuckly.de.
@@ -185,8 +185,32 @@ Corporation B.V., Utrecht, Netherlands).
 
 The website is delivered via Cloudflare (Cloudflare Workers). When you visit it, Cloudflare processes technically necessary connection
 data (IP address, time, page requested, browser identifier) to deliver the page and protect it against attacks (Art. 6(1)(f) GDPR).
-We use no cookies, no analytics or advertising tools and load no third-party content (not even fonts), so there is no consent banner.
-We do not analyse this data; Cloudflare keeps it only briefly under its own rules.
+Cloudflare keeps it only briefly under its own rules. Fonts and images are loaded from our own server.
+
+#### Cookie-free visitor counting
+
+To know how many people visit the website and where they come from, we count each page view in our database at Cloudflare (D1): time,
+page, source (the domain of the referring page, e.g. google.de, campaign parameters in the link such as `utm_source`, and the app if you open
+the page inside Instagram or TikTok), country, region and city (derived by Cloudflare from the IP address), device type, operating system,
+browser and preferred language. We do not store the IP address itself. To count visitors per day we compute a shortened hash of IP address,
+browser identifier and a random key that we delete after one day; it cannot be traced back to you and does not allow recognising you across
+days. If you join the waitlist, we store this daily hash with your entry to see which source brings sign-ups. We set no cookies for this and
+read nothing from your device. Legal basis is our legitimate interest in improving our website and advertising (Art. 6(1)(f) GDPR). Entries
+are deleted after 14 months.
+
+#### Google Analytics (only with consent)
+
+If you choose "Alle akzeptieren" (accept all) in the notice on the website, we use Google Analytics 4 by Google Ireland Limited (Gordon House,
+Barrow Street, Dublin 4, Ireland). Google sets cookies (e.g. `_ga`, up to 2 years) and processes your IP address (truncated in the EU, not
+stored), device and browser data, approximate location, pages viewed, time on page, source and events such as joining the waitlist. With
+**Google Signals**, Google links this data with information from Google accounts of people who are signed in and have allowed personalised
+ads; we only receive aggregated, estimated figures on age groups, gender and interests of our visitors, never about individuals. Purpose:
+understanding who is interested in Tuckly, improving the website and targeting our advertising. Legal basis is your consent (Art. 6(1)(a) GDPR,
+§ 25(1) TDDDG). Without consent the website loads nothing from Google. Google may transfer data to the USA; Google LLC is certified under
+the EU-US Data Privacy Framework (Art. 45 GDPR). We have concluded Google's data processing terms. Analytics data is deleted after 14 months.
+You can withdraw your consent at any time via "Cookie-Einstellungen" at the bottom of every page; the Google cookies are then deleted. You can
+view and delete your activity stored by Google at https://myactivity.google.com and turn off personalised ads at https://adssettings.google.com.
+We store your choice itself in your browser's storage (not a cookie) for 12 months.
 
 #### Waitlist
 
@@ -257,6 +281,7 @@ Clauses** (Art. 46(2)(c) GDPR).
 - Child profiles: until you remove the profile or delete your account.
 - Waitlist: until you unsubscribe, at the latest 6 months after the launch message.
 - Usage statistics: active days 400 days, account-linked steps until the account is deleted, daily totals without account link indefinitely.
+- Website visitor counting and Google Analytics: 14 months.
 - Abuse log: 90 days. Hashes of known devices: as long as free quotas are offered.
 - AI providers: see 3.3. Billing data: statutory periods (up to 10 years).
 

@@ -144,7 +144,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Dienstleister oder längere Speicherung = im selben PR `legal/datenschutz.de.md`, `privacy.en.md` und `store-datenschutzangaben.md` anpassen.
 - Landingpage (`site/`, Worker `tuckly-site`, Workflow `site.yml`): Startseite + Warteliste (`site/worker.ts`, Tabelle `waitlist` in derselben D1,
   Migration 0012), Rechtsseiten werden aus `legal/*.md` gebaut (`/datenschutz`, `/nutzungsbedingungen`, `/impressum`, `/konto-loeschen`).
-  Live auf tuckly.de (indexiert). Blog (`/blog`, früher `/ratgeber` → 301 in `worker.ts`): Markdown mit Kopf (title, description, date,
+  Live auf tuckly.de (indexiert). Besucherzählung ohne Cookies im Worker (`site/visits.ts`, Tabelle `site_visits`, Migration 0020, `run_worker_first`),
+  Bericht per Workflow „Website: Besucherzahlen“ (`tools/site-stats/report.mjs`); Google Analytics (G-FSN78MWDBR, Google-Signale) nur nach „Alle akzeptieren“ im Banner (`site/src/consent.js`). Blog (`/blog`, früher `/ratgeber` → 301 in `worker.ts`): Markdown mit Kopf (title, description, date,
   category, image, imageAlt) in `site/src/blog/`, Bilder `site/src/img/blog/<slug>/` (WebP, `tools/blog/bild.mjs` = Gemini), Datum in der
   Zukunft = geplant (site.yml baut täglich), Prüfung `node tools/blog/pruefen.mjs`, PRs „Blog: …“ nur mit Blog-Dateien merged `blog-publish.yml` selbst (Bilder aus `bilder.json`); Redaktion/Plan/Wochenaufgabe in `marketing/redaktion/`,
   Social-Pakete in `marketing/social/`. Seiten, Sitemap, RSS und BlogPosting-JSON-LD baut `site/build.mjs`; FAQ der Startseite steht dort als Liste `FAQ` (HTML + FAQPage). Bewegung in
