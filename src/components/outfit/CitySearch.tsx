@@ -26,14 +26,17 @@ export function CitySearch({
   placeholder = t('Stadt, z. B. Köln'),
   label = t('Ort suchen'),
   autoFocus,
+  initialQuery = '',
 }: {
   onChoose: (city: WeatherCity) => void;
   testPrefix: string;
   placeholder?: string;
   label?: string;
   autoFocus?: boolean;
+  /** Vorbelegter Suchbegriff (z. B. Ortsname aus einer geteilten Buchung). */
+  initialQuery?: string;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [search, setSearch] = useState<SearchState>({ phase: 'idle' });
   const [retry, setRetry] = useState(0);
 

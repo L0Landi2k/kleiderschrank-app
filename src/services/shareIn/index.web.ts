@@ -1,6 +1,6 @@
 /** Web: Teilen aus anderen Apps gibt es hier nicht. */
 
-export type SharedInput = { kind: 'image'; uri: string } | { kind: 'link'; url: string; text?: string };
+export type SharedInput = { kind: 'image'; uri: string } | { kind: 'link'; url: string; text?: string } | { kind: 'text'; text: string };
 
 export const MAX_SHARED_IMAGES = 5;
 

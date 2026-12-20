@@ -19,6 +19,7 @@ import {
 } from '../../src/domain/mailImport';
 import { answerText } from '../../src/domain/newPrice';
 import { periodKey, planHas } from '../../src/domain/plans';
+import { travelSource, tripFromJsonLd } from '../../src/domain/tripShare';
 
 import { getUser, type User } from './auth';
 import { guardBegin, type Spend } from './guard';
@@ -26,6 +27,7 @@ import { HttpError, json, randomToken, safeEqual, sha256, type Env } from './htt
 import { fetchImage, IMAGE_TYPES, MAX_IMAGE_BYTES } from './inbox';
 import { gmailVerification, orderFromJsonLd, prepareMail } from './mailText';
 import { decrement, increment } from './quota';
+import { putTripDraft } from './tripInbox';
 
 /**
  * Bestellbestätigung per Mail weiterleiten → Teile.
@@ -196,6 +198,17 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
   const verify = gmailVerification([input.from, headerFrom], subject, email.text ?? '');
   if (verify) return log({ status: 'verify', items: 0, skipped: 0 }, verify.code);
 
+  // Buchungsbestätigung (Hotel, Ferienwohnung, Flug) mit schema.org-Daten: Reise-Entwurf statt Bestellung, ohne KI.
+  const prepared = prepareMail(email.html, email.text);
+  const trip = tripFromJsonLd(prepared.jsonLd);
+  if (trip?.places.length) {
+    if (user.trialExpired || !planHas(user.plan, 'trip')) return log({ status: 'trial', items: 0, skipped: 0 });
+    const day = dayKey();
+    if (!(await increment(env, userId, 'mailTrips', day, MAIL_IMPORTS_PER_DAY))) return log({ status: 'limit', items: 0, skipped: 0 });
+    const ok = await putTripDraft(env, userId, trip);
+    return log({ status: ok ? 'trip' : 'no_order', items: 0, skipped: 0, shop: sourceOf(input.from, headerFrom) });
+  }
+
   if (user.trialExpired || !planHas(user.plan, 'mailImport')) return log({ status: 'trial', items: 0, skipped: 0 });
   const day = dayKey();
   const month = periodKey();
@@ -209,7 +222,6 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
     await decrement(env, userId, 'mailImports', month);
   };
 
-  const prepared = prepareMail(email.html, email.text);
   type Candidate = { item: MailItem; imageUrl?: string };
   let candidates: Candidate[] = [];
   let shop: string | undefined;
@@ -314,6 +326,16 @@ export async function ingestMail(env: Env, input: { userId: string; from: string
     }
   }
   return log({ status: 'ok', items, skipped, shop });
+}
+
+/** Anbieter einer Buchungsmail für das Protokoll („Booking.com“), aus der Absender-Domain. */
+function sourceOf(...from: string[]): string | undefined {
+  for (const f of from) {
+    const domain = /@([\w.-]+)/.exec(f)?.[1]?.toLowerCase();
+    const source = domain ? travelSource(`https://${domain}/`) : undefined;
+    if (source) return source;
+  }
+  return undefined;
 }
 
 type Attachment = { contentId?: string; mimeType: string; content: ArrayBuffer | Uint8Array | string };

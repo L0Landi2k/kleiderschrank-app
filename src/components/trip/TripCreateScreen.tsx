@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { CitySearch } from '@/components/outfit/CitySearch';
 import { Button, Chip, EmptyState, Notice, Screen, SectionTitle, TextLink, Txt, type IconName } from '@/components/ui';
@@ -13,6 +13,7 @@ import { occasionLabel } from '@/domain/occasions';
 import { addDays } from '@/domain/rotation';
 import { TRIP_MAX_DAYS, tripDates, tripLength } from '@/domain/trip';
 import { MAX_STOPS } from '@/domain/tripStops';
+import { sanitizeTripPrefill, type TripPrefill } from '@/domain/tripShare';
 import { DEFAULT_LUGGAGE, TRIP_KIND_ICON, TRIP_KIND_OCCASIONS, TRIP_KINDS, tripKindLabel, type TripKind, type TripLuggage } from '@/domain/packing';
 import type { OccasionId, TripStop } from '@/domain/types';
 import { cityRegion, type WeatherCity } from '@/domain/weather';
@@ -26,6 +27,7 @@ import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 import { daysLabel, formatRange, weekdayShort } from './format';
 import { LuggagePicker } from './LuggagePicker';
 import { RangeCalendar, type DateRange } from './RangeCalendar';
+import { TripImport } from './TripImport';
 import { TripTopBar } from './TripTopBar';
 
 /** Neue Reise: Ziel, Zeitraum, Anlässe – ein Formular, in unter einer Minute fertig. */
@@ -34,14 +36,21 @@ export function TripCreateScreen() {
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const occasions = useOccasions();
   const today = isoDate();
-  const [city, setCity] = useState<WeatherCity | undefined>();
-  const [range, setRange] = useState<DateRange>({});
+  // Vorbelegung aus einer geteilten Buchung (Booking.com, Airbnb …); kommt über die Adresse, also prüfen.
+  const params = useLocalSearchParams<{ prefill?: string; shared?: string }>();
+  const [initial] = useState(() => sanitizeTripPrefill(params.prefill, today));
+  const [imported, setImported] = useState<TripPrefill | undefined>(initial);
+  const sharedEmpty = params.shared === '1' && !initial;
+  const [city, setCity] = useState<WeatherCity | undefined>(initial?.city);
+  const [range, setRange] = useState<DateRange>(() => rangeOf(initial));
+  // Neue Vorbelegung = Kalender neu aufbauen (springt in den Monat der Anreise).
+  const [calendarKey, setCalendarKey] = useState(0);
   const [chosen, setChosen] = useState<OccasionId[]>(['casual']);
   const [busy, setBusy] = useState(false);
   const [kinds, setKinds] = useState<TripKind[]>([]);
   const [luggage, setLuggage] = useState<TripLuggage>(DEFAULT_LUGGAGE);
   // Weitere Orte (München → Salzburg): je ab einem Reisetag.
-  const [stops, setStops] = useState<TripStop[]>([]);
+  const [stops, setStops] = useState<TripStop[]>(initial?.stops ?? []);
   const [addingStop, setAddingStop] = useState(false);
 
   const customOccasions = useWardrobe((s) => s.customOccasions);
@@ -90,6 +99,14 @@ export function TripCreateScreen() {
       </Screen>
     );
   }
+
+  const applyPrefill = (p: TripPrefill) => {
+    setImported(p);
+    setCity(p.city);
+    setRange(rangeOf(p));
+    setStops(p.stops ?? []);
+    setCalendarKey((k) => k + 1);
+  };
 
   const toggle = (id: OccasionId) =>
     setChosen((list) => (list.includes(id) ? (list.length > 1 ? list.filter((x) => x !== id) : list) : [...list, id]));
@@ -151,6 +168,30 @@ export function TripCreateScreen() {
       <TripTopBar title={t('Neue Reise')} icon="close" fallback="/trip" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="trip-new-scroll">
         <Txt variant="headline">{t('Wohin geht es?')}</Txt>
+        {imported ? (
+          <Notice
+            tone="info"
+            icon="sparkles-outline"
+            text={
+              imported.placeHint && !city
+                ? t('Aus deiner Buchung übernommen. Den Ort „{place}“ haben wir nicht sicher gefunden: bitte unten auswählen.', { place: imported.placeHint })
+                : !imported.city && !city
+                  ? t('Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.')
+                  : imported.source
+                    ? t('Aus {source} übernommen. Bitte kurz prüfen, dann den Koffer zusammenstellen.', { source: imported.source })
+                    : t('Aus deiner Buchung übernommen. Bitte kurz prüfen, dann den Koffer zusammenstellen.')
+            }
+            style={styles.flush}
+          />
+        ) : sharedEmpty ? (
+          <Notice
+            tone="info"
+            icon="information-circle-outline"
+            text={t('Aus dem Geteilten konnten wir Ort und Daten nicht lesen. Wähle sie unten selbst oder füg die Buchungsbestätigung ein.')}
+            style={styles.flush}
+          />
+        ) : null}
+        {!imported ? <TripImport onPrefill={applyPrefill} startOpen={sharedEmpty} /> : null}
         {city ? (
           <View style={styles.city} testID="trip-city">
             <View style={styles.cityIcon}>
@@ -169,11 +210,19 @@ export function TripCreateScreen() {
             <TextLink testID="trip-city-change" label={t('Ändern')} onPress={() => setCity(undefined)} />
           </View>
         ) : (
-          <CitySearch testPrefix="trip-city" label={t('Reiseziel suchen')} placeholder={t('Stadt, z. B. Lissabon')} onChoose={setCity} autoFocus />
+          <CitySearch
+            key={imported?.placeHint ?? ''}
+            testPrefix="trip-city"
+            label={t('Reiseziel suchen')}
+            placeholder={t('Stadt, z. B. Lissabon')}
+            onChoose={setCity}
+            initialQuery={imported?.placeHint}
+            autoFocus={!imported && !sharedEmpty}
+          />
         )}
 
         <SectionTitle style={styles.section}>{t('Wann?')}</SectionTitle>
-        <RangeCalendar value={range} onChange={setRange} today={today} />
+        <RangeCalendar key={calendarKey} value={range} onChange={setRange} today={today} />
         <View style={styles.rangeLine} testID="trip-range-summary">
           <Ionicons name="calendar-outline" size={16} color={colors.textMuted} />
           <Txt variant="small" style={{ flex: 1 }}>
@@ -310,6 +359,11 @@ export function TripCreateScreen() {
       </ScrollView>
     </Screen>
   );
+}
+
+/** Zeitraum aus der Vorbelegung (längere Reisen als geplant erklärt der Hinweis unter dem Kalender). */
+function rangeOf(p: TripPrefill | undefined): DateRange {
+  return p?.start ? { start: p.start, end: p.end } : {};
 }
 
 const styles = StyleSheet.create({
