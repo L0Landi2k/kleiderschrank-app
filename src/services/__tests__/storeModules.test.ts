@@ -41,6 +41,10 @@ afterEach(() => {
 
 describe('Store-Module ohne natives Modul', () => {
   test('ohne Schlüssel: nichts laden, nicht verfügbar', () => {
+    // CI setzt die echten Schlüssel als Repo-Variablen in die Umgebung – hier ausdrücklich ohne.
+    delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+    delete process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY;
+    delete process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY;
     mockNative = true;
     const { crash, purchases } = load();
     crash.initCrashReporting();
