@@ -15,6 +15,7 @@ import {
 } from '../tripShare';
 
 const TODAY = '2026-12-20';
+const isTravel = (text: string) => !!travelSource(text.match(/https?:\/\/\S+/)?.[0]);
 
 describe('travelSource', () => {
   it('erkennt Reiseanbieter', () => {
@@ -186,6 +187,18 @@ describe('tripFromShareText / looksLikeTrip', () => {
       TODAY,
     );
     expect(t).toEqual({ places: [{ name: 'Wien' }], start: '2027-01-03', end: '2027-01-07', source: 'Expedia' });
+  });
+  it('Booking.com-Teilen-Text (echtes Beispiel)', () => {
+    const text = 'Schau dir die Unterkunft Mandarin Oriental, Munich auf Booking.com an! https://www.booking.com/Share-PJP1NJ';
+    expect(placeFromText(text)).toBe('Munich');
+    expect(isTravel(text)).toBe(true);
+    expect(tripFromShareText(text, 'https://www.booking.com/Share-PJP1NJ', TODAY)).toEqual({
+      places: [{ name: 'Munich' }],
+      start: undefined,
+      end: undefined,
+      source: 'Booking.com',
+    });
+    expect(placeFromText('Check out Hotel Sacher, Vienna on Booking.com!')).toBe('Vienna');
   });
   it('Ort aus Text', () => {
     expect(placeFromText('Apartamento Alfama, Rua X 3, 1100-053 Lissabon\nCheck-in 15. Feb.')).toBe('Lissabon');

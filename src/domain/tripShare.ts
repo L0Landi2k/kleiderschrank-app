@@ -542,6 +542,19 @@ export function tripFromPage(html: string, finalUrl: string, sharedUrl?: string)
  * sonst eine Zeile nach „Adresse“/„Ort“. Keine Treffer = undefined (die Nutzerin wählt selbst).
  */
 export function placeFromText(text: string): string | undefined {
+  // Teilen-Text von Booking.com: „Schau dir die Unterkunft Mandarin Oriental, Munich auf Booking.com an!“ → „Munich“.
+  const shared =
+    /(?:unterkunft|property|accommodation|hébergement|alojamiento|struttura|accommodatie|obiekt|tesis|alojamento|hotel)\s+(.+?)\s+(?:auf|on|sur|en|su|op|na|w|em|'?da)\s+booking\.com/iu.exec(
+      text,
+    );
+  if (shared) {
+    const parts = shared[1]
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const city = parts.length > 1 ? parts[parts.length - 1] : undefined;
+    if (city && city.length <= 60 && !/\d/.test(city)) return city;
+  }
   const postal = /(?:^|[\s,(])(?:[A-Z]{1,2}-)?\d{4,5}(?:-\d{3})?\s+([A-ZÄÖÜÉÈ][\p{L}'.-]+(?:[ -][A-ZÄÖÜ][\p{L}'.-]+)?)/u.exec(text);
   if (postal) return postal[1].replace(/[.,]$/, '');
   for (const line of text.split(/\n/)) {
