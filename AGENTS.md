@@ -59,6 +59,11 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Kapsel aus der Outfit-Engine je Reisetag, Wetter am Ziel (Open-Meteo, bis 16 Tage, sonst Jahreszeit), Packliste mit Extras.
   Mehrere Orte (`Trip.stops`, `src/domain/tripStops.ts`): Wetter je Ort, am Wechseltag vorsichtige Mischung (`legs` für die Anzeige).
   „Für alle Fälle“ (`src/domain/tripReserve.ts`): möglicher Regen/Kälte, die die Kapsel nicht abdeckt → höchstens 2 begründete Reserve-Teile (`reserveIds`).
+  Reise teilen (`src/domain/tripShare.ts`, App **und** Server, ohne KI): Buchungslink/-text aus Booking.com, Airbnb & Co. über `/share`
+  (`isTripShare` → Seite auf dem Gerät laden, Daten aus URL-Parametern/JSON-LD, Ort per Open-Meteo-Suche) → `/trip/new?prefill=<JSON>`
+  (immer über `sanitizeTripPrefill`, Formular zum Bestätigen). Im Formular „Aus Buchung übernehmen“ (`TripImport`): Text/Link einfügen oder
+  mit Abo Screenshot → Haiku (Art `trip-read`, Modell fest, Tageszähler). Weitergeleitete Buchungsmail mit schema.org-Reservierung →
+  `trip_inbox` (Migration 0017, nur Ort + Daten, 30 Tage) → Karte auf `/trip` (`MailTripCards`).
 - Einstieg: Einwilligung → Willkommen mit Schranktyp (`EmptyWardrobe`) → kurze Tour über die fünf Reiter (`src/domain/tour.ts`, `src/components/tour/AppTour.tsx`
   im Reiter-Layout; einmal, `profile.tourSeen`, erneut über Profil → „Kurze Tour ansehen“). Hooks nie hinter einen frühen Rücksprung setzen.
 - „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit sichtbar bleibt; solange der Hinweis auf den Wetter-Ort steht, wartet das Stil-Quiz.

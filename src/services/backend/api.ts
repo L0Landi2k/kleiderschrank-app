@@ -360,3 +360,12 @@ export const fetchMailStatus = () => apiJson<MailStatusInfo>('/v1/mail');
 export const createMailAddress = () => apiJson<{ address: string }>('/v1/mail/address', { method: 'POST' });
 
 export const deleteMailAddress = () => apiJson<{ address: null }>('/v1/mail/address', { method: 'DELETE' });
+
+/** Reise-Entwürfe aus weitergeleiteten Buchungsmails (nur Ort und Daten, siehe server/src/tripInbox.ts). */
+export interface TripInboxItem {
+  id: string;
+  createdAt: number;
+  draft: unknown;
+}
+export const fetchTripInbox = () => apiJson<{ items: TripInboxItem[] }>('/v1/trip-inbox');
+export const deleteTripInboxItem = (id: string) => apiJson<{ ok: boolean }>(`/v1/trip-inbox/${encodeURIComponent(id)}`, { method: 'DELETE' });

@@ -2037,3 +2037,65 @@ test('Partner ohne Abo bekommt beim Beitreten einen Monat Plus (einmal je Gerät
   assert.equal((await join(again)).status, 200);
   assert.equal((await call('/v1/me', { token: again.token })).json.user.plan, 'free');
 });
+
+test('Reise teilen: Buchungsmail → Reise-Entwurf, Screenshot lesen mit festem Modell', async () => {
+  mockMode = 'ok';
+  const { token, userId } = await paidAccount();
+  const day = (n) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
+  const ld = JSON.stringify({
+    '@context': 'http://schema.org',
+    '@type': 'LodgingReservation',
+    reservationNumber: '4711',
+    underName: { '@type': 'Person', name: 'Anna Beispiel' },
+    reservationFor: { '@type': 'LodgingBusiness', name: 'Hotel Sacher', address: { '@type': 'PostalAddress', addressLocality: 'Wien', addressCountry: 'AT' } },
+    checkinDate: `${day(30)}T15:00:00+01:00`,
+    checkoutDate: `${day(34)}T11:00:00+01:00`,
+  });
+  const raw = [
+    'From: Booking.com <noreply@booking.com>',
+    'To: anna@example.com',
+    'Subject: Ihre Buchung ist bestätigt',
+    'MIME-Version: 1.0',
+    'Content-Type: text/html; charset=utf-8',
+    '',
+    `<html><head><script type="application/ld+json">${ld}</script></head><body>Danke für Ihre Buchung!</body></html>`,
+  ].join('\r\n');
+  const created = await call('/v1/mail/address', { token, method: 'POST' });
+  const address = created.json.address;
+  const ingest = async () =>
+    (
+      await worker.fetch(`/v1/admin/mail/ingest?to=${encodeURIComponent(address)}`, {
+        method: 'POST',
+        body: raw,
+        headers: { authorization: 'Bearer admin-test', 'x-mail-from': 'noreply@booking.com', 'content-type': 'message/rfc822' },
+      })
+    ).json();
+  const before = mailCalls;
+  assert.deepEqual(await ingest(), { status: 'trip', items: 0, skipped: 0, shop: 'Booking.com' });
+  assert.equal(mailCalls, before); // ohne KI
+  const list = (await call('/v1/trip-inbox', { token })).json.items;
+  assert.equal(list.length, 1);
+  // Nur Ort und Daten: kein Name, keine Buchungsnummer
+  assert.deepEqual(list[0].draft, { places: [{ name: 'Wien', country: 'AT' }], start: day(30), end: day(34) });
+  assert.equal(JSON.stringify(list[0]).includes('Anna'), false);
+  assert.equal((await call(`/v1/trip-inbox/${list[0].id}`, { token, method: 'DELETE' })).status, 200);
+  assert.equal((await call('/v1/trip-inbox', { token })).json.items.length, 0);
+  // Höchstens 5 warten
+  for (let i = 0; i < 7; i++) await ingest();
+  assert.equal((await call('/v1/trip-inbox', { token })).json.items.length, 5);
+
+  // Screenshot lesen: nur Haiku mit kurzer Antwort, Abo-Funktion
+  const msg = [{ role: 'user', content: 'x' }];
+  const ask = (t, body) => call('/v1/anthropic/v1/messages', { token: t, method: 'POST', headers: { 'x-ks-kind': 'trip-read', 'x-ks-ref': 'tr_1' }, body });
+  assert.equal((await ask(token, { model: 'claude-opus-5-5', max_tokens: 500, messages: msg })).status, 400);
+  assert.equal((await ask(token, { model: 'claude-haiku-5-5', max_tokens: 601, messages: msg })).status, 400);
+  assert.equal((await ask(token, { model: 'claude-haiku-5-5', max_tokens: 600, messages: msg })).status, 200);
+  const free = await newAccount({ device: 'android-trip-free-000001' });
+  await admin({ userId: free.userId, plan: 'free' });
+  assert.equal((await ask(free.token, { model: 'claude-haiku-5-5', max_tokens: 600, messages: msg })).status, 402);
+  // Konto löschen räumt die Entwürfe mit weg
+  assert.equal((await call('/v1/me', { token, method: 'DELETE' })).status, 200);
+  const again = await call('/v1/trip-inbox', { token });
+  assert.ok(again.status === 401 || again.json.items?.length === 0, `nach dem Löschen: ${again.status}`);
+  void userId;
+});

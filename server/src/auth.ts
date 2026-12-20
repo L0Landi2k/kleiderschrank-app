@@ -305,6 +305,7 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     env.DB.prepare('DELETE FROM ext_pair_codes WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM ext_tokens WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM shop_inbox WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM trip_inbox WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM backup_files WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM mail_aliases WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM mail_log WHERE user_id = ?').bind(user.id),

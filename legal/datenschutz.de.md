@@ -71,6 +71,7 @@ Für folgende Funktionen übermittelt die App Daten über unseren Server an KI-D
 | Shop-Anprobe / Kaufberatung | Screenshot oder Produktbild aus einem Shop, Kurzbeschreibung deines Schranks (Kategorien, Farben, Stile – keine Fotos) | Anthropic, Google |
 | Stil-Chat | deine Nachrichten, Kurzbeschreibung deines Schranks und Stilprofils | Anthropic |
 | Bestellmail-Import (3.8) | Text der weitergeleiteten Bestellmail | Anthropic |
+| Reise aus Buchungs-Screenshot (3.8, nur auf Wunsch) | Screenshot deiner Buchung | Anthropic |
 
 **Fotos von dir:** Ein Ganzkörperfoto ist ein besonders persönliches Datum. Es kann Rückschlüsse etwa auf Aussehen, Körperform oder
 (z. B. durch Kleidung oder Hilfsmittel) auf Religion oder Gesundheit zulassen. Wir verwenden es **ausschließlich**, um dein persönliches
@@ -146,6 +147,13 @@ Du kannst Bestellbestätigungen an deine persönliche Tuckly-Adresse weiterleite
 Bilder und Produktlinks zu finden) und **nicht gespeichert**. Wir behalten nur ein kurzes Protokoll (Zeit, Shop, Anzahl erkannter Teile,
 höchstens die letzten 20 Einträge) und die gefundenen Produktbilder/-angaben in deinem Eingang, bis du sie übernimmst oder löschst.
 Bitte leite nur Mails weiter, die du selbst erhalten hast. Die Adresse kannst du jederzeit löschen oder neu erzeugen.
+
+**Reisebuchungen:** Leitest du eine Buchungsbestätigung (Hotel, Ferienwohnung, Flug) weiter, lesen wir ohne KI aus den strukturierten
+Daten der Mail nur **Ort(e) und Reisedaten**. Dieser Reise-Entwurf liegt auf unserem Server, bis die App ihn abholt oder du ihn verwirfst,
+höchstens 30 Tage. Name, Buchungsnummer und Preis werden nicht übernommen. Teilst du eine Buchung aus einer anderen App (z. B. Booking.com,
+Airbnb) mit Tuckly oder fügst einen Link oder Text ein, lädt **dein Gerät** die Seite selbst und liest Ort und Daten heraus; unser Server
+ist daran nicht beteiligt. Nur wenn du ausdrücklich „Screenshot der Buchung wählen“ tippst, geht dieses Bild an Anthropic, um Ort und
+Daten zu lesen; es wird nicht gespeichert. Den Ort schicken wir wie bei jeder Reise an Open-Meteo (3.11), um das Wetter abzufragen.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
 

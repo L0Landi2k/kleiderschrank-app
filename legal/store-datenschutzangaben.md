@@ -30,7 +30,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 | Personenbezogene Daten → **Sonstige Infos** (KI-Modell aus eigenem Foto, optional Foto von hinten) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate, geteilter Schrank und Vorschläge bei Partner-Verknüpfung) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung) | Ja | Nein | Erforderlich | App-Funktionen, Betrugsprävention/Sicherheit |
-| Nachrichten → **E-Mails** (weitergeleitete Bestellmails, nur wenn Funktion aktiv) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
+| Nachrichten → **E-Mails** (weitergeleitete Bestell- und Buchungsmails, nur wenn Funktion aktiv; aus Buchungen bleiben nur Ort und Daten bis zur Abholung, max. 30 Tage) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
 | Finanzinformationen → **Kaufverlauf** (Abo über RevenueCat) | Ja | Nein | Optional | App-Funktionen, Kontoverwaltung |
 | Finanzinformationen → **Zahlungsinformationen** (nur Marktplatz, über Stripe) | erst mit Marktplatz | Nein | Optional | App-Funktionen |
 | Personenbezogene Daten → **Adresse** (nur Marktplatz-Versand) | erst mit Marktplatz | Ja (an Verkäuferin) | Optional | App-Funktionen |

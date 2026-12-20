@@ -12,6 +12,7 @@ import { useTrips } from '@/store/trips';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
 import { countdown, daysLabel, formatRange } from './format';
+import { MailTripCards } from './MailTripCards';
 import { TripTopBar } from './TripTopBar';
 
 function TripRow({ trip, today, past }: { trip: Trip; today: string; past?: boolean }) {
@@ -61,15 +62,26 @@ export function TripListScreen() {
     <Screen>
       <TripTopBar title={tr('Koffer packen')} />
       {trips.length === 0 ? (
-        <EmptyState
-          icon="briefcase-outline"
-          title={tr('Wohin geht es?')}
-          text={tr('Sag uns Ziel und Zeitraum. Wir stellen aus deinem Schrank einen Koffer zusammen, der zum Wetter passt, mit Outfit für jeden Tag und Packliste zum Abhaken.')}
-          action={<Button testID="trip-empty-create" label={tr('Reise planen')} icon="add" onPress={create} />}
-        />
+        <>
+          <View style={styles.mailTop}>
+            <MailTripCards />
+          </View>
+          <EmptyState
+            icon="briefcase-outline"
+            title={tr('Wohin geht es?')}
+            text={tr(
+              'Sag uns Ziel und Zeitraum. Wir stellen aus deinem Schrank einen Koffer zusammen, der zum Wetter passt, mit Outfit für jeden Tag und Packliste zum Abhaken.',
+            )}
+            action={<Button testID="trip-empty-create" label={tr('Reise planen')} icon="add" onPress={create} />}
+          />
+          <Txt variant="caption" center style={styles.shareTip}>
+            {tr('Schon gebucht? In Booking.com, Airbnb & Co. auf „Teilen“ tippen und Tuckly wählen: Ort und Daten übernehmen wir.')}
+          </Txt>
+        </>
       ) : (
         <ScrollView contentContainerStyle={styles.content} testID="trip-list">
           <Txt variant="display">{tr('Deine Reisen')}</Txt>
+          <MailTripCards />
           {upcoming.length ? (
             <View style={styles.list}>
               {upcoming.map((t) => (
@@ -109,7 +121,17 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   list: { gap: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 72, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
+  mailTop: { paddingHorizontal: spacing.lg, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  shareTip: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 72,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
   rowPast: { backgroundColor: colors.bg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   rowIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   bar: { height: 3, marginTop: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.bg, overflow: 'hidden' },

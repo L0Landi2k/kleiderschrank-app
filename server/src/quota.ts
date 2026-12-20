@@ -16,6 +16,7 @@ import {
   type QuotaKey,
   type QuotaStatus,
 } from '../../src/domain/plans';
+import { TRIP_READS_PER_DAY } from '../../src/domain/tripShare';
 
 import type { User } from './auth';
 import { HttpError, json, readJson, type Env } from './http';
@@ -90,6 +91,7 @@ const KIND_FEATURE: Partial<Record<UsageKind, PlanFeature>> = {
   'garment-extract': 'groupPhoto',
   'price-lookup': 'value',
   'mail-import': 'mailImport',
+  'trip-read': 'trip',
 };
 
 /** Zähler um eins erhöhen, sofern das Limit noch nicht erreicht ist. */
@@ -248,6 +250,14 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       return bumpCounter(env, user, 'bodyAnchors', 'avatars', (limits.avatars.count + 1) * BODY_ANCHORS_PER_AVATAR, limits.avatars);
     case 'style-chat':
       return bumpCounter(env, user, 'styleChat', 'styleChat', limits.styleChat.count, limits.styleChat.lifetime);
+    case 'trip-read': {
+      // Buchungs-Screenshot lesen (Haiku): eigener Tageszähler, kein Kontingent der Anzeige.
+      const day = new Date().toISOString().slice(0, 10);
+      if (!(await increment(env, user.id, 'tripReads', day, TRIP_READS_PER_DAY))) {
+        throw new HttpError(429, 'rate_limit_error', 'Heute wurden schon viele Buchungen gelesen. Morgen geht es weiter, Ort und Daten kannst du auch selbst wählen.');
+      }
+      return () => decrement(env, user.id, 'tripReads', day);
+    }
     default:
       throw new HttpError(400, 'invalid_request_error', 'Unbekannte Art des KI-Aufrufs.');
   }

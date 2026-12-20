@@ -59,6 +59,7 @@ storage). We have no access to them unless you use cloud backup (3.6). **Backgro
 | Shop try-on / purchase advice | screenshot or product image from a shop, short summary of your wardrobe (categories, colours, styles – no photos) | Anthropic, Google |
 | Style chat | your messages, summary of your wardrobe and style profile | Anthropic |
 | Order email import (3.8) | text of the forwarded order email | Anthropic |
+| Trip from a booking screenshot (3.8, only on request) | screenshot of your booking | Anthropic |
 
 **Photos of you:** a full-body photo is very personal. It may allow inferences about appearance, body shape or – e.g. through clothing
 or aids – religion or health. We use it **only** to create your personal try-on model and dress it. There is **no biometric
@@ -115,6 +116,13 @@ You can forward order confirmations to your personal Tuckly address. The email i
 once (structured shop data or Anthropic Claude, to find items, images and product links) and **not stored**. We keep only a short log
 (time, shop, number of items; at most the last 20 entries) and the found product images/details in your inbox until you accept or delete
 them. Only forward emails you received yourself. Legal basis: Art. 6(1)(b) GDPR.
+
+**Travel bookings:** if you forward a booking confirmation (hotel, holiday flat, flight), we read only the **place(s) and travel dates**
+from the email's structured data, without AI. This trip draft stays on our server until the app picks it up or you discard it, at most
+30 days. Name, booking number and price are not taken over. If you share a booking from another app (e.g. Booking.com, Airbnb) with Tuckly
+or paste a link or text, **your device** loads the page itself and reads the place and dates; our server is not involved. Only if you
+explicitly tap "Choose a booking screenshot" is that image sent to Anthropic to read the place and dates; it is not stored. As with any
+trip, the place is sent to Open-Meteo to get the weather.
 
 ### 3.9 "Which outfit?" polls and invitations (only once enabled)
 

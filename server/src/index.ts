@@ -36,6 +36,7 @@ import {
   updateListing,
 } from './market';
 import { adminIngestMail, createMailAddress, deleteMailAddress, mailStatus, receiveMail } from './mail';
+import { cleanupTripInbox, deleteTripDraft, listTripInbox } from './tripInbox';
 import { adminRunPollJobs, pollsApiRoute, pollsPublicRoute, runPollJobs, settleReferral } from './polls';
 import { lookupPrice } from './prices';
 import { geminiModels, proxyClaude, proxyGemini } from './proxy';
@@ -136,6 +137,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (inbox && method === 'GET' && inbox[2]) return getInboxImage(env, user, inbox[1]);
   if (inbox && method === 'DELETE' && !inbox[2]) return deleteInboxItem(env, user, inbox[1]);
 
+  // Reise-Entwürfe aus weitergeleiteten Buchungsmails (siehe tripInbox.ts)
+  if (method === 'GET' && path === '/v1/trip-inbox') return listTripInbox(env, user);
+  const tripDraft = path.match(/^\/v1\/trip-inbox\/(r_[\w-]{1,32})$/);
+  if (tripDraft && method === 'DELETE') return deleteTripDraft(env, user, tripDraft[1]);
+
   if (method === 'GET' && path === '/v1/mail') return mailStatus(env, user);
   if (path === '/v1/mail/address') {
     if (method === 'POST') return createMailAddress(env, user);
@@ -224,6 +230,7 @@ export default {
     ctx.waitUntil(runMarketJobs(env));
     ctx.waitUntil(runPollJobs(env));
     ctx.waitUntil(runGuardJobs(env));
+    ctx.waitUntil(cleanupTripInbox(env));
   },
   // Bestellmails über Cloudflare Email Routing (Adressen siehe wrangler.toml, `addresses`).
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
