@@ -5,6 +5,7 @@ import { guardConfig, logEvent } from './guard';
 import { HttpError, json, randomToken, readJson, sha256, type Env } from './http';
 import { touchLastSeen } from './rollout';
 import { deleteAccountStatements as pollStatements } from './polls';
+import { deleteMetricStatements } from './metrics';
 import { deleteRewardStatements } from './rewards';
 
 /**
@@ -318,6 +319,7 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     // Abstimmungen und Einladungen (Bilder liegen unter <konto-id>/polls/ und sind oben schon weg).
     ...pollStatements(env, user.id),
     ...deleteRewardStatements(env, user.id),
+    ...deleteMetricStatements(env, user.id),
     // Zusatzkäufe: Käufe vergessen; verschenkte, noch offene Gutscheine bleiben für die Beschenkte einlösbar (ohne Konto-Bezug).
     env.DB.prepare('DELETE FROM extra_purchases WHERE user_id = ?').bind(user.id),
     env.DB.prepare("UPDATE gift_codes SET buyer_id = '' WHERE buyer_id = ?").bind(user.id),

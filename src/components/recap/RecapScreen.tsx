@@ -14,6 +14,7 @@ import { isMonth, monthOf, monthRecap, shiftMonth, type MonthRecap } from '@/dom
 import { formatRange } from '@/domain/resale';
 import type { Garment } from '@/domain/types';
 import { t, tp } from '@/i18n';
+import { useTrackSeen } from '@/services/metrics';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
@@ -29,6 +30,7 @@ const READING_WIDTH = 560;
  */
 export function RecapScreen() {
   const params = useLocalSearchParams<{ month?: string }>();
+  useTrackSeen('recap_open');
   const garments = useWardrobe((s) => s.garments);
   const wearLog = useWardrobe((s) => s.wearLog);
   const hydrated = useWardrobe((s) => s.hydrated);

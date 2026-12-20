@@ -4,6 +4,7 @@ import { removeMannequinPhoto } from '@/components/studio/mannequinPhoto';
 import { Button, ToggleRow, Txt } from '@/components/ui';
 import { locale, t } from '@/i18n';
 import { runBackup } from '@/services/backup/sync';
+import { isBackendMode } from '@/services/backend/api';
 import { crashReportingAvailable } from '@/services/crash';
 import { useConsent } from '@/store/consent';
 import { useWardrobe } from '@/store/wardrobe';
@@ -18,11 +19,12 @@ function removeModel(hasModel: boolean): void {
   void runBackup();
 }
 
-/** Profil → Datenschutz: Absturzberichte, Körperfoto und Widerruf (Rechtstexte stehen unter „Rechtliches“). */
+/** Profil → Datenschutz: Absturzberichte, anonyme Nutzungsauswertung, Körperfoto und Widerruf (Rechtstexte stehen unter „Rechtliches“). */
 export function PrivacySection() {
   const acceptedAt = useConsent((s) => s.acceptedAt);
   const bodyPhotoAt = useConsent((s) => s.bodyPhotoAt);
   const crash = useConsent((s) => s.crashReports);
+  const stats = useConsent((s) => s.usageStats !== false);
   const hasModel = useWardrobe((s) => !!s.profile.mannequinUri);
 
   return (
@@ -37,6 +39,15 @@ export function PrivacySection() {
           hint={t('Ohne Fotos und ohne persönliche Daten. Hilft uns, Fehler schnell zu beheben.')}
           value={crash}
           onChange={(on) => useConsent.getState().setCrashReports(on)}
+        />
+      ) : null}
+      {isBackendMode() ? (
+        <ToggleRow
+          testID="privacy-usage"
+          label={t('Nutzung anonym auswerten')}
+          hint={t('Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.')}
+          value={stats}
+          onChange={(on) => useConsent.getState().setUsageStats(on)}
         />
       ) : null}
       <View style={styles.block}>

@@ -6,6 +6,8 @@ import type { PlanFeature } from '@/domain/plans';
 import { t } from '@/i18n';
 import { colors, radius, sizes, spacing } from '@/theme';
 
+import { useTrackSeen } from '@/services/metrics';
+
 import { useOpenPlans } from './FeatureGate';
 
 /**
@@ -14,6 +16,7 @@ import { useOpenPlans } from './FeatureGate';
  */
 export function PlusRow({ feature, text, testID, style }: { feature: PlanFeature; text: string; testID?: string; style?: StyleProp<ViewStyle> }) {
   const openPlans = useOpenPlans();
+  useTrackSeen('offer_seen', `row_${feature}`);
   return (
     <Pressable
       testID={testID ?? `plus-row-${feature}`}

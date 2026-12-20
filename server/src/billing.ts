@@ -4,6 +4,7 @@ import { childProfilesFor, PLANS, productToPlan } from '../../src/domain/plans';
 import { onExtraPurchase } from './extras';
 
 import { addCredit } from './guard';
+import { recordBilling, recordRevenue } from './metrics';
 import { onPaidEnd, onPayment } from './rewards';
 import { HttpError, json, readJson, safeEqual, type Env } from './http';
 
@@ -73,7 +74,11 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
 
   // Zusatzkäufe (Anproben-Paket, Modell-Wechsel, Abo verschenken): eigene Buchung in extras.ts, kein Abo-Wechsel.
   const extra = productToExtra(event.product_id);
-  if (extra && event.product_id) return json(200, await onExtraPurchase(env, event, userId, event.product_id, extra, eventNetUsd(event)));
+  if (extra && event.product_id) {
+    // Kennzahlen: Erlös der Zusatzkäufe getrennt vom Abo (Stufe „extra“).
+    await recordRevenue(env, eventNetUsd(event), 'extra', at);
+    return json(200, await onExtraPurchase(env, event, userId, event.product_id, extra, eventNetUsd(event)));
+  }
 
   // Kostenkonto: Jeder Geldfluss (Kauf, Verlängerung, Erstattung) bucht den Nettoerlös, unabhängig vom Ereignistyp.
   const net = eventNetUsd(event);
@@ -81,9 +86,12 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
   // Erste echte Zahlung: Beginn fürs Jahresabo-Angebot, Belohnung der Einladenden (rewards.ts).
   if (net > 0 && ACTIVE_EVENTS.has(event.type)) await onPayment(env, userId, at);
 
+  // Kennzahlen: Probezeit, Zahlung, Rückkehr, Kündigung, Ablauf, Erlös (metrics.ts).
+  const product = productToPlan(event.type === 'PRODUCT_CHANGE' ? (event.new_product_id ?? event.product_id) : event.product_id);
+  await recordBilling(env, { type: event.type, userId, at, net, plan: product?.plan, trial: event.period_type === 'TRIAL', active: ACTIVE_EVENTS.has(event.type) && !!product });
+
   if (ACTIVE_EVENTS.has(event.type)) {
     // Bei einem Stufenwechsel gilt das neue Produkt.
-    const product = productToPlan(event.type === 'PRODUCT_CHANGE' ? (event.new_product_id ?? event.product_id) : event.product_id);
     if (!product) return json(200, { ignored: 'unknown product' });
     // Gratis-Probezeit: Stufe gilt, aber mit Probe-Kontingenten, bis eine bezahlte Meldung kommt.
     await env.DB.prepare(

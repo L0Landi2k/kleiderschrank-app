@@ -1,6 +1,6 @@
 # Datenschutzerklärung für die App Tuckly
 
-Stand: 13. Dezember 2026
+Stand: 20. Dezember 2026
 
 Diese Erklärung gilt für die App „Tuckly: Smarter Kleiderschrank“ (Android, iOS, Web-Version), die Browser-Erweiterung
 „Tuckly – An Anprobe senden“, die öffentlichen Abstimmungsseiten von Tuckly und die Website tuckly.de.
@@ -292,6 +292,23 @@ samt Liste. Löst ihr die Verknüpfung, behält jede von euch eine Kopie der Lis
 Endet das Abo, bleibt die Liste lesbar, bis du sie entfernst oder dein Konto löschst.
 Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Funktion, die du selbst nutzt).
 
+### 3.20 Nutzungsstatistik (anonym, eigener Server)
+
+Damit wir sehen, welche Funktionen helfen und wo Tuckly hakt, zählt unser eigener Server (Cloudflare, siehe 3.4), welche Schritte
+in der App erreicht werden, z. B. „erstes Teil angelegt“, „Studio geöffnet“, „Abo-Seite geöffnet“, „Kauf begonnen/abgeschlossen“,
+„Erinnerung zugestellt/geöffnet“ (mit der Art der Erinnerung), dazu die Tage, an denen die App genutzt wurde, und Abo-Ereignisse aus
+RevenueCat (Probezeit, Zahlung, Kündigung, Ablauf). Gespeichert wird je Schritt nur das erste Erreichen mit Zeitpunkt und deiner
+anonymen Kontokennung sowie Tagessummen ohne Kontobezug. **Keine Fotos, keine Schrankinhalte, keine eingegebenen Texte, kein Ort,
+keine Werbe-ID, keine Weitergabe an Dritte und keine Analyse- oder Werbedienste anderer Anbieter.**
+
+Du kannst die Nutzungsstatistik jederzeit ausschalten (Einwilligungsdialog bzw. Profil → Datenschutz → „Nutzung anonym auswerten“);
+dann sendet die App keine Schritte mehr. Aktive Tage und Abo-Ereignisse fallen beim Betrieb des Servers ohnehin an und werden nur
+gezählt. Aktive Tage werden nach 400 Tagen gelöscht, alles mit Kontobezug spätestens mit dem Konto; Tagessummen bleiben ohne Kontobezug.
+
+- Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer nützlichen, wirtschaftlich tragfähigen App) und
+  § 25 Abs. 2 Nr. 2 TDDDG für das Senden aus der App. [[Vom Anwalt prüfen lassen: ggf. Einwilligung nach § 25 Abs. 1 TDDDG nötig;
+  dann den Schalter im Einwilligungsdialog ohne Vorauswahl anzeigen.]]
+
 ## 4. Empfänger und Übermittlung in Drittländer
 
 Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo,
@@ -311,6 +328,7 @@ und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 - Partner-Verknüpfung: geteilter Schrank, bis du das Teilen ausschaltest oder die Verknüpfung endet; Vorschläge höchstens 30 Tage; Einladungscode 7 Tage.
 - Kinderprofile: bis du das Profil entfernst oder dein Konto löschst.
 - Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.
+- Nutzungsstatistik: aktive Tage 400 Tage, Schritte mit Kontobezug bis zur Kontolöschung, Tagessummen ohne Kontobezug unbefristet.
 - Missbrauchsprotokoll: 90 Tage. Hashes bekannter Geräte: solange es kostenlose Kontingente gibt.
 - KI-Anbieter: siehe 3.3. Abrechnungsdaten: gesetzliche Fristen (bis zu 10 Jahre).
 
@@ -330,10 +348,10 @@ Bayerisches Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ans
 ### Widerspruchsrecht (Art. 21 DSGVO)
 
 **Verarbeiten wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO), etwa beim Missbrauchsschutz, bei der
-Gerätebindung der kostenlosen Kontingente oder bei Absturzberichten, kannst du jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben,
+Gerätebindung der kostenlosen Kontingente, bei der Nutzungsstatistik oder bei Absturzberichten, kannst du jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben,
 widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende schutzwürdige Gründe nachweisen, die deine
 Interessen überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Absturzberichte
-kannst du direkt in der App ausschalten; für alles andere genügt eine E-Mail an support@tuckly.de.**
+und Nutzungsstatistik kannst du direkt in der App ausschalten; für alles andere genügt eine E-Mail an support@tuckly.de.**
 
 ## 7. Pflicht zur Bereitstellung, keine automatisierten Entscheidungen
 

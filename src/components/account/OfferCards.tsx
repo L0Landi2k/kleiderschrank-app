@@ -6,6 +6,7 @@ import { yearlyOfferTitle } from '@/domain/nudges';
 import { winBackDue, yearlySwitchSaving, yearlySwitchStage, type YearlySwitchStage } from '@/domain/offers';
 import { formatEur, PLANS, type PlanId } from '@/domain/plans';
 import { locale, t, tp } from '@/i18n';
+import { useTrackSeen } from '@/services/metrics';
 import { loadSpecialOffer, purchasesAvailable, purchaseSpecial, type SpecialOffer, type SpecialOfferKind } from '@/services/purchases';
 import { useAccount, waitForPlan } from '@/store/account';
 import { useWardrobe } from '@/store/wardrobe';
@@ -81,6 +82,7 @@ export function YearlyOfferCard({ stage, special }: { stage: YearlySwitchStage; 
     setProfile({ yearlyOfferSeen: [...seen, stage] });
   };
   const saving = savingText(special, plan);
+  useTrackSeen('offer_seen', `yearly_${stage}`);
   return (
     <View style={styles.box} testID="yearly-offer">
       <Txt variant="title">{yearlyOfferTitle(stage)}</Txt>
@@ -113,6 +115,8 @@ export function PlansOffers() {
   const comeBackBuy = useBuy(comeBack, 'plus');
   const gift = user?.giftUntil && user.giftUntil > Date.now() ? new Date(user.giftUntil).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) : null;
   const rewards = status?.rewards;
+  useTrackSeen('offer_seen', 'win_back', !!comeBack);
+  useTrackSeen('offer_seen', 'yearly_plans', !!yearly);
   if (!yearly && !comeBack && !gift && !rewards?.months && !rewards?.owed) return null;
   const saving = yearly && user ? savingText(yearly, user.plan) : null;
   return (

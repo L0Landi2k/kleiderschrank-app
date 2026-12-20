@@ -5,6 +5,7 @@ import { productToPlan, storeProductId, type BillingPeriod, type PlanId } from '
 import { t } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { reportError } from '@/services/crash';
+import { track } from '@/services/metrics/bus';
 
 /**
  * Abo-Kauf über RevenueCat (App Store / Google Play). RevenueCat kennt die Nutzerin nur unter der
@@ -112,6 +113,19 @@ export type PurchaseOutcome = { status: 'ok' } | { status: 'cancelled' } | { sta
  * monatlich ↔ jährlich) als Umstellung statt als zweites Abo behandelt.
  */
 export async function purchase(offer: StoreOffer, current?: { plan: PlanId; period: BillingPeriod | null; children?: number } | null): Promise<PurchaseOutcome> {
+  return trackedPurchase(offer.productId, () => purchaseRaw(offer, current));
+}
+
+/** Kennzahlen: Kauf begonnen und Ausgang (abgeschlossen, abgebrochen, Fehler). */
+async function trackedPurchase(kind: string, run: () => Promise<PurchaseOutcome>): Promise<PurchaseOutcome> {
+  track('purchase_start', kind);
+  const result = await run();
+  if (result.status === 'ok') track('purchase_done', kind);
+  else track('purchase_cancel', result.status === 'cancelled' ? kind : 'error');
+  return result;
+}
+
+async function purchaseRaw(offer: StoreOffer, current?: { plan: PlanId; period: BillingPeriod | null; children?: number } | null): Promise<PurchaseOutcome> {
   const rc = lib();
   if (!rc) return { status: 'error', message: t('Käufe sind in dieser Version noch nicht möglich.') };
   try {
@@ -202,6 +216,10 @@ export async function loadSpecialOffer(kind: SpecialOfferKind, plan: PlanId, per
 
 /** Sonder-Angebot kaufen. `current` = laufendes Abo (Google stellt dann um statt ein zweites Abo anzulegen). */
 export async function purchaseSpecial(special: SpecialOffer, current?: { plan: PlanId; period: BillingPeriod | null } | null): Promise<PurchaseOutcome> {
+  return trackedPurchase(`special_${special.kind}`, () => purchaseSpecialRaw(special, current));
+}
+
+async function purchaseSpecialRaw(special: SpecialOffer, current?: { plan: PlanId; period: BillingPeriod | null } | null): Promise<PurchaseOutcome> {
   const rc = lib();
   if (!rc) return { status: 'error', message: t('Käufe sind in dieser Version noch nicht möglich.') };
   try {
