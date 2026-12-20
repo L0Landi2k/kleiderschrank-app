@@ -204,9 +204,23 @@ deinem Gerät** ausgewertet und nicht an uns oder Dritte übertragen. Den Zugrif
 
 ### 3.13 Erinnerungen
 
-Erinnerungen und Hinweise (z. B. abends „Was ziehst du morgen an?“, vor einer Reise oder einem Wetterumschwung) sind
-**lokale Benachrichtigungen** auf deinem Gerät; sie werden aus den Daten auf dem Gerät geplant, Termine aus dem Kalender verlassen es nicht. Wir nutzen keinen
-Push-Dienst und speichern keine Push-Token.
+Erinnerungen und Hinweise (z. B. abends „Was ziehst du morgen an?“, vor einer Reise oder einem Wetterumschwung, zu Lieblingsteilen,
+die lange nicht dran waren, oder zu Größen und Wintersachen deiner Kinder) sind **lokale Benachrichtigungen** auf deinem Gerät; sie
+werden aus den Daten auf dem Gerät geplant, Termine aus dem Kalender verlassen es nicht. Wir nutzen keinen Push-Dienst und speichern
+keine Push-Token.
+
+#### Neuigkeiten per E-Mail (freiwillig)
+
+Im Profil kannst du freiwillig eine E-Mail-Adresse eintragen, um ab und zu Neuigkeiten und Angebote von Tuckly zu bekommen, zum
+Beispiel ein Angebot zur Rückkehr etwa einen Monat nach dem Ende deines Abos oder eine Erinnerung, wenn du die App rund einen Monat
+nicht geöffnet hast (höchstens alle zwei Monate, insgesamt höchstens drei solcher Mails). Dafür speichern wir an deinem Konto bei
+Cloudflare: die Adresse, die Sprache, Zeitpunkt und Wortlaut-Kennung deiner Einwilligung, Zeitpunkt und IP-Adresse der Bestätigung
+(Nachweis), den Tag deiner letzten App-Nutzung sowie Zeitpunkt und Art der zuletzt verschickten Mail. Für die Auswahl nutzen wir
+außerdem deine Abo-Stufe und das Ende deines letzten Abos. Erst nach deiner Bestätigung über den Link in unserer Mail (Double-Opt-in)
+schreiben wir dir; Bestätigst du nicht, löschen wir die Adresse nach 7 Tagen. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1
+lit. a DSGVO, § 7 Abs. 2 UWG). Du kannst sie jederzeit widerrufen: über den Abmeldelink in jeder Mail, im Profil oder per E-Mail an
+support@tuckly.de; dann löschen wir die Adresse sofort. Verschickt werden die Mails über Brevo (Sendinblue SAS, 106 boulevard Haussmann,
+75008 Paris, Frankreich) als Auftragsverarbeiter (Art. 28 DSGVO); Brevo verarbeitet die Daten in der EU.
 
 ### 3.14 Absturz- und Fehlerberichte (Sentry)
 
@@ -353,6 +367,7 @@ und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 - Partner-Verknüpfung: geteilter Schrank, bis du das Teilen ausschaltest oder die Verknüpfung endet; Vorschläge höchstens 30 Tage; Einladungscode 7 Tage.
 - Kinderprofile: bis du das Profil entfernst oder dein Konto löschst.
 - Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.
+- Neuigkeiten per E-Mail: bis zum Widerruf oder zur Kontolöschung; unbestätigte Adressen 7 Tage.
 - Nutzungsstatistik: aktive Tage 400 Tage, Schritte mit Kontobezug bis zur Kontolöschung, Tagessummen ohne Kontobezug unbefristet.
 - Besucherzählung der Website und Google Analytics: 14 Monate.
 - Missbrauchsprotokoll: 90 Tage. Hashes bekannter Geräte: solange es kostenlose Kontingente gibt.

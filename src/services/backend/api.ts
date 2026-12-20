@@ -381,6 +381,18 @@ export const createMailAddress = () => apiJson<{ address: string }>('/v1/mail/ad
 
 export const deleteMailAddress = () => apiJson<{ address: null }>('/v1/mail/address', { method: 'DELETE' });
 
+/** Freiwillige E-Mail für Neuigkeiten und Rückhol-Angebote (server/src/marketing.ts). */
+export interface MarketingStatus {
+  enabled: boolean;
+  status: 'none' | 'pending' | 'confirmed';
+  /** Maskiert, z. B. „an•••@gmail.com“. */
+  email?: string;
+}
+export const fetchMarketing = () => apiJson<MarketingStatus>('/v1/marketing');
+export const subscribeMarketing = (email: string, lang: string, consentVersion: string) =>
+  apiJson<MarketingStatus>('/v1/marketing', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, lang, consent: true, consentVersion }) });
+export const unsubscribeMarketing = () => apiJson<MarketingStatus>('/v1/marketing', { method: 'DELETE' });
+
 /** Reise-Entwürfe aus weitergeleiteten Buchungsmails (nur Ort und Daten, siehe server/src/tripInbox.ts). */
 export interface TripInboxItem {
   id: string;

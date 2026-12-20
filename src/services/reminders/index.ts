@@ -87,8 +87,15 @@ function handleResponse(n: Lib, response: ResponseLike): void {
         case 'week':
           router.push('/week' as never);
           return;
+        case 'wardrobe':
+          openTab('/(tabs)');
+          return;
+        case 'child':
+          router.push((param ? `/household/child/${param}` : '/household') as never);
+          return;
         default:
-          openTab('/(tabs)/today');
+          // „Outfit mit diesem Teil“, solange es das Teil noch gibt.
+          openTab('/(tabs)/today', param && useWardrobe.getState().garments.some((g) => g.id === param) ? { anchor: param } : undefined);
           return;
       }
     }
@@ -146,7 +153,7 @@ export function initReminders(): void {
       });
       void n.setNotificationChannelAsync(CHANNEL_TIPS, {
         name: t('Hinweise'),
-        description: t('Reise, Wetterumschwung, Termine, Serie und Monatsrückblick: höchstens ein Hinweis am Tag'),
+        description: t('Reise, Wetter, Termine, Lieblingsteile, Kinder und mehr: höchstens ein Hinweis am Tag'),
         importance: n.AndroidImportance.DEFAULT,
         lightColor: colors.highlight,
       });

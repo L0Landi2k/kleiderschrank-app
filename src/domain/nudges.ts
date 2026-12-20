@@ -18,7 +18,22 @@ import type { Trip, WearEntry } from './types';
  * Outfit für morgen, Ladenhüter) zählen nicht mit: Dort hat die Nutzerin Zeit und Häufigkeit selbst bestimmt.
  */
 
-export const NUDGE_KINDS = ['trialEnd', 'trip', 'calendar', 'weather', 'streak', 'recap', 'yearlyOffer', 'taster'] as const;
+export const NUDGE_KINDS = [
+  'trialEnd',
+  'trip',
+  'calendar',
+  'weather',
+  'children',
+  'streak',
+  'recap',
+  'rediscover',
+  'newPiece',
+  'season',
+  'anniversary',
+  'weekStart',
+  'yearlyOffer',
+  'taster',
+] as const;
 export type NudgeKind = (typeof NUDGE_KINDS)[number];
 
 export const NUDGE_RULES = {
@@ -54,7 +69,29 @@ export function nudgeLabel(kind: NudgeKind): string {
       return t('Angebote fürs Jahresabo');
     case 'taster':
       return t('Funktionen zum Ausprobieren');
+    case 'children':
+      return t('Kinder: neue Größe, Kälte, was fehlt');
+    case 'rediscover':
+      return t('Lieblingsteile, die lange im Schrank hängen');
+    case 'newPiece':
+      return t('Neue Teile: womit sie passen');
+    case 'season':
+      return t('Saisonwechsel im Schrank');
+    case 'anniversary':
+      return t('Jahrestage deiner Lieblingsteile');
+    case 'weekStart':
+      return t('Sonntags: Woche planen');
   }
+}
+
+/**
+ * Eine von mehreren Textvarianten, fest je Kennung (dieselbe Meldung behält beim Neuplanen ihren Text,
+ * aufeinanderfolgende Meldungen einer Art wechseln sich ab).
+ */
+export function variant<T>(id: string, options: readonly T[]): T {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return options[h % options.length];
 }
 
 export interface Nudge {
@@ -65,7 +102,8 @@ export interface Nudge {
   title: string;
   body: string;
   /** Wohin Antippen führt. */
-  target: { to: 'today' | 'tomorrow' | 'diary' | 'recap' | 'trip' | 'plans' | 'week'; param?: string };
+  /** `today` mit `param` = Teil-ID: Outfit mit diesem Teil; `child` mit Kind-ID; `wardrobe` = Schrank-Reiter. */
+  target: { to: 'today' | 'tomorrow' | 'diary' | 'recap' | 'trip' | 'plans' | 'week' | 'wardrobe' | 'child'; param?: string };
 }
 
 /** Zugestellte Meldung (für Tages-/Wochengrenze und „ungeöffnet“). */
@@ -156,8 +194,12 @@ export function streakNudge(wearLog: readonly Pick<WearEntry, 'date'>[], now: Da
     id: `streak-${today}`,
     kind: 'streak',
     at: at(now, 19, 30),
-    title: goal ? t('Noch ein Tag bis zu deiner {goal}-Tage-Serie', { goal }) : tp(s.current, 'Deine Serie: 1 Tag', 'Deine Serie: {count} Tage'),
-    body: goal ? t('Trag ein, was du heute anhast, dann steht die Serie.') : t('Trag noch ein, was du heute anhast, damit sie weiterläuft.'),
+    title: goal
+      ? t('Noch ein Tag bis zu deiner {goal}-Tage-Serie', { goal })
+      : variant(today, [tp(s.current, 'Deine Serie: 1 Tag', 'Deine Serie: {count} Tage'), tp(s.current, '1 Tag am Stück. Nicht abreißen lassen!', '{count} Tage am Stück. Nicht abreißen lassen!')]),
+    body: goal
+      ? t('Trag ein, was du heute anhast, dann steht die Serie.')
+      : variant(today, [t('Trag noch ein, was du heute anhast, damit sie weiterläuft.'), t('Ein Tipp genügt: Was hattest du heute an?')]),
     target: { to: 'today' },
   };
 }
@@ -173,8 +215,11 @@ export function recapNudge(wearLog: readonly Pick<WearEntry, 'date'>[], now: Dat
     id: `recap-${month}`,
     kind: 'recap',
     at: at(first, 10),
-    title: t('Dein {month} in Outfits ist fertig', { month: name }),
-    body: t('Sieh dir an, was du im {month} am liebsten getragen hast.', { month: name }),
+    title: variant(month, [t('Dein {month} in Outfits ist fertig', { month: name }), t('Dein {month}-Rückblick wartet auf dich', { month: name })]),
+    body: variant(month, [
+      t('Sieh dir an, was du im {month} am liebsten getragen hast.', { month: name }),
+      t('Dein Lieblingsteil, deine Farben, deine Serie: alles auf einen Blick.'),
+    ]),
     target: { to: 'recap', param: month },
   };
 }
@@ -192,7 +237,10 @@ export function tripNudges(trips: readonly Pick<Trip, 'id' | 'start' | 'city' | 
         kind: 'trip',
         at: at(plusDays(start, -3), 18),
         title: t('In 3 Tagen geht es nach {city}', { city: trip.city.name }),
-        body: t('Koffer packen? Deine Outfits für jeden Reisetag stehen schon.'),
+        body: variant(trip.id, [
+          t('Koffer packen? Deine Outfits für jeden Reisetag stehen schon.'),
+          t('Ich habe deinen Koffer schon geplant: ein Outfit für jeden Tag, passend zum Wetter in {city}.', { city: trip.city.name }),
+        ]),
         target: { to: 'trip', param: trip.id },
       });
     }
@@ -201,7 +249,10 @@ export function tripNudges(trips: readonly Pick<Trip, 'id' | 'start' | 'city' | 
       kind: 'trip',
       at: at(plusDays(start, -1), 18),
       title: t('Morgen geht es nach {city}', { city: trip.city.name }),
-      body: t('Sieh dir das Wetter am Ziel an und hak ab, was schon im Koffer ist.'),
+      body: variant(trip.id, [
+        t('Sieh dir das Wetter am Ziel an und hak ab, was schon im Koffer ist.'),
+        t('Letzter Check: Packliste abhaken, dann kann es losgehen. Gute Reise!'),
+      ]),
       target: { to: 'trip', param: trip.id },
     });
   }
@@ -211,36 +262,73 @@ export function tripNudges(trips: readonly Pick<Trip, 'id' | 'start' | 'city' | 
 /** Ab so viel Grad Unterschied (gefühlt) gilt es als Wetterumschwung. */
 export const WEATHER_SWING_DEGREES = 6;
 
-/** Am Vorabend, wenn es morgen deutlich kälter/wärmer wird oder Regen kommt. */
-export function weatherNudge(today: DayWeather | undefined, tomorrow: DayWeather | undefined, now: Date): Nudge | null {
+/**
+ * Text mit den Hauptteilen des fertigen Looks („Ich habe dir die beige Chino mit dem weißen Hemd zusammengestellt.“).
+ * Ohne Look `null`, dann bleibt der allgemeine Satz.
+ */
+export function lookSentence(id: string, look: readonly string[] | undefined): string | null {
+  if (!look?.length) return null;
+  if (look.length === 1) return variant(id, [t('{a} ist schon eingeplant. Jetzt ansehen?', { a: look[0] }), t('Ich habe dir einen Look mit {a} gebaut.', { a: look[0] })]);
+  const p = { a: look[0], b: look[1] };
+  return variant(id, [t('Ich habe dir {a} mit {b} zusammengestellt.', p), t('Dein Look steht schon: {a} und {b}.', p), t('Wie wäre es mit {a} und {b}? Liegt schon bereit.', p)]);
+}
+
+/** Am Vorabend, wenn es morgen deutlich kälter/wärmer wird oder Regen kommt. Mit Ort und Look, wenn bekannt. */
+export function weatherNudge(
+  today: DayWeather | undefined,
+  tomorrow: DayWeather | undefined,
+  now: Date,
+  extra: { city?: string; look?: readonly string[] } = {},
+): Nudge | null {
   if (!today || !tomorrow || today.date !== isoDate(now)) return null;
   const diff = Math.round(feltTemperature(tomorrow) - feltTemperature(today));
   const rain = isWet(tomorrow) && !isWet(today);
+  const id = `weather-${tomorrow.date}`;
+  const city = extra.city;
   let title: string;
-  if (diff <= -WEATHER_SWING_DEGREES) title = rain ? t('Morgen wird es {degrees} Grad kälter, mit Regen', { degrees: -diff }) : t('Morgen wird es {degrees} Grad kälter', { degrees: -diff });
-  else if (diff >= WEATHER_SWING_DEGREES) title = rain ? t('Morgen wird es {degrees} Grad wärmer, mit Regen', { degrees: diff }) : t('Morgen wird es {degrees} Grad wärmer', { degrees: diff });
-  else if (rain) title = t('Morgen regnet es');
-  else return null;
+  if (diff <= -WEATHER_SWING_DEGREES) {
+    const degrees = -diff;
+    if (city) title = rain ? t('Morgen wird es in {city} {degrees} Grad kälter, mit Regen', { city, degrees }) : t('Morgen wird es in {city} {degrees} Grad kälter', { city, degrees });
+    else title = rain ? t('Morgen wird es {degrees} Grad kälter, mit Regen', { degrees }) : t('Morgen wird es {degrees} Grad kälter', { degrees });
+  } else if (diff >= WEATHER_SWING_DEGREES) {
+    const degrees = diff;
+    if (city) title = rain ? t('Morgen wird es in {city} {degrees} Grad wärmer, mit Regen', { city, degrees }) : t('Morgen wird es in {city} {degrees} Grad wärmer', { city, degrees });
+    else title = rain ? t('Morgen wird es {degrees} Grad wärmer, mit Regen', { degrees }) : t('Morgen wird es {degrees} Grad wärmer', { degrees });
+  } else if (rain) {
+    title = city ? variant(id, [t('Morgen regnet es in {city}', { city }), t('Regen in {city} morgen? Kein Problem.', { city })]) : t('Morgen regnet es');
+  } else return null;
   return {
-    id: `weather-${tomorrow.date}`,
+    id,
     kind: 'weather',
     at: at(now, 19),
     title,
-    body: t('Dein Outfit für morgen ist schon angepasst. Jetzt ansehen?'),
+    body: lookSentence(id, extra.look) ?? t('Dein Outfit für morgen ist schon angepasst. Jetzt ansehen?'),
     target: { to: 'tomorrow' },
   };
 }
 
-/** Am Vorabend eines Termins aus dem Kalender (z. B. „Morgen Date um 19 Uhr“). */
-export function calendarNudge(pick: { keyword: string; start: Date | null } | null, tomorrow: string, now: Date): Nudge | null {
+/**
+ * Am Vorabend eines Termins aus dem Kalender (z. B. „Morgen Date um 19 Uhr“). Mit dem fertigen Look und,
+ * wenn eines passt, einem Lieblingsteil, das lange nicht dran war („Wie wäre es mit der grünen Bluse?“).
+ */
+export function calendarNudge(
+  pick: { keyword: string; start: Date | null } | null,
+  tomorrow: string,
+  now: Date,
+  extra: { look?: readonly string[]; rediscover?: { name: string; weeks: number } } = {},
+): Nudge | null {
   if (!pick || isoDate(plusDays(now, 1)) !== tomorrow) return null;
+  const id = `cal-${tomorrow}`;
+  const body = extra.rediscover
+    ? t('Wie wäre es mit {name}? Hattest du seit {weeks} Wochen nicht an und es passt perfekt dazu.', extra.rediscover)
+    : (lookSentence(id, extra.look) ?? t('Dein Look für morgen ist fertig. Jetzt ansehen?'));
   const time = pick.start ? pick.start.toLocaleTimeString(locale(), { hour: 'numeric', minute: pick.start.getMinutes() ? '2-digit' : undefined }) : null;
   return {
-    id: `cal-${tomorrow}`,
+    id,
     kind: 'calendar',
     at: at(now, 19),
     title: time ? t('Morgen {event} um {time}', { event: pick.keyword, time }) : t('Morgen: {event}', { event: pick.keyword }),
-    body: t('Dein Look für morgen ist fertig. Jetzt ansehen?'),
+    body,
     target: { to: 'tomorrow' },
   };
 }

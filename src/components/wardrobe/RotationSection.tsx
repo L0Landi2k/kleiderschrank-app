@@ -15,6 +15,7 @@ import { calendarAvailable, calendarPermission, requestCalendar } from '@/servic
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
 import { PlusRow } from '@/components/account/PlusRow';
 import { useFeature } from '@/store/account';
+import { useFamilyStore } from '@/store/family';
 import { useReminders } from '@/store/reminders';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
@@ -150,6 +151,10 @@ export function RotationSection() {
 /** Profil: Benachrichtigungen (Outfit des Tages, Outfit für morgen, Ladenhüter) mit Uhrzeit. */
 export function RemindersSection() {
   const { staleNotify, dailyNotify, dailyHour, eveningNotify, eveningHour, nudgeOff, set } = useReminders();
+  // Kinder-Hinweise nur zeigen, wenn es Kinderprofile gibt.
+  const hasChildren = useFamilyStore((s) => !!s.info?.enabled && s.doc.children.some((c) => !c.deletedAt));
+  const kinds = NUDGE_KINDS.filter((k) => k !== 'children' || hasChildren);
+  const kindsOn = kinds.filter((k) => !nudgeOff.includes(k)).length;
 
   const update = (patch: Parameters<typeof set>[0]) => {
     set(patch);
@@ -214,11 +219,11 @@ export function RemindersSection() {
         value={staleNotify}
         onChange={(on) => void toggle('staleNotify', on)}
       />
-      <ExpandRow testID="notify-more" icon="notifications-outline" label={t('Weitere Hinweise')} value={t('{on} von {all}', { on: NUDGE_KINDS.length - nudgeOff.length, all: NUDGE_KINDS.length })} divider>
+      <ExpandRow testID="notify-more" icon="notifications-outline" label={t('Weitere Hinweise')} value={t('{on} von {all}', { on: kindsOn, all: kinds.length })} divider>
         <Txt variant="small" muted>
           {t('Nur wenn sich etwas lohnt, höchstens einer am Tag und vier in der Woche, nie zwischen 21 und 7 Uhr. Öffnest du eine Art dreimal nicht, kommt sie seltener.')}
         </Txt>
-        {NUDGE_KINDS.map((kind) => (
+        {kinds.map((kind) => (
           <ToggleRow
             key={kind}
             testID={`notify-nudge-${kind}`}

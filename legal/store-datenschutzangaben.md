@@ -31,6 +31,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 | App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate, geteilter Schrank und Vorschläge bei Partner-Verknüpfung) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung, letzter Kontakt der App, Zahl aussortierter Teile) | Ja | Nein | Erforderlich | App-Funktionen, Analysen, Betrugsprävention/Sicherheit |
 | Nachrichten → **E-Mails** (weitergeleitete Bestell- und Buchungsmails, nur wenn Funktion aktiv; aus Buchungen bleiben nur Ort und Daten bis zur Abholung, max. 30 Tage) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
+| Personenbezogene Daten → **E-Mail-Adresse** (freiwillig für Neuigkeiten per E-Mail, Double-Opt-in) | Ja | Nein | Optional | Entwickler-Kommunikation, Marketing |
 | Finanzinformationen → **Kaufverlauf** (Abo und Einmalkäufe wie Anproben-Paket oder Abo-Gutschein, über RevenueCat) | Ja | Nein | Optional | App-Funktionen, Kontoverwaltung |
 | Finanzinformationen → **Zahlungsinformationen** (nur Marktplatz, über Stripe) | erst mit Marktplatz | Nein | Optional | App-Funktionen |
 | Personenbezogene Daten → **Adresse** (nur Marktplatz-Versand) | erst mit Marktplatz | Ja (an Verkäuferin) | Optional | App-Funktionen |
@@ -40,7 +41,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 | Standort → **Ungefährer Standort** | **Nein** – keine Geräteortung; der Ort wird von Hand gewählt und direkt an Open-Meteo geschickt. [[Vorsichtshalber prüfen, ob Google den getippten Ort als „ungefähr“ wertet; wenn unsicher: „Ungefährer Standort, optional, App-Funktionen“ angeben.]] | | | |
 | Kalender | **Nein** – wird nur auf dem Gerät gelesen |
 
-Nicht erhoben: Name, E-Mail-Adresse (außer Support-Mails), Telefonnummer, Kontakte, Gesundheit, Web-Verlauf (die Erweiterung sendet nur
+Nicht erhoben: Name, E-Mail-Adresse (außer Support-Mails und freiwillig „Neuigkeiten per E-Mail“), Telefonnummer, Kontakte, Gesundheit, Web-Verlauf (die Erweiterung sendet nur
 die eine Seite, die man per Rechtsklick wählt → unter „Sonstige nutzergenerierte Inhalte“), Werbe-ID.
 
 Weitere Play-Formulare:
@@ -66,6 +67,7 @@ Tracking: **Nein** (kein App Tracking Transparency nötig).
 | Benutzerinhalte → **Andere Benutzerinhalte** (Sicherung, Chat, Abstimmung, Inserate, Partner-Verknüpfung) | Ja | App-Funktionalität |
 | Benutzerinhalte → **E-Mails oder Textnachrichten** (Bestellmails, wenn aktiv) | Ja | App-Funktionalität |
 | Kennungen → **Benutzer-ID** | Ja | App-Funktionalität |
+| Kontaktinformationen → **E-Mail-Adresse** (freiwillig, Neuigkeiten per E-Mail) | Ja | Marketing durch Entwickler |
 | Kennungen → **Geräte-ID** (Hash der iOS-Geräte-Kennung) | Ja | App-Funktionalität (Betrugsschutz kostenlose Kontingente) |
 | Käufe → **Kaufverlauf** (Abo, Einmalkäufe, Gutscheine) | Ja | App-Funktionalität |
 | Nutzungsdaten → **Produktinteraktion** (anonyme Nutzungsstatistik auf eigenem Server, abschaltbar; letzter Kontakt der App, Zahl aussortierter Teile) | Ja (anonyme Konto-ID) | Analysen |

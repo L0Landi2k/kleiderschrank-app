@@ -69,6 +69,20 @@ export interface Env {
   INVITE_OFFER_CODE_IOS?: string;
   /** App-Store-ID der App (Zahl), für den Einlöse-Link des Angebotscodes. */
   APPLE_APP_ID?: string;
+  /** Werbe-Mails (marketing.ts): Brevo-Schlüssel (Secret). Ohne Schlüssel ist die freiwillige E-Mail aus. */
+  BREVO_API_KEY?: string;
+  /** Nur Tests: andere Adresse für die Brevo-API. */
+  BREVO_BASE_URL?: string;
+  /** "0" schaltet die freiwillige E-Mail ab (auch mit Schlüssel). */
+  MARKETING_ENABLED?: string;
+  /** Absender der Werbe-Mails (bei Brevo bestätigte Adresse). */
+  MARKETING_SENDER?: string;
+  /** Geheimer Zusatz für Abmelde-Links (Secret; fehlt er, dient POLL_IP_SECRET bzw. ANTHROPIC_API_KEY). */
+  MARKETING_SECRET?: string;
+  /** Öffentliche Adresse des Workers für Links in Mails (Bestätigen, Abmelden). */
+  PUBLIC_API_URL?: string;
+  /** "1" = Rückhol-Mail nennt das Angebot „1 Monat Plus für 1,99 €“ (erst, wenn es im Store eingerichtet ist). */
+  WINBACK_OFFER?: string;
   /** Nur Tests: Bilder von lokalen Testservern über http laden. */
   ALLOW_INSECURE_FETCH?: string;
 }
