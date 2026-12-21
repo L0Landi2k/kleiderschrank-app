@@ -1,4 +1,4 @@
-# Tuckly Kennzahlen (2026-12-20 13:59 UTC)
+# Tuckly Kennzahlen (2026-12-21 11:50 UTC)
 
 ## ✅ Alles im Rahmen
 
@@ -9,9 +9,9 @@ Keine Schwelle überschritten (oder noch zu wenig Daten für eine Aussage).
 | Kennzahl | Wert |
 |---|---|
 | Konten gesamt | 28 |
-| Neu (24 Std. / 7 / 30 Tage) | 1 / 15 / 28 |
-| Aktiv heute / 7 Tage / 30 Tage | 0 / 0 / 0 |
-| Aktiv 30 Tage: kostenlos / Probezeit / zahlend | 0 / 0 / 0 |
+| Neu (24 Std. / 7 / 30 Tage) | 0 / 4 / 28 |
+| Aktiv heute / 7 Tage / 30 Tage | 0 / 1 / 1 |
+| Aktiv 30 Tage: kostenlos / Probezeit / zahlend | 0 / 0 / 1 |
 | Zahlend jetzt | 1 (premium 1) |
 | Probezeit im Store | 0 |
 | Umwandlung (Konten > 14 Tage) | – |
@@ -52,7 +52,8 @@ Keine Schwelle überschritten (oder noch zu wenig Daten für eine Aussage).
 
 | Tag | gesamt | kostenlos | Probe | zahlend |
 |---|---:|---:|---:|---:|
-| 2026-12-20 | 0 | 0 | 0 | 0 |
+| 2026-12-21 | 0 | 0 | 0 | 0 |
+| 2026-12-20 | 1 | 0 | 0 | 1 |
 | 2026-12-19 | 0 | 0 | 0 | 0 |
 | 2026-12-18 | 0 | 0 | 0 | 0 |
 | 2026-12-17 | 0 | 0 | 0 | 0 |
@@ -65,6 +66,5 @@ Keine Schwelle überschritten (oder noch zu wenig Daten für eine Aussage).
 | 2026-12-10 | 0 | 0 | 0 | 0 |
 | 2026-12-09 | 0 | 0 | 0 | 0 |
 | 2026-12-08 | 0 | 0 | 0 | 0 |
-| 2026-12-07 | 0 | 0 | 0 | 0 |
 
 _Anonym gezählt auf dem eigenen Server (keine Werbe-Tracker). Schwellen: src/domain/metrics.ts._
