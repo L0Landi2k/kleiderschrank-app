@@ -1,0 +1,383 @@
+[
+  {
+    "video": "V02",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Hi, ich bin Tilly, die KI-Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folg uns, ich zeig dir jede Funktion einzeln.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V02/tilly.mp4"
+  },
+  {
+    "video": "V03",
+    "kind": "broll",
+    "model": "Seedance",
+    "seconds": 5,
+    "aspect": "9:16",
+    "prompt": "Begehbarer Kleiderschrank im 90er-Stil, Kamerafahrt auf ein leuchtendes Display, warme Farben, keine Personen, keine Logos",
+    "out": "marketing/social/produktion/V03/s1.mp4"
+  },
+  {
+    "video": "V05",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V05/tilly.mp4"
+  },
+  {
+    "video": "V08",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. So sparst du dir morgens die Zeit vor dem Schrank.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V08/tilly.mp4"
+  },
+  {
+    "video": "V08",
+    "kind": "broll",
+    "model": "Seedance",
+    "seconds": 5,
+    "aspect": "9:16",
+    "prompt": "Regentropfen an einem Fenster am frühen Morgen, unscharf dahinter eine Kleiderstange mit Mänteln, sanfte Kamerafahrt, warmes Innenlicht, keine Personen, keine Logos",
+    "out": "marketing/social/produktion/V08/s1.mp4"
+  },
+  {
+    "video": "V11",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? Ziel und Daten eintragen. Tuckly holt das Wetter am Zielort. Und packt aus deinem Schrank Outfits für jeden Tag. Plus Packliste zum Abhaken. Speicher dir das für deine nächste Reise.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V11/tilly.mp4"
+  },
+  {
+    "video": "V11",
+    "kind": "broll",
+    "model": "Seedance",
+    "seconds": 5,
+    "aspect": "9:16",
+    "prompt": "Verschneites Bergdorf in den Alpen am Morgen, Kamerafahrt über Holzbalkon mit Skiern, sonnig, keine Personen, keine Logos",
+    "out": "marketing/social/produktion/V11/s1.mp4"
+  },
+  {
+    "video": "V14",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest. Daumen hoch oder weniger davon. Unter Mein Stil siehst du, was es gelernt hat. Und bei jedem Vorschlag kannst du fragen: warum?",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V14/tilly.mp4"
+  },
+  {
+    "video": "V18",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Weißt du, wie viel Geld in deinem Kleiderschrank hängt? Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. Schätz mal deinen und schreib es in die Kommentare.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V18/tilly.mp4"
+  },
+  {
+    "video": "V19",
+    "kind": "broll",
+    "model": "Seedance",
+    "seconds": 5,
+    "aspect": "9:16",
+    "prompt": "Gelbe Straßenbahn fährt durch eine steile Gasse in Lissabon, Abendsonne, Handkamera-Gefühl, keine erkennbaren Gesichter, keine Logos",
+    "out": "marketing/social/produktion/V19/s1.mp4"
+  },
+  {
+    "video": "V20",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil. Tuckly zeigt dir, welches Teil die meisten neuen Kombis bringt. So kaufst du gezielt statt viel.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V20/tilly.mp4"
+  },
+  {
+    "video": "V21",
+    "kind": "broll",
+    "model": "Seedance",
+    "seconds": 5,
+    "aspect": "9:16",
+    "prompt": "Gedeckter Restauranttisch für zwei mit Kerze, Abendlicht, langsame Kamerafahrt, keine Personen, keine Logos",
+    "out": "marketing/social/produktion/V21/s1.mp4"
+  },
+  {
+    "video": "V22",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Ihr wollt zusammen gut aussehen, aber nicht gleich? Verbindet eure Schränke unter Partner und Familie. Tuckly zeigt Kombis, die farblich und vom Stil zusammenpassen. Schick das deinem Partner.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V22/tilly.mp4"
+  },
+  {
+    "video": "V26",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Hotel gebucht? Dann teil die Buchung einfach mit Tuckly. Ort und Daten werden übernommen. Und die Outfits für jeden Reisetag stehen. Speicher dir das für den Sommerurlaub.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V26/tilly.mp4"
+  },
+  {
+    "video": "V26",
+    "kind": "broll",
+    "model": "Seedance",
+    "seconds": 5,
+    "aspect": "9:16",
+    "prompt": "Hände legen einen gefalteten Leinenpullover in einen offenen Koffer auf einem hellen Bett, Tageslicht, Nahaufnahme, keine Gesichter, keine Logos",
+    "out": "marketing/social/produktion/V26/s1.mp4"
+  },
+  {
+    "video": "V28",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Keine Lust, jedes Teil einzeln zu fotografieren? Leg mehrere Teile hin und mach ein Foto. Tuckly findet jedes Teil einzeln. Und legt sie sauber in deinen Schrank.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V28/tilly.mp4"
+  },
+  {
+    "video": "V31",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. Welche Frage würdest du stellen?",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V31/tilly.mp4"
+  },
+  {
+    "video": "V32",
+    "kind": "broll",
+    "model": "Seedance",
+    "seconds": 5,
+    "aspect": "9:16",
+    "prompt": "Zugfenster mit vorbeiziehender Toskana-Landschaft, Morgenlicht, ruhige Bewegung, keine Personen, keine Logos",
+    "out": "marketing/social/produktion/V32/s1.mp4"
+  },
+  {
+    "video": "V34",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Kinder wachsen schneller, als man nachkaufen kann. Mit Kinderprofilen hast du Größen und Teile im Blick. Tuckly zeigt, was bald zu klein wird. Schick das einer Mama, die gerade ausmistet.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V34/tilly.mp4"
+  },
+  {
+    "video": "V35",
+    "kind": "broll",
+    "model": "Seedance",
+    "seconds": 5,
+    "aspect": "9:16",
+    "prompt": "Hände falten einen dicken Wollpullover und legen ihn in eine Stoffbox, Frühlingslicht, Nahaufnahme, keine Gesichter, keine Logos",
+    "out": "marketing/social/produktion/V35/s1.mp4"
+  },
+  {
+    "video": "V37",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos. Mit Plus bekommst du Live-Wetter, das Studio und mehr Anproben. Probier es erst kostenlos aus.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V37/tilly.mp4"
+  },
+  {
+    "video": "V39",
+    "kind": "tilly",
+    "model": "HappyWan",
+    "image": "marketing/social/tilly/tilly-portrait.png",
+    "voice": "Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme",
+    "script": "Der Wecker klingelt, und das Outfit steht schon. Ein Blick auf Heute: Wetter, Outfit, fertig. Ein Tipp auf Heute getragen, und Tuckly lernt mit.",
+    "prompt": "Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
+    "out": "marketing/social/produktion/V39/tilly.mp4"
+  },
+  {
+    "video": "V39",
+    "kind": "broll",
+    "model": "Seedance",
+    "seconds": 5,
+    "aspect": "9:16",
+    "prompt": "Wecker auf Nachttisch zeigt 7:00, Morgensonne fällt auf einen Stuhl mit bereitgelegtem Outfit, ruhige Kamerafahrt, keine Personen, keine Logos",
+    "out": "marketing/social/produktion/V39/s1.mp4"
+  },
+  {
+    "video": "K01",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Flatlay heller Holzboden, gefaltete Wollpullover in Creme und Camel, Kiste, natürliches Licht, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K01/bg-4x5.png"
+  },
+  {
+    "video": "K01",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Flatlay heller Holzboden, gefaltete Wollpullover in Creme und Camel, Kiste, natürliches Licht, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K01/bg-9x16.png"
+  },
+  {
+    "video": "K02",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Offener Koffer mit Winterkleidung in Creme und Grau, Skibrille, Holzhütten-Licht, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K02/bg-4x5.png"
+  },
+  {
+    "video": "K02",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Offener Koffer mit Winterkleidung in Creme und Grau, Skibrille, Holzhütten-Licht, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K02/bg-9x16.png"
+  },
+  {
+    "video": "K04",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Kleiderstange mit 15 Teilen in Creme, Camel, Schwarz, Weiß, minimalistisch, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K04/bg-4x5.png"
+  },
+  {
+    "video": "K04",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Kleiderstange mit 15 Teilen in Creme, Camel, Schwarz, Weiß, minimalistisch, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K04/bg-9x16.png"
+  },
+  {
+    "video": "K05",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Café-Tisch mit zwei Tassen, Mantel über Stuhl, warmes Licht, keine Personen, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K05/bg-4x5.png"
+  },
+  {
+    "video": "K05",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Café-Tisch mit zwei Tassen, Mantel über Stuhl, warmes Licht, keine Personen, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K05/bg-9x16.png"
+  },
+  {
+    "video": "K06",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Gedeckter Hochzeitstisch mit Blumen, Tageslicht, keine Personen, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K06/bg-4x5.png"
+  },
+  {
+    "video": "K06",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Gedeckter Hochzeitstisch mit Blumen, Tageslicht, keine Personen, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K06/bg-9x16.png"
+  },
+  {
+    "video": "K07",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Einkaufstüte aus Papier und Preisschild, neutraler Hintergrund, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K07/bg-4x5.png"
+  },
+  {
+    "video": "K07",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Einkaufstüte aus Papier und Preisschild, neutraler Hintergrund, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K07/bg-9x16.png"
+  },
+  {
+    "video": "K08",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Koffer auf Terrasse mit Blick auf toskanische Hügel, Morgenlicht, keine Personen, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K08/bg-4x5.png"
+  },
+  {
+    "video": "K08",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Koffer auf Terrasse mit Blick auf toskanische Hügel, Morgenlicht, keine Personen, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K08/bg-9x16.png"
+  },
+  {
+    "video": "K09",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Gefaltete Kinderkleidung in Pastell auf weißem Bett, keine Personen, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K09/bg-4x5.png"
+  },
+  {
+    "video": "K09",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Gefaltete Kinderkleidung in Pastell auf weißem Bett, keine Personen, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K09/bg-9x16.png"
+  },
+  {
+    "video": "K10",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Aufbewahrungsboxen aus Stoff, Kleiderstange mit Frühlingsfarben, helles Licht, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K10/bg-4x5.png"
+  },
+  {
+    "video": "K10",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Aufbewahrungsboxen aus Stoff, Kleiderstange mit Frühlingsfarben, helles Licht, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K10/bg-9x16.png"
+  },
+  {
+    "video": "K11",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "4:5",
+    "prompt": "Thermometer-Grafik im Tuckly-Stil, warme Creme-Töne, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K11/bg-4x5.png"
+  },
+  {
+    "video": "K11",
+    "kind": "still",
+    "model": "Nano Banana",
+    "aspect": "9:16",
+    "prompt": "Thermometer-Grafik im Tuckly-Stil, warme Creme-Töne, keine Logos, viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos",
+    "out": "marketing/social/produktion/K11/bg-9x16.png"
+  }
+]
