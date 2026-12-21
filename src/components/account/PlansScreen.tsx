@@ -54,6 +54,7 @@ export function PlansScreen() {
   const summary = useWardrobeSummary();
   const items = useItemUsage();
   const trial = useTrial();
+  const introTrial = !!status?.user.introTrial;
   const signedOut = useBackup((s) => s.signedOut);
   const [period, setPeriod] = useState<BillingPeriod>('year');
   const store = useStore(status?.user.id ?? null);
@@ -136,19 +137,21 @@ export function PlansScreen() {
               // Familie: Preis hängt an der Zahl der Kinder.
               plan={id === 'family' ? { ...PLANS.family, priceMonthEur: familyPriceEur(children, 'month'), priceYearEur: familyPriceEur(children, 'year') } : PLANS[id]}
               period={period}
-              current={!signedOut && id === currentId && !trial?.expired && (id !== 'family' || shared || children === ownChildren)}
+              // Einstiegs-Probezeit/Geschenkmonat ist kein Store-Abo: Plus bleibt kaufbar (sonst kein Weg ins Abo).
+              current={!signedOut && !introTrial && id === currentId && !trial?.expired && (id !== 'family' || shared || children === ownChildren)}
               recommended={id === recommended && id !== currentId}
               reason={reason}
               offer={shared && id === 'family' ? undefined : store.offers.find((o) => o.plan === id && o.period === period && (id !== 'family' || (o.children ?? 1) === children))}
-              currentPeriod={status?.user.billingPeriod ?? null}
+              currentPeriod={introTrial ? null : (status?.user.billingPeriod ?? null)}
               busy={store.busy}
               onBuy={(offer) => void store.buy(offer, status?.user.plan ?? 'free', status?.user.billingPeriod ?? null, ownChildren)}
               children={id === 'family' ? children : undefined}
               onChildren={id === 'family' && !shared ? setChildren : undefined}
               note={id === 'family' && shared ? t('Läuft über das Abo deines Partners oder deiner Partnerin.') : undefined}
+              message={store.message && store.messagePlan === id ? store.message : null}
             />
           ))}
-          {store.message ? <Notice tone={store.message.tone} text={store.message.text} /> : null}
+          {store.message && !store.messagePlan ? <Notice tone={store.message.tone} text={store.message.text} /> : null}
           {store.available ? null : (
           <View style={styles.storeNote} testID="plans-store-note">
             <Ionicons name="time-outline" size={18} color={colors.highlight} />
@@ -238,6 +241,8 @@ function useStore(accountId: string | null) {
   const [offers, setOffers] = useState<StoreOffer[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
+  // Meldung zum Kauf direkt an der Karte zeigen, die angetippt wurde (unten in der Liste wäre sie außer Sicht).
+  const [messagePlan, setMessagePlan] = useState<PlanId | null>(null);
 
   useEffect(() => {
     if (!available) return;
@@ -253,6 +258,7 @@ function useStore(accountId: string | null) {
   const buy = async (offer: StoreOffer, plan: PlanId, period: BillingPeriod | null, children = 1) => {
     setBusy(true);
     setMessage(null);
+    setMessagePlan(offer.plan);
     try {
       const result = await purchase(offer, { plan, period, children });
       if (result.status === 'cancelled') return;
@@ -275,6 +281,7 @@ function useStore(accountId: string | null) {
   const restore = async () => {
     setBusy(true);
     setMessage(null);
+    setMessagePlan(null);
     try {
       const active = await restorePurchases();
       if (active) await useAccount.getState().refresh();
@@ -286,7 +293,7 @@ function useStore(accountId: string | null) {
     }
   };
 
-  return { available, offers, busy, message, buy, restore };
+  return { available, offers, busy, message, messagePlan, buy, restore };
 }
 
 function PlanCard({
@@ -302,6 +309,7 @@ function PlanCard({
   children,
   onChildren,
   note,
+  message,
 }: {
   plan: Plan;
   period: BillingPeriod;
@@ -316,6 +324,7 @@ function PlanCard({
   children?: number;
   onChildren?: (n: number) => void;
   note?: string;
+  message?: { tone: 'success' | 'error' | 'info'; text: string } | null;
 }) {
   const saving = yearlySavingPercent(plan);
   const paid = plan.priceMonthEur != null && plan.priceYearEur != null;
@@ -395,6 +404,7 @@ function PlanCard({
           <Button testID={`plan-buy-${plan.id}`} small variant={recommended ? 'primary' : 'outline'} label={t('Bald verfügbar')} disabled />
         )
       ) : null}
+      {message ? <Notice tone={message.tone} text={message.text} /> : null}
     </View>
   );
 }
