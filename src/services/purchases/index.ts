@@ -129,8 +129,8 @@ async function purchaseRaw(offer: StoreOffer, current?: { plan: PlanId; period: 
   const rc = lib();
   if (!rc) return { status: 'error', message: t('Käufe sind in dieser Version noch nicht möglich.') };
   try {
-    const old = current && current.plan !== 'free' && current.period ? storeProductId(current.plan, current.period, current.plan === 'family' ? (current.children ?? 1) : 1) : null;
-    const change = Platform.OS === 'android' && old ? { oldProductIdentifier: old } : null;
+    const old = Platform.OS === 'android' ? await ownedSubscriptionToReplace(rc, offer.productId, current) : null;
+    const change = old ? { oldProductIdentifier: old } : null;
     await rc.default.purchasePackage(offer.pkg, null, change);
     return { status: 'ok' };
   } catch (e) {
@@ -139,6 +139,25 @@ async function purchaseRaw(offer: StoreOffer, current?: { plan: PlanId; period: 
     const message = e instanceof Error && e.message ? e.message : t('Der Kauf hat nicht geklappt. Bitte später noch einmal versuchen.');
     return { status: 'error', message };
   }
+}
+
+/**
+ * Welches Abo dieses Store-Kontos ein Kauf ersetzt (nur Google Play). Maßgeblich ist, was der Store wirklich führt:
+ * Eine Stufe vom Server ohne Store-Abo (Einstiegs-Probezeit, Geschenkmonat, eingelöster Code, Familie vom Partner)
+ * darf nie als altes Produkt übergeben werden, sonst lehnt Google den Kauf ab („arguments … invalid“).
+ */
+async function ownedSubscriptionToReplace(
+  rc: PurchasesLib,
+  newProductId: string,
+  current?: { plan: PlanId; period: BillingPeriod | null; children?: number } | null,
+): Promise<string | null> {
+  const owned = (await rc.default.getCustomerInfo()).activeSubscriptions
+    .map((id) => id.split(':')[0])
+    .filter((id) => productToPlan(id) && id !== newProductId.split(':')[0]);
+  if (!owned.length) return null;
+  // Bei mehreren das nehmen, das zur Stufe vom Server passt.
+  const expected = current && current.plan !== 'free' && current.period ? storeProductId(current.plan, current.period, current.plan === 'family' ? (current.children ?? 1) : 1) : null;
+  return (expected && owned.includes(expected) ? expected : owned[0]) ?? null;
 }
 
 /** Frühere Käufe dieses Store-Kontos wieder diesem Konto zuordnen. Liefert true, wenn ein Abo aktiv ist. */
