@@ -74,6 +74,7 @@ function redeemErrorText(e: unknown): string {
   if (e instanceof BackendError) {
     if (e.type === 'already_subscribed') return t('Du hast gerade ein Abo. Löse den Gutschein ein, wenn es abgelaufen ist, oder verschenke ihn weiter.');
     if (e.status === 429) return t('Zu viele falsche Codes. Bitte morgen noch einmal versuchen.');
+    if (e.reason === 'full') return t('Alle Testplätze sind schon vergeben.');
     if (e.status === 409) return t('Dieser Gutschein wurde schon eingelöst.');
     if (e.status === 410) return t('Dieser Gutschein ist abgelaufen.');
     if (e.type === 'invalid_code' || e.status === 404) return t('Dieser Code ist nicht gültig.');

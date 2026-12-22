@@ -3340,5 +3340,22 @@
  "Reise aus Screenshot": "Ekran görüntüsünden seyahat",
  "{shop}Reise erkannt – wartet unter „Koffer packen“": "{shop}Seyahat tanındı – “Bavul hazırla” altında bekliyor",
  "Reiseziel": "Varış yeri",
- "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Seyahat tarihleri rezervasyonundan alındı. Şimdi varış yerini seç."
+ "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Seyahat tarihleri rezervasyonundan alındı. Şimdi varış yerini seç.",
+ "Alle Testplätze sind schon vergeben.": "Tüm test yerleri dolu.",
+ "Fehler melden": "Sorun bildir",
+ "Das Bild konnte nicht geöffnet werden.": "Görsel açılamadı.",
+ "Das hat nicht geklappt. Dein Text bleibt stehen, bitte versuch es noch einmal.": "Olmadı. Metnin duruyor, lütfen tekrar dene.",
+ "Rückmeldung": "Geri bildirim",
+ "Danke, ist angekommen!": "Teşekkürler, bize ulaştı!",
+ "Wir schauen uns das an. Verbesserungen kommen automatisch mit dem nächsten Update in die App.": "İnceleyeceğiz. İyileştirmeler bir sonraki güncellemeyle uygulamaya otomatik gelir.",
+ "Fehler": "Sorun",
+ "Idee": "Fikir",
+ "Was hast du getan, was ist passiert und was hättest du erwartet?": "Ne yaptın, ne oldu ve ne bekliyordun?",
+ "Erzähl uns davon": "Bize anlat",
+ "Screenshot {number}": "Ekran görüntüsü {number}",
+ "Bild entfernen": "Görseli kaldır",
+ "Screenshot hinzufügen": "Ekran görüntüsü ekle",
+ "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Uygulama sürümünü, cihaz modelini ve son açılan ekranları da gönderiyoruz. Ekran görüntüsünde o anda açık olan her şey görünür.",
+ "Absenden": "Gönder",
+ "Fehler melden oder Idee schicken": "Sorun bildir veya fikir paylaş"
 }

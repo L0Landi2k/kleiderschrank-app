@@ -3340,5 +3340,22 @@
  "Reise aus Screenshot": "Viaggio da screenshot",
  "{shop}Reise erkannt – wartet unter „Koffer packen“": "{shop}Viaggio riconosciuto – ti aspetta in «Fai la valigia»",
  "Reiseziel": "Destinazione",
- "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Date del viaggio riprese dalla tua prenotazione. Scegli ancora la destinazione."
+ "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Date del viaggio riprese dalla tua prenotazione. Scegli ancora la destinazione.",
+ "Alle Testplätze sind schon vergeben.": "Tutti i posti per il test sono già occupati.",
+ "Fehler melden": "Segnala un problema",
+ "Das Bild konnte nicht geöffnet werden.": "Non è stato possibile aprire l'immagine.",
+ "Das hat nicht geklappt. Dein Text bleibt stehen, bitte versuch es noch einmal.": "Non ha funzionato. Il tuo testo è ancora qui, riprova.",
+ "Rückmeldung": "Feedback",
+ "Danke, ist angekommen!": "Grazie, ricevuto!",
+ "Wir schauen uns das an. Verbesserungen kommen automatisch mit dem nächsten Update in die App.": "Ce ne occupiamo noi. I miglioramenti arrivano nell'app automaticamente con il prossimo aggiornamento.",
+ "Fehler": "Problema",
+ "Idee": "Idea",
+ "Was hast du getan, was ist passiert und was hättest du erwartet?": "Cosa hai fatto, cosa è successo e cosa ti aspettavi?",
+ "Erzähl uns davon": "Raccontaci",
+ "Screenshot {number}": "Screenshot {number}",
+ "Bild entfernen": "Rimuovi immagine",
+ "Screenshot hinzufügen": "Aggiungi screenshot",
+ "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Inviamo anche la versione dell'app, il modello del dispositivo e le ultime schermate aperte. Uno screenshot mostra tutto ciò che era aperto in quel momento.",
+ "Absenden": "Invia",
+ "Fehler melden oder Idee schicken": "Segnala un problema o invia un'idea"
 }

@@ -6,6 +6,7 @@ import { adminSetPlan, revenueCatWebhook } from './billing';
 import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listInbox, pairExtension, postInbox, unpairExtensions } from './inbox';
 import { adminGuardReset, adminGuardStatus, adminGuardUpdate, runGuardJobs } from './guard';
 import { familyRoute } from './family';
+import { adminFeedback, adminFeedbackImage, cleanupFeedback, postFeedback } from './feedback';
 import { householdRoute } from './household';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
 import {
@@ -77,6 +78,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'POST' && path === '/v1/backup/peek') return peekBackup(request, env);
   if (method === 'POST' && path === '/v1/webhooks/revenuecat') return revenueCatWebhook(request, env);
   if (method === 'POST' && path === '/v1/admin/plan') return adminSetPlan(request, env);
+  // Fehlermeldungen aus der App abholen (feedback.ts)
+  if (method === 'GET' && path === '/v1/admin/feedback') return adminFeedback(request, env);
+  const feedbackImage = path.match(/^\/v1\/admin\/feedback\/(f_[\w-]{1,32})\/(\d)$/);
+  if (method === 'GET' && feedbackImage) return adminFeedbackImage(request, env, feedbackImage[1], Number(feedbackImage[2]));
   // Kennzahlen: Trichter, Kohorten, Kosten, Warnungen (siehe metrics.ts)
   if (method === 'GET' && path === '/v1/admin/metrics') return adminMetrics(request, env);
   // Automatische Freischaltung (Marktplatz ab genug Nutzerinnen), siehe rollout.ts
@@ -136,6 +141,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'POST' && path === '/v1/redeem') return redeemCode(request, env, user);
   if (method === 'POST' && path === '/v1/net/probe') return netProbe(request);
   if (method === 'POST' && path === '/v1/metrics') return postMetrics(request, env, user);
+  // Fehlermeldungen und Ideen aus der App (feedback.ts)
+  if (method === 'POST' && path === '/v1/feedback') return postFeedback(request, env, user);
   // Zusatzkäufe: Schalter und gekaufte Gutscheine (extras.ts)
   if (method === 'GET' && path === '/v1/extras') return extrasRoute(env, user);
 
@@ -262,6 +269,7 @@ export default {
     ctx.waitUntil(runMarketingJobs(env));
     ctx.waitUntil(runMetricJobs(env));
     ctx.waitUntil(cleanupTripInbox(env));
+    ctx.waitUntil(cleanupFeedback(env));
     ctx.waitUntil(runRolloutJobs(env).then(() => undefined));
   },
   // Bestellmails über Cloudflare Email Routing (Adressen siehe wrangler.toml, `addresses`).

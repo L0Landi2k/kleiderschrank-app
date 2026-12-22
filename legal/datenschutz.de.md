@@ -246,6 +246,12 @@ Wenn du uns schreibst, verarbeiten wir deine E-Mail-Adresse und deine Nachricht 
 und löschen sie, wenn die Anfrage erledigt ist und keine Aufbewahrungspflicht besteht. Mails an @tuckly.de nimmt Cloudflare Email Routing entgegen und leitet sie an unser Postfach bei Zoho Mail
 (Zoho Corporation B.V., Beneluxlaan 4B, 3527 HT Utrecht, Niederlande) weiter.
 
+**Fehler melden in der App:** Wenn du uns über „Fehler melden oder Idee schicken“ schreibst, speichern wir deinen Text, die Bildschirmfotos,
+die du beifügst, und technische Angaben (App-Version, Gerätemodell, Betriebssystem, Sprache, Abo-Stufe, Zahl deiner Teile und die Namen der
+zuletzt geöffneten Bereiche) zusammen mit deiner Kontokennung auf unserem Server bei Cloudflare. Zum Bearbeiten legen wir eine Kopie mit gekürzter
+Kontokennung in einem nicht öffentlichen Arbeitsbereich bei GitHub (GitHub, Inc., USA) ab. Fotos fügst du selbst bei; prüfe bitte vorher, was darauf zu
+sehen ist. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b bzw. f DSGVO (Fehler beheben, App verbessern). Meldungen löschen wir nach 180 Tagen oder mit deinem Konto.
+
 ### 3.17 Website tuckly.de
 
 Die Website wird über Cloudflare (Cloudflare Workers) ausgeliefert. Beim Aufruf verarbeitet Cloudflare technisch notwendige
@@ -349,7 +355,7 @@ gezählt. Aktive Tage werden nach 400 Tagen gelöscht, alles mit Kontobezug spä
 
 ## 4. Empfänger und Übermittlung in Drittländer
 
-Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo,
+Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, GitHub (nur Fehlermeldungen),
 sowie Apple bzw. Google als Stores und – nur beim Marktplatz – Stripe und die jeweilige Vertragspartnerin. Wenn du deinen Schrank
 mit einer Person verknüpfst (3.18), sieht diese Person, was du für sie freigibst, und eure Kinderprofile (3.19).
 
@@ -364,6 +370,7 @@ und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 - Cloud-Sicherung: bis du sie oder dein Konto löschst.
 - Abstimmungen: Bilder und Stimmen 7 Tage, Endergebnis weitere 30 Tage.
 - Partner-Verknüpfung: geteilter Schrank, bis du das Teilen ausschaltest oder die Verknüpfung endet; Vorschläge höchstens 30 Tage; Einladungscode 7 Tage.
+- Fehlermeldungen aus der App: 180 Tage, spätestens mit dem Konto.
 - Kinderprofile: bis du das Profil entfernst oder dein Konto löschst.
 - Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.
 - Neuigkeiten per E-Mail: bis zum Widerruf oder zur Kontolöschung; unbestätigte Adressen 7 Tage.

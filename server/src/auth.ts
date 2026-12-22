@@ -43,6 +43,8 @@ export interface User {
   paidSince: number | null;
   /** Ende des letzten bezahlten Abos (Rückhol-Angebot). */
   paidEndedAt: number | null;
+  /** Pilottest: Tester-Zugang bis hier (Premium mit festem Kostenrahmen `testerLifetimeUsd`). */
+  testerUntil: number | null;
 }
 
 interface UserRow {
@@ -60,6 +62,7 @@ interface UserRow {
   paid_since?: number | null;
   paid_ended_at?: number | null;
   last_seen_at?: number | null;
+  tester_until?: number | null;
 }
 
 /**
@@ -72,31 +75,34 @@ export function toUser(row: UserRow, env?: Pick<Env, 'AUTO_TRIAL_DAYS'>, now = D
   // Einstiegs-Probezeit ohne Store (AUTO_TRIAL_DAYS): solange es noch keine Käufe gibt, testen neue Konten Plus mit den
   // kleinen Mengen der Probezeit; danach gilt die kostenlose Stufe. Je Gerät einmal (Beginn wandert mit dem Gerät).
   const days = Number(env?.AUTO_TRIAL_DAYS ?? 0);
-  const introEnds = !active && !blocked && days > 0 ? (row.trial_started_at ?? row.created_at) + days * 86400_000 : 0;
+  // Pilottest: ohne eigenes (Test-)Abo Premium; mit Abo gilt dessen Stufe, aber ohne die kleinen Probe-Mengen.
+  const tester = !blocked && (row.tester_until ?? 0) > now;
+  const introEnds = !tester && !active && !blocked && days > 0 ? (row.trial_started_at ?? row.created_at) + days * 86400_000 : 0;
   // Geschenkmonat (Einladung, Partner): wie die Einstiegs-Probezeit Plus mit kleinen Mengen, nur ohne eigenes Abo.
-  const gift = !active && !blocked && (row.gift_until ?? 0) > now;
+  const gift = !tester && !active && !blocked && (row.gift_until ?? 0) > now;
   const intro = introEnds > now || gift;
   const trialEnds = Math.max(introEnds, gift ? row.gift_until! : 0);
   return {
     id: row.id,
-    plan: active ? (row.plan as PlanId) : intro ? 'plus' : 'free',
-    billingPeriod: active ? ((row.billing_period as BillingPeriod | null) ?? 'month') : intro ? 'year' : null,
-    planExpiresAt: active ? row.plan_expires_at : intro ? trialEnds : null,
+    plan: active ? (row.plan as PlanId) : tester ? 'premium' : intro ? 'plus' : 'free',
+    billingPeriod: active ? ((row.billing_period as BillingPeriod | null) ?? 'month') : tester || intro ? 'year' : null,
+    planExpiresAt: active ? row.plan_expires_at : tester ? row.tester_until! : intro ? trialEnds : null,
     createdAt: row.created_at,
     trialEndsAt: null,
     trialExpired: !active && blocked,
     hasDevice: !!row.device_hash,
-    storeTrial: intro || (active && !!row.store_trial),
+    storeTrial: intro || (active && !tester && !!row.store_trial),
     introTrial: intro,
     familyChildren: row.family_children ?? 1,
     giftUntil: gift ? row.gift_until! : null,
     giftKind: gift ? (row.gift_kind ?? null) : null,
     paidSince: active && !row.store_trial ? (row.paid_since ?? null) : null,
     paidEndedAt: row.paid_ended_at ?? null,
+    testerUntil: tester ? row.tester_until! : null,
   };
 }
 
-const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash, store_trial, family_children, gift_until, gift_kind, paid_since, paid_ended_at, last_seen_at';
+const USER_COLUMNS = 'id, plan, billing_period, plan_expires_at, created_at, trial_started_at, device_hash, store_trial, family_children, gift_until, gift_kind, paid_since, paid_ended_at, last_seen_at, tester_until';
 
 /** Neue Konten je IP-Adresse und Tag, ab denen keine neue Testphase mehr vergeben wird (WLAN-Haushalte bleiben weit darunter). */
 export const SIGNUPS_PER_IP_DAY = 20;
@@ -312,6 +318,7 @@ export async function deleteAccount(env: Env, user: User): Promise<Response> {
     env.DB.prepare('DELETE FROM ext_tokens WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM shop_inbox WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM trip_inbox WHERE user_id = ?').bind(user.id),
+    env.DB.prepare('DELETE FROM feedback WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM backup_files WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM mail_aliases WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM mail_log WHERE user_id = ?').bind(user.id),

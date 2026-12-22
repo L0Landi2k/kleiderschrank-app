@@ -3340,5 +3340,22 @@
  "Reise aus Screenshot": "Voyage depuis une capture",
  "{shop}Reise erkannt – wartet unter „Koffer packen“": "{shop}Voyage reconnu – t'attend dans « Faire sa valise »",
  "Reiseziel": "Destination",
- "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Dates de voyage reprises de ta réservation. Choisis encore la destination."
+ "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Dates de voyage reprises de ta réservation. Choisis encore la destination.",
+ "Alle Testplätze sind schon vergeben.": "Toutes les places de test sont déjà prises.",
+ "Fehler melden": "Signaler un problème",
+ "Das Bild konnte nicht geöffnet werden.": "Impossible d'ouvrir l'image.",
+ "Das hat nicht geklappt. Dein Text bleibt stehen, bitte versuch es noch einmal.": "Ça n'a pas marché. Ton texte est toujours là, réessaie.",
+ "Rückmeldung": "Retour",
+ "Danke, ist angekommen!": "Merci, c'est bien arrivé !",
+ "Wir schauen uns das an. Verbesserungen kommen automatisch mit dem nächsten Update in die App.": "On s'en occupe. Les améliorations arrivent automatiquement dans l'app avec la prochaine mise à jour.",
+ "Fehler": "Problème",
+ "Idee": "Idée",
+ "Was hast du getan, was ist passiert und was hättest du erwartet?": "Qu'as-tu fait, que s'est-il passé et à quoi t'attendais-tu ?",
+ "Erzähl uns davon": "Raconte-nous",
+ "Screenshot {number}": "Capture d'écran {number}",
+ "Bild entfernen": "Retirer l'image",
+ "Screenshot hinzufügen": "Ajouter une capture d'écran",
+ "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Nous envoyons aussi la version de l'app, le modèle de l'appareil et les derniers écrans ouverts. Une capture d'écran montre tout ce qui était affiché à ce moment-là.",
+ "Absenden": "Envoyer",
+ "Fehler melden oder Idee schicken": "Signaler un problème ou partager une idée"
 }

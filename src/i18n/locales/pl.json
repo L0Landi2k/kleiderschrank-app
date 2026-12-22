@@ -3610,5 +3610,22 @@
  "Reise aus Screenshot": "Podróż ze zrzutu ekranu",
  "{shop}Reise erkannt – wartet unter „Koffer packen“": "{shop}Rozpoznano podróż – czeka w „Pakowanie walizki”",
  "Reiseziel": "Cel podróży",
- "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Daty podróży przejęte z rezerwacji. Wybierz jeszcze cel podróży."
+ "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Daty podróży przejęte z rezerwacji. Wybierz jeszcze cel podróży.",
+ "Alle Testplätze sind schon vergeben.": "Wszystkie miejsca testowe są już zajęte.",
+ "Fehler melden": "Zgłoś błąd",
+ "Das Bild konnte nicht geöffnet werden.": "Nie udało się otworzyć obrazu.",
+ "Das hat nicht geklappt. Dein Text bleibt stehen, bitte versuch es noch einmal.": "Nie udało się. Twój tekst nadal tu jest, spróbuj ponownie.",
+ "Rückmeldung": "Opinia",
+ "Danke, ist angekommen!": "Dziękujemy, dotarło!",
+ "Wir schauen uns das an. Verbesserungen kommen automatisch mit dem nächsten Update in die App.": "Przyjrzymy się temu. Ulepszenia pojawią się w aplikacji automatycznie z następną aktualizacją.",
+ "Fehler": "Błąd",
+ "Idee": "Pomysł",
+ "Was hast du getan, was ist passiert und was hättest du erwartet?": "Co chcesz zgłosić: co było robione, co się stało i jaki był oczekiwany efekt?",
+ "Erzähl uns davon": "Opowiedz nam o tym",
+ "Screenshot {number}": "Zrzut ekranu {number}",
+ "Bild entfernen": "Usuń obraz",
+ "Screenshot hinzufügen": "Dodaj zrzut ekranu",
+ "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Wysyłamy też wersję aplikacji, model urządzenia i ostatnio otwarte ekrany. Zrzut ekranu pokazuje wszystko, co było wtedy otwarte.",
+ "Absenden": "Wyślij",
+ "Fehler melden oder Idee schicken": "Zgłoś błąd lub podziel się pomysłem"
 }

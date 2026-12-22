@@ -66,6 +66,8 @@ export interface GuardConfig {
   trialLifetimeUsd: number;
   /** Kostenkonto der kostenlosen Stufe: so viel darf ein Konto ohne Abo über die Lebenszeit höchstens kosten. */
   freeLifetimeUsd: number;
+  /** Kostenkonto je Tester-Konto im Pilottest (review.ts): fester Rahmen, Testkäufe zählen nicht dazu. */
+  testerLifetimeUsd: number;
   /** Warnung, wenn die globalen Tagesausgaben diese Anteile von globalDayUsd erreichen. */
   alertThresholds: number[];
 }
@@ -98,6 +100,7 @@ export const GUARD_DEFAULTS: GuardConfig = {
   creditShare: 0.5,
   trialLifetimeUsd: 3.5,
   freeLifetimeUsd: 1.5,
+  testerLifetimeUsd: 12,
   alertThresholds: [0.5, 0.8, 1],
 };
 
@@ -310,6 +313,8 @@ const FREE_BONUS_TRY_ON_USD = 0.06;
 
 export async function creditStatus(env: Env, config: GuardConfig, user: User): Promise<CreditStatus> {
   const [earned, spent] = await Promise.all([read(env, `credit:u:${user.id}`, LIFE), read(env, `usd:u:${user.id}`, LIFE)]);
+  // Pilottest: fester Rahmen, unabhängig von der Stufe und von Testkäufen (dort fließt kein Geld).
+  if (user.testerUntil) return { earnedUsd: earned, limitUsd: config.testerLifetimeUsd, spentUsd: spent };
   // Ohne Abo: kleines festes Guthaben. Gratis-Probezeit im Store: Startguthaben, aber noch kein Mindestwert aus dem
   // Abo-Preis (es ist noch kein Geld geflossen). Bezahlt: Startguthaben plus Anteil am Nettoerlös.
   if (user.plan === 'free') {
@@ -607,10 +612,10 @@ export async function adminGuardStatus(request: Request, env: Env): Promise<Resp
   const userId = new URL(request.url).searchParams.get('user');
   let account: Record<string, unknown> | undefined;
   if (userId) {
-    const row = await env.DB.prepare('SELECT plan, billing_period, store_trial FROM users WHERE id = ?').bind(userId).first<{ plan: string; billing_period: string | null; store_trial: number | null }>();
+    const row = await env.DB.prepare('SELECT plan, billing_period, store_trial, tester_until FROM users WHERE id = ?').bind(userId).first<{ plan: string; billing_period: string | null; store_trial: number | null; tester_until: number | null }>();
     if (row) {
       const plan = (row.plan in PLANS ? row.plan : 'free') as PlanId;
-      const u = { id: userId, plan, billingPeriod: row.billing_period === 'month' ? 'month' : row.billing_period ? 'year' : null, storeTrial: plan !== 'free' && !!row.store_trial } as User;
+      const u = { id: userId, plan, billingPeriod: row.billing_period === 'month' ? 'month' : row.billing_period ? 'year' : null, storeTrial: plan !== 'free' && !!row.store_trial, testerUntil: (row.tester_until ?? 0) > now ? row.tester_until : null } as User;
       account = { userId, plan, storeTrial: u.storeTrial, dev: isDev(config, userId), ...(await creditStatus(env, config, u)) };
     }
   }

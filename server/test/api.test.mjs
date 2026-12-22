@@ -123,6 +123,9 @@ before(async () => {
       // Kostenschutz: In den übrigen Tests sollen nur die Kontingente greifen; eigene Tests setzen ihn zur Laufzeit scharf.
       GUARD_CONFIG: JSON.stringify({ globalDayUsd: 100000, trialDayUsd: 100000, trialLifetimeUsd: 100000, userPerMinute: 100000, userPerHour: 100000, ipPerMinute: 100000 }),
       GUARD_DEV_ACCOUNTS: 'u_dev_from_env',
+      TESTER_CODE_SHA256: 'ee63b0fe46af96bcf104781c0cfb97f9a35e1cf31cf52abc58aaff3bef0bba7d',
+      TESTER_UNTIL: '2099-01-01',
+      TESTER_MAX: '2',
       REVIEW_CODE_SHA256: '0787fa8a9f113d45acdacb06636d6988d97e07046a35c282e4acd0db099b1de0',
     },
   });
@@ -1906,6 +1909,59 @@ test('Prüfer-Code schaltet Premium für 30 Tage frei, falscher Code nicht', asy
   // Erneut einlösen verlängert nicht doppelt und bleibt Premium
   assert.equal((await redeem('TESTCODE1234')).status, 200);
   assert.equal((await call('/v1/me', { token })).json.user.plan, 'premium');
+});
+
+test('Tester-Code: Premium mit festem Kostenrahmen, begrenzte Plätze, Testkauf verkleinert nichts', async () => {
+  const redeem = (token) => call('/v1/redeem', { token, method: 'POST', body: { code: 'tester-code-99' } });
+  const a = await newAccount();
+  const res = await redeem(a.token);
+  assert.equal(res.status, 200);
+  assert.equal(res.json.tester, true);
+  const me = (await call('/v1/me', { token: a.token })).json;
+  assert.equal(me.user.plan, 'premium');
+  assert.ok(me.user.testerUntil > Date.now());
+  assert.equal(me.quotas.find((q) => q.key === 'newItems').limit, 600);
+  const guard = () => call(`/v1/admin/guard?user=${a.userId}`, { headers: { authorization: 'Bearer admin-test' } });
+  assert.equal((await guard()).json.account.limitUsd, 12);
+  // Probezeit-Kauf (Plus): Stufe wechselt, aber ohne die kleinen Probe-Mengen; nach Ablauf wieder Premium.
+  await admin({ userId: a.userId, plan: 'plus', period: 'month', storeTrial: true });
+  const bought = (await call('/v1/me', { token: a.token })).json;
+  assert.equal(bought.user.plan, 'plus');
+  assert.equal(bought.user.storeTrial, false);
+  assert.equal(bought.quotas.find((q) => q.key === 'newItems').limit, 300);
+  assert.equal((await guard()).json.account.limitUsd, 12);
+  await admin({ userId: a.userId, plan: 'free' });
+  assert.equal((await call('/v1/me', { token: a.token })).json.user.plan, 'premium');
+  // Plätze: zwei Konten, erneutes Einlösen zählt nicht doppelt.
+  assert.equal((await redeem((await newAccount()).token)).status, 200);
+  assert.equal((await redeem(a.token)).status, 200);
+  const full = await redeem((await newAccount()).token);
+  assert.equal(full.status, 409);
+  assert.equal(full.json.error.reason, 'full');
+});
+
+test('Fehlermeldung: Text, geprüfte Angaben und Bild; nur mit Admin lesbar; geht mit dem Konto', async () => {
+  const { token } = await newAccount();
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
+  const send = (body, t = token) => call('/v1/feedback', { token: t, method: 'POST', body });
+  assert.equal((await call('/v1/feedback', { method: 'POST', body: { kind: 'bug', text: 'abc' } })).status, 401);
+  assert.equal((await send({ kind: 'bug', text: ' ' })).status, 400);
+  assert.equal((await send({ kind: 'spam', text: 'abc' })).status, 400);
+  assert.equal((await send({ kind: 'bug', text: 'abc', images: [Buffer.from('<svg/>').toString('base64')] })).status, 400);
+  const ok = await send({ kind: 'bug', text: 'Studio bleibt weiß', context: { app: '0.3.0', screen: '/studio', email: 'a@b.c' }, images: [jpeg] });
+  assert.equal(ok.status, 201);
+  const auth = { authorization: 'Bearer admin-test' };
+  assert.equal((await call('/v1/admin/feedback')).status, 401);
+  const find = async () => (await call('/v1/admin/feedback', { headers: auth })).json.items.find((i) => i.id === ok.json.id);
+  const item = await find();
+  assert.equal(item.text, 'Studio bleibt weiß');
+  assert.deepEqual(item.context, { app: '0.3.0', screen: '/studio', plan: 'free' });
+  assert.equal(item.images, 1);
+  assert.equal((await call(`/v1/admin/feedback/${item.id}/1`)).status, 401);
+  assert.equal((await call(`/v1/admin/feedback/${item.id}/1`, { headers: auth })).status, 200);
+  assert.equal((await call('/v1/me', { token, method: 'DELETE' })).status, 200);
+  assert.equal(await find(), undefined);
+  assert.equal((await call(`/v1/admin/feedback/${item.id}/1`, { headers: auth })).status, 404);
 });
 
 test('Einstiegs-Probezeit ohne Store (AUTO_TRIAL_DAYS): 14 Tage Plus mit kleinen Mengen, danach kostenlos; je Gerät einmal', async () => {

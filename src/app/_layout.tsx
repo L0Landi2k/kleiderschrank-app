@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConsentScreen } from '@/components/consent/ConsentScreen';
+import { FeedbackHandle } from '@/components/feedback/FeedbackHandle';
 import { UpdateBanner, useUpdateGate } from '@/components/UpdateGate';
 import { BackgroundRemoverHost } from '@/services/background/BackgroundRemoverHost';
 import { WARDROBE_TYPES } from '@/domain/types';
@@ -190,12 +191,14 @@ function RootLayout() {
           <Stack.Screen name="recap/[month]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="restore" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="chat" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="feedback" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="mail-import" />
           <Stack.Screen name="week" />
           <Stack.Screen name="style" />
           <Stack.Screen name="style-quiz" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="share" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
+        <FeedbackHandle />
         <BackgroundRemoverHost />
         {needsConsent ? <ConsentScreen /> : null}
         <UpdateBanner visible={update.ready} onApply={update.apply} />

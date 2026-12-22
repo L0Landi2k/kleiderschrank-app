@@ -195,6 +195,10 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Prüfer-Zugang (`server/src/review.ts`, `src/components/account/RedeemCode.tsx`): Store-Prüfer dürfen weder kaufen noch Testphasen nutzen →
   Profil → Abo → „Code einlösen“ (`POST /v1/redeem`) schaltet Premium für 30 Tage frei (+ einmalig Kostenrahmen). Im Repo nur der SHA-256
   (`REVIEW_CODE_SHA256` in `server/wrangler.toml`), der Code selbst steht nur in Play Console „Anmeldedaten“ bzw. App-Review-Notizen.
+- Pilottest: Tester-Code (gleiches Feld „Code einlösen“, `redeemTester` in `review.ts`, `TESTER_CODE_SHA256`/`TESTER_UNTIL`/`TESTER_MAX`) setzt `users.tester_until`
+  = Premium ohne kleine Probe-Mengen, fester Kostenrahmen `testerLifetimeUsd` (guard.ts), Testkäufe ändern nur die Stufe. Fehlermeldungen: `src/domain/feedback.ts`,
+  `server/src/feedback.ts` (Migration 0022, `POST /v1/feedback`), App Profil → „Fehler melden oder Idee schicken“, mit Tester-Zugang zusätzlich der Griff am
+  rechten Rand (`FeedbackHandle`, nimmt den Bildschirm auf). Workflow „Feedback“ legt alles auf den Zweig `feedback` (MELDUNGEN.md + Bilder, ohne Verlauf).
 - Modell-Wechsel (`avatars`) zählen bei Abos je Kalenderjahr (`quotaPeriod`). Nach einem Wechsel passt `resumeFits` nur neue und die
   meistgetragenen Teile sofort neu an (`src/domain/refitPlan.ts`), den Rest beim ersten Gebrauch im Studio. Gleiche Qualität, nur später.
 - Abo-Angebote (`src/domain/offers.ts`, Kauf `src/services/purchases`, Anzeige `src/components/account/OfferCards.tsx`): Jahresabo-Wechsel

@@ -18,6 +18,7 @@ import { useMarketEnabled } from '@/services/market';
 import { InviteSection } from '@/components/poll/InviteSection';
 import { usePollsEnabled } from '@/services/polls';
 import { ExtensionSection } from '@/components/shop/ExtensionSection';
+import { openFeedback } from '@/components/feedback/openFeedback';
 import { ExpandRow } from '@/components/ExpandRow';
 import { openLegal } from '@/components/consent/LegalLinks';
 import { PrivacySection } from '@/components/consent/PrivacySection';
@@ -76,6 +77,13 @@ export function ProfileScreen() {
         <View style={styles.section}>
           <SummaryCard showValue={false} />
         </View>
+        {backend ? (
+          <View style={styles.section}>
+            <Card>
+              <LinkRow testID="profile-feedback" icon="chatbox-ellipses-outline" label={t('Fehler melden oder Idee schicken')} onPress={() => openFeedback()} />
+            </Card>
+          </View>
+        ) : null}
         <Section title={t('Schrankwert')}>
           <ValueSection />
         </Section>

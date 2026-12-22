@@ -28,7 +28,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 |---|---|---|---|---|
 | Fotos und Videos → **Fotos** | Ja | Nein | Erforderlich (ohne KI-Einwilligung ist die App nicht nutzbar) | App-Funktionen |
 | Personenbezogene Daten → **Sonstige Infos** (KI-Modell aus eigenem Foto, optional Foto von hinten) | Ja | Nein | Optional | App-Funktionen |
-| App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Inserate, geteilter Schrank und Vorschläge bei Partner-Verknüpfung) | Ja | Nein | Optional | App-Funktionen |
+| App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Fehlermeldungen mit Screenshot, Inserate, geteilter Schrank und Vorschläge bei Partner-Verknüpfung) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung, letzter Kontakt der App, Zahl aussortierter Teile) | Ja | Nein | Erforderlich | App-Funktionen, Analysen, Betrugsprävention/Sicherheit |
 | Nachrichten → **E-Mails** (weitergeleitete Bestell- und Buchungsmails, nur wenn Funktion aktiv; aus Buchungen bleiben nur Ort und Daten bis zur Abholung, max. 30 Tage) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
 | Personenbezogene Daten → **E-Mail-Adresse** (freiwillig für Neuigkeiten per E-Mail, Double-Opt-in) | Ja | Nein | Optional | Entwickler-Kommunikation, Marketing |

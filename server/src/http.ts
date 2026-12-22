@@ -11,6 +11,10 @@ export interface Env {
   ADMIN_TOKEN?: string;
   /** Prüfer-Zugang (review.ts): SHA-256 der gültigen Codes, kommagetrennt. Leer = aus. */
   REVIEW_CODE_SHA256?: string;
+  /** Pilottest (review.ts): SHA-256 des Tester-Codes, Ende des Zugangs (UTC-Tag) und Höchstzahl Konten. Leer = aus. */
+  TESTER_CODE_SHA256?: string;
+  TESTER_UNTIL?: string;
+  TESTER_MAX?: string;
   /** Tage Einstiegs-Probezeit ohne Store (leer/0 = aus). */
   AUTO_TRIAL_DAYS?: string;
   /** Haushalt (Partner verknüpfen): "0" = aus. */

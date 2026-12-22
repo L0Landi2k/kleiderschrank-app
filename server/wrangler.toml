@@ -74,6 +74,11 @@ MAIL_DOMAIN = ""
 # Prüfer-Zugang für die Store-Prüfung (src/review.ts): SHA-256 des Codes (ohne Bindestriche, Großbuchstaben), mehrere kommagetrennt.
 # Der Code selbst steht nur in Play Console/App Store Connect („Anmeldedaten“ bzw. Review-Notizen). Leer = aus.
 REVIEW_CODE_SHA256 = "4ce06cc10f0ddde240b3edc520f10cc8c40380a848886f3fbcd522fa8489ec9a"
+# Pilottest: Tester-Code (src/review.ts) schaltet Premium bis TESTER_UNTIL frei, höchstens TESTER_MAX Konten (Neuinstallation = neues Konto),
+# Kostenrahmen je Konto = testerLifetimeUsd (Workflow „Server: Kostenschutz“). Nach dem Pilottest TESTER_CODE_SHA256 leeren.
+TESTER_CODE_SHA256 = "2a1a5c1a9f2e53fa44e7c3d1a15815f6d32f249654d46970e89de89bd53bb44a"
+TESTER_UNTIL = "2027-02-28"
+TESTER_MAX = "20"
 
 # Zeitjob für Marktplatz-Fristen und Ablauf der Abstimmungen (tut nichts, solange es nichts zu tun gibt)
 [triggers]

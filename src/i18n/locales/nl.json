@@ -3340,5 +3340,22 @@
  "Reise aus Screenshot": "Reis uit screenshot",
  "{shop}Reise erkannt – wartet unter „Koffer packen“": "{shop}Reis herkend – staat klaar onder “Koffer pakken”",
  "Reiseziel": "Bestemming",
- "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Reisdata uit je boeking overgenomen. Kies nog de bestemming."
+ "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Reisdata uit je boeking overgenomen. Kies nog de bestemming.",
+ "Alle Testplätze sind schon vergeben.": "Alle testplekken zijn al bezet.",
+ "Fehler melden": "Probleem melden",
+ "Das Bild konnte nicht geöffnet werden.": "De afbeelding kon niet worden geopend.",
+ "Das hat nicht geklappt. Dein Text bleibt stehen, bitte versuch es noch einmal.": "Dat is niet gelukt. Je tekst staat er nog, probeer het opnieuw.",
+ "Rückmeldung": "Feedback",
+ "Danke, ist angekommen!": "Bedankt, het is aangekomen!",
+ "Wir schauen uns das an. Verbesserungen kommen automatisch mit dem nächsten Update in die App.": "We gaan ernaar kijken. Verbeteringen komen automatisch met de volgende update in de app.",
+ "Fehler": "Probleem",
+ "Idee": "Idee",
+ "Was hast du getan, was ist passiert und was hättest du erwartet?": "Wat deed je, wat gebeurde er en wat had je verwacht?",
+ "Erzähl uns davon": "Vertel het ons",
+ "Screenshot {number}": "Screenshot {number}",
+ "Bild entfernen": "Afbeelding verwijderen",
+ "Screenshot hinzufügen": "Screenshot toevoegen",
+ "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "We sturen ook de app-versie, het toestelmodel en de laatst geopende schermen mee. Op een screenshot is alles te zien wat op dat moment open was.",
+ "Absenden": "Versturen",
+ "Fehler melden oder Idee schicken": "Probleem melden of idee delen"
 }

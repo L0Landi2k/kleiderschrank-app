@@ -61,6 +61,9 @@ export function quotaError(key: QuotaKey, user: User): HttpError {
   return new HttpError(402, 'quota_exceeded', message, { quota: key, plan: user.plan });
 }
 
+/** Tester laden ihren ganzen Schrank auf einmal hoch: Mengen wie im Jahresabo (Grenze ist der feste Kostenrahmen). */
+const itemsPeriod = (user: User) => (user.testerUntil ? 'year' : user.billingPeriod);
+
 /** Konto ohne kostenlose KI (Massen-Anmeldung von einer Adresse) und kein Abo: Die App zeigt daraufhin die Abo-Seite. */
 export function trialError(user: User): HttpError {
   return new HttpError(402, 'quota_exceeded', 'Die kostenlosen Funktionen sind für dieses Konto nicht verfügbar. Mit Plus oder Premium geht es weiter, deine Teile bleiben erhalten.', {
@@ -146,7 +149,7 @@ async function ensureGarment(env: Env, user: User, ref: string | null): Promise<
     return existing;
   }
   if ((await activeItems(env, user.id)) >= plan.limits.maxItems) throw quotaError('items', user);
-  if (!(await increment(env, user.id, 'newItems', periodOf(plan.limits.newItems.lifetime), newItemsLimit(plan, user.billingPeriod)))) {
+  if (!(await increment(env, user.id, 'newItems', periodOf(plan.limits.newItems.lifetime), newItemsLimit(plan, itemsPeriod(user))))) {
     throw quotaError('newItems', user);
   }
   await env.DB.prepare('INSERT OR IGNORE INTO garments (user_id, id, created_at) VALUES (?, ?, ?)').bind(user.id, ref, Date.now()).run();
@@ -310,7 +313,7 @@ export async function quotaStatus(env: Env, user: User): Promise<{ quotas: Quota
   const tryOnsLeft = Math.max(0, bonus - bonusUsed);
   const quotas: QuotaStatus[] = [
     { key: 'items', used: items, limit: l.maxItems, lifetime: true },
-    { key: 'newItems', used: newItems, limit: newItemsLimit(plan, user.billingPeriod), lifetime: l.newItems.lifetime },
+    { key: 'newItems', used: newItems, limit: newItemsLimit(plan, itemsPeriod(user)), lifetime: l.newItems.lifetime },
     { key: 'shopPhotos', used: shopPhotos, limit: l.shopPhotos === 'all' ? null : l.shopPhotos, lifetime: true },
     { key: 'tryOns', used: tryOns, limit: l.tryOns.count + tryOnsLeft, lifetime: l.tryOns.lifetime },
     { key: 'avatars', used: avatars, limit: l.avatars.count + avatarsLeft, lifetime: l.avatars.lifetime, yearly: l.avatars.yearly },
