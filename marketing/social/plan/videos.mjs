@@ -44,9 +44,9 @@ export const videos = [
     title: 'Tilly stellt sich vor: Was Tuckly kann',
     hooks: ['Dein Kleiderschrank passt jetzt in deine Hosentasche.', 'Ich bin eine KI. Und ich kenne deinen Kleiderschrank.', '3 Dinge, die dein Kleiderschrank nicht kann. Tuckly schon.'],
     scenes: [
-      { src: 'tilly', say: 'Hi, ich bin Tilly, die KI-Stylistin von Tuckly.', text: 'Tilly · KI-Stylistin (KI-generiert)' },
-      { src: 'still', prompt: 'Handyfoto von oben: bordeauxroter Strickpullover leicht zerknittert auf dem ungemachten Bett', say: 'Du fotografierst deine Teile,', text: 'Foto rein …' },
-      { src: 'app', rec: 'ad-wardrobe', say: 'Tuckly macht daraus saubere Produktbilder.', text: '… Produktbild raus' },
+      { src: 'tilly', say: 'Hi, ich bin Tilly, die KI-Stylistin von Tuckly.', text: 'Tilly, deine KI-Stylistin' },
+      { src: 'still', prompt: 'Handyfoto von oben: bordeauxroter Strickpullover leicht zerknittert auf dem ungemachten Bett', say: 'Du fotografierst deine Teile,', text: 'Foto rein' },
+      { src: 'app', rec: 'ad-wardrobe', say: 'Tuckly macht daraus saubere Produktbilder.', text: 'Produktbild raus' },
       { src: 'app', rec: 'ad-today', say: 'Jeden Morgen bekommst du ein Outfit, passend zum Wetter.', text: 'Outfit nach Wetter' },
       { src: 'app', rec: 'ad-studio', speed: 1.45, say: 'Und im Studio probierst du Kombis an einem Modell durch.', text: 'Kombis durchprobieren' },
       { src: 'tilly', say: 'Folge uns, ich zeig dir jede Funktion einzeln.', text: 'Folgen für Teil 2' },

@@ -75,7 +75,7 @@ function skripteMd() {
       s += `| ${i + 1} | ${SRC[sc.src]} | ${bild} | ${sc.text ?? ''} | ${sc.say ?? ''} |\n`;
     });
     if (v.format === 'tilly') s += `\n**Sprachaufnahme, ein Stück (Seed Audio, Stimme ${TILLY.voice.name}):** „${tillyScript(v)}“\n`;
-    s += `\n**Bildunterschrift:** ${v.caption}\n\n**Hashtags:** ${v.tags.join(' ')}  \n**Suchbegriffe (in Text + Bildunterschrift):** ${v.search.join(', ')}\n\n`;
+    s += `\n**Titel für YouTube Shorts:** ${v.title}  \n**Bildunterschrift:** ${v.caption}\n\n**Hashtags:** ${v.tags.join(' ')}  \n**Suchbegriffe (in Text + Bildunterschrift):** ${v.search.join(', ')}\n\n`;
   }
   s += `---\n\n# Karussells\n\n`;
   for (const k of carousels) {

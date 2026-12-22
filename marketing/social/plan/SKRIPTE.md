@@ -23,6 +23,7 @@ Mo 04.01.2027, 17:00 · Anprobe · nur App · ca. 14 s · 0 Credits
 | 3 | App-Aufnahme | `shop-verdict` | und sagt, was in deinem Schrank dazu passt |  |
 | 4 | Textkarte |  | Tuckly. Kostenlos im App Store und bei Google Play |  |
 
+**Titel für YouTube Shorts:** Kleid anprobiert, ohne es zu kaufen  
 **Bildunterschrift:** Screenshot rein, anprobiert, entschieden. Tuckly zieht dir Teile aus Online-Shops virtuell an und zeigt, was du schon dazu hast. Schick das der Freundin, die alles zurückschickt.
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -42,15 +43,16 @@ Di 05.01.2027, 17:00 · Funktion · Tilly + App · ca. 28 s · 10.65 Credits
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly · KI-Stylistin (KI-generiert) | Hi, ich bin Tilly, die KI-Stylistin von Tuckly. |
-| 2 | Standbild | Handyfoto von oben: bordeauxroter Strickpullover leicht zerknittert auf dem ungemachten Bett | Foto rein … | Du fotografierst deine Teile, |
-| 3 | App-Aufnahme | `ad-wardrobe` | … Produktbild raus | Tuckly macht daraus saubere Produktbilder. |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, deine KI-Stylistin | Hi, ich bin Tilly, die KI-Stylistin von Tuckly. |
+| 2 | Standbild | Handyfoto von oben: bordeauxroter Strickpullover leicht zerknittert auf dem ungemachten Bett | Foto rein | Du fotografierst deine Teile, |
+| 3 | App-Aufnahme | `ad-wardrobe` | Produktbild raus | Tuckly macht daraus saubere Produktbilder. |
 | 4 | App-Aufnahme | `ad-today` | Outfit nach Wetter | Jeden Morgen bekommst du ein Outfit, passend zum Wetter. |
 | 5 | App-Aufnahme | `ad-studio` | Kombis durchprobieren | Und im Studio probierst du Kombis an einem Modell durch. |
 | 6 | Tilly im Bild (Seedance 2.0 Mini) |  | Folgen für Teil 2 | Folge uns, ich zeig dir jede Funktion einzeln. |
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Hi, ich bin Tilly, die KI-Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folge uns, ich zeig dir jede Funktion einzeln.“
 
+**Titel für YouTube Shorts:** Tilly stellt sich vor: Was Tuckly kann  
 **Bildunterschrift:** Tilly ist unsere KI-Stylistin und erklärt dir jede Tuckly-Funktion. Heute: der Überblick. Welche Funktion soll sie als Nächstes zeigen?
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
@@ -76,6 +78,7 @@ Mi 06.01.2027, 17:00 · Clueless/Heute · nur App · ca. 18 s · 5 Credits
 | 4 | App-Aufnahme | `studio-tryon` | Anziehen |  |
 | 5 | Textkarte |  | Tuckly · Link im Profil |  |
 
+**Titel für YouTube Shorts:** Chers Schrank aus Clueless, in echt  
 **Bildunterschrift:** Der Clueless-Schrank, nur mit deinen eigenen Sachen. Durchwischen, kombinieren, an einem Modell ansehen. Wer hätte ihn damals auch gewollt?
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
@@ -100,6 +103,7 @@ Do 07.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 | 3 | App-Aufnahme | `shop-tryon-c` | C |  |
 | 4 | Textkarte |  | Welche würdest du nehmen? A, B oder C |  |
 
+**Titel für YouTube Shorts:** Drei Jacken, eine Entscheidung  
 **Bildunterschrift:** Drei Jacken aus dem Shop, virtuell anprobiert mit Tuckly. Welche nimmst du? Antwort in die Kommentare.
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -126,6 +130,7 @@ Fr 08.01.2027, 16:00 · Zahlen/Ausmisten · Tilly + App · ca. 22 s · 15.9 Cred
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.“
 
+**Titel für YouTube Shorts:** 107 Teile im Schrank  
 **Bildunterschrift:** 107 Teile im Schnitt (Greenpeace-Umfrage 2022). Tuckly zeigt dir, welche du wirklich trägst und welche nur hängen. Wie viele schätzt du bei dir?
 
 **Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  
@@ -149,6 +154,7 @@ Sa 09.01.2027, 11:00 · Zahlen/Ausmisten · nur App · ca. 15 s · 0 Credits
 | 2 | App-Aufnahme | `recap-top` | Lieblingsteil, Serie, Farben |  |
 | 3 | Textkarte |  | Tuckly rechnet es aus deinem Trage-Tagebuch |  |
 
+**Titel für YouTube Shorts:** Mein Monatsrückblick  
 **Bildunterschrift:** Wrapped für den Kleiderschrank: Tuckly zeigt jeden Monat, was du getragen hast, deine Lieblingsteile und Farben. Was wäre dein Top-Teil?
 
 **Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  
@@ -172,6 +178,7 @@ Mo 11.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 | 2 | App-Aufnahme | `shop-tryon-result` | An dir |  |
 | 3 | App-Aufnahme | `shop-verdict` | Passt zu 6 Teilen in deinem Schrank |  |
 
+**Titel für YouTube Shorts:** Mantel aus dem Shop an mir  
 **Bildunterschrift:** Shop-Foto gegen Anprobe. Tuckly zeigt dir, wie der Mantel an dir wirkt und womit du ihn kombinieren kannst, bevor du bestellst.
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -199,6 +206,7 @@ Di 12.01.2027, 17:00 · Funktion · Tilly + App · ca. 25 s · 15.9 Credits
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. So sparst du dir morgens die Zeit vor dem Schrank.“
 
+**Titel für YouTube Shorts:** Outfit nach dem Wetter von morgen  
 **Bildunterschrift:** Ab 17 Uhr zeigt Tuckly dein Outfit für morgen, nach Wetter und Anlass.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
@@ -223,6 +231,7 @@ Mi 13.01.2027, 17:00 · Clueless/Heute · nur App · ca. 20 s · 0 Credits
 | 3 | App-Aufnahme | `wardrobe-scroll` | und sortiert es wie ein Shop |  |
 | 4 | Textkarte |  | Bis 40 Teile dauerhaft kostenlos |  |
 
+**Titel für YouTube Shorts:** Schrank digitalisieren in 60 Sekunden  
 **Bildunterschrift:** Foto rein, Produktbild raus. Tuckly erkennt Art, Farbe und oft die Marke und sortiert alles wie in einem Online-Shop. Bis 40 Teile kostenlos.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
@@ -245,6 +254,7 @@ Do 14.01.2027, 17:00 · Anprobe · nur App · ca. 10 s · 0 Credits
 | 1 | App-Aufnahme | `share-from-shop` | In der Shop-App auf Teilen |  |
 | 2 | App-Aufnahme | `shop-tryon-result` | Tuckly zieht es dir an |  |
 
+**Titel für YouTube Shorts:** Teilen aus der Shop-App  
 **Bildunterschrift:** Aus jeder Shop-App auf Teilen tippen, Tuckly wählen, fertig. Welchen Shop probierst du zuerst?
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -274,6 +284,7 @@ Fr 15.01.2027, 16:00 · Koffer · Tilly + App · ca. 30 s · 14.9 Credits
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? Ziel und Daten eintragen. Tuckly holt das Wetter am Zielort. Und packt aus deinem Schrank Outfits für jeden Tag. Plus Packliste zum Abhaken. Speicher dir das für deine nächste Reise.“
 
+**Titel für YouTube Shorts:** Skiurlaub packen nach Wetter  
 **Bildunterschrift:** Tuckly packt deinen Koffer aus deinem eigenen Schrank, nach dem Wetter am Ziel und deiner Koffergröße. Wohin geht deine nächste Reise?
 
 **Hashtags:** #tuckly #kofferpacken #packliste #reisetipps #handgepaeck  
@@ -297,6 +308,7 @@ Sa 16.01.2027, 11:00 · Zahlen/Ausmisten · nur App · ca. 14 s · 0 Credits
 | 2 | App-Aufnahme | `archive` | Aussortieren mit einem Tipp |  |
 | 3 | Textkarte |  | Wiederherstellen jederzeit möglich |  |
 
+**Titel für YouTube Shorts:** Ladenhüter finden  
 **Bildunterschrift:** Tuckly merkt sich, was du trägst, und zeigt dir die Ladenhüter. Aussortieren geht mit einem Tipp und lässt sich rückgängig machen.
 
 **Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  
@@ -320,6 +332,7 @@ Mo 18.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 | 2 | App-Aufnahme | `shop-verdict` | Kombinierbar mit deinen Teilen? |  |
 | 3 | App-Aufnahme | `shop-tryon-result` | Mit deinem Pulli angezogen |  |
 
+**Titel für YouTube Shorts:** Hose aus dem Shop mit meinem Lieblingspulli  
 **Bildunterschrift:** Tuckly prüft, ob ein neues Teil zu deinem Schrank passt, und zieht es dir mit deinen eigenen Sachen an.
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -346,6 +359,7 @@ Di 19.01.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 10.9 Credits
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest. Daumen hoch oder weniger davon. Unter Mein Stil siehst du, was es gelernt hat. Und bei jedem Vorschlag kannst du fragen: warum?“
 
+**Titel für YouTube Shorts:** Tuckly lernt deinen Stil  
 **Bildunterschrift:** Tuckly lernt aus deinen Daumen, getragenen Outfits und dem Stil-Quiz. Unter „Mein Stil“ siehst du, was es gelernt hat.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
@@ -368,6 +382,7 @@ Di 19.01.2027, 20:00 · Anprobe · nur App · ca. 9 s · 0 Credits
 | 1 | App-Aufnahme | `garment-outfits` | 5 Outfits mit einem Teil |  |
 | 2 | Textkarte |  | Tuckly · Outfits aus deinem Schrank |  |
 
+**Titel für YouTube Shorts:** Ein Teil, fünf Outfits  
 **Bildunterschrift:** Ein Teil, viele Möglichkeiten. Tuckly zeigt dir, womit du es aus deinem eigenen Schrank kombinieren kannst.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
@@ -391,6 +406,7 @@ Mi 20.01.2027, 17:00 · Clueless/Heute · nur App · ca. 15 s · 0 Credits
 | 2 | App-Aufnahme | `studio-swipe-2` | Hosen wischen |  |
 | 3 | App-Aufnahme | `studio-tryon` | Gefällt? Anziehen |  |
 
+**Titel für YouTube Shorts:** Wischen statt anprobieren  
 **Bildunterschrift:** Im Tuckly-Studio wischst du durch Oberteile, Hosen und Schuhe und siehst sofort, wie die Kombi wirkt.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
@@ -413,6 +429,7 @@ Do 21.01.2027, 17:00 · Anprobe · nur App · ca. 11 s · 0 Credits
 | 1 | App-Aufnahme | `extension-send` | Rechtsklick im Shop |  |
 | 2 | App-Aufnahme | `shop-tryon-result` | Auf dem Handy angezogen |  |
 
+**Titel für YouTube Shorts:** Shop-Anprobe am Laptop  
 **Bildunterschrift:** Mit der Tuckly-Erweiterung für Chrome schickst du Teile per Rechtsklick an die App und probierst sie dort an.
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -438,6 +455,7 @@ Do 21.01.2027, 20:00 · Zahlen/Ausmisten · Tilly + App · ca. 20 s · 9.9 Credi
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Weißt du, wie viel Geld in deinem Kleiderschrank hängt? Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. Schätz mal deinen und schreib es in die Kommentare.“
 
+**Titel für YouTube Shorts:** Was ist dein Schrank wert?  
 **Bildunterschrift:** Tuckly schätzt den Wert deines Schranks aus Marke, Zustand und Neupreis. Was schätzt du bei dir?
 
 **Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  
@@ -462,6 +480,7 @@ Fr 22.01.2027, 16:00 · Koffer · nur App · ca. 14 s · 5 Credits
 | 3 | App-Aufnahme | `trip-capsule` | 12 Teile, 5 Tage, alle Kombis |  |
 | 4 | App-Aufnahme | `trip-packlist` | Packliste |  |
 
+**Titel für YouTube Shorts:** Handgepäck-Challenge  
 **Bildunterschrift:** Tuckly packt nach Packmaß: Wähle Handgepäck und bekommst eine Kapsel, die in den Koffer passt. Speicher dir das für deine nächste Reise.
 
 **Hashtags:** #tuckly #kofferpacken #packliste #reisetipps #handgepaeck  
@@ -487,6 +506,7 @@ Sa 23.01.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 22 s · 11.9 Credit
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil. Tuckly zeigt dir, welches Teil die meisten neuen Kombis bringt. So kaufst du gezielt statt viel.“
 
+**Titel für YouTube Shorts:** Was dir im Schrank fehlt  
 **Bildunterschrift:** „Was dir fehlt“ zeigt dir, welches Teil in deinem Schrank die meisten neuen Outfits möglich macht.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
@@ -511,6 +531,7 @@ Mo 25.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 5 Credits
 | 3 | App-Aufnahme | `studio-tryon` | Drei Vorschläge, angezogen |  |
 | 4 | Textkarte |  | Welches nimmst du? 1, 2 oder 3 |  |
 
+**Titel für YouTube Shorts:** Date-Outfit anprobiert  
 **Bildunterschrift:** Anlass wählen, Tuckly schlägt Outfits aus deinem Schrank vor und zeigt sie angezogen. Welches würdest du nehmen?
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -537,6 +558,7 @@ Di 26.01.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 9.9 Credits
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Ihr wollt zusammen gut aussehen, aber nicht gleich? Verbindet eure Schränke unter Partner und Familie. Tuckly zeigt Kombis, die farblich und vom Stil zusammenpassen. Schick das deinem Partner.“
 
+**Titel für YouTube Shorts:** Partner-Outfits abstimmen  
 **Bildunterschrift:** Verbindet eure Schränke und lasst euch Outfits zeigen, die zusammenpassen. Schick das der Person, mit der du zur nächsten Hochzeit gehst.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
@@ -560,6 +582,7 @@ Mi 27.01.2027, 17:00 · Clueless/Heute · nur App · ca. 16 s · 0 Credits
 | 2 | App-Aufnahme | `week-fill` | Ein Tipp pro Tag |  |
 | 3 | Textkarte |  | Wetter und Termine sind schon drin |  |
 
+**Titel für YouTube Shorts:** Wochenplan am Sonntag  
 **Bildunterschrift:** Sonntags die Woche planen: Tuckly schlägt für jeden Tag ein Outfit vor, nach Wetter und Terminen aus deinem Kalender.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
@@ -582,6 +605,7 @@ Do 28.01.2027, 17:00 · Anprobe · nur App · ca. 10 s · 0 Credits
 | 1 | App-Aufnahme | `shop-screenshot` | Im Warenkorb |  |
 | 2 | App-Aufnahme | `shop-verdict` | Tucklys Urteil gegen deinen Schrank |  |
 
+**Titel für YouTube Shorts:** Lohnt sich der Kauf?  
 **Bildunterschrift:** Tuckly prüft ein Shop-Teil gegen deinen Schrank: Wie oft kannst du es kombinieren, hast du schon etwas Ähnliches?
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -604,6 +628,7 @@ Do 28.01.2027, 20:00 · Zahlen/Ausmisten · nur App · ca. 12 s · 0 Credits
 | 1 | App-Aufnahme | `habit` | Serie und Wochenübersicht |  |
 | 2 | App-Aufnahme | `stats` | Meistgetragen, nie getragen |  |
 
+**Titel für YouTube Shorts:** Trage-Serie  
 **Bildunterschrift:** Ein Tipp auf „Heute getragen“ reicht. Nach ein paar Wochen siehst du, was du wirklich trägst.
 
 **Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  
@@ -631,6 +656,7 @@ Fr 29.01.2027, 16:00 · Koffer · Tilly + App · ca. 24 s · 14.9 Credits
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Hotel gebucht? Dann teil die Buchung einfach mit Tuckly. Ort und Daten werden übernommen. Und die Outfits für jeden Reisetag stehen. Speicher dir das für den Sommerurlaub.“
 
+**Titel für YouTube Shorts:** Buchung rein, Koffer gepackt  
 **Bildunterschrift:** Buchungslink oder Buchungstext teilen, Tuckly übernimmt Ort und Daten und packt nach dem Wetter vor Ort.
 
 **Hashtags:** #tuckly #kofferpacken #packliste #reisetipps #handgepaeck  
@@ -653,6 +679,7 @@ Mo 01.02.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 | 1 | App-Aufnahme | `shop-screenshot` | Model im Shop |  |
 | 2 | App-Aufnahme | `shop-tryon-result` | An deinem Modell |  |
 
+**Titel für YouTube Shorts:** Vorher-nachher: Shop gegen Anprobe  
 **Bildunterschrift:** Model im Shop gegen dein Modell in Tuckly. Hilft dir das beim Entscheiden?
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -679,6 +706,7 @@ Di 02.02.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 5.9 Credits
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Keine Lust, jedes Teil einzeln zu fotografieren? Leg mehrere Teile hin und mach ein Foto. Tuckly findet jedes Teil einzeln. Und legt sie sauber in deinen Schrank.“
 
+**Titel für YouTube Shorts:** Mehrere Teile mit einem Foto  
 **Bildunterschrift:** Mit dem Gruppenfoto nimmst du mehrere Teile auf einmal auf. Tuckly findet jedes Teil und macht ein eigenes Produktbild daraus.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
@@ -701,6 +729,7 @@ Mi 03.02.2027, 17:00 · Clueless/Heute · nur App · ca. 14 s · 0 Credits
 | 1 | App-Aufnahme | `calendar-occasion` | Termin erkannt |  |
 | 2 | App-Aufnahme | `tomorrow` | Outfit passend zum Anlass |  |
 
+**Titel für YouTube Shorts:** Termin im Kalender, Outfit steht  
 **Bildunterschrift:** Wenn du es erlaubst, liest Tuckly deine Termine auf dem Handy und schlägt passende Outfits vor. Die Termine bleiben auf dem Gerät.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
@@ -723,6 +752,7 @@ Do 04.02.2027, 17:00 · Anprobe · nur App · ca. 9 s · 0 Credits
 | 1 | App-Aufnahme | `shop-verdict` | Passt zu deinem Schrank? |  |
 | 2 | App-Aufnahme | `shop-tryon-result` | Angezogen |  |
 
+**Titel für YouTube Shorts:** Sale-Fund oder Fehlkauf?  
 **Bildunterschrift:** Schnäppchen sind nur Schnäppchen, wenn du sie trägst. Tuckly prüft vor dem Kauf, womit du es kombinieren kannst.
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -748,6 +778,7 @@ Do 04.02.2027, 20:00 · Funktion · Tilly + App · ca. 22 s · 10.9 Credits
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. Welche Frage würdest du stellen?“
 
+**Titel für YouTube Shorts:** Stil-Chat: Frag Tilly  
 **Bildunterschrift:** Im Stil-Chat fragst du, was du anziehen sollst, und bekommst Antworten mit Teilen aus deinem eigenen Schrank. Welche Frage hättest du?
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
@@ -772,6 +803,7 @@ Fr 05.02.2027, 16:00 · Koffer · nur App · ca. 16 s · 5 Credits
 | 3 | App-Aufnahme | `trip-weather` | Wetter je Ort |  |
 | 4 | App-Aufnahme | `trip-reserve` | Für alle Fälle: 2 Reserveteile |  |
 
+**Titel für YouTube Shorts:** Rundreise mit drei Orten  
 **Bildunterschrift:** Bei Rundreisen holt Tuckly das Wetter für jeden Ort und packt für Regen oder Kälte höchstens zwei begründete Reserveteile dazu.
 
 **Hashtags:** #tuckly #kofferpacken #packliste #reisetipps #handgepaeck  
@@ -795,6 +827,7 @@ Mo 08.02.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 | 2 | App-Aufnahme | `shop-tryon-b` | Jacke 2 |  |
 | 3 | Textkarte |  | 1 oder 2? |  |
 
+**Titel für YouTube Shorts:** Frühlingsjacke vorab anprobiert  
 **Bildunterschrift:** Zwei Frühlingsjacken, virtuell anprobiert. Welche nimmst du?
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -821,6 +854,7 @@ Di 09.02.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 9.9 Credits
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Kinder wachsen schneller, als man nachkaufen kann. Mit Kinderprofilen hast du Größen und Teile im Blick. Tuckly zeigt, was bald zu klein wird. Schick das einer Mama, die gerade ausmistet.“
 
+**Titel für YouTube Shorts:** Kinderkleidung im Blick  
 **Bildunterschrift:** In Kinderprofilen trägst du Größen und Teile ein und siehst, was bald zu klein wird. Ohne Fotos von Kindern, ohne KI.
 
 **Hashtags:** #tuckly #kinderkleidung #mamaleben #ausmisten #familienorganisation  
@@ -844,6 +878,7 @@ Mi 10.02.2027, 17:00 · Clueless/Heute · nur App · ca. 14 s · 5 Credits
 | 2 | App-Aufnahme | `season` | Tuckly fragt beim Saisonwechsel |  |
 | 3 | App-Aufnahme | `wardrobe-scroll` | Eingelagert, aber nicht vergessen |  |
 
+**Titel für YouTube Shorts:** Saisonwechsel ohne Chaos  
 **Bildunterschrift:** Beim Saisonwechsel schlägt Tuckly vor, was eingelagert werden kann. Für den Koffer bleibt alles sichtbar.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
@@ -866,6 +901,7 @@ Do 11.02.2027, 17:00 · Anprobe · nur App · ca. 10 s · 0 Credits
 | 1 | App-Aufnahme | `share-from-shop` | Link geteilt |  |
 | 2 | App-Aufnahme | `shop-tryon-result` | Anprobe als Bild |  |
 
+**Titel für YouTube Shorts:** Freundin fragt: passt das?  
 **Bildunterschrift:** Shop-Link teilen, Tuckly zieht es an, Bild zurückschicken. Mit wem shoppst du per Handy?
 
 **Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
@@ -891,6 +927,7 @@ Do 11.02.2027, 20:00 · Funktion · Tilly + App · ca. 20 s · 9.9 Credits
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos. Mit Plus bekommst du Live-Wetter, das Studio und mehr Anproben. Probier es erst kostenlos aus.“
 
+**Titel für YouTube Shorts:** Was kostet Tuckly?  
 **Bildunterschrift:** Ehrliche Antwort: Bis 40 Teile ist Tuckly dauerhaft kostenlos. Plus und Premium schalten Live-Wetter, Studio und mehr Anproben frei. Preise in der App.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
@@ -913,6 +950,7 @@ Fr 12.02.2027, 16:00 · Koffer · nur App · ca. 14 s · 0 Credits
 | 1 | App-Aufnahme | `trip-family` | Familien-Koffer |  |
 | 2 | App-Aufnahme | `trip-packlist` | Eine Liste für alle |  |
 
+**Titel für YouTube Shorts:** Kofferpacken für die Familie  
 **Bildunterschrift:** Mit Kinderprofilen packt Tuckly auch für die Kinder mit, nach Größe und Wetter.
 
 **Hashtags:** #tuckly #kofferpacken #packliste #reisetipps #handgepaeck  
@@ -939,6 +977,7 @@ Sa 13.02.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 20 s · 10.9 Credit
 
 **Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Der Wecker klingelt, und das Outfit steht schon. Ein Blick auf Heute: Wetter, Outfit, fertig. Ein Tipp auf Heute getragen, und Tuckly lernt mit.“
 
+**Titel für YouTube Shorts:** Morgenroutine mit Tuckly  
 **Bildunterschrift:** Heute öffnen, Outfit sehen, anziehen. Ein Tipp auf „Heute getragen“ und Tuckly lernt deinen Stil mit.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
@@ -961,6 +1000,7 @@ So 14.02.2027, 11:00 · Zahlen/Ausmisten · nur App · ca. 12 s · 0 Credits
 | 1 | App-Aufnahme | `garment-detail` | Getragen und Wert je Teil |  |
 | 2 | Textkarte |  | Gut gekauft ist, was du oft trägst |  |
 
+**Titel für YouTube Shorts:** Kosten pro Tragen  
 **Bildunterschrift:** Tuckly zählt, wie oft du jedes Teil trägst. So siehst du, welche Käufe sich gelohnt haben.
 
 **Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  

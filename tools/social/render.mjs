@@ -10,7 +10,7 @@
 //   marketing/social/produktion/<id>/stimme.wav + takt.json          Sprachaufnahme des ganzen Textes und Beginn jeder Szene darin (s)
 //   marketing/social/produktion/<id>/s<n>.mp4                        Tilly im Bild (nur erste und letzte Szene, ihr Ton wird nicht benutzt)
 //   marketing/social/produktion/<id>/s<n>.(mp4|png|jpg)              KI-Clip/Standbild für Szene n
-// Ergebnis: marketing/social/fertig/<id>-<hook>.mp4 + .jpg (Titelbild) + .txt (Bildunterschrift mit Hashtags)
+// Ergebnis: marketing/social/fertig/<id>-<hook>.mp4 + .jpg (Titelbild) + .txt (Bildunterschrift mit Hashtags) + .titel.txt (YouTube Shorts)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,6 +27,8 @@ const W = 1080, H = 1920, FPS = 30;
 const BG = '0xF6F5F2'; // theme canvas
 // Sichere Zone: oben 140 px (Statuszeile/Tabs), unten 400 px (Bildunterschrift, Knöpfe), rechts 140 px (Like-Leiste)
 const SAFE = { top: 140, bottom: 400, right: 140 };
+// App-Szenen: Überschrift und Untertitel stehen über dem Handy, damit nichts die App verdeckt
+const PHONE_TOP = 440;
 
 const ff = (args) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: ['ignore', 'inherit', 'inherit'] });
 const find = (dir, base, exts) => exts.map((e) => path.join(dir, `${base}.${e}`)).find((f) => fs.existsSync(f));
@@ -61,6 +63,16 @@ function timing(v, voice) {
   return v.scenes.map((_, i) => { const d = fixed[i] || rest / flex; const r = { start: t, dur: d }; t += d; return r; });
 }
 
+// Weicher Verlauf oben und unten: hält weiße Schrift auf Foto/Video lesbar, ganz ohne Kästen
+function shade(tmp) {
+  const f = path.join(tmp, 'shade.png');
+  if (!fs.existsSync(f)) {
+    const a = 'if(lt(Y,720),120*pow(1-Y/720,1.2),if(gt(Y,1050),95*pow(min((Y-1050)/430,1),1.2),0))';
+    ff(['-f', 'lavfi', '-i', `color=0x141414:s=${W}x${H}`, '-vf', `format=rgba,geq=r=20:g=18:b=16:a='${a}'`, '-frames:v', '1', f]);
+  }
+  return f;
+}
+
 // Abgerundete Maske für den App-Bildschirm (Telefon-Optik ohne fremden Rahmen)
 function roundedMask(tmp, w, h, r) {
   const f = path.join(tmp, `mask-${w}x${h}.png`);
@@ -89,16 +101,16 @@ function renderScene(v, sc, i, tm, tmp, draft) {
     const input = isImg(src) ? ['-loop', '1', '-i', src] : ['-stream_loop', '-1', '-i', src];
     // `speed`: Aufnahme schneller abspielen, damit der Ablauf in die Sprechzeit passt
     ff(['-f', 'lavfi', '-i', `color=${BG}:s=${W}x${H}:r=${FPS}`, ...input, '-i', mask, '-filter_complex',
-      `[1:v]setpts=PTS/${sc.speed ?? 1},scale=${pw}:${ph}:force_original_aspect_ratio=increase,crop=${pw}:${ph},format=rgba[s];[2:v]format=gray[m];[s][m]alphamerge[a];[0:v][a]overlay=(W-w)/2:290:shortest=1`, ...enc]);
+      `[1:v]setpts=PTS/${sc.speed ?? 1},scale=${pw}:${ph}:force_original_aspect_ratio=increase,crop=${pw}:${ph},format=rgba[s];[2:v]format=gray[m];[s][m]alphamerge[a];[0:v][a]overlay=(W-w)/2:${PHONE_TOP}:shortest=1`, ...enc]);
   } else if (sc.src === 'tilly') {
     // Clip ist evtl. einen Hauch kürzer als die Szene: letztes Bild halten
-    ff(['-i', src, '-vf', `${fill},fps=${FPS},tpad=stop_mode=clone:stop_duration=2`, ...enc]);
+    ff(['-i', src, '-i', shade(tmp), '-filter_complex', `[0:v]${fill},fps=${FPS},tpad=stop_mode=clone:stop_duration=2[a];[a][1:v]overlay`, ...enc]);
   } else if (isImg(src)) {
     // Standbild: langsamer Zoom (Ken Burns)
     const frames = Math.ceil(tm.dur * FPS);
-    ff(['-loop', '1', '-i', src, '-vf', `scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},zoompan=z='1+0.0008*on':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=${frames}:s=${W}x${H}:fps=${FPS}`, ...enc]);
+    ff(['-loop', '1', '-i', src, '-i', shade(tmp), '-filter_complex', `[0:v]scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},zoompan=z='1+0.0008*on':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=${frames}:s=${W}x${H}:fps=${FPS}[a];[a][1:v]overlay`, ...enc]);
   } else {
-    ff(['-stream_loop', '-1', '-i', src, '-vf', fill, ...enc]);
+    ff(['-stream_loop', '-1', '-i', src, '-i', shade(tmp), '-filter_complex', `[0:v]${fill}[a];[a][1:v]overlay`, ...enc]);
   }
   return out;
 }
@@ -116,7 +128,7 @@ function timedSay(v, tm, words) {
     for (const w of sc.say.split(/\s+/)) {
       const at = words[k++];
       if (cur && (cur.text.length + w.length > 22 || /[,.]$/.test(cur.text))) { out.push({ ...cur, end: at }); cur = null; }
-      cur = cur ? { ...cur, text: `${cur.text} ${w}` } : { text: w, start: at };
+      cur = cur ? { ...cur, text: `${cur.text} ${w}` } : { text: w, start: at, scene: i };
     }
     if (cur) out.push({ ...cur, end: tm[i].start + tm[i].dur });
   });
@@ -132,32 +144,42 @@ function wrapSay(text, max = 34) {
   return chunks;
 }
 function ass(v, tm, hook, aiLabel, words) {
-  const total = tm.at(-1).start + tm.at(-1).dur;
-  const mr = SAFE.right + 40, ml = 80;
   let s = `[Script Info]\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H}\nWrapStyle: 0\n\n[V4+ Styles]\n`;
   s += 'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n';
   // Farben im ASS-Format &HAABBGGRR
-  s += `Style: Hook,DM Serif Display,88,&H00141414,&H00141414,&H10FFFFFF,&H10FFFFFF,0,0,0,0,100,100,0,0,3,22,0,8,${ml},${mr},${SAFE.top + 60},1\n`;
-  s += `Style: Text,Inter SemiBold,54,&H00141414,&H00141414,&H18FFFFFF,&H18FFFFFF,0,0,0,0,100,100,0,0,3,16,0,8,${ml},${ml},${SAFE.top + 20},1\n`;
-  s += `Style: Card,DM Serif Display,96,&H00141414,&H00141414,&H00F2F5F6,&H00F2F5F6,0,0,0,0,100,100,0,0,1,0,0,5,${ml},${ml},0,1\n`;
-  s += `Style: Say,Inter,64,&H00FFFFFF,&H00FFFFFF,&H20141414,&H20141414,1,0,0,0,100,100,0,0,3,18,0,2,${ml},${ml},${SAFE.bottom + 20},1\n`;
-  s += `Style: Label,Inter SemiBold,34,&H00FFFFFF,&H00FFFFFF,&H90141414,&H90141414,0,0,0,0,100,100,0,0,3,10,0,7,48,0,${SAFE.top - 70},1\n`;
+  // Keine Kästen: Überschrift DM Serif, Untertitel und Kennzeichnung Inter.
+  // „Light“ = helle Schrift mit weichem Schatten auf Foto/Video, „Dark“ = dunkle Schrift auf Creme.
+  const st = (name, font, size, color, bold, align, side, v) =>
+    `Style: ${name},${font},${size},${color},${color},&HFF000000,&HFF000000,${bold},0,0,0,100,100,0,0,1,0,0,${align},${side},${side},${v},1\n`;
+  s += st('HeadLight', 'DM Serif Display', 100, '&H00FFFFFF', 0, 8, 90, 200);
+  s += st('HeadDark', 'DM Serif Display', 92, '&H00141414', 0, 8, 60, 190);
+  s += st('SayLight', 'Inter', 66, '&H00FFFFFF', 1, 2, 90, SAFE.bottom + 40);
+  s += st('SayDark', 'Inter SemiBold', 50, '&H00606468', 0, 8, 60, 330);
+  s += st('Card', 'DM Serif Display', 104, '&H00141414', 0, 5, 90, 0);
+  s += st('LabelLight', 'Inter SemiBold', 32, '&H18FFFFFF', 0, 8, 60, 125);
+  s += st('LabelDark', 'Inter SemiBold', 32, '&H00747A80', 0, 8, 60, 125);
   s += '\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n';
-  const ev = (a, b, st, t) => { s += `Dialogue: 0,${ts(a)},${ts(b)},${st},,0,0,0,,${esc(t)}\n`; };
+  const ev = (a, b, name, t) => { 
+    // Weicher Schatten als eigene Lage darunter, die Schrift selbst bleibt gestochen scharf
+    if (name.endsWith('Light')) s += `Dialogue: 0,${ts(a)},${ts(b)},${name},,0,0,0,,{\\1c&H101010&\\1a&H50&\\blur9}${esc(t)}\n`;
+    s += `Dialogue: 1,${ts(a)},${ts(b)},${name},,0,0,0,,${esc(t)}\n`;
+  };
+  // Creme-Hintergrund: App-Szenen, Karten und Platzhalter im Entwurf
+  const tone = (i) => (v.scenes[i].src === 'app' || v.scenes[i].src === 'card' || !sourceOf(v, v.scenes[i], i) ? 'Dark' : 'Light');
   const hookEnd = Math.min(2.4, tm[0].dur + (tm[1]?.dur ?? 0));
-  ev(0, hookEnd, 'Hook', hook);
+  ev(0, hookEnd, `Head${tone(0)}`, hook);
   v.scenes.forEach((sc, i) => {
     const { start, dur } = tm[i];
     if (sc.src === 'card') ev(start, start + dur, 'Card', sc.text ?? '');
-    else if (sc.text) ev(Math.max(start, i === 0 ? hookEnd : start), start + dur, 'Text', sc.text);
+    else if (sc.text) ev(Math.max(start, i === 0 ? hookEnd : start), start + dur, `Head${tone(i)}`, sc.text);
     if (sc.say && !words) {
       const parts = wrapSay(sc.say), per = dur / parts.reduce((n, p) => n + p.length, 0);
       let t = start;
-      for (const p of parts) { ev(t, t + p.length * per, 'Say', p); t += p.length * per; }
+      for (const p of parts) { ev(t, t + p.length * per, `Say${tone(i)}`, p); t += p.length * per; }
     }
   });
-  if (words) for (const c of timedSay(v, tm, words)) ev(c.start, c.end, 'Say', c.text);
-  if (aiLabel) ev(0, total, 'Label', 'KI-generiert');
+  if (words) for (const c of timedSay(v, tm, words)) ev(c.start, c.end, `Say${tone(c.scene)}`, c.text);
+  if (aiLabel) v.scenes.forEach((_, i) => ev(tm[i].start, tm[i].start + tm[i].dur, `Label${tone(i)}`, 'KI-generiert'));
   return s;
 }
 
@@ -186,6 +208,8 @@ export function render(v, { hook = 'A', draft = false } = {}) {
       '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', path.join(OUT, `${name}.mp4`)]);
     ff(['-ss', '0.6', '-i', path.join(OUT, `${name}.mp4`), '-frames:v', '1', '-q:v', '3', path.join(OUT, `${name}.jpg`)]);
     fs.writeFileSync(path.join(OUT, `${name}.txt`), `${v.caption}\n\n${v.tags.join(' ')}\n`);
+    if (v.title.length > 100) throw new Error(`${v.id}: Titel ist für YouTube Shorts zu lang (höchstens 100 Zeichen)`);
+    fs.writeFileSync(path.join(OUT, `${name}.titel.txt`), `${v.title}\n`);
     return { file: path.join(OUT, `${name}.mp4`), seconds: total, missing: miss };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
