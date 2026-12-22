@@ -1,0 +1,103 @@
+name: Instagram (automatisch posten)
+
+# Prüft und deployt den Worker „tuckly-instagram“ (instagram/README.md). Er postet freigegebene Beiträge aus
+# instagram/beitraege.json zur geplanten Zeit. Neue Beiträge = Datei ändern und nach main bringen.
+# Von Hand gestartet zeigt der Lauf zusätzlich Stand, Kontodaten und Zahlen je Beitrag.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'instagram/**'
+      - '.github/workflows/instagram.yml'
+  pull_request:
+    paths:
+      - 'instagram/**'
+      - 'server/migrations/**'
+      - '.github/workflows/instagram.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: server
+      - name: Typprüfung
+        run: npx --yes -p typescript@6.0.3 tsc -p instagram
+      - name: beitraege.json prüfen
+        run: |
+          node --experimental-strip-types --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { checkQueue } from "./instagram/queue.ts";
+            const errors = checkQueue(JSON.parse(readFileSync("instagram/beitraege.json", "utf8")));
+            for (const e of errors) console.log(`::error::${e}`);
+            process.exit(errors.length ? 1 : 0);
+          '
+      - name: Integrationstest (Worker lokal)
+        run: node --test instagram/test/worker.test.mjs
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Gleiche Gruppe wie das Backend: beide wenden D1-Migrationen an.
+    concurrency:
+      group: server-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: instagram
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: server
+      - name: Datenbank verbinden, Migrationen, Deploy
+        id: deploy
+        run: |
+          set -euo pipefail
+          W=../server/node_modules/.bin/wrangler
+          ID=$($W d1 list --json | jq -r '.[] | select(.name=="kleiderschrank") | .uuid')
+          [ -n "$ID" ] || { echo "::error::D1-Datenbank fehlt"; exit 1; }
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
+          $W d1 migrations apply kleiderschrank --remote
+          $W deploy | tee deploy.log
+          echo "url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Secrets übertragen
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          export ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          jq -n 'env | {ADMIN_TOKEN, INSTAGRAM_TOKEN, ALERT_WEBHOOK_URL} | with_entries(select(.value != null and .value != ""))' > secrets.json
+          ../server/node_modules/.bin/wrangler secret bulk secrets.json
+          rm secrets.json
+          [ -n "$INSTAGRAM_TOKEN" ] || echo "Secret INSTAGRAM_TOKEN fehlt noch: Es wird nichts gepostet." >> "$GITHUB_STEP_SUMMARY"
+      - name: Stand
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          # Neue Adresse und neue Secrets brauchen ein paar Sekunden.
+          for i in $(seq 1 20); do
+            if curl -fsS "$URL/status" -H "authorization: Bearer $ADMIN_TOKEN" -o stand.json; then break; fi
+            sleep 3
+          done
+          jq . stand.json
+          { echo '```json'; jq . stand.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

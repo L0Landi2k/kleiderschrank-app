@@ -1,0 +1,8 @@
+{
+  "extends": "../site/tsconfig.json",
+  "compilerOptions": {
+    "resolveJsonModule": true,
+    "typeRoots": ["../server/node_modules/@cloudflare", "../server/node_modules"]
+  },
+  "files": ["worker.ts"]
+}
