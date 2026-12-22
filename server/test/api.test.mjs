@@ -105,6 +105,8 @@ before(async () => {
       ADMIN_TOKEN: 'admin-test',
       // Einstiegs-Probezeit hat ihren eigenen Test; sonst gilt hier die kostenlose Stufe ab dem ersten Tag.
       AUTO_TRIAL_DAYS: '0',
+      // Kennzahlen: hier zählt alles; nur das von den Tests zurückdatierte Konto liegt davor.
+      METRICS_SINCE: '2020-01-01',
       MARKET_ENABLED: '1',
       STRIPE_SECRET_KEY: 'sk_stripe_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
@@ -2164,6 +2166,56 @@ test('Kennzahlen: Schritte aus der App, Webhook-Ereignisse, Auswertung mit Trich
   assert.equal((after.events30.cancel ?? 0) - (before.events30.cancel ?? 0), 1);
 });
 
+/** SQL direkt auf der lokalen Datenbank eines Test-Workers. */
+const sql = (dir, command) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', dir, '--command', command], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+
+test('Kennzahlen: Testkäufe, Prüfer-Code, Entwickler- und Altkonten zählen nicht mit, bleiben aber bestehen', async () => {
+  const report = async () => (await call('/v1/admin/metrics', { headers: { authorization: 'Bearer admin-test' } })).json;
+  const real = ({ generatedAt, hidden, ...rest }) => rest;
+  const before = await report();
+  const step = (token) => call('/v1/metrics', { token, method: 'POST', body: { events: [{ name: 'consent' }] } });
+
+  // Testkauf (Sandbox): schaltet frei, zählt aber weder als Erlös noch als Konto, Verlängerung oder Kündigung.
+  const sandbox = await newAccount();
+  const t0 = Date.now();
+  const hook = (event) => rcHook({ app_user_id: sandbox.userId, product_id: 'premium_monthly', environment: 'SANDBOX', tax_percentage: 0.16, commission_percentage: 0.15, expiration_at_ms: t0 + 86400_000, ...event });
+  await hook({ id: 's1', type: 'INITIAL_PURCHASE', period_type: 'NORMAL', price: 11, event_timestamp_ms: t0 });
+  await hook({ id: 's2', type: 'RENEWAL', period_type: 'NORMAL', price: 11, event_timestamp_ms: t0 + 1 });
+  await hook({ id: 's3', type: 'CANCELLATION', event_timestamp_ms: t0 + 2 });
+  await hook({ id: 's4', type: 'NON_RENEWING_PURCHASE', product_id: 'pack_tryons_20', transaction_id: 'tx_sandbox', price: 3.2, event_timestamp_ms: t0 + 3 });
+  assert.equal((await call('/v1/me', { token: sandbox.token })).json.user.plan, 'premium');
+  await step(sandbox.token);
+
+  // Altkonto: vor dem Beginn der Zählung angelegt.
+  const old = await newAccount();
+  sql(PERSIST, `UPDATE users SET created_at = ${Date.parse('2019-12-31T12:00:00Z')} WHERE id = '${old.userId}'`);
+  await step(old.token);
+
+  // Store-Prüfung und Entwickler-Konto.
+  const reviewer = await newAccount();
+  assert.equal((await call('/v1/redeem', { token: reviewer.token, method: 'POST', body: { code: 'TESTCODE1234' } })).status, 200);
+  await step(reviewer.token);
+  const dev = await newAccount();
+  const guard = (body) => call('/v1/admin/guard', { method: 'POST', headers: { authorization: 'Bearer admin-test' }, body });
+  assert.equal((await guard({ devAccounts: [dev.userId] })).status, 200);
+  await step(dev.token);
+
+  const after = await report();
+  assert.deepEqual(real(after), real(before));
+  assert.equal(after.hidden.accounts, before.hidden.accounts + 4);
+  assert.equal(after.hidden.since, '2020-01-01');
+  assert.match(await (await worker.fetch('/v1/admin/metrics?format=md', { headers: { authorization: 'Bearer admin-test' } })).text(), /Nicht mitgezählt: \d+ Test- und Altkonten/);
+
+  await guard({ devAccounts: null });
+
+  // Echter Kauf zählt weiter.
+  const paid = await newAccount();
+  await rcHook({ id: 's5', type: 'INITIAL_PURCHASE', period_type: 'NORMAL', environment: 'PRODUCTION', app_user_id: paid.userId, product_id: 'premium_monthly', price: 11, expiration_at_ms: t0 + 86400_000, event_timestamp_ms: t0 });
+  const last = await report();
+  assert.ok(last.money.revenueEurTotal > before.money.revenueEurTotal);
+  assert.equal(last.now.paying, before.now.paying + 1);
+});
+
 const rcHook = (event) => call('/v1/webhooks/revenuecat', { method: 'POST', headers: { authorization: WEBHOOK_AUTH }, body: { event } });
 let extraTx = 0;
 /** Einmalkauf wie RevenueCat ihn meldet (Preis in USD, Steuer/Provision wie im Store). */
@@ -2256,7 +2308,6 @@ test('Abo verschenken: Gutschein per Kauf, einlösen, verlängern, Abo geht vor,
 });
 
 test('Automatische Freischaltung: Marktplatz ab 5.000 aktiven Konten an 7 Tagen und 1.000 Teilen zum Verkaufen', async () => {
-  const sql = (dir, command) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', dir, '--command', command], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
   const seed = (dir, n, forSale) => {
     const now = Date.now();
     sql(dir, `WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < ${n}) INSERT INTO users (id, token_hash, created_at, last_seen_at, for_sale) SELECT 'u_seed' || i, 'h' || i, ${now}, ${now - 86400_000}, CASE WHEN i <= 100 THEN ${forSale / 100} ELSE 0 END FROM s`);

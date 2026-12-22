@@ -4,7 +4,7 @@ import { childProfilesFor, PLANS, productToPlan } from '../../src/domain/plans';
 import { onExtraPurchase } from './extras';
 
 import { addCredit } from './guard';
-import { recordBilling, recordRevenue } from './metrics';
+import { markTestAccount, recordBilling, recordRevenue } from './metrics';
 import { onPaidEnd, onPayment } from './rewards';
 import { HttpError, json, readJson, safeEqual, type Env } from './http';
 
@@ -35,6 +35,8 @@ interface RevenueCatEvent {
   event_timestamp_ms?: number;
   /** TRIAL = Gratis-Probezeit, INTRO = Einführungspreis, NORMAL = regulär bezahlt. */
   period_type?: string;
+  /** SANDBOX = Testkauf (Lizenztester in Play, TestFlight, Store-Prüfung): kein echtes Geld. */
+  environment?: string;
   /** Store-Transaktion (Einmalkäufe: gleich bei Kauf und Erstattung). */
   transaction_id?: string;
   original_transaction_id?: string;
@@ -72,11 +74,14 @@ export async function revenueCatWebhook(request: Request, env: Env): Promise<Res
   const userId = ids[0];
   const at = event.event_timestamp_ms ?? Date.now();
 
+  // Testkauf: Freischaltung wie echt, aber das Konto fällt aus den Kennzahlen.
+  if (event.environment === 'SANDBOX') await markTestAccount(env, userId, at);
+
   // Zusatzkäufe (Anproben-Paket, Modell-Wechsel, Abo verschenken): eigene Buchung in extras.ts, kein Abo-Wechsel.
   const extra = productToExtra(event.product_id);
   if (extra && event.product_id) {
     // Kennzahlen: Erlös der Zusatzkäufe getrennt vom Abo (Stufe „extra“).
-    await recordRevenue(env, eventNetUsd(event), 'extra', at);
+    await recordRevenue(env, userId, eventNetUsd(event), 'extra', at);
     return json(200, await onExtraPurchase(env, event, userId, event.product_id, extra, eventNetUsd(event)));
   }
 

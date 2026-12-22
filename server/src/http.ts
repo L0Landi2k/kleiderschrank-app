@@ -55,6 +55,8 @@ export interface Env {
   POLL_IP_SECRET?: string;
   /** Kostenschutz (guard.ts): Grenzwerte als JSON, überschreibt die Standardwerte (Laufzeit-Änderung über /v1/admin/guard). */
   GUARD_CONFIG?: string;
+  /** Kennzahlen (metrics.ts): Beginn der Zählung (UTC-Tag JJJJ-MM-TT); früher angelegte Konten gelten als Testkonten. Leer = alles zählt. */
+  METRICS_SINCE?: string;
   /** Entwickler-/Test-Konten (Konto-IDs, kommagetrennt): hohe eigene Kostendeckel, keine Anfragebremse. */
   GUARD_DEV_ACCOUNTS?: string;
   /** Warnungen (Notbremse, Tagesausgaben, auffällige Konten) per POST hierhin, z. B. https://ntfy.sh/<geheimes-thema> (Secret). */

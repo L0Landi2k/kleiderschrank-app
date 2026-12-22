@@ -1,6 +1,7 @@
 import type { User } from './auth';
 import { assertRedeemAllowed, countRedeemFail, redeemGift } from './extras';
 import { addCredit, logEvent } from './guard';
+import { markTestAccount } from './metrics';
 import { HttpError, json, readJson, safeEqual, type Env } from './http';
 
 /**
@@ -56,6 +57,7 @@ export async function redeemCode(request: Request, env: Env, user: User): Promis
     .bind(expiresAt, now, user.id)
     .run();
   await addCredit(env, user.id, REVIEW_CREDIT_USD, `review:${user.id}`);
+  await markTestAccount(env, user.id, now);
   await logEvent(env, 'redeem_review', user.id, null, 'Prüfer-Zugang eingelöst');
   return json(200, { ok: true, plan: 'premium', expiresAt });
 }
