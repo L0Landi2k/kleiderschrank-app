@@ -119,3 +119,40 @@ main{padding:18px}h1{font-size:21px;font-weight:600}.p{font-size:19px;margin:6px
 button{width:100%;height:52px;border:0;border-radius:6px;background:#1c1c1c;color:#fff;font:600 16px Inter,system-ui}.d{color:#666;font-size:15px;line-height:1.5;margin-top:18px}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;z-index:5;pointer-events:none}#thumb{position:fixed;left:18px;bottom:24px;width:120px;border:4px solid #fff;border-radius:14px;box-shadow:0 8px 30px #0005;opacity:0;z-index:4;background:#fff;transition:opacity .2s}
 </style><header><span>☰</span><b>ONLINE-SHOP</b><span>♡</span></header><img class="img" src="${dataUri('s1-shop')}"><main><h1>Satin-Wickelkleid, Dunkelgrün</h1><p class="p">79,95 €</p><div class="s"><span>XS</span><span>S</span><span class="on">M</span><span>L</span></div><button>In den Warenkorb</button><p class="d">Midikleid mit V-Ausschnitt, langen Ärmeln und Bindegürtel.</p><div style="height:300px"></div></main><img id="thumb" src="${dataUri('s1-shop')}"><div id="flash"></div>`;
+
+/** Angaben für die Wertschätzung (geschätzter Neupreis, Zustand); den Wert rechnet die App selbst. */
+export function applyValues(state) {
+  const price = { w1: 199, w2: 79, w3: 89, w4: 59, w5: 129, w6: 69, w7: 19, w8: 139, w9: 99, w10: 119, w11: 79, w12: 119 };
+  const like = ['w1', 'w5', 'w10', 'w12'];
+  for (const g of state.garments) Object.assign(g, { estNewPrice: price[g.id], condition: like.includes(g.id) ? 'like_new' : 'good', brandTier: 'mid' });
+  return state;
+}
+
+/** Wetter für Berlin ab `now`: morgen 2 Grad und Regen, danach trocken und kalt (Stand der App: 16 Tage). */
+export const FORECAST = [[4, 0, 3, 20], [2, 0, 63, 85], [5, 1, 3, 20], [6, 1, 2, 10], [4, -1, 3, 15], [3, -2, 1, 5], [5, 0, 2, 10], [4, 0, 3, 20], [3, -1, 2, 10], [5, 1, 3, 20], [6, 2, 2, 10], [4, 0, 2, 10], [3, -1, 3, 15], [4, 0, 2, 10], [5, 1, 3, 20], [4, 0, 2, 10]];
+const plusDays = (now, n) => new Date(now + n * 864e5).toISOString().slice(0, 10);
+export function rainWeather(now) {
+  const w = weatherState(now);
+  w.state.days = FORECAST.slice(0, 7).map(([tempMax, tempMin, code, rainProbability], n) => ({ date: plusDays(now, n), tempMax, tempMin, feelsMax: tempMax - 2, rainProbability, code }));
+  return w;
+}
+
+/** Antworten von Open-Meteo in der Form des Dienstes (Ortssuche und Vorhersage), damit Reisen ohne Netz gleich aussehen. */
+export function openMeteo(url, now) {
+  if (url.includes('geocoding')) return { results: [{ id: 2761369, name: 'Wien', latitude: 48.2085, longitude: 16.3721, country: 'Österreich', admin1: 'Wien', country_code: 'AT', timezone: 'Europe/Vienna' }] };
+  const n = Number(/forecast_days=(\d+)/.exec(url)?.[1] ?? 7), d = FORECAST.slice(0, n);
+  return { daily: { time: d.map((_, i) => plusDays(now, i)), temperature_2m_max: d.map((x) => x[0]), temperature_2m_min: d.map((x) => x[1]), apparent_temperature_max: d.map((x) => x[0] - 2), precipitation_probability_max: d.map((x) => x[3]), weather_code: d.map((x) => x[2]) } };
+}
+
+/** Beispiel-Antwort im Stil-Chat (Form wie `StylistSchema`), nur mit Teilen aus dem Werbe-Schrank. */
+export const CHAT_QUESTION = 'Ich hab am Samstag ein Date. Was ziehe ich an?';
+export const CHAT_ANSWER = {
+  reply: 'Für dein Date würde ich den Satinrock nehmen: elegant, aber mit dem Grobstrick nicht zu viel. Es wird kalt, also nimm den Wollmantel dazu.',
+  piece_ids: [],
+  outfits: [
+    { title: 'Weich und elegant', garment_ids: ['w11', 'w4', 'w8', 'w1', 'w10'], why: 'Satin und Grobstrick geben einen schönen Kontrast, Creme und Champagner bleiben ruhig.' },
+    { title: 'Klassisch mit Farbe', garment_ids: ['w3', 'w6', 'w12', 'w10'], why: 'Bordeaux ist der Hingucker, die weite Hose macht es schick.' },
+  ],
+  gaps: [],
+  follow_ups: ['Und wenn es regnet?', 'Lieber mit Jeans?'],
+};

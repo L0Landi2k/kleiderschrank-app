@@ -115,22 +115,22 @@
     "out": "marketing/social/produktion/V06/stimme.wav"
   },
   {
+    "video": "V31",
+    "kind": "voice",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Du hast ein Date und keine Idee? Frag einfach im Stil-Chat. Du schreibst, was du vorhast, und bekommst Outfits aus deinen eigenen Teilen, mit Begründung. Was würdest du als Erstes fragen?\"",
+    "script": "Du hast ein Date und keine Idee? Frag einfach im Stil-Chat. Du schreibst, was du vorhast, und bekommst Outfits aus deinen eigenen Teilen, mit Begründung. Was würdest du als Erstes fragen?",
+    "out": "marketing/social/produktion/V31/stimme.wav"
+  },
+  {
     "video": "V08",
     "kind": "voice",
     "model": "seed_audio_1_5",
     "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
-    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. So sparst du dir morgens die Zeit vor dem Schrank.\"",
-    "script": "Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. So sparst du dir morgens die Zeit vor dem Schrank.",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab siebzehn Uhr zeigt dir Tuckly, was morgen zum Wetter passt. Und du siehst bei jedem Vorschlag, warum er passt. Wann entscheidest du, abends oder morgens?\"",
+    "script": "Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab siebzehn Uhr zeigt dir Tuckly, was morgen zum Wetter passt. Und du siehst bei jedem Vorschlag, warum er passt. Wann entscheidest du, abends oder morgens?",
     "out": "marketing/social/produktion/V08/stimme.wav"
-  },
-  {
-    "video": "V08",
-    "kind": "broll",
-    "model": "seedance_2_0_mini",
-    "seconds": 5,
-    "aspect": "9:16",
-    "prompt": "Regentropfen an einem Fenster am frühen Morgen, unscharf dahinter eine Kleiderstange mit Mänteln, sanfte Kamerafahrt, warmes Innenlicht, keine Personen, keine Logos",
-    "out": "marketing/social/produktion/V08/s1.mp4"
   },
   {
     "video": "V08",
@@ -142,61 +142,79 @@
     "image": "marketing/social/tilly/tilly-wardrobe.png",
     "script": "Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend.",
     "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V08/s2.mp4"
+    "out": "marketing/social/produktion/V08/s1.mp4"
   },
   {
-    "video": "V08",
-    "kind": "tilly",
-    "model": "seedance_2_0_mini",
-    "resolution": "720p",
-    "seconds": 4,
+    "video": "V09",
+    "kind": "voice",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Das ist ein Handyfoto vom Bett. Und das macht Tuckly daraus. Die Stiefeletten aus dem Flur? Sehen aus wie im Online-Shop. So wird dein Kleiderschrank zum eigenen Katalog. Welches Teil fotografierst du zuerst?\"",
+    "script": "Das ist ein Handyfoto vom Bett. Und das macht Tuckly daraus. Die Stiefeletten aus dem Flur? Sehen aus wie im Online-Shop. So wird dein Kleiderschrank zum eigenen Katalog. Welches Teil fotografierst du zuerst?",
+    "out": "marketing/social/produktion/V09/stimme.wav"
+  },
+  {
+    "video": "V09",
+    "kind": "still",
+    "model": "nano_banana_3",
     "aspect": "9:16",
-    "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "So sparst du dir morgens die Zeit vor dem Schrank.",
-    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V08/s5.mp4"
+    "prompt": "Handyfoto von oben: bordeauxroter Strickpullover leicht zerknittert auf dem ungemachten Bett",
+    "out": "marketing/social/produktion/V09/s1.png"
+  },
+  {
+    "video": "V09",
+    "kind": "still",
+    "model": "nano_banana_3",
+    "aspect": "9:16",
+    "prompt": "Handyfoto: schwarze Stiefeletten schief auf dem Dielenboden im Flur",
+    "out": "marketing/social/produktion/V09/s3.png"
+  },
+  {
+    "video": "V18",
+    "kind": "voice",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Wie viel Geld hängt eigentlich in deinem Kleiderschrank? Tuckly schätzt, was deine Teile aus zweiter Hand noch wert sind. Gerechnet aus Marke, Art und Zustand. Schätz mal, wie viel ist es bei dir?\"",
+    "script": "Wie viel Geld hängt eigentlich in deinem Kleiderschrank? Tuckly schätzt, was deine Teile aus zweiter Hand noch wert sind. Gerechnet aus Marke, Art und Zustand. Schätz mal, wie viel ist es bei dir?",
+    "out": "marketing/social/produktion/V18/stimme.wav"
+  },
+  {
+    "video": "V18",
+    "kind": "still",
+    "model": "nano_banana_3",
+    "aspect": "9:16",
+    "prompt": "Handyfoto: übervoller offener Kleiderschrank im hellen Schlafzimmer, dicht behängte Stange, hohe Pulloverstapel, keine Personen",
+    "out": "marketing/social/produktion/V18/s1.png"
   },
   {
     "video": "V11",
     "kind": "voice",
     "model": "seed_audio_1_5",
     "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
-    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? Ziel und Daten eintragen. Tuckly holt das Wetter am Zielort. Und packt aus deinem Schrank Outfits für jeden Tag. Plus Packliste zum Abhaken. Speicher dir das für deine nächste Reise.\"",
-    "script": "Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? Ziel und Daten eintragen. Tuckly holt das Wetter am Zielort. Und packt aus deinem Schrank Outfits für jeden Tag. Plus Packliste zum Abhaken. Speicher dir das für deine nächste Reise.",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Drei Tage Wien, nur Handgepäck, und du weißt nicht, was mit muss? Du trägst Ziel und Reisetage ein. Tuckly plant Outfits aus deinem Schrank, passend zum Wetter vor Ort, und macht dir eine Packliste zum Abhaken. Wohin geht deine nächste Reise?\"",
+    "script": "Drei Tage Wien, nur Handgepäck, und du weißt nicht, was mit muss? Du trägst Ziel und Reisetage ein. Tuckly plant Outfits aus deinem Schrank, passend zum Wetter vor Ort, und macht dir eine Packliste zum Abhaken. Wohin geht deine nächste Reise?",
     "out": "marketing/social/produktion/V11/stimme.wav"
   },
   {
     "video": "V11",
-    "kind": "broll",
+    "kind": "tilly",
     "model": "seedance_2_0_mini",
+    "resolution": "720p",
     "seconds": 5,
     "aspect": "9:16",
-    "prompt": "Verschneites Bergdorf in den Alpen am Morgen, Kamerafahrt über Holzbalkon mit Skiern, sonnig, keine Personen, keine Logos",
+    "image": "marketing/social/tilly/tilly-wardrobe.png",
+    "script": "Drei Tage Wien, nur Handgepäck, und du weißt nicht, was mit muss?",
+    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
     "out": "marketing/social/produktion/V11/s1.mp4"
   },
   {
-    "video": "V11",
-    "kind": "tilly",
-    "model": "seedance_2_0_mini",
-    "resolution": "720p",
-    "seconds": 4,
-    "aspect": "9:16",
-    "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "Fünf Tage Skiurlaub, und du weißt nicht, was rein muss?",
-    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V11/s2.mp4"
-  },
-  {
-    "video": "V11",
-    "kind": "tilly",
-    "model": "seedance_2_0_mini",
-    "resolution": "720p",
-    "seconds": 4,
-    "aspect": "9:16",
-    "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "Speicher dir das für deine nächste Reise.",
-    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V11/s7.mp4"
+    "video": "V23",
+    "kind": "voice",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Einmal planen, und die ganze Woche steht. Ein Outfit für jeden Tag, passend zu Wetter und Anlass. Gefällt dir eins nicht? Tausch es mit einem Tipp. Planst du, oder entscheidest du spontan?\"",
+    "script": "Einmal planen, und die ganze Woche steht. Ein Outfit für jeden Tag, passend zu Wetter und Anlass. Gefällt dir eins nicht? Tausch es mit einem Tipp. Planst du, oder entscheidest du spontan?",
+    "out": "marketing/social/produktion/V23/stimme.wav"
   },
   {
     "video": "V14",
@@ -230,39 +248,6 @@
     "script": "Und bei jedem Vorschlag kannst du fragen: warum?",
     "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
     "out": "marketing/social/produktion/V14/s4.mp4"
-  },
-  {
-    "video": "V18",
-    "kind": "voice",
-    "model": "seed_audio_1_5",
-    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
-    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Weißt du, wie viel Geld in deinem Kleiderschrank hängt? Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. Schätz mal deinen und schreib es in die Kommentare.\"",
-    "script": "Weißt du, wie viel Geld in deinem Kleiderschrank hängt? Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. Schätz mal deinen und schreib es in die Kommentare.",
-    "out": "marketing/social/produktion/V18/stimme.wav"
-  },
-  {
-    "video": "V18",
-    "kind": "tilly",
-    "model": "seedance_2_0_mini",
-    "resolution": "720p",
-    "seconds": 4,
-    "aspect": "9:16",
-    "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "Weißt du, wie viel Geld in deinem Kleiderschrank hängt?",
-    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V18/s1.mp4"
-  },
-  {
-    "video": "V18",
-    "kind": "tilly",
-    "model": "seedance_2_0_mini",
-    "resolution": "720p",
-    "seconds": 4,
-    "aspect": "9:16",
-    "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "Schätz mal deinen und schreib es in die Kommentare.",
-    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V18/s3.mp4"
   },
   {
     "video": "V19",
@@ -410,39 +395,6 @@
     "script": "Keine Lust, jedes Teil einzeln zu fotografieren?",
     "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
     "out": "marketing/social/produktion/V28/s1.mp4"
-  },
-  {
-    "video": "V31",
-    "kind": "voice",
-    "model": "seed_audio_1_5",
-    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
-    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. Welche Frage würdest du stellen?\"",
-    "script": "Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. Welche Frage würdest du stellen?",
-    "out": "marketing/social/produktion/V31/stimme.wav"
-  },
-  {
-    "video": "V31",
-    "kind": "tilly",
-    "model": "seedance_2_0_mini",
-    "resolution": "720p",
-    "seconds": 5,
-    "aspect": "9:16",
-    "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat.",
-    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V31/s1.mp4"
-  },
-  {
-    "video": "V31",
-    "kind": "tilly",
-    "model": "seedance_2_0_mini",
-    "resolution": "720p",
-    "seconds": 4,
-    "aspect": "9:16",
-    "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "Welche Frage würdest du stellen?",
-    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V31/s3.mp4"
   },
   {
     "video": "V32",

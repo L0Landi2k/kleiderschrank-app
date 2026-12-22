@@ -18,7 +18,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const L = require('../screenshots/lib.js');
 const seed = require('../screenshots/seed.js');
-import { applyWardrobe, applyWearLog, shopPage, shopState, tryOnState, weatherState } from './werbeschrank/schrank.mjs';
+import { applyValues, applyWardrobe, applyWearLog, CHAT_ANSWER, CHAT_QUESTION, openMeteo, rainWeather, shopPage, shopState, tryOnState, weatherState } from './werbeschrank/schrank.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(here, '../../marketing/social/produktion/_app');
@@ -40,6 +40,22 @@ const swipeNext = async (p, n, ms = 1100) => { for (let i = 0; i < n; i++) await
 
 // Seite einmal öffnen und zurück: Bilder sind dann geladen, der Wechsel in der Aufnahme bleibt ohne leeres Bild
 const warmUp = async (p, id) => { await tap(p, id, 2000); await tap(p, 'shop-result-back', 1200); };
+
+// Januar-Aufnahmen der Woche 2: eigener Zustand (`jan`), Netz nur über vorbereitete Antworten
+const JAN = { ad: true, jan: true, at: '2027-01-08T17:00:00+01:00' };
+// Karte „Abo-Stufen“ (Vorschau-Text der Web-Version) im Profil ausblenden
+const hideAbo = (p) => p.evaluate(() => {
+  let e = [...document.querySelectorAll('div')].find((d) => d.children.length === 0 && d.textContent === 'Abo ansehen');
+  while (e && !/Geschätzter Wiederverkaufswert/.test(e.parentElement?.textContent ?? '')) e = e.parentElement;
+  if (e) e.style.display = 'none';
+});
+// Reise Wien, 15.–17. Januar, Handgepäck anlegen (echte Planung der App)
+async function makeTrip(p) {
+  await p.locator('[data-testid="trip-city-search"]').fill('Wien'); await wait(p, 1200);
+  await tap(p, 'trip-city-result-0', 500); await tap(p, 'range-day-2027-01-15', 300); await tap(p, 'range-day-2027-01-17', 300);
+  await p.locator('[data-testid$="-size-carry_on"]').first().click({ force: true, timeout: 1500 }).catch(() => {});
+  await tap(p, 'trip-create', 3500);
+}
 
 // Aufnahmen: Name = `rec` in videos.mjs. `at` = Uhrzeit im Browser, `go` = Startseite, `act` = Ablauf
 export const RECS = {
@@ -87,13 +103,25 @@ export const RECS = {
   'ad-shelf': { ad: true, log: true, at: '2027-01-08T17:00:00+01:00', go: '/shelf', act: async (p) => { await wait(p, 900); await scroll(p, 120, 900); await wait(p, 800); } },
   'ad-recap': { ad: true, log: true, at: '2027-01-08T17:00:00+01:00', go: '/recap/2026-12', act: async (p) => { await wait(p, 2200); await scroll(p, 260, 1600); await wait(p, 1500); } },
   'ad-recap-top': { ad: true, log: true, at: '2027-01-08T17:00:00+01:00', go: '/recap/2026-12', pre: async (p) => { await scroll(p, 260, 300); }, act: async (p) => { await wait(p, 900); await scroll(p, 420, 1800); await wait(p, 1500); } },
+  // Woche 2: Freitag, 8. Januar 2027 (`JAN`); Wetter, Reiseort und Chat-Antwort kommen aus schrank.mjs statt aus dem Netz
+  'ad-tomorrow': { ...JAN, at: '2027-01-08T18:10:00+01:00', go: '/today', act: async (p) => { await wait(p, 700); await tap(p, 'day-switch-tomorrow', 1800); await scroll(p, 220, 1300); await wait(p, 900); } },
+  'ad-why': { ...JAN, at: '2027-01-08T18:10:00+01:00', go: '/today', pre: async (p) => { await tap(p, 'day-switch-tomorrow', 1500); await scroll(p, 220, 400); }, act: async (p) => { await wait(p, 300); await tap(p, 'why-0', 1500); await scroll(p, 240, 1200); await wait(p, 900); } },
+  'ad-week': { ...JAN, go: '/week', act: async (p) => { await wait(p, 1500); await scroll(p, 760, 4200); await wait(p, 1500); } },
+  'ad-week-swap': { ...JAN, go: '/week', act: async (p) => { await wait(p, 900); await tap(p, 'week-swap-2027-01-09', 1300); await tap(p, 'week-swap-2027-01-09', 1300); } },
+  'ad-chat-ask': { ...JAN, chat: true, vh: 800, go: '/chat', act: async (p) => { await p.locator('[data-testid="chat-input"]').click(); await wait(p, 700); await p.keyboard.type(CHAT_QUESTION, { delay: 80 }); await wait(p, 1600); } },
+  'ad-chat': { ...JAN, chat: true, vh: 800, go: '/chat', pre: async (p) => { await p.locator('[data-testid="chat-input"]').fill(CHAT_QUESTION); await wait(p, 300); }, act: async (p) => { await tap(p, 'chat-send', 2400); await scroll(p, 420, 2200); await wait(p, 1500); } },
+  'ad-value': { ...JAN, go: '/profile', pre: async (p) => { await hideAbo(p); await p.locator('[data-testid="wardrobe-value"]').evaluate((e) => e.scrollIntoView({ block: 'center' })); await wait(p, 500); }, act: async (p) => { await wait(p, 1200); await scroll(p, 90, 900); await wait(p, 1800); } },
+  'ad-value-item': { ...JAN, go: '/garment/w1', act: async (p) => { await wait(p, 500); const y = await p.locator('[data-testid="resale-card"]').evaluate((e) => e.getBoundingClientRect().top); await scroll(p, y - 420, 1500); await wait(p, 1800); } },
+  'ad-trip-new': { ...JAN, go: '/trip/new', act: async (p) => { await p.locator('[data-testid="trip-city-search"]').click(); await p.keyboard.type('Wien', { delay: 110 }); await wait(p, 900); await tap(p, 'trip-city-result-0', 700); await tap(p, 'range-day-2027-01-15', 450); await tap(p, 'range-day-2027-01-17', 900); } },
+  'ad-trip': { ...JAN, go: '/trip/new', pre: async (p) => { await makeTrip(p); await p.getByText('Outfits', { exact: true }).last().click({ force: true }); await wait(p, 900); await scroll(p, -2000, 200); await wait(p, 300); }, act: async (p) => { await wait(p, 1100); await scroll(p, 660, 1500); await wait(p, 700); await scroll(p, 300, 1300); await wait(p, 900); } },
+  'ad-trip-pack': { ...JAN, go: '/trip/new', pre: async (p) => { await makeTrip(p); await p.getByText(/^Packliste/).first().click({ force: true }); await wait(p, 900); await scroll(p, 520, 300); }, act: async (p) => { await wait(p, 700); for (const id of ['w1', 'w3', 'w2']) if (await p.locator(`[data-testid="pack-item-${id}"]`).count()) await tap(p, `pack-item-${id}`, 600); await wait(p, 900); } },
   trip: { go: '/trip', act: async (p) => { await wait(p, 1500); await scroll(p, 600, 2000); await wait(p, 900); } },
 };
 
 // Uhr im Browser fest (wie die Store-Screenshots), damit Wetter, Saison und Tagebuch zum Demo-Schrank passen
 const clock = (iso) => `(()=>{const D=Date;const off=D.parse('${iso}')-D.now();globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off)}static now(){return D.now()+off}}})()`;
 
-async function prepare(browser, at, ad = false, log = false) {
+async function prepare(browser, at, ad = false, log = false, jan = false) {
   // Einmal anlegen: Einwilligung, Demo-Schrank mit Trage-Historie, Tour gesehen
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   await ctx.addInitScript(clock(at));
@@ -106,13 +134,14 @@ async function prepare(browser, at, ad = false, log = false) {
   const j = JSON.parse(await L.getKV(p, 'wardrobe-v1'));
   j.state = ad ? applyWardrobe(seed(j.state), now) : seed(j.state);
   if (log) applyWearLog(j.state);
+  if (jan) applyValues(j.state);
   j.state.profile = { ...(j.state.profile ?? {}), tourSeen: true };
   // Nie getragene Teile seit Juni 2026 im Schrank → Ladenhüter-Liste ist gefüllt
   if (!ad) for (const g of j.state.garments) if (!g.lastWornAt) g.createdAt = Date.parse('2026-06-01T10:00:00Z');
   await L.setKV(p, 'wardrobe-v1', JSON.stringify(j));
   if (ad) {
     await L.setKV(p, 'tryon-v1', JSON.stringify(tryOnState(now)));
-    await L.setKV(p, 'weather-v1', JSON.stringify(weatherState(now)));
+    await L.setKV(p, 'weather-v1', JSON.stringify(jan ? rainWeather(now) : weatherState(now)));
   }
   const kv = {};
   for (const k of await L.keys(p)) kv[k] = await L.getKV(p, k);
@@ -126,6 +155,7 @@ const tidy = async (p) => {
   if (await d.isVisible().catch(() => false)) { await d.click({ force: true, timeout: 5000 }).catch(() => {}); await wait(p, 800); }
   // Entwickler-Hinweis „API-Schlüssel fehlt“ (nur in der Web-Version ohne Server)
   await p.evaluate(() => {
+    for (const el of document.querySelectorAll('div')) if (el.children.length === 0 && /Google-Schlüssel/.test(el.textContent)) (el.parentElement ?? el).style.visibility = 'hidden';
     for (const el of document.querySelectorAll('div')) if (el.children.length === 0 && /API-Schlüssel/.test(el.textContent)) {
       let e = el; while (e && e.getBoundingClientRect().height < 50) e = e.parentElement; if (e) e.style.display = 'none';
     }
@@ -135,7 +165,7 @@ const tidy = async (p) => {
 // Aufnahme über das Chrome-Screencast-Protokoll: volle Pixeldichte (860×1864), echte Zeitstempel je Bild
 async function record(browser, name, rec, base) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rec-'));
-  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: SCALE, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+  const ctx = await browser.newContext({ viewport: { width: VW, height: rec.vh ?? VH }, deviceScaleFactor: SCALE, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   await ctx.addInitScript(clock(rec.at ?? '2026-12-12T08:40:00+01:00'));
   if (rec.shop) {
     // Shop-Anprobe braucht beide Zugänge; das Ergebnis liegt schon im Zustand, echte Aufrufe sind gesperrt
@@ -145,6 +175,17 @@ async function record(browser, name, rec, base) {
       const f = globalThis.fetch;
       globalThis.fetch = (u, o) => (/generativelanguage|anthropic/.test(String(u?.url ?? u)) ? new Promise(() => {}) : f(u, o));
     });
+  }
+  if (rec.jan) {
+    const now = Date.parse(rec.at), json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
+    await ctx.route('**/leer', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' }));
+    await ctx.route(/open-meteo\.com/, (r) => json(r, openMeteo(r.request().url(), now)));
+    await ctx.route(/generativelanguage|anthropic\.com/, async (r) => {
+      if (!rec.chat || r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+      await new Promise((f) => setTimeout(f, 1200));
+      return json(r, { id: 'msg_aufnahme', type: 'message', role: 'assistant', model: 'aufnahme', stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify(CHAT_ANSWER) }] });
+    });
+    if (rec.chat) await ctx.addInitScript(() => localStorage.setItem('anthropic_api_key', 'nur-aufnahme'));
   }
   if (rec.tryOn) {
     // Anprobe-Schalter im Studio freigeben; Bilder kommen aus dem Zwischenspeicher, echte Aufrufe sind gesperrt
@@ -162,7 +203,7 @@ async function record(browser, name, rec, base) {
   } else {
     // Zustand übernehmen, dann die Zielseite frisch laden
     // Zustand auf einer Seite ohne App-Code schreiben (sonst überschreibt die startende App ihn wieder)
-    await p.goto(URL0 + '/favicon.ico');
+    await p.goto(URL0 + (rec.jan ? '/leer' : '/favicon.ico'));
     await p.evaluate((kv) => new Promise((res) => { const r = indexedDB.open('kleiderschrank', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); for (const [k, v] of Object.entries(kv)) t.objectStore('kv').put(v, k); t.oncomplete = () => res(); }; }), rec.shop ? { ...base.kv, 'shop-tryon-v1': JSON.stringify(shopState(Date.parse(rec.at ?? '2026-12-12T08:40:00+01:00'), rec.shop)) } : base.kv);
     await p.goto(URL0 + (typeof rec.go === 'function' ? rec.go(base.state) : rec.go));
     await p.addStyleTag({ content: CSS });
@@ -199,7 +240,7 @@ async function record(browser, name, rec, base) {
   fs.writeFileSync(path.join(tmp, 'list.txt'), list);
   fs.mkdirSync(OUT, { recursive: true });
   const out = path.join(OUT, `${name}.mp4`);
-  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-vf', `scale=${VW * SCALE}:${VH * SCALE}:force_original_aspect_ratio=decrease,pad=${VW * SCALE}:${VH * SCALE}:(ow-iw)/2:(oh-ih)/2:white,fps=30`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '17', '-an', out]);
+  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-vf', `scale=${VW * SCALE}:${VH * SCALE}:force_original_aspect_ratio=decrease,pad=${VW * SCALE}:${VH * SCALE}:(ow-iw)/2:${rec.vh ? 0 : '(oh-ih)/2'}:white,fps=30`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '17', '-an', out]);
   fs.rmSync(tmp, { recursive: true, force: true });
   return { out, seconds: t1 - t0, frames: frames.length };
 }
@@ -212,7 +253,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const bases = {};
   for (const n of names) {
     if (!RECS[n]) { console.log(`– ${n}: noch keine Aufnahme (siehe README.md)`); continue; }
-    try { const { ad = false, log = false } = RECS[n], key = `${ad}|${log}`; bases[key] ??= await prepare(browser, RECS[n].at && log ? RECS[n].at : at, ad, log); const r = await record(browser, n, RECS[n], bases[key]); console.log(`✓ ${n} (${r.seconds.toFixed(1)} s, ${r.frames} Bilder)`); } catch (e) { console.log(`✗ ${n}: ${e.message.split('\n')[0]}`); }
+    try { const { ad = false, log = false, jan = false } = RECS[n], key = `${ad}|${log}|${jan && RECS[n].at}`; bases[key] ??= await prepare(browser, RECS[n].at && (log || jan) ? RECS[n].at : at, ad, log, jan); const r = await record(browser, n, RECS[n], bases[key]); console.log(`✓ ${n} (${r.seconds.toFixed(1)} s, ${r.frames} Bilder)`); } catch (e) { console.log(`✗ ${n}: ${e.message.split('\n')[0]}`); }
   }
   await browser.close();
 }

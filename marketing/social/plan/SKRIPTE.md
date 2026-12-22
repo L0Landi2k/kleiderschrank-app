@@ -21,7 +21,7 @@ Mo 04.01.2027, 17:00 · Anprobe · nur App · ca. 14 s · 2.5 Credits
 | 1 | App-Aufnahme | `ad-shop-page` | Screenshot aus dem Shop | Kleid im Shop gesehen, aber du bist nicht sicher? |
 | 2 | App-Aufnahme | `ad-shop-result` | Tuckly zieht es an | Mach einen Screenshot, und Tuckly zieht es deinem Modell an. |
 | 3 | App-Aufnahme | `ad-shop-verdict` | Passt es zu deinem Schrank? | Dazu siehst du, was aus deinem Schrank dazu passt. |
-| 4 | Textkarte |  | Jetzt mit Tuckly testen | Erst anprobieren, dann kaufen. |
+| 4 | Textkarte |  | Bald für iPhone & Android | Erst anprobieren, dann kaufen. |
 
 **Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Kleid im Shop gesehen, aber du bist nicht sicher? Mach einen Screenshot, und Tuckly zieht es deinem Modell an. Dazu siehst du, was aus deinem Schrank dazu passt. Erst anprobieren, dann kaufen.“
 
@@ -77,7 +77,7 @@ Mi 06.01.2027, 17:00 · Clueless/Heute · nur App · ca. 18 s · 7.5 Credits
 | 1 | KI-Clip (Seedance 2.0 Mini) | Begehbarer Kleiderschrank im 90er-Stil, Kamerafahrt auf ein leuchtendes Display, warme Farben, keine Personen, keine Logos | Erinnerst du dich? | Erinnerst du dich an den Kleiderschrank aus Clueless? |
 | 2 | App-Aufnahme | `ad-wardrobe` | Dein Schrank als Katalog | Den gibt es jetzt wirklich, mit deinen eigenen Sachen. |
 | 3 | App-Aufnahme | `ad-studio` | Wischen und kombinieren | Oberteil wischen, Hose wischen, und an einem Modell ansehen. |
-| 4 | Textkarte |  | Tuckly · Link im Profil | Wer hätte ihn damals auch gewollt? |
+| 4 | Textkarte |  | Warteliste: Link im Profil | Wer hätte ihn damals auch gewollt? |
 
 **Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Erinnerst du dich an den Kleiderschrank aus Clueless? Den gibt es jetzt wirklich, mit deinen eigenen Sachen. Oberteil wischen, Hose wischen, und an einem Modell ansehen. Wer hätte ihn damals auch gewollt?“
 
@@ -170,157 +170,166 @@ Sa 09.01.2027, 11:00 · Zahlen/Ausmisten · nur App · ca. 15 s · 2.5 Credits
 
 ---
 
-## V07 · Mantel aus dem Shop an mir
+## V31 · Stil-Chat: Outfit fürs Date
 
-Mo 11.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
+Di 12.01.2027, 17:00 · Funktion · nur App · ca. 15 s · 2.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: Dieser Mantel kostet 189 €. Ich hab ihn erst virtuell anprobiert.
-- B: Bevor du diesen Mantel bestellst: schau erst so.
-- C: Shop-Foto vs. an dir.
+- A: Was ziehe ich zum Date an? Frag deinen Schrank.
+- B: Eine Stylistin, die deinen Kleiderschrank kennt.
+- C: Du hast ein Date und keine Idee?
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | App-Aufnahme | `shop-screenshot` | Shop-Foto |  |
-| 2 | App-Aufnahme | `shop-tryon-result` | An dir |  |
-| 3 | App-Aufnahme | `shop-verdict` | Passt zu 6 Teilen in deinem Schrank |  |
+| 1 | App-Aufnahme | `ad-chat-ask` | Frag einfach | Du hast ein Date und keine Idee? Frag einfach im Stil-Chat. Du schreibst, was du vorhast, |
+| 2 | App-Aufnahme | `ad-chat` | Antwort aus deinem Schrank | und bekommst Outfits aus deinen eigenen Teilen, mit Begründung. |
+| 3 | Textkarte |  | Deine erste Frage? | Was würdest du als Erstes fragen? |
 
-**Titel für YouTube Shorts:** Mantel aus dem Shop an mir  
-**Bildunterschrift:** Shop-Foto gegen Anprobe. Tuckly zeigt dir, wie der Mantel an dir wirkt und womit du ihn kombinieren kannst, bevor du bestellst.
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Du hast ein Date und keine Idee? Frag einfach im Stil-Chat. Du schreibst, was du vorhast, und bekommst Outfits aus deinen eigenen Teilen, mit Begründung. Was würdest du als Erstes fragen?“
 
-**Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
-**Suchbegriffe (in Text + Bildunterschrift):** Mantel anprobieren online, virtuelle Anprobe App
+**Titel für YouTube Shorts:** Stil-Chat: Outfit fürs Date  
+**Bildunterschrift:** Im Stil-Chat fragst du, was du anziehen sollst, und bekommst Outfits aus deinem eigenen Schrank. Was würdest du als Erstes fragen? Tuckly startet bald: Warteliste über den Link im Profil.
+
+**Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
+**Suchbegriffe (in Text + Bildunterschrift):** KI Stylist, Outfit Hilfe App
 
 ---
 
 ## V08 · Outfit nach dem Wetter von morgen
 
-Di 12.01.2027, 17:00 · Funktion · Tilly + App · ca. 25 s · 16.5 Credits
+Mo 11.01.2027, 17:00 · Funktion · Tilly + App · ca. 16 s · 7.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
 - A: Morgen 2 Grad und Regen. Dein Outfit steht schon.
 - B: Nie wieder morgens vor dem Schrank stehen.
-- C: Was zieh ich morgen an? Frag nicht dich. Frag Tuckly.
+- C: Was zieh ich morgen an? Frag Tuckly.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | KI-Clip (Seedance 2.0 Mini) | Regentropfen an einem Fenster am frühen Morgen, unscharf dahinter eine Kleiderstange mit Mänteln, sanfte Kamerafahrt, warmes Innenlicht, keine Personen, keine Logos |  |  |
-| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. |
-| 3 | App-Aufnahme | `tomorrow` | Ab 17 Uhr: Outfit für morgen | Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. |
-| 4 | App-Aufnahme | `today-why` | Warum dieser Vorschlag? | Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. |
-| 5 | Tilly im Bild (Seedance 2.0 Mini) |  | Morgens Zeit sparen | So sparst du dir morgens die Zeit vor dem Schrank. |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. |
+| 2 | App-Aufnahme | `ad-tomorrow` | Ab 17 Uhr: dein Morgen | Ab siebzehn Uhr zeigt dir Tuckly, was morgen zum Wetter passt. |
+| 3 | App-Aufnahme | `ad-why` | Warum dieses Outfit? | Und du siehst bei jedem Vorschlag, warum er passt. |
+| 4 | Textkarte |  | Abends oder morgens? | Wann entscheidest du, abends oder morgens? |
 
-**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. So sparst du dir morgens die Zeit vor dem Schrank.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab siebzehn Uhr zeigt dir Tuckly, was morgen zum Wetter passt. Und du siehst bei jedem Vorschlag, warum er passt. Wann entscheidest du, abends oder morgens?“
 
 **Titel für YouTube Shorts:** Outfit nach dem Wetter von morgen  
-**Bildunterschrift:** Ab 17 Uhr zeigt Tuckly dein Outfit für morgen, nach Wetter und Anlass.
+**Bildunterschrift:** Ab 17 Uhr zeigt Tuckly dein Outfit für morgen, nach Wetter und Anlass. Entscheidest du abends oder morgens? Tuckly startet bald: Warteliste über den Link im Profil.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
 **Suchbegriffe (in Text + Bildunterschrift):** Outfit nach Wetter App, was soll ich anziehen
 
 ---
 
-## V09 · Schrank digitalisieren in 60 Sekunden
+## V09 · Vom Handyfoto zum Produktbild
 
-Mi 13.01.2027, 17:00 · Clueless/Heute · nur App · ca. 20 s · 0 Credits
+Mi 13.01.2027, 17:00 · Clueless/Heute · nur App · ca. 15 s · 4 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: So sieht dein Schrank als Online-Shop aus.
-- B: Ich hab 10 Teile fotografiert. Das kam raus.
-- C: Vorher: Handyfoto. Nachher: Shop-Foto.
+- A: Vorher: Handyfoto. Nachher: Shop-Foto.
+- B: So sieht dein Schrank als Online-Shop aus.
+- C: Dein Pulli kann auch schöner.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | App-Aufnahme | `add-photo` | Handyfoto vom Bett |  |
-| 2 | App-Aufnahme | `add-result` | Tuckly erkennt Art, Farbe, Marke |  |
-| 3 | App-Aufnahme | `wardrobe-scroll` | und sortiert es wie ein Shop |  |
-| 4 | Textkarte |  | Bis 40 Teile dauerhaft kostenlos |  |
+| 1 | Standbild | Handyfoto von oben: bordeauxroter Strickpullover leicht zerknittert auf dem ungemachten Bett | Handyfoto | Das ist ein Handyfoto vom Bett. |
+| 2 | Textkarte |  | Produktbild | Und das macht Tuckly daraus. |
+| 3 | Standbild | Handyfoto: schwarze Stiefeletten schief auf dem Dielenboden im Flur | Handyfoto | Die Stiefeletten aus dem Flur? |
+| 4 | Textkarte |  | Produktbild | Sehen aus wie im Online-Shop. |
+| 5 | App-Aufnahme | `ad-wardrobe` | Dein Schrank als Katalog | So wird dein Kleiderschrank zum eigenen Katalog. |
+| 6 | Textkarte |  | Welches Teil zuerst? | Welches Teil fotografierst du zuerst? |
 
-**Titel für YouTube Shorts:** Schrank digitalisieren in 60 Sekunden  
-**Bildunterschrift:** Foto rein, Produktbild raus. Tuckly erkennt Art, Farbe und oft die Marke und sortiert alles wie in einem Online-Shop. Bis 40 Teile kostenlos.
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Das ist ein Handyfoto vom Bett. Und das macht Tuckly daraus. Die Stiefeletten aus dem Flur? Sehen aus wie im Online-Shop. So wird dein Kleiderschrank zum eigenen Katalog. Welches Teil fotografierst du zuerst?“
+
+**Titel für YouTube Shorts:** Vom Handyfoto zum Produktbild  
+**Bildunterschrift:** Foto rein, Produktbild raus. Tuckly erkennt Art, Farbe und oft die Marke und sortiert alles wie in einem Online-Shop. Welches Teil fotografierst du zuerst? Tuckly startet bald: Warteliste über den Link im Profil.
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
 **Suchbegriffe (in Text + Bildunterschrift):** Kleiderschrank digitalisieren, Kleiderschrank App kostenlos
 
 ---
 
-## V10 · Teilen aus der Shop-App
+## V18 · Was ist dein Schrank wert?
 
-Do 14.01.2027, 17:00 · Anprobe · nur App · ca. 10 s · 0 Credits
-
-**Hooks** (erste 2 Sekunden, groß im Bild)
-
-- A: Teilen, Tuckly, anprobiert. Mehr ist es nicht.
-- B: Der schnellste Weg, Kleidung anzuprobieren.
-- C: Aus jeder Shop-App direkt anprobieren.
-
-| # | Quelle | Bild | Text im Bild | Sprechtext |
-|---|---|---|---|---|
-| 1 | App-Aufnahme | `share-from-shop` | In der Shop-App auf Teilen |  |
-| 2 | App-Aufnahme | `shop-tryon-result` | Tuckly zieht es dir an |  |
-
-**Titel für YouTube Shorts:** Teilen aus der Shop-App  
-**Bildunterschrift:** Aus jeder Shop-App auf Teilen tippen, Tuckly wählen, fertig. Welchen Shop probierst du zuerst?
-
-**Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
-**Suchbegriffe (in Text + Bildunterschrift):** Kleidung anprobieren App, Shop Anprobe
-
----
-
-## V11 · Skiurlaub packen nach Wetter
-
-Fr 15.01.2027, 16:00 · Koffer · Tilly + App · ca. 30 s · 15.5 Credits
+Do 14.01.2027, 17:00 · Zahlen/Ausmisten · nur App · ca. 14 s · 3.25 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: 5 Tage Skiurlaub. Tuckly packt nach dem Wetter vor Ort.
-- B: Was du für den Skiurlaub wirklich brauchst.
-- C: Hör auf, für alle Fälle zu packen.
+- A: Wie viel Geld hängt in deinem Schrank?
+- B: Dein Schrank in Euro.
+- C: Rate mal, was dein Schrank noch wert ist.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | KI-Clip (Seedance 2.0 Mini) | Verschneites Bergdorf in den Alpen am Morgen, Kamerafahrt über Holzbalkon mit Skiern, sonnig, keine Personen, keine Logos |  |  |
-| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? |
-| 3 | App-Aufnahme | `trip-new` | Ziel + Daten | Ziel und Daten eintragen. |
-| 4 | App-Aufnahme | `trip-weather` | Wetter am Ziel | Tuckly holt das Wetter am Zielort. |
-| 5 | App-Aufnahme | `trip-capsule` | Outfits aus deinem Schrank | Und packt aus deinem Schrank Outfits für jeden Tag. |
-| 6 | App-Aufnahme | `trip-packlist` | Packliste zum Abhaken | Plus Packliste zum Abhaken. |
-| 7 | Tilly im Bild (Seedance 2.0 Mini) |  | Speichern | Speicher dir das für deine nächste Reise. |
+| 1 | Standbild | Handyfoto: übervoller offener Kleiderschrank im hellen Schlafzimmer, dicht behängte Stange, hohe Pulloverstapel, keine Personen | Dein Schrank in Euro | Wie viel Geld hängt eigentlich in deinem Kleiderschrank? |
+| 2 | App-Aufnahme | `ad-value` | Geschätzter Wert | Tuckly schätzt, was deine Teile aus zweiter Hand noch wert sind. |
+| 3 | App-Aufnahme | `ad-value-item` | Für jedes Teil einzeln | Gerechnet aus Marke, Art und Zustand. |
+| 4 | Textkarte |  | Deine Schätzung? | Schätz mal, wie viel ist es bei dir? |
 
-**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? Ziel und Daten eintragen. Tuckly holt das Wetter am Zielort. Und packt aus deinem Schrank Outfits für jeden Tag. Plus Packliste zum Abhaken. Speicher dir das für deine nächste Reise.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Wie viel Geld hängt eigentlich in deinem Kleiderschrank? Tuckly schätzt, was deine Teile aus zweiter Hand noch wert sind. Gerechnet aus Marke, Art und Zustand. Schätz mal, wie viel ist es bei dir?“
 
-**Titel für YouTube Shorts:** Skiurlaub packen nach Wetter  
-**Bildunterschrift:** Tuckly packt deinen Koffer aus deinem eigenen Schrank, nach dem Wetter am Ziel und deiner Koffergröße. Wohin geht deine nächste Reise?
-
-**Hashtags:** #tuckly #kofferpacken #packliste #reisetipps #handgepaeck  
-**Suchbegriffe (in Text + Bildunterschrift):** Skiurlaub packliste, Koffer packen App
-
----
-
-## V12 · Ladenhüter finden
-
-Sa 16.01.2027, 11:00 · Zahlen/Ausmisten · nur App · ca. 14 s · 0 Credits
-
-**Hooks** (erste 2 Sekunden, groß im Bild)
-
-- A: Diese 9 Teile hab ich seit einem Jahr nicht getragen.
-- B: Dein Schrank weiß, was du nie anziehst.
-- C: Ausmisten ohne Bauchgefühl.
-
-| # | Quelle | Bild | Text im Bild | Sprechtext |
-|---|---|---|---|---|
-| 1 | App-Aufnahme | `shelf` | Lange nicht getragen |  |
-| 2 | App-Aufnahme | `archive` | Aussortieren mit einem Tipp |  |
-| 3 | Textkarte |  | Wiederherstellen jederzeit möglich |  |
-
-**Titel für YouTube Shorts:** Ladenhüter finden  
-**Bildunterschrift:** Tuckly merkt sich, was du trägst, und zeigt dir die Ladenhüter. Aussortieren geht mit einem Tipp und lässt sich rückgängig machen.
+**Titel für YouTube Shorts:** Was ist dein Schrank wert?  
+**Bildunterschrift:** Tuckly schätzt den Wiederverkaufswert deines Schranks aus Marke, Art und Zustand. Was schätzt du bei dir? Tuckly startet bald: Warteliste über den Link im Profil.
 
 **Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  
-**Suchbegriffe (in Text + Bildunterschrift):** Ausmisten Kleiderschrank Tipps, Ladenhüter Kleidung
+**Suchbegriffe (in Text + Bildunterschrift):** Kleiderschrank Wert, Kleidung Wert schätzen
+
+---
+
+## V11 · 3 Tage Wien mit Handgepäck
+
+Fr 15.01.2027, 16:00 · Koffer · Tilly + App · ca. 17 s · 7.5 Credits
+
+**Hooks** (erste 2 Sekunden, groß im Bild)
+
+- A: 3 Tage Wien, nur mit Handgepäck.
+- B: Hör auf, für alle Fälle zu packen.
+- C: Dein Koffer packt sich fast von selbst.
+
+| # | Quelle | Bild | Text im Bild | Sprechtext |
+|---|---|---|---|---|
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Drei Tage Wien, nur Handgepäck, und du weißt nicht, was mit muss? |
+| 2 | App-Aufnahme | `ad-trip-new` | Ziel und Tage | Du trägst Ziel und Reisetage ein. |
+| 3 | App-Aufnahme | `ad-trip` | Outfits nach Wetter | Tuckly plant Outfits aus deinem Schrank, passend zum Wetter vor Ort, |
+| 4 | App-Aufnahme | `ad-trip-pack` | Packliste zum Abhaken | und macht dir eine Packliste zum Abhaken. |
+| 5 | Textkarte |  | Wohin geht es? | Wohin geht deine nächste Reise? |
+
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Drei Tage Wien, nur Handgepäck, und du weißt nicht, was mit muss? Du trägst Ziel und Reisetage ein. Tuckly plant Outfits aus deinem Schrank, passend zum Wetter vor Ort, und macht dir eine Packliste zum Abhaken. Wohin geht deine nächste Reise?“
+
+**Titel für YouTube Shorts:** 3 Tage Wien mit Handgepäck  
+**Bildunterschrift:** Tuckly packt deinen Koffer aus deinem eigenen Schrank, nach dem Wetter am Ziel und deiner Koffergröße. Wohin geht deine nächste Reise? Tuckly startet bald: Warteliste über den Link im Profil.
+
+**Hashtags:** #tuckly #kofferpacken #packliste #reisetipps #handgepaeck  
+**Suchbegriffe (in Text + Bildunterschrift):** Handgepäck Packliste, Koffer packen App
+
+---
+
+## V23 · Wochenplan am Sonntag
+
+Sa 16.01.2027, 11:00 · Clueless/Heute · nur App · ca. 13 s · 2.5 Credits
+
+**Hooks** (erste 2 Sekunden, groß im Bild)
+
+- A: Einmal planen, die ganze Woche steht.
+- B: Sonntag fünf Minuten, Woche entspannt.
+- C: Montag bis Freitag: steht.
+
+| # | Quelle | Bild | Text im Bild | Sprechtext |
+|---|---|---|---|---|
+| 1 | App-Aufnahme | `ad-week` | Dein Wochenplan | Einmal planen, und die ganze Woche steht. Ein Outfit für jeden Tag, passend zu Wetter und Anlass. |
+| 2 | App-Aufnahme | `ad-week-swap` | Tauschen mit einem Tipp | Gefällt dir eins nicht? Tausch es mit einem Tipp. |
+| 3 | Textkarte |  | Planen oder spontan? | Planst du, oder entscheidest du spontan? |
+
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Einmal planen, und die ganze Woche steht. Ein Outfit für jeden Tag, passend zu Wetter und Anlass. Gefällt dir eins nicht? Tausch es mit einem Tipp. Planst du, oder entscheidest du spontan?“
+
+**Titel für YouTube Shorts:** Wochenplan am Sonntag  
+**Bildunterschrift:** Tuckly schlägt für jeden Tag der Woche ein Outfit vor, nach Wetter und Anlass. Planst du, oder entscheidest du spontan? Tuckly startet bald: Warteliste über den Link im Profil.
+
+**Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
+**Suchbegriffe (in Text + Bildunterschrift):** Outfits für die Woche planen, Outfit Planer
 
 ---
 
@@ -445,29 +454,26 @@ Do 21.01.2027, 17:00 · Anprobe · nur App · ca. 11 s · 0 Credits
 
 ---
 
-## V18 · Was ist dein Schrank wert?
+## V10 · Teilen aus der Shop-App
 
-Do 21.01.2027, 20:00 · Zahlen/Ausmisten · Tilly + App · ca. 20 s · 10.5 Credits
+Do 21.01.2027, 20:00 · Anprobe · nur App · ca. 10 s · 0 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: Was ist dein Kleiderschrank eigentlich wert?
-- B: Rate mal, wie viel Geld in deinem Schrank hängt.
-- C: Dein Schrank in Euro.
+- A: Teilen, Tuckly, anprobiert. Mehr ist es nicht.
+- B: Der schnellste Weg, Kleidung anzuprobieren.
+- C: Aus jeder Shop-App direkt anprobieren.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Weißt du, wie viel Geld in deinem Kleiderschrank hängt? |
-| 2 | App-Aufnahme | `value` | Wert deines Schranks | Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. |
-| 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Deine Schätzung? | Schätz mal deinen und schreib es in die Kommentare. |
+| 1 | App-Aufnahme | `share-from-shop` | In der Shop-App auf Teilen |  |
+| 2 | App-Aufnahme | `shop-tryon-result` | Tuckly zieht es dir an |  |
 
-**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Weißt du, wie viel Geld in deinem Kleiderschrank hängt? Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. Schätz mal deinen und schreib es in die Kommentare.“
+**Titel für YouTube Shorts:** Teilen aus der Shop-App  
+**Bildunterschrift:** Aus jeder Shop-App auf Teilen tippen, Tuckly wählen, fertig. Welchen Shop probierst du zuerst?
 
-**Titel für YouTube Shorts:** Was ist dein Schrank wert?  
-**Bildunterschrift:** Tuckly schätzt den Wert deines Schranks aus Marke, Zustand und Neupreis. Was schätzt du bei dir?
-
-**Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  
-**Suchbegriffe (in Text + Bildunterschrift):** Kleiderschrank Wert, Kleidung Wert schätzen
+**Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
+**Suchbegriffe (in Text + Bildunterschrift):** Kleidung anprobieren App, Shop Anprobe
 
 ---
 
@@ -574,27 +580,27 @@ Di 26.01.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 10.5 Credits
 
 ---
 
-## V23 · Wochenplan am Sonntag
+## V12 · Ladenhüter finden
 
-Mi 27.01.2027, 17:00 · Clueless/Heute · nur App · ca. 16 s · 0 Credits
+Mi 27.01.2027, 17:00 · Zahlen/Ausmisten · nur App · ca. 14 s · 0 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: Sonntag 5 Minuten, ganze Woche entspannt.
-- B: Ich plane meine Outfits jetzt für die ganze Woche.
-- C: Montag bis Freitag: steht.
+- A: Diese 9 Teile hab ich seit einem Jahr nicht getragen.
+- B: Dein Schrank weiß, was du nie anziehst.
+- C: Ausmisten ohne Bauchgefühl.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | App-Aufnahme | `week` | Wochenplan |  |
-| 2 | App-Aufnahme | `week-fill` | Ein Tipp pro Tag |  |
-| 3 | Textkarte |  | Wetter und Termine sind schon drin |  |
+| 1 | App-Aufnahme | `shelf` | Lange nicht getragen |  |
+| 2 | App-Aufnahme | `archive` | Aussortieren mit einem Tipp |  |
+| 3 | Textkarte |  | Wiederherstellen jederzeit möglich |  |
 
-**Titel für YouTube Shorts:** Wochenplan am Sonntag  
-**Bildunterschrift:** Sonntags die Woche planen: Tuckly schlägt für jeden Tag ein Outfit vor, nach Wetter und Terminen aus deinem Kalender.
+**Titel für YouTube Shorts:** Ladenhüter finden  
+**Bildunterschrift:** Tuckly merkt sich, was du trägst, und zeigt dir die Ladenhüter. Aussortieren geht mit einem Tipp und lässt sich rückgängig machen.
 
-**Hashtags:** #tuckly #kleiderschrankapp #outfitideen #clueless #capsulewardrobe  
-**Suchbegriffe (in Text + Bildunterschrift):** Outfits für die Woche planen, Outfit Planer
+**Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  
+**Suchbegriffe (in Text + Bildunterschrift):** Ausmisten Kleiderschrank Tipps, Ladenhüter Kleidung
 
 ---
 
@@ -768,29 +774,27 @@ Do 04.02.2027, 17:00 · Anprobe · nur App · ca. 9 s · 0 Credits
 
 ---
 
-## V31 · Stil-Chat: Frag Tilly
+## V07 · Mantel aus dem Shop an mir
 
-Do 04.02.2027, 20:00 · Funktion · Tilly + App · ca. 22 s · 11.5 Credits
+Do 04.02.2027, 20:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: Frag deine Stylistin, was zu deiner grünen Hose passt.
-- B: Ein Stylist im Handy, der deinen Schrank kennt.
-- C: Was ziehe ich zur Hochzeit an? Ich frag den Stil-Chat.
+- A: Dieser Mantel kostet 189 €. Ich hab ihn erst virtuell anprobiert.
+- B: Bevor du diesen Mantel bestellst: schau erst so.
+- C: Shop-Foto vs. an dir.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. |
-| 2 | App-Aufnahme | `chat` | Antwort mit deinen Teilen | Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. |
-| 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Deine Frage? | Welche Frage würdest du stellen? |
+| 1 | App-Aufnahme | `shop-screenshot` | Shop-Foto |  |
+| 2 | App-Aufnahme | `shop-tryon-result` | An dir |  |
+| 3 | App-Aufnahme | `shop-verdict` | Passt zu 6 Teilen in deinem Schrank |  |
 
-**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. Welche Frage würdest du stellen?“
+**Titel für YouTube Shorts:** Mantel aus dem Shop an mir  
+**Bildunterschrift:** Shop-Foto gegen Anprobe. Tuckly zeigt dir, wie der Mantel an dir wirkt und womit du ihn kombinieren kannst, bevor du bestellst.
 
-**Titel für YouTube Shorts:** Stil-Chat: Frag Tilly  
-**Bildunterschrift:** Im Stil-Chat fragst du, was du anziehen sollst, und bekommst Antworten mit Teilen aus deinem eigenen Schrank. Welche Frage hättest du?
-
-**Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
-**Suchbegriffe (in Text + Bildunterschrift):** KI Stylist, Outfit Hilfe App
+**Hashtags:** #tuckly #outfitideen #virtuelleanprobe #kleiderschrankapp #onlineshopping  
+**Suchbegriffe (in Text + Bildunterschrift):** Mantel anprobieren online, virtuelle Anprobe App
 
 ---
 

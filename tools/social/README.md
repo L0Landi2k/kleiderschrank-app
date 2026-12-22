@@ -36,7 +36,9 @@ node tools/social/render.mjs V02 --draft         # mit Platzhaltern, um Takt und
 ## Noch zu bauende Szenen
 
 Schon gebaut mit dem Werbe-Schrank (`record.mjs`): `ad-shop-page` (erfundener Shop), `ad-shop-result`, `ad-shop-verdict`,
-`ad-shop-a/-b/-c`, `ad-stats`, `ad-shelf`, `ad-recap`, `ad-recap-top`. Schlusskarten zeigen Bilder aus `werbeschrank/`
+`ad-shop-a/-b/-c`, `ad-stats`, `ad-shelf`, `ad-recap`, `ad-recap-top`. Woche 2 (`jan: true`, 8. Januar 2027, Netz nur
+über vorbereitete Antworten aus `schrank.mjs`): `ad-tomorrow`, `ad-why`, `ad-week`, `ad-week-swap`, `ad-chat-ask`, `ad-chat`, `ad-value`,
+`ad-value-item`, `ad-trip-new`, `ad-trip`, `ad-trip-pack`. Schlusskarten zeigen Bilder aus `werbeschrank/`
 über `images: ['look7']` (freigestellte Teile zusätzlich `cutout: true`).
 
 Diese Szenen brauchen ein KI-Ergebnis, ein Konto oder native Funktionen. Sie entstehen wie `ad-studio`: Ergebnis erzeugen,
@@ -52,7 +54,6 @@ der Web-App als Zustand übergeben, aufnehmen. Was die Web-App gar nicht zeigen 
 | `shelf` / `archive` | Profil → Rotation: Ladenhüter, ein Teil aussortieren | V12 |
 | `trip-new`, `trip-weather`, `trip-capsule`, `trip-packlist`, `trip-size`, `trip-stops`, `trip-reserve`, `trip-share`, `trip-family` | Koffer: Ziel + Daten, Wetter, Outfits je Tag, Packliste, Handgepäck, mehrere Orte, „Für alle Fälle“, Buchung teilen, Familien-Koffer | V11, V19, V26, V32, V38 |
 | `calendar-occasion` | Termin im Kalender → Vorschlag mit Anlass | V29 |
-| `chat` | Stil-Chat: Frage stellen → Antwort mit eigenen Teilen | V31 |
 | `household`, `household-outfit` | Partner & Familie → „Passend zu mir“ | V22 |
 | `child`, `child-growth` | Kinderprofil, Mitwachsen | V34 |
 | `season` | Saisonwechsel-Hinweis im Schrank | V35 |
