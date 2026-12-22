@@ -13,6 +13,7 @@ import {
 } from '../../src/domain/metrics';
 
 import type { User } from './auth';
+import { guardConfig } from './guard';
 import { json, readJson, requireAdmin, type Env } from './http';
 
 /**
@@ -23,12 +24,40 @@ import { json, readJson, requireAdmin, type Env } from './http';
  *   Ablauf, Rückkehr und Erlös (RevenueCat-Webhook, billing.ts).
  * - Auswertung: `GET /v1/admin/metrics` (JSON, mit `?format=html` als Seite), täglich über den Workflow
  *   „Kennzahlen täglich“ auf den Zweig `kennzahlen` gelegt; Schwellen und Warnungen in `evaluateKpis`.
+ * - Test- und Altkonten zählen nirgends mit (`isTestAccount`): vor `METRICS_SINCE` angelegt, Entwickler-Konto,
+ *   Testkauf (Sandbox) oder Prüfer-Code. Sie werden nur ausgeblendet, nie gelöscht.
  * Alles mit Konto-Bezug (metric_marks, metric_active) fällt mit dem Konto weg; metric_daily sind reine Summen.
  */
 
 const DAY = 86_400_000;
 /** Aktive Tage so lange aufheben (Wiederkehr über ein Jahr). */
 const ACTIVE_KEEP_DAYS = 400;
+
+/** Kennzeichen in metric_marks: Testkonto (kein Schritt des Trichters). */
+const TEST_MARK = 'test';
+
+/** Beginn der Zählung (`METRICS_SINCE`, UTC-Tag JJJJ-MM-TT); leer oder ungültig = alles zählt. */
+function countingSince(env: Env): number {
+  const raw = (env.METRICS_SINCE ?? '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? Date.parse(`${raw}T00:00:00Z`) || 0 : 0;
+}
+
+/** Konto dauerhaft als Testkonto kennzeichnen (Testkauf, Prüfer-Code). */
+export async function markTestAccount(env: Env, userId: string, at = Date.now()): Promise<void> {
+  await env.DB.prepare('INSERT OR IGNORE INTO metric_marks (user_id, name, at) VALUES (?, ?, ?)')
+    .bind(userId, TEST_MARK, at)
+    .run()
+    .catch((e) => console.error('metrics', e));
+}
+
+/** Gehört das Konto nicht in die Kennzahlen? Tagessummen haben keinen Konto-Bezug, darum schon beim Zählen prüfen. */
+async function isTestAccount(env: Env, userId: string): Promise<boolean> {
+  if ((await guardConfig(env)).devAccounts.includes(userId)) return true;
+  const row = await env.DB.prepare('SELECT 1 AS hit FROM users WHERE id = ?1 AND created_at < ?2 UNION ALL SELECT 1 FROM metric_marks WHERE user_id = ?1 AND name = ?3 LIMIT 1')
+    .bind(userId, countingSince(env), TEST_MARK)
+    .first();
+  return !!row;
+}
 
 const upsertDaily = (env: Env, day: string, name: string, kind: string, bucket: string, n: number) =>
   env.DB.prepare(
@@ -43,7 +72,7 @@ export async function recordActive(env: Env, user: User, now = Date.now()): Prom
       env.DB.prepare('INSERT OR IGNORE INTO metric_active (day, user_id, bucket) VALUES (?, ?, ?)').bind(dayKey(now), user.id, planBucket(user)),
       env.DB.prepare(`INSERT OR IGNORE INTO metric_marks (user_id, name, at) VALUES (?, 'signup', ?)`).bind(user.id, user.createdAt),
     ]);
-    if (signup.meta.changes) await upsertDaily(env, dayKey(user.createdAt), 'signup', '', '', 1).run();
+    if (signup.meta.changes && !(await isTestAccount(env, user.id))) await upsertDaily(env, dayKey(user.createdAt), 'signup', '', '', 1).run();
   } catch (e) {
     // Messung darf nie den eigentlichen Aufruf stören.
     console.error('metrics', e);
@@ -56,10 +85,11 @@ export async function postMetrics(request: Request, env: Env, user: User): Promi
   const events = sanitizeEvents(body.events);
   if (events.length) {
     const bucket = planBucket(user);
+    const counts = !(await isTestAccount(env, user.id));
     await env.DB.batch(
       events.flatMap((e) => [
         env.DB.prepare('INSERT OR IGNORE INTO metric_marks (user_id, name, at) VALUES (?, ?, ?)').bind(user.id, e.name, e.at),
-        upsertDaily(env, dayKey(e.at!), e.name, e.kind ?? '', bucket, 1),
+        ...(counts ? [upsertDaily(env, dayKey(e.at!), e.name, e.kind ?? '', bucket, 1)] : []),
       ]),
     );
   }
@@ -71,9 +101,10 @@ export async function postMetrics(request: Request, env: Env, user: User): Promi
 export async function recordServerEvent(env: Env, userId: string, name: ServerEvent, opts: { at?: number; kind?: string; bucket?: PlanBucket } = {}): Promise<boolean> {
   const at = opts.at ?? Date.now();
   try {
+    const counts = !(await isTestAccount(env, userId));
     const [mark] = await env.DB.batch([
       env.DB.prepare('INSERT OR IGNORE INTO metric_marks (user_id, name, at) VALUES (?, ?, ?)').bind(userId, name, at),
-      upsertDaily(env, dayKey(at), name, opts.kind ?? '', opts.bucket ?? '', 1),
+      ...(counts ? [upsertDaily(env, dayKey(at), name, opts.kind ?? '', opts.bucket ?? '', 1)] : []),
     ]);
     return !!mark.meta.changes;
   } catch (e) {
@@ -82,9 +113,9 @@ export async function recordServerEvent(env: Env, userId: string, name: ServerEv
   }
 }
 
-/** Erlös (netto, USD) je Tag und Stufe; Erstattungen negativ. */
-export async function recordRevenue(env: Env, usd: number, plan: string, at = Date.now()): Promise<void> {
-  if (!usd) return;
+/** Erlös (netto, USD) je Tag und Stufe; Erstattungen negativ. Testkonten bringen kein echtes Geld. */
+export async function recordRevenue(env: Env, userId: string, usd: number, plan: string, at = Date.now()): Promise<void> {
+  if (!usd || (await isTestAccount(env, userId))) return;
   await upsertDaily(env, dayKey(at), 'revenue', '', plan, usd)
     .run()
     .catch((e) => console.error('metrics', e));
@@ -92,7 +123,9 @@ export async function recordRevenue(env: Env, usd: number, plan: string, at = Da
 
 /** Webhook-Ereignis von RevenueCat in Kennzahlen übersetzen (nach der Verbuchung in billing.ts). */
 export async function recordBilling(env: Env, e: { type: string; userId: string; at: number; net: number; plan?: string; trial: boolean; active: boolean }): Promise<void> {
-  if (e.net !== 0) await recordRevenue(env, e.net, e.plan ?? '', e.at);
+  // Testkonto: nichts zählen (Testkäufe laufen im Zeitraffer durch Probezeit, Verlängerungen und Ablauf).
+  if (await isTestAccount(env, e.userId)) return;
+  if (e.net !== 0) await recordRevenue(env, e.userId, e.net, e.plan ?? '', e.at);
   if (e.net < 0) await recordServerEvent(env, e.userId, 'refund', { at: e.at, kind: e.plan });
   if (e.type === 'INITIAL_PURCHASE' && e.trial) await recordServerEvent(env, e.userId, 'trial_start', { at: e.at, kind: e.plan, bucket: 'trial' });
   if (e.active && e.net > 0) {
@@ -151,6 +184,8 @@ export interface MetricsReport {
   generatedAt: number;
   days: number;
   accounts: { total: number; new1: number; new7: number; new30: number };
+  /** Test- und Altkonten, die in keiner anderen Zahl stecken; `since` = Beginn der Zählung (leer = von Anfang an). */
+  hidden: { accounts: number; aiCostEurTotal: number; since: string };
   now: { paying: number; storeTrial: number; byPlan: Record<string, number> };
   active: { dau: number; wau: number; mau: number; byBucket30: Record<string, number>; daily: { day: string; total: number; free: number; trial: number; paid: number }[] };
   funnel: { window: { step: string; label: string; users: number; share: number | null }[]; lifetime: { step: string; label: string; users: number; share: number | null }[] };
@@ -188,16 +223,25 @@ async function one<T = Row>(env: Env, sql: string, ...binds: unknown[]): Promise
 /** Bericht über die letzten `days` Tage (Trichter, Tageswerte) plus Gesamtwerte und Wochen-Kohorten. */
 export async function buildReport(env: Env, now = Date.now(), days = 30): Promise<MetricsReport> {
   const since = now - days * DAY;
+  const start = countingSince(env);
+  const startDay = dayKey(start);
+  // Nur echte Konten; überall statt `users` verwenden. Konto-IDs kommen aus der Konfiguration, darum streng prüfen.
+  const dev = (await guardConfig(env)).devAccounts.filter((id) => /^[\w-]+$/.test(id));
+  const USERS = `(SELECT * FROM users r WHERE r.created_at >= ${start} AND r.id NOT IN (${dev.map((id) => `'${id}'`).join(',')})
+    AND NOT EXISTS (SELECT 1 FROM metric_marks t WHERE t.user_id = r.id AND t.name = '${TEST_MARK}'))`;
+  const REAL = `user_id IN (SELECT id FROM ${USERS})`;
+  // Tagessummen haben keinen Konto-Bezug: erst ab Beginn der Zählung.
+  const dailyFrom = (at: number) => (dayKey(at) > startDay ? dayKey(at) : startDay);
   const d1 = now - DAY;
   const d7 = now - 7 * DAY;
   const d30 = now - 30 * DAY;
   const today = dayKey(now);
   const yesterday = dayKey(now - DAY);
 
-  const acc = await one(env, 'SELECT COUNT(*) AS total, SUM(created_at >= ?) AS new1, SUM(created_at >= ?) AS new7, SUM(created_at >= ?) AS new30 FROM users', d1, d7, d30);
+  const acc = await one(env, `SELECT COUNT(*) AS total, SUM(created_at >= ?) AS new1, SUM(created_at >= ?) AS new7, SUM(created_at >= ?) AS new30 FROM ${USERS}`, d1, d7, d30);
   const plans = await all<{ plan: string; store_trial: number; n: number }>(
     env,
-    `SELECT plan, store_trial, COUNT(*) AS n FROM users WHERE plan != 'free' AND (plan_expires_at IS NULL OR plan_expires_at > ?) GROUP BY plan, store_trial`,
+    `SELECT plan, store_trial, COUNT(*) AS n FROM ${USERS} WHERE plan != 'free' AND (plan_expires_at IS NULL OR plan_expires_at > ?) GROUP BY plan, store_trial`,
     now,
   );
   const byPlan: Record<string, number> = {};
@@ -212,7 +256,7 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
   }
 
   // Aktive
-  const dailyRows = await all<{ day: string; bucket: string; n: number }>(env, 'SELECT day, bucket, COUNT(*) AS n FROM metric_active WHERE day >= ? GROUP BY day, bucket ORDER BY day', dayKey(since));
+  const dailyRows = await all<{ day: string; bucket: string; n: number }>(env, `SELECT day, bucket, COUNT(*) AS n FROM metric_active WHERE day >= ? AND ${REAL} GROUP BY day, bucket ORDER BY day`, dayKey(since));
   const dailyMap = new Map<string, { day: string; total: number; free: number; trial: number; paid: number }>();
   for (let t = since + DAY; t <= now; t += DAY) dailyMap.set(dayKey(t), { day: dayKey(t), total: 0, free: 0, trial: 0, paid: 0 });
   for (const r of dailyRows) {
@@ -223,7 +267,7 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
   }
   const daily = [...dailyMap.values()].sort((a, b) => a.day.localeCompare(b.day));
   const distinct = async (from: number, bucket?: string) =>
-    num((await one(env, `SELECT COUNT(DISTINCT user_id) AS n FROM metric_active WHERE day >= ? ${bucket ? 'AND bucket = ?' : ''}`, dayKey(from), ...(bucket ? [bucket] : []))).n);
+    num((await one(env, `SELECT COUNT(DISTINCT user_id) AS n FROM metric_active WHERE day >= ? AND ${REAL} ${bucket ? 'AND bucket = ?' : ''}`, dayKey(from), ...(bucket ? [bucket] : []))).n);
   const wau = await distinct(now - 6 * DAY);
   const mau = await distinct(now - 29 * DAY);
   const byBucket30: Record<string, number> = {};
@@ -233,8 +277,8 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
 
   // Trichter
   const funnelFor = async (from: number) => {
-    const total = num((await one(env, 'SELECT COUNT(*) AS n FROM users WHERE created_at >= ?', from)).n);
-    const rows = await all<{ name: string; n: number }>(env, 'SELECT m.name, COUNT(*) AS n FROM metric_marks m JOIN users u ON u.id = m.user_id WHERE u.created_at >= ? GROUP BY m.name', from);
+    const total = num((await one(env, `SELECT COUNT(*) AS n FROM ${USERS} WHERE created_at >= ?`, from)).n);
+    const rows = await all<{ name: string; n: number }>(env, `SELECT m.name, COUNT(*) AS n FROM metric_marks m JOIN ${USERS} u ON u.id = m.user_id WHERE u.created_at >= ? GROUP BY m.name`, from);
     const by = new Map(rows.map((r) => [r.name, r.n]));
     return FUNNEL.map(({ step, label }) => {
       const users = step === 'signup' ? total : (by.get(step) ?? 0);
@@ -244,11 +288,11 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
 
   // Kohorten (8 Wochen)
   const cohortFrom = now - 8 * 7 * DAY;
-  const sizes = await all<{ wk: string; n: number }>(env, `SELECT ${WEEK_SQL('created_at')} AS wk, COUNT(*) AS n FROM users WHERE created_at >= ? GROUP BY wk ORDER BY wk`, cohortFrom);
+  const sizes = await all<{ wk: string; n: number }>(env, `SELECT ${WEEK_SQL('created_at')} AS wk, COUNT(*) AS n FROM ${USERS} WHERE created_at >= ? GROUP BY wk ORDER BY wk`, cohortFrom);
   const cohortSteps = ['items_1', 'items_5', 'first_outfit', 'studio_open', 'offer_seen', 'trial_start', 'paid'];
   const marks = await all<{ wk: string; name: string; n: number }>(
     env,
-    `SELECT ${WEEK_SQL('u.created_at')} AS wk, m.name, COUNT(*) AS n FROM users u JOIN metric_marks m ON m.user_id = u.id
+    `SELECT ${WEEK_SQL('u.created_at')} AS wk, m.name, COUNT(*) AS n FROM ${USERS} u JOIN metric_marks m ON m.user_id = u.id
      WHERE u.created_at >= ? AND m.name IN (${cohortSteps.map(() => '?').join(',')}) GROUP BY wk, m.name`,
     cohortFrom,
     ...cohortSteps,
@@ -256,7 +300,7 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
   const back = (from: number, to: number) =>
     all<{ wk: string; n: number }>(
       env,
-      `SELECT ${WEEK_SQL('u.created_at')} AS wk, COUNT(DISTINCT u.id) AS n FROM users u JOIN metric_active a ON a.user_id = u.id
+      `SELECT ${WEEK_SQL('u.created_at')} AS wk, COUNT(DISTINCT u.id) AS n FROM ${USERS} u JOIN metric_active a ON a.user_id = u.id
        WHERE u.created_at >= ? AND a.day >= date(u.created_at / 1000, 'unixepoch', '+${from} days') AND a.day <= date(u.created_at / 1000, 'unixepoch', '+${to} days')
        GROUP BY wk`,
       cohortFrom,
@@ -278,22 +322,23 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
   });
 
   // Geld
-  const rev30 = num((await one(env, `SELECT SUM(n) AS n FROM metric_daily WHERE name = 'revenue' AND day >= ?`, dayKey(d30))).n);
-  const revAll = num((await one(env, `SELECT SUM(n) AS n FROM metric_daily WHERE name = 'revenue'`)).n);
+  const rev30 = num((await one(env, `SELECT SUM(n) AS n FROM metric_daily WHERE name = 'revenue' AND day >= ?`, dailyFrom(d30))).n);
+  const revAll = num((await one(env, `SELECT SUM(n) AS n FROM metric_daily WHERE name = 'revenue' AND day >= ?`, startDay)).n);
   const costRows = await all<{ b: string; usd: number; users: number }>(
     env,
     `SELECT COALESCE(a.bucket, ${BUCKET_SQL(now)}) AS b, SUM(g.cost_usd) AS usd, COUNT(DISTINCT g.user_id) AS users
-     FROM usage g JOIN users u ON u.id = g.user_id
+     FROM usage g JOIN ${USERS} u ON u.id = g.user_id
      LEFT JOIN metric_active a ON a.user_id = g.user_id AND a.day = date(g.at / 1000, 'unixepoch')
      WHERE g.at >= ? GROUP BY b`,
     d30,
   );
   const aiCostEur30: Record<string, number> = { free: 0, trial: 0, paid: 0 };
   for (const c of costRows) aiCostEur30[c.b] = r2(num(c.usd) * EUR_PER_USD);
-  const costAll = num((await one(env, 'SELECT SUM(cost_usd) AS n FROM usage')).n);
+  const costAll = num((await one(env, `SELECT SUM(cost_usd) AS n FROM usage WHERE ${REAL}`)).n);
+  const everything = await one(env, 'SELECT (SELECT COUNT(*) FROM users) AS accounts, (SELECT SUM(cost_usd) FROM usage) AS usd');
 
   // Ereignisse (30 Tage)
-  const evRows = await all<{ name: string; kind: string; n: number }>(env, 'SELECT name, kind, SUM(n) AS n FROM metric_daily WHERE day >= ? GROUP BY name, kind', dayKey(d30));
+  const evRows = await all<{ name: string; kind: string; n: number }>(env, 'SELECT name, kind, SUM(n) AS n FROM metric_daily WHERE day >= ? GROUP BY name, kind', dailyFrom(d30));
   const events30: Record<string, number> = {};
   for (const e of evRows) if (e.name !== 'revenue') events30[e.name] = (events30[e.name] ?? 0) + num(e.n);
   const kinds = new Set(evRows.filter((e) => e.name === 'nudge_sent' || e.name === 'nudge_open').map((e) => e.kind));
@@ -306,23 +351,24 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
 
   const refs = await one(
     env,
-    'SELECT COUNT(*) AS total, SUM(created_at >= ?1) AS c30, SUM(credited_at >= ?1) AS cr30, SUM(paid_at >= ?1) AS p30, SUM(paid_at IS NOT NULL) AS paid FROM referrals',
+    'SELECT COUNT(*) AS total, SUM(created_at >= ?1) AS c30, SUM(credited_at >= ?1) AS cr30, SUM(paid_at >= ?1) AS p30, SUM(paid_at IS NOT NULL) AS paid FROM referrals WHERE created_at >= ?2',
     d30,
+    start,
   );
 
-  const hits = await one(env, `SELECT COUNT(DISTINCT user_id) AS n, COUNT(DISTINCT CASE WHEN type = 'cap_credit' THEN user_id END) AS paid FROM guard_events WHERE type IN ('cap_credit', 'cap_creditTrial') AND at >= ?`, d30);
+  const hits = await one(env, `SELECT COUNT(DISTINCT user_id) AS n, COUNT(DISTINCT CASE WHEN type = 'cap_credit' THEN user_id END) AS paid FROM guard_events WHERE type IN ('cap_credit', 'cap_creditTrial') AND at >= ? AND ${REAL}`, d30);
   const brake = await one(env, `SELECT SUM(type = 'alert') AS alerts, MAX(type = 'paused') AS paused FROM guard_events WHERE at >= ? AND type IN ('alert', 'paused')`, d1);
 
   // Kennzahlen für den Check
   const matured = await one(
     env,
-    `SELECT COUNT(*) AS n, SUM(EXISTS (SELECT 1 FROM metric_marks m WHERE m.user_id = u.id AND m.name = 'paid')) AS paid FROM users u WHERE u.created_at < ?`,
+    `SELECT COUNT(*) AS n, SUM(EXISTS (SELECT 1 FROM metric_marks m WHERE m.user_id = u.id AND m.name = 'paid')) AS paid FROM ${USERS} u WHERE u.created_at < ?`,
     now - 14 * DAY,
   );
   const young = await one(
     env,
     `SELECT COUNT(*) AS n, SUM(NOT EXISTS (SELECT 1 FROM metric_marks m WHERE m.user_id = u.id AND m.name = 'items_1')
-       AND NOT EXISTS (SELECT 1 FROM garments g WHERE g.user_id = u.id)) AS none FROM users u WHERE u.created_at >= ? AND u.created_at < ?`,
+       AND NOT EXISTS (SELECT 1 FROM garments g WHERE g.user_id = u.id)) AS none FROM ${USERS} u WHERE u.created_at >= ? AND u.created_at < ?`,
     d30,
     now - 2 * DAY,
   );
@@ -346,6 +392,11 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
     generatedAt: now,
     days,
     accounts: { total, new1: num(acc.new1), new7: num(acc.new7), new30: num(acc.new30) },
+    hidden: {
+      accounts: num(everything.accounts) - total,
+      aiCostEurTotal: r2((num(everything.usd) - costAll) * EUR_PER_USD),
+      since: start ? startDay : '',
+    },
     now: { paying, storeTrial, byPlan },
     active: { dau: dauOf(today), wau, mau, byBucket30, daily },
     funnel: { window: await funnelFor(since), lifetime: await funnelFor(0) },
@@ -420,6 +471,10 @@ export function renderMarkdown(r: MetricsReport): string {
   lines.push(`| Kündigungen / Rückkehr (30 Tage) | ${r.events30.cancel ?? 0} / ${r.events30.return ?? 0} |`);
   lines.push(`| Kostenkonto-Treffer (30 Tage, davon zahlend) | ${r.guard.creditHits30} (${r.guard.creditHitsPaid30}) |`);
   lines.push(`| Einladungen 30 Tage (angenommen / bezahlt) | ${r.referrals.created30} (${r.referrals.credited30} / ${r.referrals.paid30}) |`);
+  if (r.hidden.accounts) {
+    const since = r.hidden.since ? ` Gezählt wird ab ${r.hidden.since}.` : '';
+    lines.push('', `Nicht mitgezählt: ${r.hidden.accounts} Test- und Altkonten (KI-Kosten bisher ${fmtEur(r.hidden.aiCostEurTotal)}) und Testkäufe.${since}`);
+  }
   lines.push('', `## Trichter (Konten der letzten ${r.days} Tage)`, '', '| Schritt | Konten | Anteil |', '|---|---:|---:|');
   for (const f of r.funnel.window) lines.push(`| ${f.label} | ${f.users} | ${fmtPct(f.share)} |`);
   lines.push('', '## Kohorten nach Woche der Anlage', '', '| Woche | Konten | 1 Teil | 5 Teile | Outfit | Studio | Angebot | Probe | Bezahlt | Tag 7 | Tag 28 |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');

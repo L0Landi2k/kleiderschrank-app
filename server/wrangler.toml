@@ -59,6 +59,9 @@ LEGAL_PRIVACY_URL = "https://tuckly.de/datenschutz"
 GUARD_CONFIG = ""
 # Entwickler-/Test-Konten (Konto-IDs, kommagetrennt): hohe eigene Deckel, keine Anfragebremse, laufen auch bei Not-Aus.
 GUARD_DEV_ACCOUNTS = "u_VO1nQM_-4LLYtIim"
+# Kennzahlen (src/metrics.ts): Zählung ab diesem UTC-Tag. Alles davor sind Test- und Altkonten aus der Entwicklung
+# (automatische App-Tests, eigene Installationen); sie bleiben bestehen, zählen aber nicht. Leer = alles zählt.
+METRICS_SINCE = "2026-12-23"
 # Freiwillige E-Mail (Rückhol-Mail nach Abo-Ende, Erinnerung nach 30 Tagen ohne App; nur mit Double-Opt-in, src/marketing.ts).
 # Aus, solange das Secret BREVO_API_KEY fehlt; "0" schaltet trotz Schlüssel ab. Absender muss bei Brevo bestätigt sein.
 MARKETING_ENABLED = "1"
