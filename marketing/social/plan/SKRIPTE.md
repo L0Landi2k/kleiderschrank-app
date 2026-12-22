@@ -38,22 +38,22 @@ Di 05.01.2027, 17:00 · Funktion · Tilly + App · ca. 28 s · 10.65 Credits
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
 - A: Dein Kleiderschrank passt jetzt in deine Hosentasche.
-- B: Ich bin eine KI. Und ich kenne deinen Kleiderschrank.
+- B: Hi, ich bin Tilly. Und ich bringe Ordnung in deinen Kleiderschrank.
 - C: 3 Dinge, die dein Kleiderschrank nicht kann. Tuckly schon.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, deine KI-Stylistin | Hi, ich bin Tilly, die KI-Stylistin von Tuckly. |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Hi, ich bin Tilly, die Stylistin von Tuckly. |
 | 2 | Standbild | Handyfoto von oben: bordeauxroter Strickpullover leicht zerknittert auf dem ungemachten Bett | Foto rein | Du fotografierst deine Teile, |
 | 3 | App-Aufnahme | `ad-wardrobe` | Produktbild raus | Tuckly macht daraus saubere Produktbilder. |
 | 4 | App-Aufnahme | `ad-today` | Outfit nach Wetter | Jeden Morgen bekommst du ein Outfit, passend zum Wetter. |
 | 5 | App-Aufnahme | `ad-studio` | Kombis durchprobieren | Und im Studio probierst du Kombis an einem Modell durch. |
 | 6 | Tilly im Bild (Seedance 2.0 Mini) |  | Folgen für Teil 2 | Folge uns, ich zeig dir jede Funktion einzeln. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Hi, ich bin Tilly, die KI-Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folge uns, ich zeig dir jede Funktion einzeln.“
+**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Hi, ich bin Tilly, die Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folge uns, ich zeig dir jede Funktion einzeln.“
 
 **Titel für YouTube Shorts:** Tilly stellt sich vor: Was Tuckly kann  
-**Bildunterschrift:** Tilly ist unsere KI-Stylistin und erklärt dir jede Tuckly-Funktion. Heute: der Überblick. Welche Funktion soll sie als Nächstes zeigen?
+**Bildunterschrift:** Tilly ist unsere Stylistin und erklärt dir jede Tuckly-Funktion. Heute: der Überblick. Welche Funktion soll sie als Nächstes zeigen?
 
 **Hashtags:** #tuckly #kleiderschrankapp #outfitplaner #appempfehlung #outfitideen  
 **Suchbegriffe (in Text + Bildunterschrift):** Kleiderschrank App, Outfit Planer App
@@ -199,7 +199,7 @@ Di 12.01.2027, 17:00 · Funktion · Tilly + App · ca. 25 s · 15.9 Credits
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
 | 1 | KI-Clip (Seedance 2.0 Mini) | Regentropfen an einem Fenster am frühen Morgen, unscharf dahinter eine Kleiderstange mit Mänteln, sanfte Kamerafahrt, warmes Innenlicht, keine Personen, keine Logos |  |  |
-| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. |
+| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. |
 | 3 | App-Aufnahme | `tomorrow` | Ab 17 Uhr: Outfit für morgen | Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. |
 | 4 | App-Aufnahme | `today-why` | Warum dieser Vorschlag? | Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. |
 | 5 | Tilly im Bild (Seedance 2.0 Mini) |  | Morgens Zeit sparen | So sparst du dir morgens die Zeit vor dem Schrank. |
@@ -275,7 +275,7 @@ Fr 15.01.2027, 16:00 · Koffer · Tilly + App · ca. 30 s · 14.9 Credits
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
 | 1 | KI-Clip (Seedance 2.0 Mini) | Verschneites Bergdorf in den Alpen am Morgen, Kamerafahrt über Holzbalkon mit Skiern, sonnig, keine Personen, keine Logos |  |  |
-| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? |
+| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? |
 | 3 | App-Aufnahme | `trip-new` | Ziel + Daten | Ziel und Daten eintragen. |
 | 4 | App-Aufnahme | `trip-weather` | Wetter am Ziel | Tuckly holt das Wetter am Zielort. |
 | 5 | App-Aufnahme | `trip-capsule` | Outfits aus deinem Schrank | Und packt aus deinem Schrank Outfits für jeden Tag. |
@@ -352,7 +352,7 @@ Di 19.01.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 10.9 Credits
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest. |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest. |
 | 2 | App-Aufnahme | `today-thumbs` | Daumen hoch / weniger davon | Daumen hoch oder weniger davon. |
 | 3 | App-Aufnahme | `style-page` | Mein Stil | Unter Mein Stil siehst du, was es gelernt hat. |
 | 4 | Tilly im Bild (Seedance 2.0 Mini) |  | Warum dieser Vorschlag? | Und bei jedem Vorschlag kannst du fragen: warum? |
@@ -449,7 +449,7 @@ Do 21.01.2027, 20:00 · Zahlen/Ausmisten · Tilly + App · ca. 20 s · 9.9 Credi
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Weißt du, wie viel Geld in deinem Kleiderschrank hängt? |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Weißt du, wie viel Geld in deinem Kleiderschrank hängt? |
 | 2 | App-Aufnahme | `value` | Wert deines Schranks | Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. |
 | 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Deine Schätzung? | Schätz mal deinen und schreib es in die Kommentare. |
 
@@ -500,7 +500,7 @@ Sa 23.01.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 22 s · 11.9 Credit
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil. |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil. |
 | 2 | App-Aufnahme | `gaps` | Was dir fehlt | Tuckly zeigt dir, welches Teil die meisten neuen Kombis bringt. |
 | 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Gezielt statt viel | So kaufst du gezielt statt viel. |
 
@@ -551,7 +551,7 @@ Di 26.01.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 9.9 Credits
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Ihr wollt zusammen gut aussehen, aber nicht gleich? |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Ihr wollt zusammen gut aussehen, aber nicht gleich? |
 | 2 | App-Aufnahme | `household` | Partner & Familie | Verbindet eure Schränke unter Partner und Familie. |
 | 3 | App-Aufnahme | `household-outfit` | Passend zu mir | Tuckly zeigt Kombis, die farblich und vom Stil zusammenpassen. |
 | 4 | Tilly im Bild (Seedance 2.0 Mini) |  | Schick das deinem Partner | Schick das deinem Partner. |
@@ -649,7 +649,7 @@ Fr 29.01.2027, 16:00 · Koffer · Tilly + App · ca. 24 s · 14.9 Credits
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
 | 1 | KI-Clip (Seedance 2.0 Mini) | Hände legen einen gefalteten Leinenpullover in einen offenen Koffer auf einem hellen Bett, Tageslicht, Nahaufnahme, keine Gesichter, keine Logos |  |  |
-| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Hotel gebucht? Dann teil die Buchung einfach mit Tuckly. |
+| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Hotel gebucht? Dann teil die Buchung einfach mit Tuckly. |
 | 3 | App-Aufnahme | `trip-share` | Ort + Daten übernommen | Ort und Daten werden übernommen. |
 | 4 | App-Aufnahme | `trip-capsule` | Outfits je Tag | Und die Outfits für jeden Reisetag stehen. |
 | 5 | Tilly im Bild (Seedance 2.0 Mini) |  | Speichern | Speicher dir das für den Sommerurlaub. |
@@ -699,7 +699,7 @@ Di 02.02.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 5.9 Credits
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Keine Lust, jedes Teil einzeln zu fotografieren? |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Keine Lust, jedes Teil einzeln zu fotografieren? |
 | 2 | App-Aufnahme | `group-photo` | Ein Foto, mehrere Teile | Leg mehrere Teile hin und mach ein Foto. |
 | 3 | App-Aufnahme | `group-select` | Teile auswählen | Tuckly findet jedes Teil einzeln. |
 | 4 | App-Aufnahme | `wardrobe-scroll` | Fertig im Schrank | Und legt sie sauber in deinen Schrank. |
@@ -766,13 +766,13 @@ Do 04.02.2027, 20:00 · Funktion · Tilly + App · ca. 22 s · 10.9 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: Frag deine KI-Stylistin, was zu deiner grünen Hose passt.
+- A: Frag deine Stylistin, was zu deiner grünen Hose passt.
 - B: Ein Stylist im Handy, der deinen Schrank kennt.
 - C: Was ziehe ich zur Hochzeit an? Ich frag den Stil-Chat.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. |
 | 2 | App-Aufnahme | `chat` | Antwort mit deinen Teilen | Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. |
 | 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Deine Frage? | Welche Frage würdest du stellen? |
 
@@ -847,7 +847,7 @@ Di 09.02.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 9.9 Credits
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Kinder wachsen schneller, als man nachkaufen kann. |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Kinder wachsen schneller, als man nachkaufen kann. |
 | 2 | App-Aufnahme | `child` | Kinderprofil | Mit Kinderprofilen hast du Größen und Teile im Blick. |
 | 3 | App-Aufnahme | `child-growth` | Mitwachsen | Tuckly zeigt, was bald zu klein wird. |
 | 4 | Tilly im Bild (Seedance 2.0 Mini) |  | Schick es weiter | Schick das einer Mama, die gerade ausmistet. |
@@ -921,7 +921,7 @@ Do 11.02.2027, 20:00 · Funktion · Tilly + App · ca. 20 s · 9.9 Credits
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos. |
+| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos. |
 | 2 | App-Aufnahme | `plans` | Plus und Premium | Mit Plus bekommst du Live-Wetter, das Studio und mehr Anproben. |
 | 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Erst kostenlos testen | Probier es erst kostenlos aus. |
 
@@ -971,7 +971,7 @@ Sa 13.02.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 20 s · 10.9 Credit
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
 | 1 | KI-Clip (Seedance 2.0 Mini) | Wecker auf Nachttisch zeigt 7:00, Morgensonne fällt auf einen Stuhl mit bereitgelegtem Outfit, ruhige Kamerafahrt, keine Personen, keine Logos |  |  |
-| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | KI-generiert · Tilly | Der Wecker klingelt, und das Outfit steht schon. |
+| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | Tilly, unsere Stylistin | Der Wecker klingelt, und das Outfit steht schon. |
 | 3 | App-Aufnahme | `today` | Heute | Ein Blick auf Heute: Wetter, Outfit, fertig. |
 | 4 | App-Aufnahme | `worn-today` | Heute getragen | Ein Tipp auf Heute getragen, und Tuckly lernt mit. |
 

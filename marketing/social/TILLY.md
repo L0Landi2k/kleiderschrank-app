@@ -1,6 +1,6 @@
-# Tilly, KI-Stylistin von Tuckly
+# Tilly, unsere Stylistin
 
-Tilly ist eine KI-Moderatorin und sagt das auch. Sie erklärt Funktionen, sie ist keine Nutzerin und keine Influencerin.
+Tilly ist eine KI-Moderatorin. Das zeigt die Einblendung „KI-generiert“, im Text heißt sie einfach „Tilly, unsere Stylistin“. Sie erklärt Funktionen, sie ist keine Nutzerin und keine Influencerin.
 Technische Angaben für Higgsfield stehen in `plan/tilly.mjs` (wird von `tools/social/plan.mjs` in jede Anfrage übernommen).
 
 ![Tilly](tilly/tilly-portrait.png)
@@ -40,9 +40,10 @@ Test am 22.12.2026: mit der Regel 8 von 8 Bildern richtig (4× 1K, 4× 2K).
 
 ## Kennzeichnung
 
-- Im Bild oben links „KI-generiert“ (macht `render.mjs` automatisch).
+- Im Bild oben durchgehend „KI-generiert“ (macht `render.mjs` automatisch). Nie weglassen, nie verkürzen.
 - Plattform-Schalter für KI-Inhalte immer an.
-- Erstes Video (V02) und Bio: „Tilly ist unsere KI-Stylistin.“
+- Sprechtext, Bildunterschrift und Bio: „Tilly, unsere Stylistin“, ohne „KI“ davor (Andreas, 22.12.2026).
+- Tilly gibt sich nie als echter Mensch aus. Fragt jemand in den Kommentaren, ob sie echt ist: ehrlich antworten, dass sie KI-generiert ist.
 
 ## Ablauf in Higgsfield
 

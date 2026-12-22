@@ -1,7 +1,7 @@
 // Contentplan Januar/Februar 2027: 40 Videos + 12 Karussells (Quelle der Wahrheit).
 // Aus dieser Datei entstehen SKRIPTE.md (node tools/social/plan-md.mjs) und die Schnittaufträge (tools/social/render.mjs).
 //
-// Regeln (siehe ../MANAGER.md): nur Funktionen, die live in der App sind; Tilly ist als KI erkennbar und behauptet
+// Regeln (siehe ../MANAGER.md): nur Funktionen, die live in der App sind; Tilly ist über die Einblendung „KI-generiert“ als KI erkennbar und behauptet
 // keine eigenen Erlebnisse; jede Zahl mit Quelle in der Bildunterschrift; Text im Bild auch ohne Ton verständlich.
 //
 // Szenen-Quellen (src):
@@ -42,16 +42,16 @@ export const videos = [
   {
     id: 'V02', week: 1, day: 'Di', pillar: 'funktion', format: 'tilly', length: 28,
     title: 'Tilly stellt sich vor: Was Tuckly kann',
-    hooks: ['Dein Kleiderschrank passt jetzt in deine Hosentasche.', 'Ich bin eine KI. Und ich kenne deinen Kleiderschrank.', '3 Dinge, die dein Kleiderschrank nicht kann. Tuckly schon.'],
+    hooks: ['Dein Kleiderschrank passt jetzt in deine Hosentasche.', 'Hi, ich bin Tilly. Und ich bringe Ordnung in deinen Kleiderschrank.', '3 Dinge, die dein Kleiderschrank nicht kann. Tuckly schon.'],
     scenes: [
-      { src: 'tilly', say: 'Hi, ich bin Tilly, die KI-Stylistin von Tuckly.', text: 'Tilly, deine KI-Stylistin' },
+      { src: 'tilly', say: 'Hi, ich bin Tilly, die Stylistin von Tuckly.', text: 'Tilly, unsere Stylistin' },
       { src: 'still', prompt: 'Handyfoto von oben: bordeauxroter Strickpullover leicht zerknittert auf dem ungemachten Bett', say: 'Du fotografierst deine Teile,', text: 'Foto rein' },
       { src: 'app', rec: 'ad-wardrobe', say: 'Tuckly macht daraus saubere Produktbilder.', text: 'Produktbild raus' },
       { src: 'app', rec: 'ad-today', say: 'Jeden Morgen bekommst du ein Outfit, passend zum Wetter.', text: 'Outfit nach Wetter' },
       { src: 'app', rec: 'ad-studio', speed: 1.45, say: 'Und im Studio probierst du Kombis an einem Modell durch.', text: 'Kombis durchprobieren' },
       { src: 'tilly', say: 'Folge uns, ich zeig dir jede Funktion einzeln.', text: 'Folgen für Teil 2' },
     ],
-    caption: 'Tilly ist unsere KI-Stylistin und erklärt dir jede Tuckly-Funktion. Heute: der Überblick. Welche Funktion soll sie als Nächstes zeigen?',
+    caption: 'Tilly ist unsere Stylistin und erklärt dir jede Tuckly-Funktion. Heute: der Überblick. Welche Funktion soll sie als Nächstes zeigen?',
     tags: TAGS.funktion, search: ['Kleiderschrank App', 'Outfit Planer App'],
   },
   {
@@ -125,7 +125,7 @@ export const videos = [
     title: 'Outfit nach dem Wetter von morgen',
     hooks: ['Morgen 2 Grad und Regen. Dein Outfit steht schon.', 'Nie wieder morgens vor dem Schrank stehen.', 'Was zieh ich morgen an? Frag nicht dich. Frag Tuckly.'],
     scenes: [
-      { src: 'tilly', say: 'Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend.', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend.', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'tomorrow', say: 'Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter.', text: 'Ab 17 Uhr: Outfit für morgen' },
       { src: 'app', rec: 'today-why', say: 'Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben.', text: 'Warum dieser Vorschlag?' },
       { src: 'tilly', say: 'So sparst du dir morgens die Zeit vor dem Schrank.', text: 'Morgens Zeit sparen' },
@@ -162,7 +162,7 @@ export const videos = [
     title: 'Skiurlaub packen nach Wetter',
     hooks: ['5 Tage Skiurlaub. Tuckly packt nach dem Wetter vor Ort.', 'Was du für den Skiurlaub wirklich brauchst.', 'Hör auf, für alle Fälle zu packen.'],
     scenes: [
-      { src: 'tilly', say: 'Fünf Tage Skiurlaub, und du weißt nicht, was rein muss?', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Fünf Tage Skiurlaub, und du weißt nicht, was rein muss?', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'trip-new', say: 'Ziel und Daten eintragen.', text: 'Ziel + Daten' },
       { src: 'app', rec: 'trip-weather', say: 'Tuckly holt das Wetter am Zielort.', text: 'Wetter am Ziel' },
       { src: 'app', rec: 'trip-capsule', say: 'Und packt aus deinem Schrank Outfits für jeden Tag.', text: 'Outfits aus deinem Schrank' },
@@ -203,7 +203,7 @@ export const videos = [
     title: 'Tuckly lernt deinen Stil',
     hooks: ['Je öfter du sie nutzt, desto besser kennt sie deinen Stil.', 'Daumen hoch, Daumen runter. Mehr braucht es nicht.', 'Warum schlägt mir die App das vor?'],
     scenes: [
-      { src: 'tilly', say: 'Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest.', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest.', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'today-thumbs', say: 'Daumen hoch oder weniger davon.', text: 'Daumen hoch / weniger davon' },
       { src: 'app', rec: 'style-page', say: 'Unter Mein Stil siehst du, was es gelernt hat.', text: 'Mein Stil' },
       { src: 'tilly', say: 'Und bei jedem Vorschlag kannst du fragen: warum?', text: 'Warum dieser Vorschlag?' },
@@ -250,7 +250,7 @@ export const videos = [
     title: 'Was ist dein Schrank wert?',
     hooks: ['Was ist dein Kleiderschrank eigentlich wert?', 'Rate mal, wie viel Geld in deinem Schrank hängt.', 'Dein Schrank in Euro.'],
     scenes: [
-      { src: 'tilly', say: 'Weißt du, wie viel Geld in deinem Kleiderschrank hängt?', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Weißt du, wie viel Geld in deinem Kleiderschrank hängt?', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'value', say: 'Tuckly schätzt den Wert aus Marke, Zustand und Neupreis.', text: 'Wert deines Schranks' },
       { src: 'tilly', say: 'Schätz mal deinen und schreib es in die Kommentare.', text: 'Deine Schätzung?' },
     ],
@@ -274,7 +274,7 @@ export const videos = [
     title: 'Was dir im Schrank fehlt',
     hooks: ['Dein Schrank ist voll. Aber ein Teil fehlt.', 'Das eine Teil, das 10 Outfits möglich macht.', 'Kauf gezielt statt viel.'],
     scenes: [
-      { src: 'tilly', say: 'Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil.', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil.', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'gaps', say: 'Tuckly zeigt dir, welches Teil die meisten neuen Kombis bringt.', text: 'Was dir fehlt' },
       { src: 'tilly', say: 'So kaufst du gezielt statt viel.', text: 'Gezielt statt viel' },
     ],
@@ -300,7 +300,7 @@ export const videos = [
     title: 'Partner-Outfits abstimmen',
     hooks: ['Ihr kommt zur Hochzeit wieder in Farben, die sich beißen?', 'Partnerlook, aber nicht peinlich.', 'Er zieht an, was du rauslegst. Nur digital.'],
     scenes: [
-      { src: 'tilly', say: 'Ihr wollt zusammen gut aussehen, aber nicht gleich?', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Ihr wollt zusammen gut aussehen, aber nicht gleich?', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'household', say: 'Verbindet eure Schränke unter Partner und Familie.', text: 'Partner & Familie' },
       { src: 'app', rec: 'household-outfit', say: 'Tuckly zeigt Kombis, die farblich und vom Stil zusammenpassen.', text: 'Passend zu mir' },
       { src: 'tilly', say: 'Schick das deinem Partner.', text: 'Schick das deinem Partner' },
@@ -347,7 +347,7 @@ export const videos = [
     title: 'Buchung rein, Koffer gepackt',
     hooks: ['Hotel gebucht? Teil die Buchung mit Tuckly.', 'Aus der Buchungsbestätigung wird eine Packliste.', 'Booking-Link rein, Koffer raus.'],
     scenes: [
-      { src: 'tilly', say: 'Hotel gebucht? Dann teil die Buchung einfach mit Tuckly.', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Hotel gebucht? Dann teil die Buchung einfach mit Tuckly.', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'trip-share', say: 'Ort und Daten werden übernommen.', text: 'Ort + Daten übernommen' },
       { src: 'app', rec: 'trip-capsule', say: 'Und die Outfits für jeden Reisetag stehen.', text: 'Outfits je Tag' },
       { src: 'tilly', say: 'Speicher dir das für den Sommerurlaub.', text: 'Speichern' },
@@ -373,7 +373,7 @@ export const videos = [
     title: 'Mehrere Teile mit einem Foto',
     hooks: ['Ein Foto, sechs Teile im Schrank.', 'Leg alles aufs Bett. Ein Foto. Fertig.', 'Schrank digitalisieren in Rekordzeit.'],
     scenes: [
-      { src: 'tilly', say: 'Keine Lust, jedes Teil einzeln zu fotografieren?', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Keine Lust, jedes Teil einzeln zu fotografieren?', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'group-photo', say: 'Leg mehrere Teile hin und mach ein Foto.', text: 'Ein Foto, mehrere Teile' },
       { src: 'app', rec: 'group-select', say: 'Tuckly findet jedes Teil einzeln.', text: 'Teile auswählen' },
       { src: 'app', rec: 'wardrobe-scroll', say: 'Und legt sie sauber in deinen Schrank.', text: 'Fertig im Schrank' },
@@ -406,9 +406,9 @@ export const videos = [
   {
     id: 'V31', week: 5, day: 'Do', pillar: 'funktion', format: 'tilly', length: 22,
     title: 'Stil-Chat: Frag Tilly',
-    hooks: ['Frag deine KI-Stylistin, was zu deiner grünen Hose passt.', 'Ein Stylist im Handy, der deinen Schrank kennt.', 'Was ziehe ich zur Hochzeit an? Ich frag den Stil-Chat.'],
+    hooks: ['Frag deine Stylistin, was zu deiner grünen Hose passt.', 'Ein Stylist im Handy, der deinen Schrank kennt.', 'Was ziehe ich zur Hochzeit an? Ich frag den Stil-Chat.'],
     scenes: [
-      { src: 'tilly', say: 'Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat.', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat.', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'chat', say: 'Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen.', text: 'Antwort mit deinen Teilen' },
       { src: 'tilly', say: 'Welche Frage würdest du stellen?', text: 'Deine Frage?' },
     ],
@@ -446,7 +446,7 @@ export const videos = [
     title: 'Kinderkleidung im Blick',
     hooks: ['Passt die Winterjacke vom Kind nächsten Winter noch?', 'Kinder wachsen schneller als dein Überblick.', 'Was ist dem Kind schon zu klein?'],
     scenes: [
-      { src: 'tilly', say: 'Kinder wachsen schneller, als man nachkaufen kann.', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Kinder wachsen schneller, als man nachkaufen kann.', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'child', say: 'Mit Kinderprofilen hast du Größen und Teile im Blick.', text: 'Kinderprofil' },
       { src: 'app', rec: 'child-growth', say: 'Tuckly zeigt, was bald zu klein wird.', text: 'Mitwachsen' },
       { src: 'tilly', say: 'Schick das einer Mama, die gerade ausmistet.', text: 'Schick es weiter' },
@@ -481,7 +481,7 @@ export const videos = [
     title: 'Was kostet Tuckly?',
     hooks: ['Was kostet Tuckly eigentlich?', 'Kostenlos, und was ist das Abo?', 'Ehrliche Antwort: kostenlos oder nicht?'],
     scenes: [
-      { src: 'tilly', say: 'Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos.', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos.', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'plans', say: 'Mit Plus bekommst du Live-Wetter, das Studio und mehr Anproben.', text: 'Plus und Premium' },
       { src: 'tilly', say: 'Probier es erst kostenlos aus.', text: 'Erst kostenlos testen' },
     ],
@@ -504,7 +504,7 @@ export const videos = [
     title: 'Morgenroutine mit Tuckly',
     hooks: ['Meine Morgenroutine hat jetzt einen Schritt weniger.', '7:00 Uhr, Outfit steht.', 'Kein Outfit-Stress vor der Arbeit.'],
     scenes: [
-      { src: 'tilly', say: 'Der Wecker klingelt, und das Outfit steht schon.', text: 'KI-generiert · Tilly' },
+      { src: 'tilly', say: 'Der Wecker klingelt, und das Outfit steht schon.', text: 'Tilly, unsere Stylistin' },
       { src: 'app', rec: 'today', say: 'Ein Blick auf Heute: Wetter, Outfit, fertig.', text: 'Heute' },
       { src: 'app', rec: 'worn-today', say: 'Ein Tipp auf Heute getragen, und Tuckly lernt mit.', text: 'Heute getragen' },
     ],

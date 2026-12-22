@@ -25,7 +25,7 @@ Werbung) und tippt Passwörter/Codes selbst. Claude erstellt, schneidet, plant, 
 1. **Nur Echtes:** nur Funktionen, die live in der App sind (nicht: Marktplatz, Abstimmung, Baby-Modus, Bestellmails).
    Jede Zahl mit Quelle in der Bildunterschrift. Keine erfundenen Nutzerinnen, keine Bewertungen, keine Vorher-nachher-Versprechen.
 2. **KI kennzeichnen:** Jedes Video mit Tilly oder KI-Clip trägt „KI-generiert“ im Bild **und** den Plattform-Schalter
-   (TikTok „KI-generierter Inhalt“, Instagram „KI-Info“ bzw. API `is_ai_generated`). Bio nennt Tilly als KI.
+   (TikTok „KI-generierter Inhalt“, Instagram „KI-Info“ bzw. API `is_ai_generated`). Im Text heißt sie „Tilly, unsere Stylistin“.
 3. **Hook in 2 Sekunden:** groß, oben, ohne Ton verständlich. Drei Varianten je Video (A Standard, B/C Probe-Reels).
 4. **Teilen schlägt Liken:** Jede Bildunterschrift endet mit einem Grund zum Schicken oder Speichern („Schick das …“,
    „Speicher dir das …“) oder einer Frage, die man beantworten will.

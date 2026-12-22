@@ -4,7 +4,7 @@
     "kind": "voice",
     "model": "seed_audio",
     "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
-    "script": "Hi, ich bin Tilly, die KI-Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folge uns, ich zeig dir jede Funktion einzeln.",
+    "script": "Hi, ich bin Tilly, die Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folge uns, ich zeig dir jede Funktion einzeln.",
     "out": "marketing/social/produktion/V02/stimme.wav"
   },
   {
@@ -15,7 +15,7 @@
     "seconds": 4,
     "aspect": "9:16",
     "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "Hi, ich bin Tilly, die KI-Stylistin von Tuckly.",
+    "script": "Hi, ich bin Tilly, die Stylistin von Tuckly.",
     "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
     "out": "marketing/social/produktion/V02/s1.mp4"
   },
