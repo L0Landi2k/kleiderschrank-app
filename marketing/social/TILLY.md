@@ -15,7 +15,21 @@ Technische Angaben für Higgsfield stehen in `plan/tilly.mjs` (wird von `tools/s
 ## Stimme
 
 Warm, ruhig, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme.
-Feste Stimme: „Nora“ (Seed Audio, ID in `plan/tilly.mjs`). Nie wechseln.
+Die Stimme „Nora“ aus dem ersten Testvideo ist abgelehnt (Akzent, Roboterklang). Die neue feste Stimme wählt Andreas gerade aus,
+bis dahin kein neues Video erzeugen. Danach nie wechseln.
+
+## Outfits und Trageweise (immer gleich)
+
+Bilder mit `nano_banana_3` über Higgsfield: 1K für Bilder in der App-Ansicht, 2K für bildfüllende Szenen.
+Ohne Vorgabe steckt das Modell Pullover mal rein und mal nicht. Deshalb steht in **jedem** Bildauftrag die passende Regel:
+
+- **Strick und Sweatshirts:** immer drüber, auch unter Mantel oder Jacke.
+  `Styling rule: the sweater is worn fully untucked, its ribbed hem hangs straight and visible all the way around over the bottoms, covering the waistband; not tucked in, not half tucked, not bloused.`
+- **T-Shirt, Bluse, Hemd unter dem Blazer oder zur Stoffhose:** immer ganz reingesteckt.
+  `Styling rule: the top is fully tucked into the waistband all the way around, the waistband is visible; not half tucked.`
+- Dasselbe Teil wird in allen Videos gleich getragen. Vor dem Schnitt alle Looks nebeneinander ansehen, Abweichungen neu erzeugen.
+
+Test am 22.12.2026: mit der Regel 8 von 8 Bildern richtig (4× 1K, 4× 2K).
 
 ## Sprechen
 
@@ -32,7 +46,7 @@ Feste Stimme: „Nora“ (Seed Audio, ID in `plan/tilly.mjs`). Nie wechseln.
 
 ## Ablauf in Higgsfield
 
-1. Ganzen Sprechtext als eine Aufnahme erzeugen (`seed_audio`, Stimme Nora), lange Pausen kürzen → `produktion/<Nr>/stimme.wav`.
+1. Ganzen Sprechtext als eine Aufnahme erzeugen (mit der festen Stimme), lange Pausen kürzen → `produktion/<Nr>/stimme.wav`.
 2. Wortzeiten mit Whisper messen und Szenen- und Wortbeginn in `takt.json` schreiben.
 3. Nur erste und letzte Szene mit Tilly im Bild: `seedance_2_0_mini`, 720p, Startbild `tilly-wardrobe.png`, der passende
    Tonausschnitt als `audio_references` → `s<n>.mp4`. Das Modell spricht den Text neu und nuschelt dabei, deshalb nutzt der
