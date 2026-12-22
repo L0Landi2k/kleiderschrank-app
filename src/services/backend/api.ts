@@ -1,6 +1,7 @@
 import type { BackupMeta, BackupPreview } from '@/domain/backup';
 import type { MailLogEntry } from '@/domain/mailImport';
 import type { ExtrasStatus, GiftId } from '@/domain/extras';
+import type { FeedbackContext, FeedbackKind } from '@/domain/feedback';
 import type { Plan, PlanId, BillingPeriod, QuotaStatus } from '@/domain/plans';
 import { t } from '@/i18n';
 import { getSecret, setSecret } from '@/services/storage/secret';
@@ -184,6 +185,8 @@ export interface AccountStatus {
     paidSince?: number | null;
     /** Ende des letzten bezahlten Abos (Rückhol-Angebot). */
     paidEndedAt?: number | null;
+    /** Pilottest: Tester-Zugang bis hier (zeigt den Knopf „Fehler melden“ am Rand). */
+    testerUntil?: number | null;
   };
   /** Zusatzkäufe sichtbar (Anproben-Paket/Modell-Wechsel bzw. Abo verschenken). Fehlt bei älteren Servern = aus. */
   extras?: ExtrasStatus;
@@ -218,6 +221,10 @@ export async function createRecoveryCode(): Promise<{ code: string }> {
  */
 export const redeemCode = (code: string) =>
   apiJson<{ ok: boolean; plan: PlanId; expiresAt: number; gift?: boolean }>('/v1/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
+
+/** Fehlermeldung oder Idee senden (Bilder als Base64, siehe `src/services/feedback`). */
+export const postFeedback = (body: { kind: FeedbackKind; text: string; context: FeedbackContext; images: string[] }) =>
+  apiJson<{ ok: boolean; id: string }>('/v1/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 export interface GiftCodeInfo {
   code: string;

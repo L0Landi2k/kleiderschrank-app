@@ -49,6 +49,15 @@ export function shareImageAvailable(): boolean {
   return sharing() != null && viewShot() != null;
 }
 
+/** Aktuellen Bildschirm als JPEG aufnehmen (Fehlermeldung); null, wenn das hier nicht geht. */
+export async function captureCurrentScreen(): Promise<string | null> {
+  try {
+    return (await viewShot()?.captureScreen({ format: 'jpg', quality: 0.9, result: 'tmpfile' })) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Abbruch im Teilen-Menü ist kein Fehler. */
 function isCancel(e: unknown): boolean {
   return e instanceof Error && /cancel/i.test(e.message);

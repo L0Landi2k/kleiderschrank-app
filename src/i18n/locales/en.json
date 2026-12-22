@@ -3340,5 +3340,22 @@
  "Reise aus Screenshot": "Trip from screenshot",
  "{shop}Reise erkannt – wartet unter „Koffer packen“": "{shop}Trip recognised – waiting under “Pack a suitcase”",
  "Reiseziel": "Destination",
- "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Travel dates taken from your booking. Now pick the destination."
+ "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Travel dates taken from your booking. Now pick the destination.",
+ "Alle Testplätze sind schon vergeben.": "All test places are already taken.",
+ "Fehler melden": "Report a problem",
+ "Das Bild konnte nicht geöffnet werden.": "The image couldn't be opened.",
+ "Das hat nicht geklappt. Dein Text bleibt stehen, bitte versuch es noch einmal.": "That didn't work. Your text is still here, please try again.",
+ "Rückmeldung": "Feedback",
+ "Danke, ist angekommen!": "Thanks, we've got it!",
+ "Wir schauen uns das an. Verbesserungen kommen automatisch mit dem nächsten Update in die App.": "We'll look into it. Improvements arrive in the app automatically with the next update.",
+ "Fehler": "Problem",
+ "Idee": "Idea",
+ "Was hast du getan, was ist passiert und was hättest du erwartet?": "What did you do, what happened and what did you expect?",
+ "Erzähl uns davon": "Tell us about it",
+ "Screenshot {number}": "Screenshot {number}",
+ "Bild entfernen": "Remove image",
+ "Screenshot hinzufügen": "Add screenshot",
+ "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "We also send the app version, device model and the screens you opened last. A screenshot shows everything that was open at that moment.",
+ "Absenden": "Send",
+ "Fehler melden oder Idee schicken": "Report a problem or share an idea"
 }

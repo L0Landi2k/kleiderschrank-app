@@ -3340,5 +3340,22 @@
  "Reise aus Screenshot": "Viaje desde captura",
  "{shop}Reise erkannt – wartet unter „Koffer packen“": "{shop}Viaje reconocido – te espera en «Hacer la maleta»",
  "Reiseziel": "Destino",
- "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Fechas del viaje tomadas de tu reserva. Ahora elige el destino."
+ "Reisedaten aus deiner Buchung übernommen. Wähle noch das Reiseziel.": "Fechas del viaje tomadas de tu reserva. Ahora elige el destino.",
+ "Alle Testplätze sind schon vergeben.": "Todas las plazas de prueba ya están ocupadas.",
+ "Fehler melden": "Informar de un error",
+ "Das Bild konnte nicht geöffnet werden.": "No se pudo abrir la imagen.",
+ "Das hat nicht geklappt. Dein Text bleibt stehen, bitte versuch es noch einmal.": "No ha funcionado. Tu texto sigue aquí, inténtalo de nuevo.",
+ "Rückmeldung": "Comentarios",
+ "Danke, ist angekommen!": "¡Gracias, ha llegado!",
+ "Wir schauen uns das an. Verbesserungen kommen automatisch mit dem nächsten Update in die App.": "Lo revisaremos. Las mejoras llegan a la app automáticamente con la próxima actualización.",
+ "Fehler": "Error",
+ "Idee": "Idea",
+ "Was hast du getan, was ist passiert und was hättest du erwartet?": "¿Qué hiciste, qué pasó y qué esperabas?",
+ "Erzähl uns davon": "Cuéntanos",
+ "Screenshot {number}": "Captura {number}",
+ "Bild entfernen": "Quitar imagen",
+ "Screenshot hinzufügen": "Añadir captura de pantalla",
+ "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "También enviamos la versión de la app, el modelo del dispositivo y las últimas pantallas abiertas. En una captura se ve todo lo que estaba abierto en ese momento.",
+ "Absenden": "Enviar",
+ "Fehler melden oder Idee schicken": "Informar de un error o enviar una idea"
 }

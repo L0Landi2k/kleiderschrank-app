@@ -18,3 +18,7 @@ export async function shareFile(_uri: string, _title: string): Promise<boolean> 
 export async function shareView(_ref: { current: ComponentRef<typeof View> | null }, _options: { title: string; aspect: number }): Promise<boolean> {
   return false;
 }
+
+export async function captureCurrentScreen(): Promise<string | null> {
+  return null;
+}

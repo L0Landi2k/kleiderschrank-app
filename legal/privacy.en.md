@@ -194,6 +194,12 @@ If you email us, we process your email address and message to handle your reques
 required. Emails to @tuckly.de are received by Cloudflare Email Routing and forwarded to our mailbox at Zoho Mail (Zoho
 Corporation B.V., Utrecht, Netherlands).
 
+**Reporting a problem in the app:** If you use "Report a problem or share an idea", we store your text, the screenshots you attach and technical
+details (app version, device model, operating system, language, plan, number of items and the names of the screens you opened last) together with
+your account ID on our server at Cloudflare. To work on it, we keep a copy with a shortened account ID in a non-public workspace at GitHub (GitHub, Inc.,
+USA). You attach screenshots yourself; please check what they show. Legal basis: Art. 6(1)(b) and (f) GDPR (fixing problems, improving the app). We
+delete reports after 180 days or together with your account.
+
 ### 3.17 Website tuckly.de
 
 The website is delivered via Cloudflare (Cloudflare Workers). When you visit it, Cloudflare processes technically necessary connection
@@ -279,7 +285,7 @@ useful, economically viable app) and Section 25(2) no. 2 TDDDG for sending from 
 
 ## 4. Recipients and international transfers
 
-Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, Apple/Google as
+Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, GitHub (problem reports only), Apple/Google as
 stores and – marketplace only – Stripe and the other party. Some are located in or process data in the USA. Transfers are based on the
 **EU–US Data Privacy Framework adequacy decision** (Art. 45 GDPR) where the provider is certified, otherwise on **Standard Contractual
 Clauses** (Art. 46(2)(c) GDPR).
@@ -291,6 +297,7 @@ Clauses** (Art. 46(2)(c) GDPR).
 - Cloud backup: until you delete it or your account.
 - Polls: images and votes 7 days, result 30 more days.
 - Partner link: shared wardrobe until you turn sharing off or the link ends; suggestions 30 days at most; invite code 7 days.
+- Problem reports from the app: 180 days, at the latest until the account is deleted.
 - Child profiles: until you remove the profile or delete your account.
 - Waitlist: until you unsubscribe, at the latest 6 months after the launch message.
 - News by email: until you withdraw consent or delete your account; unconfirmed addresses 7 days.
