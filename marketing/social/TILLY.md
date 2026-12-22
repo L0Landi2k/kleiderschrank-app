@@ -52,6 +52,8 @@ Test am 22.12.2026: mit der Regel 8 von 8 Bildern richtig (4× 1K, 4× 2K).
 3. Nur erste und letzte Szene mit Tilly im Bild: `seedance_2_0_mini`, 720p, Startbild `tilly-wardrobe.png`, der passende
    Tonausschnitt als `audio_references` → `s<n>.mp4`. Das Modell spricht den Text neu und nuschelt dabei, deshalb nutzt der
    Schnitt immer die Originalaufnahme. Die Abweichung der Wortzeiten lag beim Testvideo meist unter 0,15 s.
+   Der Ausschnitt muss die 4 s mit Sprache füllen (Nachbarsatz mitnehmen, danach schneiden), sonst dehnt das Modell den Satz und
+   die Lippen laufen nach. Im Prompt „hands are empty, no phone“, sonst übernimmt es das Handy aus dem Startbild.
 4. Prüfen: Wortzeiten von Clip und Aufnahme vergleichen, Hände und Zähne ansehen. Sonst einmal neu erzeugen.
 
 Verworfen: Intone (384 Credits für 21 s in 1080p), Wan 2.7 (10 Credits je 4 s, zoomt ungefragt heran), Seedance 2.6 Flash
