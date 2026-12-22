@@ -12,7 +12,7 @@ const out = path.join(root, 'marketing/social/plan');
 // Credits, abgebucht am 22.12.2026 beim Testvideo V02 (1 Credit ≈ 3 Cent im Jahresabo Plus):
 // Seedance 2.0 Mini 720p 1 je Sekunde (mindestens 4 s), Seed Audio 1,9 je Sprechtext, Nano Banana 3 in 2K 0,75 je Bild.
 // Filmszenen ohne Sprache: ebenfalls Seedance 2.0 Mini, 5 s.
-export const CREDITS = { tillySecond: 1, voice: 1.9, broll: 5, still: 0.75, carouselImage: 0.75, retry: 1.5 };
+export const CREDITS = { tillySecond: 1, voice: 2.5, broll: 5, still: 0.75, carouselImage: 0.75, retry: 1.5 };
 export const speechSeconds = (text) => Math.ceil(text.length / 14);
 const clipSeconds = (sc) => Math.min(15, Math.max(4, speechSeconds(sc.say ?? '')));
 const DAYS = { Mo: 0, Di: 1, Mi: 2, Do: 3, Fr: 4, Sa: 5, So: 6 };
@@ -74,7 +74,7 @@ function skripteMd() {
       const bild = sc.rec ? `\`${sc.rec}\`` : sc.prompt ? sc.prompt : '';
       s += `| ${i + 1} | ${SRC[sc.src]} | ${bild} | ${sc.text ?? ''} | ${sc.say ?? ''} |\n`;
     });
-    if (v.format === 'tilly') s += `\n**Sprachaufnahme, ein Stück (Seed Audio, Stimme ${TILLY.voice.name}):** „${tillyScript(v)}“\n`;
+    if (v.format === 'tilly') s += `\n**Sprachaufnahme, ein Stück (Seed Audio 1.5, ${TILLY.voice.name}):** „${tillyScript(v)}“\n`;
     s += `\n**Titel für YouTube Shorts:** ${v.title}  \n**Bildunterschrift:** ${v.caption}\n\n**Hashtags:** ${v.tags.join(' ')}  \n**Suchbegriffe (in Text + Bildunterschrift):** ${v.search.join(', ')}\n\n`;
   }
   s += `---\n\n# Karussells\n\n`;
@@ -88,7 +88,7 @@ function skripteMd() {
 function produktion() {
   const jobs = [];
   for (const v of videos) {
-    if (v.format === 'tilly') jobs.push({ video: v.id, kind: 'voice', model: 'seed_audio', voiceId: TILLY.voice.id, script: tillyScript(v), out: `marketing/social/produktion/${v.id}/stimme.wav` });
+    if (v.format === 'tilly') jobs.push({ video: v.id, kind: 'voice', model: TILLY.voice.model, reference: TILLY.voice.referenceJob, prompt: `${TILLY.voice.promptPrefix}"${tillyScript(v)}"`, script: tillyScript(v), out: `marketing/social/produktion/${v.id}/stimme.wav` });
     v.scenes.forEach((sc, i) => {
       if (sc.src === 'tilly') jobs.push({ video: v.id, kind: 'tilly', model: 'seedance_2_0_mini', resolution: '720p', seconds: clipSeconds(sc), aspect: '9:16', image: TILLY.referenceImage, script: sc.say ?? '', prompt: TILLY.scenePrompt, out: `marketing/social/produktion/${v.id}/s${i + 1}.mp4` });
       if (sc.src === 'broll') jobs.push({ video: v.id, kind: 'broll', model: 'seedance_2_0_mini', seconds: 5, aspect: '9:16', prompt: sc.prompt, out: `marketing/social/produktion/${v.id}/s${i + 1}.mp4` });

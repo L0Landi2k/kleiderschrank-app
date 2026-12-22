@@ -2,8 +2,9 @@
   {
     "video": "V02",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Hi, ich bin Tilly, die Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folge uns, ich zeig dir jede Funktion einzeln.\"",
     "script": "Hi, ich bin Tilly, die Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folge uns, ich zeig dir jede Funktion einzeln.",
     "out": "marketing/social/produktion/V02/stimme.wav"
   },
@@ -51,8 +52,9 @@
   {
     "video": "V05",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.\"",
     "script": "Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.",
     "out": "marketing/social/produktion/V05/stimme.wav"
   },
@@ -95,8 +97,9 @@
   {
     "video": "V08",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. So sparst du dir morgens die Zeit vor dem Schrank.\"",
     "script": "Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. So sparst du dir morgens die Zeit vor dem Schrank.",
     "out": "marketing/social/produktion/V08/stimme.wav"
   },
@@ -136,8 +139,9 @@
   {
     "video": "V11",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? Ziel und Daten eintragen. Tuckly holt das Wetter am Zielort. Und packt aus deinem Schrank Outfits für jeden Tag. Plus Packliste zum Abhaken. Speicher dir das für deine nächste Reise.\"",
     "script": "Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? Ziel und Daten eintragen. Tuckly holt das Wetter am Zielort. Und packt aus deinem Schrank Outfits für jeden Tag. Plus Packliste zum Abhaken. Speicher dir das für deine nächste Reise.",
     "out": "marketing/social/produktion/V11/stimme.wav"
   },
@@ -177,8 +181,9 @@
   {
     "video": "V14",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest. Daumen hoch oder weniger davon. Unter Mein Stil siehst du, was es gelernt hat. Und bei jedem Vorschlag kannst du fragen: warum?\"",
     "script": "Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest. Daumen hoch oder weniger davon. Unter Mein Stil siehst du, was es gelernt hat. Und bei jedem Vorschlag kannst du fragen: warum?",
     "out": "marketing/social/produktion/V14/stimme.wav"
   },
@@ -209,8 +214,9 @@
   {
     "video": "V18",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Weißt du, wie viel Geld in deinem Kleiderschrank hängt? Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. Schätz mal deinen und schreib es in die Kommentare.\"",
     "script": "Weißt du, wie viel Geld in deinem Kleiderschrank hängt? Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. Schätz mal deinen und schreib es in die Kommentare.",
     "out": "marketing/social/produktion/V18/stimme.wav"
   },
@@ -250,8 +256,9 @@
   {
     "video": "V20",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil. Tuckly zeigt dir, welches Teil die meisten neuen Kombis bringt. So kaufst du gezielt statt viel.\"",
     "script": "Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil. Tuckly zeigt dir, welches Teil die meisten neuen Kombis bringt. So kaufst du gezielt statt viel.",
     "out": "marketing/social/produktion/V20/stimme.wav"
   },
@@ -291,8 +298,9 @@
   {
     "video": "V22",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Ihr wollt zusammen gut aussehen, aber nicht gleich? Verbindet eure Schränke unter Partner und Familie. Tuckly zeigt Kombis, die farblich und vom Stil zusammenpassen. Schick das deinem Partner.\"",
     "script": "Ihr wollt zusammen gut aussehen, aber nicht gleich? Verbindet eure Schränke unter Partner und Familie. Tuckly zeigt Kombis, die farblich und vom Stil zusammenpassen. Schick das deinem Partner.",
     "out": "marketing/social/produktion/V22/stimme.wav"
   },
@@ -323,8 +331,9 @@
   {
     "video": "V26",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Hotel gebucht? Dann teil die Buchung einfach mit Tuckly. Ort und Daten werden übernommen. Und die Outfits für jeden Reisetag stehen. Speicher dir das für den Sommerurlaub.\"",
     "script": "Hotel gebucht? Dann teil die Buchung einfach mit Tuckly. Ort und Daten werden übernommen. Und die Outfits für jeden Reisetag stehen. Speicher dir das für den Sommerurlaub.",
     "out": "marketing/social/produktion/V26/stimme.wav"
   },
@@ -364,8 +373,9 @@
   {
     "video": "V28",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Keine Lust, jedes Teil einzeln zu fotografieren? Leg mehrere Teile hin und mach ein Foto. Tuckly findet jedes Teil einzeln. Und legt sie sauber in deinen Schrank.\"",
     "script": "Keine Lust, jedes Teil einzeln zu fotografieren? Leg mehrere Teile hin und mach ein Foto. Tuckly findet jedes Teil einzeln. Und legt sie sauber in deinen Schrank.",
     "out": "marketing/social/produktion/V28/stimme.wav"
   },
@@ -384,8 +394,9 @@
   {
     "video": "V31",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. Welche Frage würdest du stellen?\"",
     "script": "Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. Welche Frage würdest du stellen?",
     "out": "marketing/social/produktion/V31/stimme.wav"
   },
@@ -425,8 +436,9 @@
   {
     "video": "V34",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Kinder wachsen schneller, als man nachkaufen kann. Mit Kinderprofilen hast du Größen und Teile im Blick. Tuckly zeigt, was bald zu klein wird. Schick das einer Mama, die gerade ausmistet.\"",
     "script": "Kinder wachsen schneller, als man nachkaufen kann. Mit Kinderprofilen hast du Größen und Teile im Blick. Tuckly zeigt, was bald zu klein wird. Schick das einer Mama, die gerade ausmistet.",
     "out": "marketing/social/produktion/V34/stimme.wav"
   },
@@ -466,8 +478,9 @@
   {
     "video": "V37",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos. Mit Plus bekommst du Live-Wetter, das Studio und mehr Anproben. Probier es erst kostenlos aus.\"",
     "script": "Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos. Mit Plus bekommst du Live-Wetter, das Studio und mehr Anproben. Probier es erst kostenlos aus.",
     "out": "marketing/social/produktion/V37/stimme.wav"
   },
@@ -498,8 +511,9 @@
   {
     "video": "V39",
     "kind": "voice",
-    "model": "seed_audio",
-    "voiceId": "d081b915-6623-4a44-bacf-80d0f1c90a03",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Der Wecker klingelt, und das Outfit steht schon. Ein Blick auf Heute: Wetter, Outfit, fertig. Ein Tipp auf Heute getragen, und Tuckly lernt mit.\"",
     "script": "Der Wecker klingelt, und das Outfit steht schon. Ein Blick auf Heute: Wetter, Outfit, fertig. Ein Tipp auf Heute getragen, und Tuckly lernt mit.",
     "out": "marketing/social/produktion/V39/stimme.wav"
   },

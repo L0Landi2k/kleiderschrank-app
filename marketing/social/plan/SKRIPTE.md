@@ -33,7 +33,7 @@ Mo 04.01.2027, 17:00 · Anprobe · nur App · ca. 14 s · 0 Credits
 
 ## V02 · Tilly stellt sich vor: Was Tuckly kann
 
-Di 05.01.2027, 17:00 · Funktion · Tilly + App · ca. 28 s · 10.65 Credits
+Di 05.01.2027, 17:00 · Funktion · Tilly + App · ca. 28 s · 11.25 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -50,7 +50,7 @@ Di 05.01.2027, 17:00 · Funktion · Tilly + App · ca. 28 s · 10.65 Credits
 | 5 | App-Aufnahme | `ad-studio` | Kombis durchprobieren | Und im Studio probierst du Kombis an einem Modell durch. |
 | 6 | Tilly im Bild (Seedance 2.0 Mini) |  | Folgen für Teil 2 | Folge uns, ich zeig dir jede Funktion einzeln. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Hi, ich bin Tilly, die Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folge uns, ich zeig dir jede Funktion einzeln.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Hi, ich bin Tilly, die Stylistin von Tuckly. Du fotografierst deine Teile, Tuckly macht daraus saubere Produktbilder. Jeden Morgen bekommst du ein Outfit, passend zum Wetter. Und im Studio probierst du Kombis an einem Modell durch. Folge uns, ich zeig dir jede Funktion einzeln.“
 
 **Titel für YouTube Shorts:** Tilly stellt sich vor: Was Tuckly kann  
 **Bildunterschrift:** Tilly ist unsere Stylistin und erklärt dir jede Tuckly-Funktion. Heute: der Überblick. Welche Funktion soll sie als Nächstes zeigen?
@@ -113,7 +113,7 @@ Do 07.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 
 ## V05 · 107 Teile im Schrank
 
-Fr 08.01.2027, 16:00 · Zahlen/Ausmisten · Tilly + App · ca. 22 s · 15.9 Credits
+Fr 08.01.2027, 16:00 · Zahlen/Ausmisten · Tilly + App · ca. 22 s · 16.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -128,7 +128,7 @@ Fr 08.01.2027, 16:00 · Zahlen/Ausmisten · Tilly + App · ca. 22 s · 15.9 Cred
 | 3 | App-Aufnahme | `stats` | Schrank in Zahlen | Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. |
 | 4 | Tilly im Bild (Seedance 2.0 Mini) |  | Speichern fürs Ausmisten | Speicher dir das für dein Ausmisten. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.“
 
 **Titel für YouTube Shorts:** 107 Teile im Schrank  
 **Bildunterschrift:** 107 Teile im Schnitt (Greenpeace-Umfrage 2022). Tuckly zeigt dir, welche du wirklich trägst und welche nur hängen. Wie viele schätzt du bei dir?
@@ -188,7 +188,7 @@ Mo 11.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 
 ## V08 · Outfit nach dem Wetter von morgen
 
-Di 12.01.2027, 17:00 · Funktion · Tilly + App · ca. 25 s · 15.9 Credits
+Di 12.01.2027, 17:00 · Funktion · Tilly + App · ca. 25 s · 16.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -204,7 +204,7 @@ Di 12.01.2027, 17:00 · Funktion · Tilly + App · ca. 25 s · 15.9 Credits
 | 4 | App-Aufnahme | `today-why` | Warum dieser Vorschlag? | Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. |
 | 5 | Tilly im Bild (Seedance 2.0 Mini) |  | Morgens Zeit sparen | So sparst du dir morgens die Zeit vor dem Schrank. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. So sparst du dir morgens die Zeit vor dem Schrank.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Morgen zwei Grad und Regen? Dein Outfit steht schon heute Abend. Ab 17 Uhr zeigt Tuckly dir das Outfit für morgen, passend zum Wetter. Und warum es passt: Temperatur, Anlass, deine Lieblingsfarben. So sparst du dir morgens die Zeit vor dem Schrank.“
 
 **Titel für YouTube Shorts:** Outfit nach dem Wetter von morgen  
 **Bildunterschrift:** Ab 17 Uhr zeigt Tuckly dein Outfit für morgen, nach Wetter und Anlass.
@@ -264,7 +264,7 @@ Do 14.01.2027, 17:00 · Anprobe · nur App · ca. 10 s · 0 Credits
 
 ## V11 · Skiurlaub packen nach Wetter
 
-Fr 15.01.2027, 16:00 · Koffer · Tilly + App · ca. 30 s · 14.9 Credits
+Fr 15.01.2027, 16:00 · Koffer · Tilly + App · ca. 30 s · 15.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -282,7 +282,7 @@ Fr 15.01.2027, 16:00 · Koffer · Tilly + App · ca. 30 s · 14.9 Credits
 | 6 | App-Aufnahme | `trip-packlist` | Packliste zum Abhaken | Plus Packliste zum Abhaken. |
 | 7 | Tilly im Bild (Seedance 2.0 Mini) |  | Speichern | Speicher dir das für deine nächste Reise. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? Ziel und Daten eintragen. Tuckly holt das Wetter am Zielort. Und packt aus deinem Schrank Outfits für jeden Tag. Plus Packliste zum Abhaken. Speicher dir das für deine nächste Reise.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Fünf Tage Skiurlaub, und du weißt nicht, was rein muss? Ziel und Daten eintragen. Tuckly holt das Wetter am Zielort. Und packt aus deinem Schrank Outfits für jeden Tag. Plus Packliste zum Abhaken. Speicher dir das für deine nächste Reise.“
 
 **Titel für YouTube Shorts:** Skiurlaub packen nach Wetter  
 **Bildunterschrift:** Tuckly packt deinen Koffer aus deinem eigenen Schrank, nach dem Wetter am Ziel und deiner Koffergröße. Wohin geht deine nächste Reise?
@@ -342,7 +342,7 @@ Mo 18.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 
 ## V14 · Tuckly lernt deinen Stil
 
-Di 19.01.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 10.9 Credits
+Di 19.01.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 11.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -357,7 +357,7 @@ Di 19.01.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 10.9 Credits
 | 3 | App-Aufnahme | `style-page` | Mein Stil | Unter Mein Stil siehst du, was es gelernt hat. |
 | 4 | Tilly im Bild (Seedance 2.0 Mini) |  | Warum dieser Vorschlag? | Und bei jedem Vorschlag kannst du fragen: warum? |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest. Daumen hoch oder weniger davon. Unter Mein Stil siehst du, was es gelernt hat. Und bei jedem Vorschlag kannst du fragen: warum?“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Tuckly lernt deinen Stil, aus allem, was du trägst und bewertest. Daumen hoch oder weniger davon. Unter Mein Stil siehst du, was es gelernt hat. Und bei jedem Vorschlag kannst du fragen: warum?“
 
 **Titel für YouTube Shorts:** Tuckly lernt deinen Stil  
 **Bildunterschrift:** Tuckly lernt aus deinen Daumen, getragenen Outfits und dem Stil-Quiz. Unter „Mein Stil“ siehst du, was es gelernt hat.
@@ -439,7 +439,7 @@ Do 21.01.2027, 17:00 · Anprobe · nur App · ca. 11 s · 0 Credits
 
 ## V18 · Was ist dein Schrank wert?
 
-Do 21.01.2027, 20:00 · Zahlen/Ausmisten · Tilly + App · ca. 20 s · 9.9 Credits
+Do 21.01.2027, 20:00 · Zahlen/Ausmisten · Tilly + App · ca. 20 s · 10.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -453,7 +453,7 @@ Do 21.01.2027, 20:00 · Zahlen/Ausmisten · Tilly + App · ca. 20 s · 9.9 Credi
 | 2 | App-Aufnahme | `value` | Wert deines Schranks | Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. |
 | 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Deine Schätzung? | Schätz mal deinen und schreib es in die Kommentare. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Weißt du, wie viel Geld in deinem Kleiderschrank hängt? Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. Schätz mal deinen und schreib es in die Kommentare.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Weißt du, wie viel Geld in deinem Kleiderschrank hängt? Tuckly schätzt den Wert aus Marke, Zustand und Neupreis. Schätz mal deinen und schreib es in die Kommentare.“
 
 **Titel für YouTube Shorts:** Was ist dein Schrank wert?  
 **Bildunterschrift:** Tuckly schätzt den Wert deines Schranks aus Marke, Zustand und Neupreis. Was schätzt du bei dir?
@@ -490,7 +490,7 @@ Fr 22.01.2027, 16:00 · Koffer · nur App · ca. 14 s · 5 Credits
 
 ## V20 · Was dir im Schrank fehlt
 
-Sa 23.01.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 22 s · 11.9 Credits
+Sa 23.01.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 22 s · 12.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -504,7 +504,7 @@ Sa 23.01.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 22 s · 11.9 Credit
 | 2 | App-Aufnahme | `gaps` | Was dir fehlt | Tuckly zeigt dir, welches Teil die meisten neuen Kombis bringt. |
 | 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Gezielt statt viel | So kaufst du gezielt statt viel. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil. Tuckly zeigt dir, welches Teil die meisten neuen Kombis bringt. So kaufst du gezielt statt viel.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Voller Schrank und trotzdem nichts zum Anziehen? Oft fehlt genau ein Teil. Tuckly zeigt dir, welches Teil die meisten neuen Kombis bringt. So kaufst du gezielt statt viel.“
 
 **Titel für YouTube Shorts:** Was dir im Schrank fehlt  
 **Bildunterschrift:** „Was dir fehlt“ zeigt dir, welches Teil in deinem Schrank die meisten neuen Outfits möglich macht.
@@ -541,7 +541,7 @@ Mo 25.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 5 Credits
 
 ## V22 · Partner-Outfits abstimmen
 
-Di 26.01.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 9.9 Credits
+Di 26.01.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 10.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -556,7 +556,7 @@ Di 26.01.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 9.9 Credits
 | 3 | App-Aufnahme | `household-outfit` | Passend zu mir | Tuckly zeigt Kombis, die farblich und vom Stil zusammenpassen. |
 | 4 | Tilly im Bild (Seedance 2.0 Mini) |  | Schick das deinem Partner | Schick das deinem Partner. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Ihr wollt zusammen gut aussehen, aber nicht gleich? Verbindet eure Schränke unter Partner und Familie. Tuckly zeigt Kombis, die farblich und vom Stil zusammenpassen. Schick das deinem Partner.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Ihr wollt zusammen gut aussehen, aber nicht gleich? Verbindet eure Schränke unter Partner und Familie. Tuckly zeigt Kombis, die farblich und vom Stil zusammenpassen. Schick das deinem Partner.“
 
 **Titel für YouTube Shorts:** Partner-Outfits abstimmen  
 **Bildunterschrift:** Verbindet eure Schränke und lasst euch Outfits zeigen, die zusammenpassen. Schick das der Person, mit der du zur nächsten Hochzeit gehst.
@@ -638,7 +638,7 @@ Do 28.01.2027, 20:00 · Zahlen/Ausmisten · nur App · ca. 12 s · 0 Credits
 
 ## V26 · Buchung rein, Koffer gepackt
 
-Fr 29.01.2027, 16:00 · Koffer · Tilly + App · ca. 24 s · 14.9 Credits
+Fr 29.01.2027, 16:00 · Koffer · Tilly + App · ca. 24 s · 15.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -654,7 +654,7 @@ Fr 29.01.2027, 16:00 · Koffer · Tilly + App · ca. 24 s · 14.9 Credits
 | 4 | App-Aufnahme | `trip-capsule` | Outfits je Tag | Und die Outfits für jeden Reisetag stehen. |
 | 5 | Tilly im Bild (Seedance 2.0 Mini) |  | Speichern | Speicher dir das für den Sommerurlaub. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Hotel gebucht? Dann teil die Buchung einfach mit Tuckly. Ort und Daten werden übernommen. Und die Outfits für jeden Reisetag stehen. Speicher dir das für den Sommerurlaub.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Hotel gebucht? Dann teil die Buchung einfach mit Tuckly. Ort und Daten werden übernommen. Und die Outfits für jeden Reisetag stehen. Speicher dir das für den Sommerurlaub.“
 
 **Titel für YouTube Shorts:** Buchung rein, Koffer gepackt  
 **Bildunterschrift:** Buchungslink oder Buchungstext teilen, Tuckly übernimmt Ort und Daten und packt nach dem Wetter vor Ort.
@@ -689,7 +689,7 @@ Mo 01.02.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 
 ## V28 · Mehrere Teile mit einem Foto
 
-Di 02.02.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 5.9 Credits
+Di 02.02.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 6.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -704,7 +704,7 @@ Di 02.02.2027, 17:00 · Funktion · Tilly + App · ca. 24 s · 5.9 Credits
 | 3 | App-Aufnahme | `group-select` | Teile auswählen | Tuckly findet jedes Teil einzeln. |
 | 4 | App-Aufnahme | `wardrobe-scroll` | Fertig im Schrank | Und legt sie sauber in deinen Schrank. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Keine Lust, jedes Teil einzeln zu fotografieren? Leg mehrere Teile hin und mach ein Foto. Tuckly findet jedes Teil einzeln. Und legt sie sauber in deinen Schrank.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Keine Lust, jedes Teil einzeln zu fotografieren? Leg mehrere Teile hin und mach ein Foto. Tuckly findet jedes Teil einzeln. Und legt sie sauber in deinen Schrank.“
 
 **Titel für YouTube Shorts:** Mehrere Teile mit einem Foto  
 **Bildunterschrift:** Mit dem Gruppenfoto nimmst du mehrere Teile auf einmal auf. Tuckly findet jedes Teil und macht ein eigenes Produktbild daraus.
@@ -762,7 +762,7 @@ Do 04.02.2027, 17:00 · Anprobe · nur App · ca. 9 s · 0 Credits
 
 ## V31 · Stil-Chat: Frag Tilly
 
-Do 04.02.2027, 20:00 · Funktion · Tilly + App · ca. 22 s · 10.9 Credits
+Do 04.02.2027, 20:00 · Funktion · Tilly + App · ca. 22 s · 11.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -776,7 +776,7 @@ Do 04.02.2027, 20:00 · Funktion · Tilly + App · ca. 22 s · 10.9 Credits
 | 2 | App-Aufnahme | `chat` | Antwort mit deinen Teilen | Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. |
 | 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Deine Frage? | Welche Frage würdest du stellen? |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. Welche Frage würdest du stellen?“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Du hast eine Frage zu einem Outfit? Frag einfach im Stil-Chat. Der Chat kennt deinen Schrank und antwortet mit deinen eigenen Teilen. Welche Frage würdest du stellen?“
 
 **Titel für YouTube Shorts:** Stil-Chat: Frag Tilly  
 **Bildunterschrift:** Im Stil-Chat fragst du, was du anziehen sollst, und bekommst Antworten mit Teilen aus deinem eigenen Schrank. Welche Frage hättest du?
@@ -837,7 +837,7 @@ Mo 08.02.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 
 ## V34 · Kinderkleidung im Blick
 
-Di 09.02.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 9.9 Credits
+Di 09.02.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 10.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -852,7 +852,7 @@ Di 09.02.2027, 17:00 · Funktion · Tilly + App · ca. 26 s · 9.9 Credits
 | 3 | App-Aufnahme | `child-growth` | Mitwachsen | Tuckly zeigt, was bald zu klein wird. |
 | 4 | Tilly im Bild (Seedance 2.0 Mini) |  | Schick es weiter | Schick das einer Mama, die gerade ausmistet. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Kinder wachsen schneller, als man nachkaufen kann. Mit Kinderprofilen hast du Größen und Teile im Blick. Tuckly zeigt, was bald zu klein wird. Schick das einer Mama, die gerade ausmistet.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Kinder wachsen schneller, als man nachkaufen kann. Mit Kinderprofilen hast du Größen und Teile im Blick. Tuckly zeigt, was bald zu klein wird. Schick das einer Mama, die gerade ausmistet.“
 
 **Titel für YouTube Shorts:** Kinderkleidung im Blick  
 **Bildunterschrift:** In Kinderprofilen trägst du Größen und Teile ein und siehst, was bald zu klein wird. Ohne Fotos von Kindern, ohne KI.
@@ -911,7 +911,7 @@ Do 11.02.2027, 17:00 · Anprobe · nur App · ca. 10 s · 0 Credits
 
 ## V37 · Was kostet Tuckly?
 
-Do 11.02.2027, 20:00 · Funktion · Tilly + App · ca. 20 s · 9.9 Credits
+Do 11.02.2027, 20:00 · Funktion · Tilly + App · ca. 20 s · 10.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -925,7 +925,7 @@ Do 11.02.2027, 20:00 · Funktion · Tilly + App · ca. 20 s · 9.9 Credits
 | 2 | App-Aufnahme | `plans` | Plus und Premium | Mit Plus bekommst du Live-Wetter, das Studio und mehr Anproben. |
 | 3 | Tilly im Bild (Seedance 2.0 Mini) |  | Erst kostenlos testen | Probier es erst kostenlos aus. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos. Mit Plus bekommst du Live-Wetter, das Studio und mehr Anproben. Probier es erst kostenlos aus.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Was kostet Tuckly? Bis 40 Teile dauerhaft kostenlos. Mit Plus bekommst du Live-Wetter, das Studio und mehr Anproben. Probier es erst kostenlos aus.“
 
 **Titel für YouTube Shorts:** Was kostet Tuckly?  
 **Bildunterschrift:** Ehrliche Antwort: Bis 40 Teile ist Tuckly dauerhaft kostenlos. Plus und Premium schalten Live-Wetter, Studio und mehr Anproben frei. Preise in der App.
@@ -960,7 +960,7 @@ Fr 12.02.2027, 16:00 · Koffer · nur App · ca. 14 s · 0 Credits
 
 ## V39 · Morgenroutine mit Tuckly
 
-Sa 13.02.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 20 s · 10.9 Credits
+Sa 13.02.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 20 s · 11.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -975,7 +975,7 @@ Sa 13.02.2027, 11:00 · Clueless/Heute · Tilly + App · ca. 20 s · 10.9 Credit
 | 3 | App-Aufnahme | `today` | Heute | Ein Blick auf Heute: Wetter, Outfit, fertig. |
 | 4 | App-Aufnahme | `worn-today` | Heute getragen | Ein Tipp auf Heute getragen, und Tuckly lernt mit. |
 
-**Sprachaufnahme, ein Stück (Seed Audio, Stimme Nora):** „Der Wecker klingelt, und das Outfit steht schon. Ein Blick auf Heute: Wetter, Outfit, fertig. Ein Tipp auf Heute getragen, und Tuckly lernt mit.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Der Wecker klingelt, und das Outfit steht schon. Ein Blick auf Heute: Wetter, Outfit, fertig. Ein Tipp auf Heute getragen, und Tuckly lernt mit.“
 
 **Titel für YouTube Shorts:** Morgenroutine mit Tuckly  
 **Bildunterschrift:** Heute öffnen, Outfit sehen, anziehen. Ein Tipp auf „Heute getragen“ und Tuckly lernt deinen Stil mit.

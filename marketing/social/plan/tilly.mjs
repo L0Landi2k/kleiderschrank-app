@@ -9,11 +9,14 @@ export const TILLY = {
     'Frau Ende 20, schulterlange, weich gewellte karamellbraune Haare mit Mittelscheitel, Sommersprossen, braune Augen, ' +
     'natürliches Make-up, kleine goldene Creolen, cremefarbener Grobstrickpullover, heller Raum mit Tageslicht, warme Creme-Töne',
   voice: {
-    // Voreingestellte Stimme in Higgsfield (seed_audio, speech_rate 6); „KI“ als „K.I.“ schreiben, sonst klingt es wie „Kie“
-    name: 'Nora',
-    id: 'd081b915-6623-4a44-bacf-80d0f1c90a03',
+    // Feste Stimme für alle Videos (Andreas, 22.12.2026), nie wechseln. Seed Audio 1.5 spricht jeden neuen Text nach dieser Aufnahme:
+    // medias [{ role: 'audio_references', value: referenceJob }]. Sicherung der Aufnahme: referenceAudio (bei Bedarf neu hochladen).
+    name: 'Stimme 9',
+    model: 'seed_audio_1_5',
+    referenceJob: '944bead4-9c68-4db5-939e-cb6832e1a984',
+    referenceAudio: 'marketing/social/tilly/tilly-stimme.mp3',
     short: 'warm, ruhig, deutsch ohne Dialekt, etwas schneller als Vorlesetempo',
-    prompt: 'Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme',
+    promptPrefix: 'Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: ',
   },
   scenePrompt:
     'Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, ' +

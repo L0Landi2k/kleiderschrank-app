@@ -15,8 +15,9 @@ Technische Angaben für Higgsfield stehen in `plan/tilly.mjs` (wird von `tools/s
 ## Stimme
 
 Warm, ruhig, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme.
-Die Stimme „Nora“ aus dem ersten Testvideo ist abgelehnt (Akzent, Roboterklang). Die neue feste Stimme wählt Andreas gerade aus,
-bis dahin kein neues Video erzeugen. Danach nie wechseln.
+Fest gewählt am 22.12.2026 (Andreas): „Stimme 9“, Seed Audio 1.5 mit der Referenzaufnahme `tilly/tilly-stimme.mp3`
+(Higgsfield-Auftrag und Prompt in `plan/tilly.mjs`). Gilt für alle Videos, nie wechseln. Kosten etwa 2,5 Credits je Video.
+„Nora“ aus dem ersten Testvideo ist abgelehnt (Akzent, Roboterklang).
 
 ## Outfits und Trageweise (immer gleich)
 
