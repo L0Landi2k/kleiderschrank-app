@@ -159,10 +159,13 @@ function ass(v, tm, hook, aiLabel, words) {
   s += st('LabelLight', 'Inter SemiBold', 32, '&H18FFFFFF', 0, 8, 60, 125);
   s += st('LabelDark', 'Inter SemiBold', 32, '&H00747A80', 0, 8, 60, 125);
   s += '\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n';
-  const ev = (a, b, name, t) => { 
+  const ev = (a, b, name, t, mv = 0) => {
+    // Über dem Handy ist Platz für eine Zeile (Szenentext) bzw. zwei kleinere (Hook)
+    const px = name === 'HeadDark' ? (t.length > 34 ? 70 : Math.min(92, Math.floor((92 * 30) / t.length))) : 0;
+    const fs_ = px ? `{\\fs${px}}` : ''; 
     // Weicher Schatten als eigene Lage darunter, die Schrift selbst bleibt gestochen scharf
     if (name.endsWith('Light')) s += `Dialogue: 0,${ts(a)},${ts(b)},${name},,0,0,0,,{\\1c&H101010&\\1a&H50&\\blur9}${esc(t)}\n`;
-    s += `Dialogue: 1,${ts(a)},${ts(b)},${name},,0,0,0,,${esc(t)}\n`;
+    s += `Dialogue: 1,${ts(a)},${ts(b)},${name},,0,0,${mv},,${fs_}${esc(t)}\n`;
   };
   // Creme-Hintergrund: App-Szenen, Karten und Platzhalter im Entwurf
   const tone = (i) => (v.scenes[i].src === 'app' || v.scenes[i].src === 'card' || !sourceOf(v, v.scenes[i], i) ? 'Dark' : 'Light');
@@ -175,10 +178,10 @@ function ass(v, tm, hook, aiLabel, words) {
     if (sc.say && !words) {
       const parts = wrapSay(sc.say), per = dur / parts.reduce((n, p) => n + p.length, 0);
       let t = start;
-      for (const p of parts) { ev(t, t + p.length * per, `Say${tone(i)}`, p); t += p.length * per; }
+      for (const p of parts) { ev(t, t + p.length * per, `Say${tone(i)}`, p, tone(i) === 'Dark' && t < hookEnd ? 374 : 0); t += p.length * per; }
     }
   });
-  if (words) for (const c of timedSay(v, tm, words)) ev(c.start, c.end, `Say${tone(c.scene)}`, c.text);
+  if (words) for (const c of timedSay(v, tm, words)) ev(c.start, c.end, `Say${tone(c.scene)}`, c.text, tone(c.scene) === 'Dark' && c.start < hookEnd ? 374 : 0);
   if (aiLabel) v.scenes.forEach((_, i) => ev(tm[i].start, tm[i].start + tm[i].dur, `Label${tone(i)}`, 'KI-generiert'));
   return s;
 }
