@@ -150,6 +150,10 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Zukunft = geplant (site.yml baut täglich), Prüfung `node tools/blog/pruefen.mjs`, PRs „Blog: …“ nur mit Blog-Dateien merged `blog-publish.yml` selbst (Bilder aus `bilder.json`); Redaktion/Plan/Wochenaufgabe in `marketing/redaktion/`,
   Social-Pakete in `marketing/social/`. Seiten, Sitemap, RSS und BlogPosting-JSON-LD baut `site/build.mjs`; FAQ der Startseite steht dort als Liste `FAQ` (HTML + FAQPage). Bewegung in
   `site/src/motion.js` (kein Inline-Skript, CSP bleibt streng). Nur fertige Funktionen bewerben. Details `site/README.md`.
+- Social Media (TikTok/Instagram `@tuckly.de`): Arbeitsweise `marketing/social/MANAGER.md`, Contentplan + Skripte als Daten in
+  `marketing/social/plan/videos.mjs` (→ `node tools/social/plan.mjs` erzeugt PLAN.md/SKRIPTE.md/produktion.json), KI-Moderatorin Tilly
+  `marketing/social/TILLY.md` (immer „KI-generiert“, nie als Nutzerin). App-Szenen `tools/social/record.mjs` (Web-App, Screencast),
+  Schnitt `tools/social/render.mjs` (ffmpeg + libass, 1080×1920). Material/fertige Videos nicht im Git.
 - Store-Grafiken: Screenshots aus der echten App per `tools/screenshots/` (README dort), Ablage `store/screenshots/ios-6.9/de-DE/` und
   `fastlane/metadata/android/de-DE/images/` (auch Icon 512 und Feature-Grafik). App-Icon = Bügel „5 Symmetrisch“ (Dez 2026).
 - `src/components/` – wiederverwendbare UI (`ui.tsx`, `ProductCard.tsx`, `GarmentImage.tsx`).

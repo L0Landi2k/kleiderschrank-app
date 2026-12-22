@@ -1,0 +1,165 @@
+// Nimmt App-Szenen als Video aus der echten Tuckly-Web-Version auf (Demo-Schrank, ohne KI-Kosten).
+//
+//   npx expo export -p web && node tools/screenshots/serve.js dist 8090 &
+//   node tools/social/record.mjs              → alle Aufnahmen unten
+//   node tools/social/record.mjs today recap  → nur diese
+//
+// Ergebnis: marketing/social/produktion/_app/<name>.mp4 (860×1864, 30 fps, ohne Ton).
+// Szenen mit KI-Ergebnis (Shop-Anprobe, Foto erkennen, Stil-Chat) oder nativen Funktionen (Teilen, Kalender) nimmt
+// man auf dem Handy auf (Bildschirmaufnahme) und legt sie unter demselben Namen ab: Liste in README.md.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const L = require('../screenshots/lib.js');
+const seed = require('../screenshots/seed.js');
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.resolve(here, '../../marketing/social/produktion/_app');
+const URL0 = process.env.SHOT_URL || 'http://localhost:8090';
+const VW = 430, VH = 932, SCALE = 2;
+// Hinweiskarten, die im Video nur ablenken (wie bei den Store-Screenshots)
+const HIDE = ['notice-open-profile', 'notice-api-key', 'season-swap', 'setup-card', 'style-quiz-teaser', 'tryon-hint', 'today-connection', 'studio-connection'];
+const CSS = HIDE.map((t) => `[data-testid="${t}"]`).join(',') + '{display:none!important}';
+
+// Kleine Bausteine für flüssige Bewegungen
+const wait = (p, ms) => p.waitForTimeout(ms);
+const tap = async (p, id, ms = 900) => { const el = p.locator(`[data-testid="${id}"]`).first(); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click({ force: true, timeout: 8000 }); await wait(p, ms); };
+async function scroll(p, dy, ms = 1600, x = VW / 2, y = VH / 2) {
+  await p.mouse.move(x, y);
+  const steps = Math.round(ms / 16);
+  for (let i = 0; i < steps; i++) { await p.mouse.wheel(0, dy / steps); await wait(p, 16); }
+}
+const swipeNext = async (p, n, ms = 1100) => { for (let i = 0; i < n; i++) await tap(p, 'swipe-next', ms); };
+
+// Aufnahmen: Name = `rec` in videos.mjs. `at` = Uhrzeit im Browser, `go` = Startseite, `act` = Ablauf
+export const RECS = {
+  'wardrobe-scroll': { go: '/', act: async (p) => { await tap(p, 'tab-index', 1800); await scroll(p, 900, 2600); await wait(p, 700); await scroll(p, 900, 2600); await wait(p, 600); } },
+  today: { go: '/today', act: async (p) => { await wait(p, 1500); await scroll(p, 520, 1800); await wait(p, 1500); } },
+  'today-why': { go: '/today', act: async (p) => { await wait(p, 800); await tap(p, 'why-0', 2600); await scroll(p, 300, 1200); await wait(p, 1200); } },
+  'today-thumbs': { go: '/today', act: async (p) => { await wait(p, 900); await tap(p, 'like-0', 1400); await scroll(p, 700, 1400); await wait(p, 600); await tap(p, 'dislike-1', 1600); } },
+  'worn-today': { go: '/today', act: async (p) => { await wait(p, 900); await tap(p, 'worn-0', 2200); } },
+  tomorrow: { at: '2026-12-12T18:10:00+01:00', go: '/today', act: async (p) => { await wait(p, 700); await tap(p, 'day-switch-tomorrow', 2200); await scroll(p, 500, 1500); await wait(p, 800); } },
+  habit: { go: '/today', act: async (p) => { await p.locator('[data-testid="habit-card"]').scrollIntoViewIfNeeded(); await wait(p, 2500); } },
+  'occasion-date': { go: '/today', act: async (p) => { await wait(p, 700); await tap(p, 'occasion-chip-date', 2400); await scroll(p, 500, 1500); await wait(p, 900); } },
+  'studio-swipe': { go: '/studio', act: async (p) => { await wait(p, 900); await swipeNext(p, 3); await tap(p, 'studio-tab-bottoms', 900); await swipeNext(p, 2); } },
+  'studio-swipe-2': { go: '/studio', act: async (p) => { await tap(p, 'studio-tab-bottoms', 900); await swipeNext(p, 3); await tap(p, 'studio-tab-shoes', 900); await swipeNext(p, 2); } },
+  diary: { go: '/diary', act: async (p) => { await wait(p, 1200); await scroll(p, 900, 2600); await wait(p, 800); } },
+  stats: { go: '/diary', act: async (p) => { await p.locator('[data-testid="usage-card"]').scrollIntoViewIfNeeded(); await wait(p, 900); await scroll(p, 600, 2200); await wait(p, 900); } },
+  gaps: { go: '/diary', act: async (p) => { await p.getByText('Was dir fehlt').first().scrollIntoViewIfNeeded(); await scroll(p, 120, 600); await wait(p, 2500); } },
+  recap: { go: '/recap/2026-11', act: async (p) => { await wait(p, 1800); await scroll(p, 500, 1800); await wait(p, 900); } },
+  'recap-top': { go: '/recap/2026-11', act: async (p) => { await scroll(p, 1100, 2000); await wait(p, 900); await scroll(p, 700, 1800); await wait(p, 900); } },
+  week: { go: '/week', act: async (p) => { await wait(p, 1500); await scroll(p, 700, 2400); await wait(p, 900); } },
+  'week-fill': { go: '/week', act: async (p) => { await scroll(p, 300, 900); await wait(p, 2200); } },
+  'style-page': { go: '/style', act: async (p) => { await wait(p, 1400); await scroll(p, 900, 2800); await wait(p, 900); } },
+  // Ladenhüter: Demo-Teile sind alle frisch getragen → Liste leer; echte Aufnahme vom Handy (README)
+  shelf: { go: '/shelf', act: async (p) => { await wait(p, 1500); await scroll(p, 500, 1800); await wait(p, 900); } },
+  plans: { go: '/plans', act: async (p) => { await wait(p, 1500); await scroll(p, 900, 2800); await wait(p, 900); } },
+  value: { go: '/profile', act: async (p) => { await wait(p, 2200); await scroll(p, 300, 1000); await wait(p, 900); } },
+  'garment-detail': { go: (s) => '/garment/' + s.garments.find((g) => g.name.startsWith('Cremefarbene Tweed')).id, act: async (p) => { await wait(p, 1500); await scroll(p, 800, 2400); await wait(p, 900); } },
+  'garment-outfits': { go: (s) => '/garment/' + s.garments.find((g) => g.name.startsWith('Cremefarbene Tweed')).id, act: async (p) => { await p.getByText(/Outfits mit|Kombinieren/).first().scrollIntoViewIfNeeded().catch(() => {}); await wait(p, 600); await scroll(p, 400, 1400); await wait(p, 1500); } },
+  'trip-new': { go: '/trip/new', act: async (p) => { await wait(p, 1500); await scroll(p, 500, 1800); await wait(p, 900); } },
+  trip: { go: '/trip', act: async (p) => { await wait(p, 1500); await scroll(p, 600, 2000); await wait(p, 900); } },
+};
+
+// Uhr im Browser fest (wie die Store-Screenshots), damit Wetter, Saison und Tagebuch zum Demo-Schrank passen
+const clock = (iso) => `(()=>{const D=Date;const off=D.parse('${iso}')-D.now();globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off)}static now(){return D.now()+off}}})()`;
+
+async function prepare(browser, at) {
+  // Einmal anlegen: Einwilligung, Demo-Schrank mit Trage-Historie, Tour gesehen
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+  await ctx.addInitScript(clock(at));
+  const p = await ctx.newPage();
+  await p.goto(URL0 + '/?demo=1&type=women');
+  await wait(p, 6000);
+  // Einwilligung (auch Körperfoto) direkt setzen, Absturzberichte/Nutzungsdaten aus
+  const now = Date.parse(at);
+  await L.setKV(p, 'consent-v1', JSON.stringify({ state: { version: 1, acceptedAt: now, bodyPhotoAt: now, crashReports: false, usageStats: false }, version: 1 }));
+  const j = JSON.parse(await L.getKV(p, 'wardrobe-v1'));
+  j.state = seed(j.state);
+  j.state.profile = { ...(j.state.profile ?? {}), tourSeen: true };
+  // Nie getragene Teile seit Juni 2026 im Schrank → Ladenhüter-Liste ist gefüllt
+  for (const g of j.state.garments) if (!g.lastWornAt) g.createdAt = Date.parse('2026-06-01T10:00:00Z');
+  await L.setKV(p, 'wardrobe-v1', JSON.stringify(j));
+  const kv = {};
+  for (const k of await L.keys(p)) kv[k] = await L.getKV(p, k);
+  await ctx.close();
+  return { kv, state: j.state };
+}
+
+// Wetter-Ort-Hinweis wie eine Nutzerin wegtippen (bleibt gespeichert)
+const tidy = async (p) => {
+  const d = p.locator('[data-testid="weather-setup-dismiss"]').first();
+  if (await d.isVisible().catch(() => false)) { await d.click({ force: true, timeout: 5000 }).catch(() => {}); await wait(p, 800); }
+  // Entwickler-Hinweis „API-Schlüssel fehlt“ (nur in der Web-Version ohne Server)
+  await p.evaluate(() => {
+    for (const el of document.querySelectorAll('div')) if (el.children.length === 0 && /API-Schlüssel/.test(el.textContent)) {
+      let e = el; while (e && e.getBoundingClientRect().height < 50) e = e.parentElement; if (e) e.style.display = 'none';
+    }
+  });
+};
+
+// Aufnahme über das Chrome-Screencast-Protokoll: volle Pixeldichte (860×1864), echte Zeitstempel je Bild
+async function record(browser, name, rec, base) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rec-'));
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: SCALE, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+  await ctx.addInitScript(clock(rec.at ?? '2026-12-12T08:40:00+01:00'));
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => console.log(`  ${name}: ${e.message}`));
+  // Zustand übernehmen, dann die Zielseite frisch laden
+  // Zustand auf einer Seite ohne App-Code schreiben (sonst überschreibt die startende App ihn wieder)
+  await p.goto(URL0 + '/favicon.ico');
+  await p.evaluate((kv) => new Promise((res) => { const r = indexedDB.open('kleiderschrank', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); for (const [k, v] of Object.entries(kv)) t.objectStore('kv').put(v, k); t.oncomplete = () => res(); }; }), base.kv);
+  await p.goto(URL0 + (typeof rec.go === 'function' ? rec.go(base.state) : rec.go));
+  await p.addStyleTag({ content: CSS });
+  await wait(p, 4500);
+  await p.addStyleTag({ content: CSS });
+  await tidy(p);
+  const cdp = await ctx.newCDPSession(p);
+  const frames = [];
+  cdp.on('Page.screencastFrame', async (f) => {
+    frames.push({ t: f.metadata.timestamp, data: f.data });
+    await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+  });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: VW * SCALE, maxHeight: VH * SCALE, everyNthFrame: 1 });
+  const t0 = Date.now() / 1000;
+  await wait(p, 300);
+  await rec.act(p);
+  await wait(p, 300);
+  const t1 = Date.now() / 1000;
+  await cdp.send('Page.stopScreencast');
+  await ctx.close();
+  if (!frames.length) throw new Error('keine Bilder aufgenommen');
+  // Bilder mit ihrer Dauer zu konstanten 30 fps zusammensetzen (Screencast liefert nur bei Änderungen ein Bild)
+  let list = '';
+  frames.forEach((f, i) => {
+    const file = path.join(tmp, `f${String(i).padStart(5, '0')}.jpg`);
+    fs.writeFileSync(file, Buffer.from(f.data, 'base64'));
+    const next = i + 1 < frames.length ? frames[i + 1].t : Math.max(f.t + 0.04, frames[0].t + (t1 - t0));
+    list += `file '${file}'\nduration ${(next - f.t).toFixed(3)}\n`;
+  });
+  list += `file '${path.join(tmp, `f${String(frames.length - 1).padStart(5, '0')}.jpg`)}'\n`;
+  fs.writeFileSync(path.join(tmp, 'list.txt'), list);
+  fs.mkdirSync(OUT, { recursive: true });
+  const out = path.join(OUT, `${name}.mp4`);
+  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-vf', `scale=${VW * SCALE}:${VH * SCALE}:force_original_aspect_ratio=decrease,pad=${VW * SCALE}:${VH * SCALE}:(ow-iw)/2:(oh-ih)/2:white,fps=30`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '17', '-an', out]);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  return { out, seconds: t1 - t0, frames: frames.length };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const want = process.argv.slice(2);
+  const names = want.length ? want : Object.keys(RECS);
+  const browser = await chromium.launch();
+  const base = await prepare(browser, '2026-12-12T08:40:00+01:00');
+  for (const n of names) {
+    if (!RECS[n]) { console.log(`– ${n}: keine Web-Aufnahme (Handy, siehe README.md)`); continue; }
+    try { const r = await record(browser, n, RECS[n], base); console.log(`✓ ${n} (${r.seconds.toFixed(1)} s, ${r.frames} Bilder)`); } catch (e) { console.log(`✗ ${n}: ${e.message.split('\n')[0]}`); }
+  }
+  await browser.close();
+}
