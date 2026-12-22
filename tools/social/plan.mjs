@@ -9,15 +9,17 @@ import { TILLY } from '../../marketing/social/plan/tilly.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const out = path.join(root, 'marketing/social/plan');
 
-// Credit-Schätzung (Higgsfield Plus, Stand 21.12.2026; nach den ersten 3 Videos mit echten Werten ersetzen)
-// HappyWan: angenommen 5 Credits je angefangene 5 s Sprechzeit (≈ 14 Zeichen/s); Seedance 5-s-Clip 35; Nano Banana 0,5 je Bild.
-export const CREDITS = { tilly5s: 5, broll: 35, still: 0.5, carouselImage: 0.5, retry: 1.5 };
+// Credits, abgebucht am 22.12.2026 beim Testvideo V02 (1 Credit ≈ 3 Cent im Jahresabo Plus):
+// Seedance 2.0 Mini 720p 1 je Sekunde (mindestens 4 s), Seed Audio 1,9 je Sprechtext, Nano Banana 3 in 2K 0,75 je Bild.
+// Filmszenen ohne Sprache: ebenfalls Seedance 2.0 Mini, 5 s.
+export const CREDITS = { tillySecond: 1, voice: 1.9, broll: 5, still: 0.75, carouselImage: 0.75, retry: 1.5 };
 export const speechSeconds = (text) => Math.ceil(text.length / 14);
+const clipSeconds = (sc) => Math.min(15, Math.max(4, speechSeconds(sc.say ?? '')));
 const DAYS = { Mo: 0, Di: 1, Mi: 2, Do: 3, Fr: 4, Sa: 5, So: 6 };
 // Uhrzeit: werktags 17:00 (TikTok-Spitze nachmittags/abends, Instagram Di–Do 14–18 Uhr), Wochenende 11:00
 const TIME = { Mo: '17:00', Di: '17:00', Mi: '17:00', Do: '17:00', Fr: '16:00', Sa: '11:00', So: '11:00' };
 const PILLAR = { anprobe: 'Anprobe', schrank: 'Clueless/Heute', koffer: 'Koffer', zahlen: 'Zahlen/Ausmisten', funktion: 'Funktion' };
-const SRC = { app: 'App-Aufnahme', tilly: 'Tilly (HappyWan)', broll: 'KI-Clip (Seedance)', still: 'Standbild', card: 'Textkarte' };
+const SRC = { app: 'App-Aufnahme', tilly: 'Tilly im Bild (Seedance 2.0 Mini)', broll: 'KI-Clip (Seedance 2.0 Mini)', still: 'Standbild', card: 'Textkarte' };
 
 export function dateOf(v, start = START) {
   const d = new Date(start + 'T12:00:00Z');
@@ -27,11 +29,11 @@ export function dateOf(v, start = START) {
 export const timeOf = (v) => (videos.filter((x) => x.week === v.week && x.day === v.day).indexOf(v) === 1 ? '20:00' : TIME[v.day]);
 
 export function creditsOf(v) {
-  let c = v.format === 'tilly' ? Math.ceil(speechSeconds(tillyScript(v)) / 5) * CREDITS.tilly5s : 0;
-  for (const s of v.scenes) if (s.src === 'broll') c += CREDITS.broll; else if (s.src === 'still' && s.prompt) c += CREDITS.still;
-  return c;
+  let c = v.format === 'tilly' ? CREDITS.voice : 0;
+  for (const s of v.scenes) if (s.src === 'tilly') c += clipSeconds(s) * CREDITS.tillySecond; else if (s.src === 'broll') c += CREDITS.broll; else if (s.src === 'still' && s.prompt) c += CREDITS.still;
+  return Math.round(c * 100) / 100;
 }
-// Tilly spricht den ganzen Text in einem Stück; der Schnitt legt App-Bilder darüber (B-Roll über Ton).
+// Der ganze Text ist eine Sprachaufnahme; Tilly ist nur in ihren Szenen im Bild, sonst läuft die App.
 export const tillyScript = (v) => v.scenes.map((s) => s.say).filter(Boolean).join(' ');
 
 const de = (iso) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
@@ -45,7 +47,7 @@ function planMd() {
   s += `**${videos.length} Videos, ${carousels.length} Karussells, ${videos.filter((v) => v.format === 'tilly').length} davon mit Tilly.** `;
   s += `Säulen: ${Object.entries(PILLAR).map(([k, l]) => `${l} ${by(k)}`).join(', ')}.\n\n`;
   s += `Geschätzte Higgsfield-Credits: **${Math.round(tot)}**, mit Neuversuchen (×${CREDITS.retry}) **${Math.round(tot * CREDITS.retry)} von 1.200** (Plus). `;
-  s += `Annahmen in \`tools/social/plan.mjs\` (CREDITS), nach den ersten drei Videos mit echten Werten ersetzen. Rest: Vorrat für Monat 2 (Tilly-Clips verfallen nicht, Credits evtl. schon).\n\n`;
+  s += `Preise in \`tools/social/plan.mjs\` (CREDITS), am Testvideo V02 abgelesen.\n\n`;
   s += `Jedes Video geht auf TikTok und Instagram (Reel). Auf Instagram laufen Variante B und C des Hooks als Probe-Reels (nur Nicht-Follower).\n\n`;
   for (let w = 1; w <= Math.max(...videos.map((v) => v.week)); w++) {
     s += `## Woche ${w}\n\n| Datum | Zeit | Nr. | Säule | Art | Länge | Titel | Credits |\n|---|---|---|---|---|---|---|---|\n`;
@@ -72,7 +74,7 @@ function skripteMd() {
       const bild = sc.rec ? `\`${sc.rec}\`` : sc.prompt ? sc.prompt : '';
       s += `| ${i + 1} | ${SRC[sc.src]} | ${bild} | ${sc.text ?? ''} | ${sc.say ?? ''} |\n`;
     });
-    if (v.format === 'tilly') s += `\n**Higgsfield HappyWan, ein Stück (Tilly, ${TILLY.voice.short}):** „${tillyScript(v)}“\n`;
+    if (v.format === 'tilly') s += `\n**Sprachaufnahme, ein Stück (Seed Audio, Stimme ${TILLY.voice.name}):** „${tillyScript(v)}“\n`;
     s += `\n**Bildunterschrift:** ${v.caption}\n\n**Hashtags:** ${v.tags.join(' ')}  \n**Suchbegriffe (in Text + Bildunterschrift):** ${v.search.join(', ')}\n\n`;
   }
   s += `---\n\n# Karussells\n\n`;
@@ -86,14 +88,15 @@ function skripteMd() {
 function produktion() {
   const jobs = [];
   for (const v of videos) {
-    if (v.format === 'tilly') jobs.push({ video: v.id, kind: 'tilly', model: 'HappyWan', image: TILLY.referenceImage, voice: TILLY.voice.prompt, script: tillyScript(v), prompt: TILLY.scenePrompt, out: `marketing/social/produktion/${v.id}/tilly.mp4` });
+    if (v.format === 'tilly') jobs.push({ video: v.id, kind: 'voice', model: 'seed_audio', voiceId: TILLY.voice.id, script: tillyScript(v), out: `marketing/social/produktion/${v.id}/stimme.wav` });
     v.scenes.forEach((sc, i) => {
-      if (sc.src === 'broll') jobs.push({ video: v.id, kind: 'broll', model: 'Seedance', seconds: 5, aspect: '9:16', prompt: sc.prompt, out: `marketing/social/produktion/${v.id}/s${i + 1}.mp4` });
-      if (sc.src === 'still' && sc.prompt) jobs.push({ video: v.id, kind: 'still', model: 'Nano Banana', aspect: '9:16', prompt: sc.prompt, out: `marketing/social/produktion/${v.id}/s${i + 1}.png` });
+      if (sc.src === 'tilly') jobs.push({ video: v.id, kind: 'tilly', model: 'seedance_2_0_mini', resolution: '720p', seconds: clipSeconds(sc), aspect: '9:16', image: TILLY.referenceImage, script: sc.say ?? '', prompt: TILLY.scenePrompt, out: `marketing/social/produktion/${v.id}/s${i + 1}.mp4` });
+      if (sc.src === 'broll') jobs.push({ video: v.id, kind: 'broll', model: 'seedance_2_0_mini', seconds: 5, aspect: '9:16', prompt: sc.prompt, out: `marketing/social/produktion/${v.id}/s${i + 1}.mp4` });
+      if (sc.src === 'still' && sc.prompt) jobs.push({ video: v.id, kind: 'still', model: 'nano_banana_3', aspect: '9:16', prompt: sc.prompt, out: `marketing/social/produktion/${v.id}/s${i + 1}.png` });
     });
   }
   for (const k of carousels) if (!k.prompt.startsWith('App-Bilder')) {
-    for (const aspect of ['4:5', '9:16']) jobs.push({ video: k.id, kind: 'still', model: 'Nano Banana', aspect, prompt: k.prompt + ', viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos', out: `marketing/social/produktion/${k.id}/bg-${aspect.replace(':', 'x')}.png` });
+    for (const aspect of ['4:5', '9:16']) jobs.push({ video: k.id, kind: 'still', model: 'nano_banana_3', aspect, prompt: k.prompt + ', viel ruhige Fläche oben für Text, fotorealistisch, ohne Text, ohne Logos', out: `marketing/social/produktion/${k.id}/bg-${aspect.replace(':', 'x')}.png` });
   }
   return jobs;
 }

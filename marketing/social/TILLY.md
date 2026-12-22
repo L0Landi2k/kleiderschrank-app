@@ -10,13 +10,12 @@ Technische Angaben für Higgsfield stehen in `plan/tilly.mjs` (wird von `tools/s
 - Frau Ende 20, schulterlange, weich gewellte karamellbraune Haare, Mittelscheitel, Sommersprossen, braune Augen
 - Natürliches Make-up, kleine goldene Creolen
 - Funktions-Videos: cremefarbener Grobstrickpullover, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund
-- Referenzbilder: `tilly/tilly-portrait.png` (Hauptbild für HappyWan), `tilly-desk.png`, `tilly-wardrobe.png`
-- In Higgsfield einmal als Charakter (Soul ID) anlegen und für jedes Bild/Video wiederverwenden.
+- Referenzbilder: `tilly/tilly-wardrobe.png` (Startbild jeder Sprechszene), `tilly-portrait.png`, `tilly-desk.png`
 
 ## Stimme
 
 Warm, ruhig, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme.
-Einmal festlegen (Stimm-ID in Higgsfield notieren) und nie wechseln.
+Feste Stimme: „Nora“ (Seed Audio, ID in `plan/tilly.mjs`). Nie wechseln.
 
 ## Sprechen
 
@@ -31,9 +30,14 @@ Einmal festlegen (Stimm-ID in Higgsfield notieren) und nie wechseln.
 - Plattform-Schalter für KI-Inhalte immer an.
 - Erstes Video (V02) und Bio: „Tilly ist unsere KI-Stylistin.“
 
-## Ablauf in Higgsfield (je Video ein Stück)
+## Ablauf in Higgsfield
 
-1. HappyWan (Talking Avatar), Bild `tilly/tilly-portrait.png`, Format 9:16.
-2. Text = „Higgsfield HappyWan, ein Stück“ aus `plan/SKRIPTE.md` (ganzer Sprechtext am Stück).
-3. Ergebnis speichern als `produktion/<Nr>/tilly.mp4`. Der Schnitt legt App-Aufnahmen über die passenden Sätze.
-4. Prüfen: Lippen synchron, keine Verformungen an Händen/Zähnen, Stimme gleich. Sonst einmal neu erzeugen.
+1. Ganzen Sprechtext als eine Aufnahme erzeugen (`seed_audio`, Stimme Nora), lange Pausen kürzen → `produktion/<Nr>/stimme.wav`.
+2. Wortzeiten mit Whisper messen und Szenen- und Wortbeginn in `takt.json` schreiben.
+3. Nur erste und letzte Szene mit Tilly im Bild: `seedance_2_0_mini`, 720p, Startbild `tilly-wardrobe.png`, der passende
+   Tonausschnitt als `audio_references` → `s<n>.mp4`. Das Modell spricht den Text neu und nuschelt dabei, deshalb nutzt der
+   Schnitt immer die Originalaufnahme. Die Abweichung der Wortzeiten lag beim Testvideo meist unter 0,15 s.
+4. Prüfen: Wortzeiten von Clip und Aufnahme vergleichen, Hände und Zähne ansehen. Sonst einmal neu erzeugen.
+
+Verworfen: Intone (384 Credits für 21 s in 1080p), Wan 2.7 (10 Credits je 4 s, zoomt ungefragt heran), Seedance 2.6 Flash
+(6 Credits je 4 s, nicht sichtbar besser).

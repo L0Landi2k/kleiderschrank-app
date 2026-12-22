@@ -3,17 +3,20 @@
 export const TILLY = {
   name: 'Tilly',
   role: 'KI-Stylistin von Tuckly',
-  // Referenzbild für HappyWan (Talking Avatar) und Soul-ID/Charakter in Higgsfield
-  referenceImage: 'marketing/social/tilly/tilly-portrait.png',
+  // Startbild jeder Sprechszene
+  referenceImage: 'marketing/social/tilly/tilly-wardrobe.png',
   look:
     'Frau Ende 20, schulterlange, weich gewellte karamellbraune Haare mit Mittelscheitel, Sommersprossen, braune Augen, ' +
     'natürliches Make-up, kleine goldene Creolen, cremefarbener Grobstrickpullover, heller Raum mit Tageslicht, warme Creme-Töne',
   voice: {
+    // Voreingestellte Stimme in Higgsfield (seed_audio, speech_rate 6); „KI“ als „K.I.“ schreiben, sonst klingt es wie „Kie“
+    name: 'Nora',
+    id: 'd081b915-6623-4a44-bacf-80d0f1c90a03',
     short: 'warm, ruhig, deutsch ohne Dialekt, etwas schneller als Vorlesetempo',
     prompt: 'Weibliche Stimme, Ende 20, warm und freundlich, klares Hochdeutsch ohne Dialekt, natürliches Gesprächstempo, lächelnd gesprochen, keine Werbestimme',
   },
   scenePrompt:
-    'Die Frau aus dem Referenzbild spricht direkt in die Handykamera, Brustbild, 9:16 hochkant, ruhige natürliche Gestik, ' +
+    'Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, ' +
     'heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild',
   rules: [
     'Sagt im ersten Video und in jeder Bio klar, dass sie eine KI ist; jedes Video trägt „KI-generiert“.',

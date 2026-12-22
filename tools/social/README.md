@@ -16,26 +16,27 @@ node tools/social/render.mjs V02 --draft         # mit Platzhaltern, um Takt und
 
 1. **Plan:** `videos.mjs` ändern, `plan.mjs` laufen lassen.
 2. **Higgsfield:** Aufträge aus `marketing/social/plan/produktion.json` über den Higgsfield-Connector abarbeiten
-   (Tilly-Stücke mit HappyWan, KI-Clips mit Seedance, Bilder mit Nano Banana) und unter `out` speichern.
-3. **App-Aufnahmen:** `record.mjs` für alles, was die Web-App ohne KI zeigen kann (Demo-Schrank, Uhr 12.12.2026).
-   Den Rest nimmt man auf dem Handy auf (Liste unten), Hochformat, ohne Benachrichtigungen, und legt die Datei als
-   `marketing/social/produktion/_app/<name>.mp4` ab. Bilder (`.png`) gehen auch, sie stehen dann still.
+   (Stimme, Tilly-Szenen, KI-Clips, Bilder) und unter `out` speichern. Ablauf für Tilly: `marketing/social/TILLY.md`.
+3. **App-Aufnahmen:** `record.mjs`, immer aus der Web-App. Andreas nimmt nichts selbst auf und seine Teile kommen nicht vor.
+   Aufnahmen mit `ad: true` nutzen den Werbe-Schrank (`werbeschrank/`): erzeugte Kleidung und fertige Anproben am fiktiven Model,
+   die der App als Schrank und Zwischenspeicher übergeben werden. Neue Looks dort als `look<n>.webp` und in `LOOKS` ergänzen.
 4. **Schnitt:** `render.mjs`. Hook A für den normalen Beitrag, B und C als Instagram-Probe-Reels.
 5. **Hochladen:** siehe MANAGER.md (Instagram-API bzw. TikTok-Planer). KI-Schalter der Plattform einschalten.
 
 ## Was `render.mjs` macht
 
-- 1080×1920, 30 fps, H.264 High + AAC, `faststart`, ohne Wasserzeichen.
+- 1080×1920, 30 fps, H.264 High + AAC, `faststart`, ohne Edit-Liste (verlangt Instagram), ohne Wasserzeichen.
 - App-Aufnahmen abgerundet auf Creme (`#F6F5F2`) unter dem Textbereich; Tilly/KI-Clips füllen das Bild.
-- Tilly-Videos: ein durchgehender Tilly-Ton, App-Szenen liegen darüber (Szenenlänge nach Anteil am Sprechtext).
-  Videos ohne Tilly bleiben stumm: Ton/Musik in TikTok bzw. Instagram wählen (Musik nie einbrennen).
+- Videos mit Stimme: `stimme.wav` läuft durch, `takt.json` (`scenes`, `end`, `words`) bestimmt Schnitte und Untertitel.
+  Videos ohne Stimme sind stumm; für Instagram brauchen sie noch Ton mit geklärten Rechten (keine Musikauswahl über die Schnittstelle).
 - Texte über libass (`fonts/`: DM Serif Display = Tuckly-Überschrift, Inter, beide SIL Open Font License):
   Hook groß oben (erste 2,4 s), Szenentext als Kasten, Untertitel aus dem Sprechtext, „KI-generiert“ oben links,
   sobald Tilly, ein KI-Clip oder ein KI-Bild vorkommt. Alles innerhalb der sicheren Zone (oben 140, unten 400, rechts 140 px).
 
-## Handy-Aufnahmen (brauchen KI-Ergebnis, Konto oder native Funktionen)
+## Noch zu bauende Szenen
 
-Mit dem Tuckly-Konto von Andreas (echter Schrank oder Demo-Schrank), Bildschirmaufnahme 5–10 s, ruhige Bewegungen.
+Diese Szenen brauchen ein KI-Ergebnis, ein Konto oder native Funktionen. Sie entstehen wie `ad-studio`: Ergebnis erzeugen,
+der Web-App als Zustand übergeben, aufnehmen. Was die Web-App gar nicht zeigen kann (Teilen-Menü, Kalender), im Skript ersetzen.
 
 | Name | Was zeigen | Videos |
 |---|---|---|
@@ -45,7 +46,7 @@ Mit dem Tuckly-Konto von Andreas (echter Schrank oder Demo-Schrank), Bildschirma
 | `shop-tryon-a/-b/-c` | drei Jacken nacheinander angezogen (je 3 s) | V04, V33 |
 | `share-from-shop` | Shop-App → Teilen → Tuckly → Anprobe startet | V10, V36 |
 | `extension-send` | Laptop: Rechtsklick „An Tuckly senden“ (Bildschirmaufnahme am PC) | V17 |
-| `add-photo` / `add-result` | Teil fotografieren → Erkennung → Produktbild | V02, V09 |
+| `add-photo` / `add-result` | Teil fotografieren → Erkennung → Produktbild | V09 |
 | `group-photo` / `group-select` | Gruppenfoto mit mehreren Teilen → Teile auswählen | V28 |
 | `studio-tryon` | Studio: Kombi wählen → „Echt anziehen“ → Foto | V03, V16, V21 |
 | `shelf` / `archive` | Profil → Rotation: Ladenhüter, ein Teil aussortieren | V12 |
@@ -56,4 +57,4 @@ Mit dem Tuckly-Konto von Andreas (echter Schrank oder Demo-Schrank), Bildschirma
 | `child`, `child-growth` | Kinderprofil, Mitwachsen | V34 |
 | `season` | Saisonwechsel-Hinweis im Schrank | V35 |
 
-`trip-new` und `trip` gibt es auch aus der Web-App (leere Koffer-Seite); mit echter Reise wirkt das Handy besser.
+`trip-new` und `trip` gibt es schon als leere Koffer-Seite; für die Videos fehlt eine Beispielreise.

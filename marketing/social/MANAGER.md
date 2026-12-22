@@ -42,8 +42,8 @@ Werbung) und tippt Passwörter/Codes selbst. Claude erstellt, schneidet, plant, 
 |---|---|---|
 | So 18:00 | Auswertung der Woche (Zahlen holen, `auswertung/` schreiben, `ERKENNTNISSE.md` ergänzen) | Claude |
 | So 19:00 | Plan der nächsten Woche anpassen (`videos.mjs`), fehlendes Material listen | Claude |
-| Mo | Material erzeugen (Higgsfield über den Connector, App-Aufnahmen), alle Videos der Woche schneiden | Claude, Andreas gibt Credits frei |
-| Mo | Vorschau an Andreas (fertige Videos + Bildunterschriften), Freigabe per Karte | Andreas |
+| Mo | Material erzeugen (Higgsfield über den Connector, App-Aufnahmen), alle Videos der Woche schneiden | Claude |
+| Mo | Vorschau an Andreas (fertige Videos + Bildunterschriften), Freigabe per Karte (nur in der Anfangszeit, Ziel ist der Betrieb ohne Bestätigung) | Andreas |
 | Mo–So | Veröffentlichen zu den Zeiten aus `PLAN.md` | Claude (API bzw. geplanter Beitrag) |
 | täglich 21:00 | Kommentare lesen; Fragen beantworten Claude-Entwürfe, Andreas gibt frei | Claude + Andreas |
 
@@ -73,8 +73,9 @@ Teilen je 1.000 Aufrufe, Speichern je 1.000, neue Follower, Profilaufrufe; App-I
 4. **Zahlen:** TikTok Studio und Instagram-Insights (später Windsor.ai-Connector oder offizielle APIs); App-Seite über
    Kennzahlen-Bericht (`/v1/admin/metrics`) und Store-Kampagnenlinks (Play `utm_source=tiktok|instagram`, App Store `ct=`).
 
-## Kosten (Higgsfield Plus, Test 1 Monat)
+## Kosten (Higgsfield Plus, Jahresabo, 1.200 Credits im Monat)
 
-Plan-Schätzung in `plan/PLAN.md` (Annahmen in `tools/social/plan.mjs`, `CREDITS`). Nach den ersten drei Tilly-Videos
-die echten Credits eintragen und `node tools/social/plan.mjs` neu laufen lassen. Ziel: < 1,50 € je fertigem Video,
-< 0,50 € je 1.000 Aufrufe.
+1 Credit ≈ 3 Cent. Abgebucht beim Testvideo V02 (22.12.2026): 10,65 Credits (Stimme 1,9, zwei Tilly-Szenen je 4, ein Bild 0,75),
+dazu einmalig 10,5 für den Werbe-Schrank. Schätzung für den ganzen Plan in `plan/PLAN.md`, Preise in `tools/social/plan.mjs`
+(`CREDITS`). Bilder über Higgsfield statt direkt über Google: gleiches Modell, gleiche Qualität, etwa halber Preis.
+Ziel: < 1,50 € je fertigem Video, < 0,50 € je 1.000 Aufrufe.

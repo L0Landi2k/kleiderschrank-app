@@ -5,8 +5,8 @@
 //   node tools/social/record.mjs today recap  → nur diese
 //
 // Ergebnis: marketing/social/produktion/_app/<name>.mp4 (860×1864, 30 fps, ohne Ton).
-// Szenen mit KI-Ergebnis (Shop-Anprobe, Foto erkennen, Stil-Chat) oder nativen Funktionen (Teilen, Kalender) nimmt
-// man auf dem Handy auf (Bildschirmaufnahme) und legt sie unter demselben Namen ab: Liste in README.md.
+// Szenen mit KI-Ergebnis (`ad`, `tryOn`) bekommen Kleidung und Anproben aus werbeschrank/ als Zustand übergeben.
+// Noch fehlende Szenen: Liste in README.md.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +18,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const L = require('../screenshots/lib.js');
 const seed = require('../screenshots/seed.js');
+import { applyWardrobe, tryOnState, weatherState } from './werbeschrank/schrank.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(here, '../../marketing/social/produktion/_app');
@@ -57,20 +58,24 @@ export const RECS = {
   week: { go: '/week', act: async (p) => { await wait(p, 1500); await scroll(p, 700, 2400); await wait(p, 900); } },
   'week-fill': { go: '/week', act: async (p) => { await scroll(p, 300, 900); await wait(p, 2200); } },
   'style-page': { go: '/style', act: async (p) => { await wait(p, 1400); await scroll(p, 900, 2800); await wait(p, 900); } },
-  // Ladenhüter: Demo-Teile sind alle frisch getragen → Liste leer; echte Aufnahme vom Handy (README)
+  // Ladenhüter: Demo-Teile sind alle frisch getragen → Liste leer; braucht noch einen eigenen Zustand (README)
   shelf: { go: '/shelf', act: async (p) => { await wait(p, 1500); await scroll(p, 500, 1800); await wait(p, 900); } },
   plans: { go: '/plans', act: async (p) => { await wait(p, 1500); await scroll(p, 900, 2800); await wait(p, 900); } },
   value: { go: '/profile', act: async (p) => { await wait(p, 2200); await scroll(p, 300, 1000); await wait(p, 900); } },
   'garment-detail': { go: (s) => '/garment/' + s.garments.find((g) => g.name.startsWith('Cremefarbene Tweed')).id, act: async (p) => { await wait(p, 1500); await scroll(p, 800, 2400); await wait(p, 900); } },
   'garment-outfits': { go: (s) => '/garment/' + s.garments.find((g) => g.name.startsWith('Cremefarbene Tweed')).id, act: async (p) => { await p.getByText(/Outfits mit|Kombinieren/).first().scrollIntoViewIfNeeded().catch(() => {}); await wait(p, 600); await scroll(p, 400, 1400); await wait(p, 1500); } },
   'trip-new': { go: '/trip/new', act: async (p) => { await wait(p, 1500); await scroll(p, 500, 1800); await wait(p, 900); } },
+  // Werbe-Schrank (`ad`): erzeugte Teile und fiktives Model statt Demo-Schrank
+  'ad-wardrobe': { ad: true, go: '/', act: async (p) => { await tap(p, 'tab-index', 1500); await scroll(p, 420, 1800); await wait(p, 500); } },
+  'ad-today': { ad: true, go: '/today', act: async (p) => { await wait(p, 1200); await scroll(p, 200, 900); await wait(p, 1500); } },
+  'ad-studio': { ad: true, tryOn: true, go: '/studio', pre: async (p) => { await tap(p, 'studio-tab-shoes'); await swipeNext(p, 1); await tap(p, 'studio-tab-bottoms'); await swipeNext(p, 1); await tap(p, 'studio-tab-tops'); await swipeNext(p, 1); await tap(p, 'studio-tryon-toggle', 1500); }, act: async (p) => { await wait(p, 1000); await swipeNext(p, 1, 1200); await tap(p, 'studio-tab-bottoms', 300); await swipeNext(p, 1, 1800); } },
   trip: { go: '/trip', act: async (p) => { await wait(p, 1500); await scroll(p, 600, 2000); await wait(p, 900); } },
 };
 
 // Uhr im Browser fest (wie die Store-Screenshots), damit Wetter, Saison und Tagebuch zum Demo-Schrank passen
 const clock = (iso) => `(()=>{const D=Date;const off=D.parse('${iso}')-D.now();globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off)}static now(){return D.now()+off}}})()`;
 
-async function prepare(browser, at) {
+async function prepare(browser, at, ad = false) {
   // Einmal anlegen: Einwilligung, Demo-Schrank mit Trage-Historie, Tour gesehen
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   await ctx.addInitScript(clock(at));
@@ -81,11 +86,15 @@ async function prepare(browser, at) {
   const now = Date.parse(at);
   await L.setKV(p, 'consent-v1', JSON.stringify({ state: { version: 1, acceptedAt: now, bodyPhotoAt: now, crashReports: false, usageStats: false }, version: 1 }));
   const j = JSON.parse(await L.getKV(p, 'wardrobe-v1'));
-  j.state = seed(j.state);
+  j.state = ad ? applyWardrobe(seed(j.state), now) : seed(j.state);
   j.state.profile = { ...(j.state.profile ?? {}), tourSeen: true };
   // Nie getragene Teile seit Juni 2026 im Schrank → Ladenhüter-Liste ist gefüllt
-  for (const g of j.state.garments) if (!g.lastWornAt) g.createdAt = Date.parse('2026-06-01T10:00:00Z');
+  if (!ad) for (const g of j.state.garments) if (!g.lastWornAt) g.createdAt = Date.parse('2026-06-01T10:00:00Z');
   await L.setKV(p, 'wardrobe-v1', JSON.stringify(j));
+  if (ad) {
+    await L.setKV(p, 'tryon-v1', JSON.stringify(tryOnState(now)));
+    await L.setKV(p, 'weather-v1', JSON.stringify(weatherState(now)));
+  }
   const kv = {};
   for (const k of await L.keys(p)) kv[k] = await L.getKV(p, k);
   await ctx.close();
@@ -109,6 +118,14 @@ async function record(browser, name, rec, base) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rec-'));
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: SCALE, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   await ctx.addInitScript(clock(rec.at ?? '2026-12-12T08:40:00+01:00'));
+  if (rec.tryOn) {
+    // Anprobe-Schalter im Studio freigeben; Bilder kommen aus dem Zwischenspeicher, echte Aufrufe sind gesperrt
+    await ctx.addInitScript(() => {
+      localStorage.setItem('gemini_api_key', 'nur-aufnahme');
+      const f = globalThis.fetch;
+      globalThis.fetch = (u, o) => (String(u?.url ?? u).includes('generativelanguage') ? new Promise(() => {}) : f(u, o));
+    });
+  }
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.log(`  ${name}: ${e.message}`));
   // Zustand übernehmen, dann die Zielseite frisch laden
@@ -119,7 +136,9 @@ async function record(browser, name, rec, base) {
   await p.addStyleTag({ content: CSS });
   await wait(p, 4500);
   await p.addStyleTag({ content: CSS });
+  if (rec.ad) await p.addStyleTag({ content: '[data-testid="habit-card"]{display:none!important}' });
   await tidy(p);
+  if (rec.pre) await rec.pre(p);
   const cdp = await ctx.newCDPSession(p);
   const frames = [];
   cdp.on('Page.screencastFrame', async (f) => {
@@ -156,10 +175,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const want = process.argv.slice(2);
   const names = want.length ? want : Object.keys(RECS);
   const browser = await chromium.launch();
-  const base = await prepare(browser, '2026-12-12T08:40:00+01:00');
+  const at = '2026-12-12T08:40:00+01:00';
+  const bases = {};
   for (const n of names) {
-    if (!RECS[n]) { console.log(`– ${n}: keine Web-Aufnahme (Handy, siehe README.md)`); continue; }
-    try { const r = await record(browser, n, RECS[n], base); console.log(`✓ ${n} (${r.seconds.toFixed(1)} s, ${r.frames} Bilder)`); } catch (e) { console.log(`✗ ${n}: ${e.message.split('\n')[0]}`); }
+    if (!RECS[n]) { console.log(`– ${n}: noch keine Aufnahme (siehe README.md)`); continue; }
+    try { const ad = !!RECS[n].ad; bases[ad] ??= await prepare(browser, at, ad); const r = await record(browser, n, RECS[n], bases[ad]); console.log(`✓ ${n} (${r.seconds.toFixed(1)} s, ${r.frames} Bilder)`); } catch (e) { console.log(`✗ ${n}: ${e.message.split('\n')[0]}`); }
   }
   await browser.close();
 }
