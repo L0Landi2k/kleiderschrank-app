@@ -18,14 +18,14 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const L = require('../screenshots/lib.js');
 const seed = require('../screenshots/seed.js');
-import { applyWardrobe, tryOnState, weatherState } from './werbeschrank/schrank.mjs';
+import { applyWardrobe, applyWearLog, shopPage, shopState, tryOnState, weatherState } from './werbeschrank/schrank.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(here, '../../marketing/social/produktion/_app');
 const URL0 = process.env.SHOT_URL || 'http://localhost:8090';
 const VW = 430, VH = 932, SCALE = 2;
 // Hinweiskarten, die im Video nur ablenken (wie bei den Store-Screenshots)
-const HIDE = ['notice-open-profile', 'notice-api-key', 'season-swap', 'setup-card', 'style-quiz-teaser', 'tryon-hint', 'today-connection', 'studio-connection'];
+const HIDE = ['notice-open-profile', 'notice-api-key', 'season-swap', 'setup-card', 'style-quiz-teaser', 'tryon-hint', 'today-connection', 'studio-connection', 'recap-value'];
 const CSS = HIDE.map((t) => `[data-testid="${t}"]`).join(',') + '{display:none!important}';
 
 // Kleine Bausteine für flüssige Bewegungen
@@ -37,6 +37,9 @@ async function scroll(p, dy, ms = 1600, x = VW / 2, y = VH / 2) {
   for (let i = 0; i < steps; i++) { await p.mouse.wheel(0, dy / steps); await wait(p, 16); }
 }
 const swipeNext = async (p, n, ms = 1100) => { for (let i = 0; i < n; i++) await tap(p, 'swipe-next', ms); };
+
+// Seite einmal öffnen und zurück: Bilder sind dann geladen, der Wechsel in der Aufnahme bleibt ohne leeres Bild
+const warmUp = async (p, id) => { await tap(p, id, 2000); await tap(p, 'shop-result-back', 1200); };
 
 // Aufnahmen: Name = `rec` in videos.mjs. `at` = Uhrzeit im Browser, `go` = Startseite, `act` = Ablauf
 export const RECS = {
@@ -66,16 +69,31 @@ export const RECS = {
   'garment-outfits': { go: (s) => '/garment/' + s.garments.find((g) => g.name.startsWith('Cremefarbene Tweed')).id, act: async (p) => { await p.getByText(/Outfits mit|Kombinieren/).first().scrollIntoViewIfNeeded().catch(() => {}); await wait(p, 600); await scroll(p, 400, 1400); await wait(p, 1500); } },
   'trip-new': { go: '/trip/new', act: async (p) => { await wait(p, 1500); await scroll(p, 500, 1800); await wait(p, 900); } },
   // Werbe-Schrank (`ad`): erzeugte Teile und fiktives Model statt Demo-Schrank
-  'ad-wardrobe': { ad: true, go: '/', act: async (p) => { await tap(p, 'tab-index', 1500); await scroll(p, 420, 1800); await wait(p, 500); } },
+  'ad-wardrobe': { ad: true, go: '/', pre: (p) => tap(p, 'tab-index', 1500), act: async (p) => { await wait(p, 900); await scroll(p, 420, 1800); await wait(p, 500); } },
   'ad-today': { ad: true, go: '/today', act: async (p) => { await wait(p, 1200); await scroll(p, 200, 900); await wait(p, 1500); } },
   'ad-studio': { ad: true, tryOn: true, go: '/studio', pre: async (p) => { await tap(p, 'studio-tab-shoes'); await swipeNext(p, 1); await tap(p, 'studio-tab-bottoms'); await swipeNext(p, 1); await tap(p, 'studio-tab-tops'); await swipeNext(p, 1); await tap(p, 'studio-tryon-toggle', 1500); }, act: async (p) => { await wait(p, 1000); await swipeNext(p, 1, 1200); await tap(p, 'studio-tab-bottoms', 300); await swipeNext(p, 1, 1800); } },
+  'ad-shop-page': { ad: true, html: shopPage, act: async (p) => {
+    await wait(p, 700); await scroll(p, 90, 700); await wait(p, 300);
+    // Screenshot: kurzer Blitz, dann die kleine Vorschau unten links wie auf dem Handy
+    await p.evaluate(() => { document.getElementById('flash').animate([{ opacity: 0 }, { opacity: 0.95 }, { opacity: 0 }], { duration: 420 }); setTimeout(() => { document.getElementById('thumb').style.opacity = 1; }, 260); });
+    await wait(p, 1600);
+  } },
+  'ad-shop-result': { ad: true, shop: ['kleid'], go: '/shop', pre: (p) => warmUp(p, 'shop-item-kleid'), act: async (p) => { await wait(p, 900); await tap(p, 'shop-item-kleid', 2600); } },
+  'ad-shop-verdict': { ad: true, shop: ['kleid'], go: '/shop/kleid', act: async (p) => { await wait(p, 300); await scroll(p, 560, 1300); await wait(p, 1800); } },
+  'ad-shop-a': { ad: true, shop: ['jacke-a', 'jacke-b', 'jacke-c'], go: '/shop', pre: (p) => warmUp(p, 'shop-item-jacke-a'), act: async (p) => { await wait(p, 1500); await tap(p, 'shop-item-jacke-a', 2800); } },
+  'ad-shop-b': { ad: true, shop: ['jacke-a', 'jacke-b', 'jacke-c'], go: '/shop/jacke-b', act: async (p) => { await wait(p, 1000); await scroll(p, 110, 1200); await wait(p, 800); } },
+  'ad-shop-c': { ad: true, shop: ['jacke-a', 'jacke-b', 'jacke-c'], go: '/shop/jacke-c', act: async (p) => { await wait(p, 1000); await scroll(p, 110, 1200); await wait(p, 800); } },
+  'ad-stats': { ad: true, log: true, at: '2027-01-08T17:00:00+01:00', go: '/diary', pre: async (p) => { await p.locator('[data-testid="usage-card"]').evaluate((e) => e.scrollIntoView({ block: 'center' })); await wait(p, 500); }, act: async (p) => { await wait(p, 900); await scroll(p, 260, 1500); await wait(p, 500); } },
+  'ad-shelf': { ad: true, log: true, at: '2027-01-08T17:00:00+01:00', go: '/shelf', act: async (p) => { await wait(p, 900); await scroll(p, 120, 900); await wait(p, 800); } },
+  'ad-recap': { ad: true, log: true, at: '2027-01-08T17:00:00+01:00', go: '/recap/2026-12', act: async (p) => { await wait(p, 2200); await scroll(p, 260, 1600); await wait(p, 1500); } },
+  'ad-recap-top': { ad: true, log: true, at: '2027-01-08T17:00:00+01:00', go: '/recap/2026-12', pre: async (p) => { await scroll(p, 260, 300); }, act: async (p) => { await wait(p, 900); await scroll(p, 420, 1800); await wait(p, 1500); } },
   trip: { go: '/trip', act: async (p) => { await wait(p, 1500); await scroll(p, 600, 2000); await wait(p, 900); } },
 };
 
 // Uhr im Browser fest (wie die Store-Screenshots), damit Wetter, Saison und Tagebuch zum Demo-Schrank passen
 const clock = (iso) => `(()=>{const D=Date;const off=D.parse('${iso}')-D.now();globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off)}static now(){return D.now()+off}}})()`;
 
-async function prepare(browser, at, ad = false) {
+async function prepare(browser, at, ad = false, log = false) {
   // Einmal anlegen: Einwilligung, Demo-Schrank mit Trage-Historie, Tour gesehen
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   await ctx.addInitScript(clock(at));
@@ -87,6 +105,7 @@ async function prepare(browser, at, ad = false) {
   await L.setKV(p, 'consent-v1', JSON.stringify({ state: { version: 1, acceptedAt: now, bodyPhotoAt: now, crashReports: false, usageStats: false }, version: 1 }));
   const j = JSON.parse(await L.getKV(p, 'wardrobe-v1'));
   j.state = ad ? applyWardrobe(seed(j.state), now) : seed(j.state);
+  if (log) applyWearLog(j.state);
   j.state.profile = { ...(j.state.profile ?? {}), tourSeen: true };
   // Nie getragene Teile seit Juni 2026 im Schrank → Ladenhüter-Liste ist gefüllt
   if (!ad) for (const g of j.state.garments) if (!g.lastWornAt) g.createdAt = Date.parse('2026-06-01T10:00:00Z');
@@ -118,6 +137,15 @@ async function record(browser, name, rec, base) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rec-'));
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: SCALE, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   await ctx.addInitScript(clock(rec.at ?? '2026-12-12T08:40:00+01:00'));
+  if (rec.shop) {
+    // Shop-Anprobe braucht beide Zugänge; das Ergebnis liegt schon im Zustand, echte Aufrufe sind gesperrt
+    await ctx.addInitScript(() => {
+      localStorage.setItem('anthropic_api_key', 'nur-aufnahme');
+      localStorage.setItem('gemini_api_key', 'nur-aufnahme');
+      const f = globalThis.fetch;
+      globalThis.fetch = (u, o) => (/generativelanguage|anthropic/.test(String(u?.url ?? u)) ? new Promise(() => {}) : f(u, o));
+    });
+  }
   if (rec.tryOn) {
     // Anprobe-Schalter im Studio freigeben; Bilder kommen aus dem Zwischenspeicher, echte Aufrufe sind gesperrt
     await ctx.addInitScript(() => {
@@ -128,16 +156,21 @@ async function record(browser, name, rec, base) {
   }
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.log(`  ${name}: ${e.message}`));
-  // Zustand übernehmen, dann die Zielseite frisch laden
-  // Zustand auf einer Seite ohne App-Code schreiben (sonst überschreibt die startende App ihn wieder)
-  await p.goto(URL0 + '/favicon.ico');
-  await p.evaluate((kv) => new Promise((res) => { const r = indexedDB.open('kleiderschrank', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); for (const [k, v] of Object.entries(kv)) t.objectStore('kv').put(v, k); t.oncomplete = () => res(); }; }), base.kv);
-  await p.goto(URL0 + (typeof rec.go === 'function' ? rec.go(base.state) : rec.go));
-  await p.addStyleTag({ content: CSS });
-  await wait(p, 4500);
-  await p.addStyleTag({ content: CSS });
-  if (rec.ad) await p.addStyleTag({ content: '[data-testid="habit-card"]{display:none!important}' });
-  await tidy(p);
+  if (rec.html) {
+    await p.setContent(rec.html());
+    await wait(p, 800);
+  } else {
+    // Zustand übernehmen, dann die Zielseite frisch laden
+    // Zustand auf einer Seite ohne App-Code schreiben (sonst überschreibt die startende App ihn wieder)
+    await p.goto(URL0 + '/favicon.ico');
+    await p.evaluate((kv) => new Promise((res) => { const r = indexedDB.open('kleiderschrank', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); for (const [k, v] of Object.entries(kv)) t.objectStore('kv').put(v, k); t.oncomplete = () => res(); }; }), rec.shop ? { ...base.kv, 'shop-tryon-v1': JSON.stringify(shopState(Date.parse(rec.at ?? '2026-12-12T08:40:00+01:00'), rec.shop)) } : base.kv);
+    await p.goto(URL0 + (typeof rec.go === 'function' ? rec.go(base.state) : rec.go));
+    await p.addStyleTag({ content: CSS });
+    await wait(p, 4500);
+    await p.addStyleTag({ content: CSS });
+    if (rec.ad) await p.addStyleTag({ content: '[data-testid="habit-card"]{display:none!important}' });
+    await tidy(p);
+  }
   if (rec.pre) await rec.pre(p);
   const cdp = await ctx.newCDPSession(p);
   const frames = [];
@@ -179,7 +212,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const bases = {};
   for (const n of names) {
     if (!RECS[n]) { console.log(`– ${n}: noch keine Aufnahme (siehe README.md)`); continue; }
-    try { const ad = !!RECS[n].ad; bases[ad] ??= await prepare(browser, at, ad); const r = await record(browser, n, RECS[n], bases[ad]); console.log(`✓ ${n} (${r.seconds.toFixed(1)} s, ${r.frames} Bilder)`); } catch (e) { console.log(`✗ ${n}: ${e.message.split('\n')[0]}`); }
+    try { const { ad = false, log = false } = RECS[n], key = `${ad}|${log}`; bases[key] ??= await prepare(browser, RECS[n].at && log ? RECS[n].at : at, ad, log); const r = await record(browser, n, RECS[n], bases[key]); console.log(`✓ ${n} (${r.seconds.toFixed(1)} s, ${r.frames} Bilder)`); } catch (e) { console.log(`✗ ${n}: ${e.message.split('\n')[0]}`); }
   }
   await browser.close();
 }

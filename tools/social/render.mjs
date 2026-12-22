@@ -29,6 +29,7 @@ const BG = '0xF6F5F2'; // theme canvas
 const SAFE = { top: 140, bottom: 400, right: 140 };
 // App-Szenen: Überschrift und Untertitel stehen über dem Handy, damit nichts die App verdeckt
 const PHONE_TOP = 440;
+const CARD_IMG_TOP = 480;
 
 const ff = (args) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: ['ignore', 'inherit', 'inherit'] });
 const find = (dir, base, exts) => exts.map((e) => path.join(dir, `${base}.${e}`)).find((f) => fs.existsSync(f));
@@ -90,7 +91,17 @@ function renderScene(v, sc, i, tm, tmp, draft) {
   const enc = ['-t', d, '-r', String(FPS), '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-an', out];
   const fill = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1`;
   const isImg = (f) => IMG.includes(path.extname(f).slice(1).toLowerCase());
-  if (sc.src === 'card' || (!src && draft)) {
+  if (sc.src === 'card' && sc.images) {
+    // Schlusskarte mit Bildern aus dem Werbe-Schrank (1 groß oder 2–3 nebeneinander) unter dem Text
+    const n = sc.images.length, w = n === 1 ? 760 : Math.floor((940 - (n - 1) * 24) / n) & ~1, h = Math.round(w * (n === 1 ? 4 / 3 : sc.cutout ? 1.8 : 2.6)) & ~1;
+    const mask = roundedMask(tmp, w, h, 40), x0 = Math.round((W - n * w - (n - 1) * 24) / 2);
+    let g = '';
+    sc.images.forEach((_, k) => {
+      const plate = sc.cutout ? `color=0xEFEDE8:s=${w}x${h}:r=${FPS}[p${k}];[${k + 2}:v]format=rgba,scale=${w - 60}:${h - 80}:force_original_aspect_ratio=decrease[f${k}];[p${k}][f${k}]overlay=(W-w)/2:(H-h)/2:shortest=1` : `[${k + 2}:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`;
+      g += `[1:v]format=gray[m${k}];${plate},format=rgba[i${k}];[i${k}][m${k}]alphamerge[c${k}];[${k ? `o${k - 1}` : '0:v'}][c${k}]overlay=${x0 + k * (w + 24)}:${CARD_IMG_TOP}[o${k}];`;
+    });
+    ff(['-f', 'lavfi', '-i', `color=${BG}:s=${W}x${H}:r=${FPS}`, '-loop', '1', '-i', mask, ...sc.images.flatMap((f) => ['-loop', '1', '-i', path.join(here, 'werbeschrank', `${f}.webp`)]), '-filter_complex', g.slice(0, -1), '-map', `[o${n - 1}]`, ...enc]);
+  } else if (sc.src === 'card' || (!src && draft)) {
     ff(['-f', 'lavfi', '-i', `color=${BG}:s=${W}x${H}:r=${FPS}`, ...enc]);
   } else if (!src) {
     throw new Error(`${v.id}: Material fehlt für Szene ${i + 1} (${sc.src}${sc.rec ? ' ' + sc.rec : ''})`);
@@ -161,7 +172,7 @@ function ass(v, tm, hook, aiLabel, words) {
   s += '\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n';
   const ev = (a, b, name, t, mv = 0) => {
     // Über dem Handy ist Platz für eine Zeile (Szenentext) bzw. zwei kleinere (Hook)
-    const px = name === 'HeadDark' ? (t.length > 34 ? 70 : Math.min(92, Math.floor((92 * 30) / t.length))) : 0;
+    const px = name === 'HeadDark' ? (t.length > 34 ? 70 : Math.min(92, Math.floor((92 * 26) / t.length))) : 0;
     const fs_ = px ? `{\\fs${px}}` : ''; 
     // Weicher Schatten als eigene Lage darunter, die Schrift selbst bleibt gestochen scharf
     if (name.endsWith('Light')) s += `Dialogue: 0,${ts(a)},${ts(b)},${name},,0,0,0,,{\\1c&H101010&\\1a&H50&\\blur9}${esc(t)}\n`;
@@ -173,7 +184,7 @@ function ass(v, tm, hook, aiLabel, words) {
   ev(0, hookEnd, `Head${tone(0)}`, hook);
   v.scenes.forEach((sc, i) => {
     const { start, dur } = tm[i];
-    if (sc.src === 'card') ev(start, start + dur, 'Card', sc.text ?? '');
+    if (sc.src === 'card') ev(start, start + dur, sc.images ? 'HeadDark' : 'Card', sc.text ?? '');
     else if (sc.text) ev(Math.max(start, i === 0 ? hookEnd : start), start + dur, `Head${tone(i)}`, sc.text);
     if (sc.say && !words) {
       const parts = wrapSay(sc.say), per = dur / parts.reduce((n, p) => n + p.length, 0);
@@ -195,7 +206,8 @@ export function render(v, { hook = 'A', draft = false } = {}) {
   try {
     const parts = v.scenes.map((sc, i) => renderScene(v, sc, i, tm[i], tmp, draft));
     fs.writeFileSync(path.join(tmp, 'list.txt'), parts.map((p) => `file '${p}'`).join('\n'));
-    const aiLabel = v.scenes.some((s) => s.src === 'tilly' || s.src === 'broll' || (s.src === 'still' && s.prompt));
+    // Auch reine App-Videos: Stimme, Kleidung und Model im Werbe-Schrank sind erzeugt
+    const aiLabel = !!voice || v.scenes.some((s) => s.src === 'tilly' || s.src === 'broll' || (s.src === 'still' && s.prompt));
     const hookText = v.hooks['ABC'.indexOf(hook)];
     fs.writeFileSync(path.join(tmp, 'text.ass'), ass(v, tm, hookText, aiLabel, voice?.words));
     fs.mkdirSync(OUT, { recursive: true });

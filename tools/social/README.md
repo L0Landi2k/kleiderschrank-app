@@ -35,15 +35,15 @@ node tools/social/render.mjs V02 --draft         # mit Platzhaltern, um Takt und
 
 ## Noch zu bauende Szenen
 
+Schon gebaut mit dem Werbe-Schrank (`record.mjs`): `ad-shop-page` (erfundener Shop), `ad-shop-result`, `ad-shop-verdict`,
+`ad-shop-a/-b/-c`, `ad-stats`, `ad-shelf`, `ad-recap`, `ad-recap-top`. Schlusskarten zeigen Bilder aus `werbeschrank/`
+über `images: ['look7']` (freigestellte Teile zusätzlich `cutout: true`).
+
 Diese Szenen brauchen ein KI-Ergebnis, ein Konto oder native Funktionen. Sie entstehen wie `ad-studio`: Ergebnis erzeugen,
 der Web-App als Zustand übergeben, aufnehmen. Was die Web-App gar nicht zeigen kann (Teilen-Menü, Kalender), im Skript ersetzen.
 
 | Name | Was zeigen | Videos |
 |---|---|---|
-| `shop-screenshot` | Shop-Produktseite (Screenshot) in Tuckly → Shop-Anprobe öffnen | V01, V07, V13, V24, V27 |
-| `shop-tryon-result` | Ergebnis der Shop-Anprobe (Teil am Modell) | V01, V07, V10, V13, V17, V27, V30, V36 |
-| `shop-verdict` | Urteil: kombinierbar mit …, Ähnliches im Schrank | V01, V07, V13, V24, V30 |
-| `shop-tryon-a/-b/-c` | drei Jacken nacheinander angezogen (je 3 s) | V04, V33 |
 | `share-from-shop` | Shop-App → Teilen → Tuckly → Anprobe startet | V10, V36 |
 | `extension-send` | Laptop: Rechtsklick „An Tuckly senden“ (Bildschirmaufnahme am PC) | V17 |
 | `add-photo` / `add-result` | Teil fotografieren → Erkennung → Produktbild | V09 |

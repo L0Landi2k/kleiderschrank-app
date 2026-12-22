@@ -1,5 +1,14 @@
 [
   {
+    "video": "V01",
+    "kind": "voice",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Kleid im Shop gesehen, aber du bist nicht sicher? Mach einen Screenshot, und Tuckly zieht es deinem Modell an. Dazu siehst du, was aus deinem Schrank dazu passt. Erst anprobieren, dann kaufen.\"",
+    "script": "Kleid im Shop gesehen, aber du bist nicht sicher? Mach einen Screenshot, und Tuckly zieht es deinem Modell an. Dazu siehst du, was aus deinem Schrank dazu passt. Erst anprobieren, dann kaufen.",
+    "out": "marketing/social/produktion/V01/stimme.wav"
+  },
+  {
     "video": "V02",
     "kind": "voice",
     "model": "seed_audio_1_5",
@@ -42,6 +51,15 @@
   },
   {
     "video": "V03",
+    "kind": "voice",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Erinnerst du dich an den Kleiderschrank aus Clueless? Den gibt es jetzt wirklich, mit deinen eigenen Sachen. Oberteil wischen, Hose wischen, und an einem Modell ansehen. Wer hätte ihn damals auch gewollt?\"",
+    "script": "Erinnerst du dich an den Kleiderschrank aus Clueless? Den gibt es jetzt wirklich, mit deinen eigenen Sachen. Oberteil wischen, Hose wischen, und an einem Modell ansehen. Wer hätte ihn damals auch gewollt?",
+    "out": "marketing/social/produktion/V03/stimme.wav"
+  },
+  {
+    "video": "V03",
     "kind": "broll",
     "model": "seedance_2_0_mini",
     "seconds": 5,
@@ -50,37 +68,30 @@
     "out": "marketing/social/produktion/V03/s1.mp4"
   },
   {
+    "video": "V04",
+    "kind": "voice",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Drei Jacken, eine Entscheidung. A, die schwarze Lederjacke. B, die olivgrüne Steppjacke. Oder C, die cremefarbene Bouclé-Jacke. Welche würdest du nehmen?\"",
+    "script": "Drei Jacken, eine Entscheidung. A, die schwarze Lederjacke. B, die olivgrüne Steppjacke. Oder C, die cremefarbene Bouclé-Jacke. Welche würdest du nehmen?",
+    "out": "marketing/social/produktion/V04/stimme.wav"
+  },
+  {
     "video": "V05",
     "kind": "voice",
     "model": "seed_audio_1_5",
     "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
-    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.\"",
-    "script": "Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele, sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.\"",
+    "script": "Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele, sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.",
     "out": "marketing/social/produktion/V05/stimme.wav"
   },
   {
     "video": "V05",
-    "kind": "tilly",
-    "model": "seedance_2_0_mini",
-    "resolution": "720p",
-    "seconds": 5,
+    "kind": "still",
+    "model": "nano_banana_3",
     "aspect": "9:16",
-    "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank.",
-    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V05/s1.mp4"
-  },
-  {
-    "video": "V05",
-    "kind": "tilly",
-    "model": "seedance_2_0_mini",
-    "resolution": "720p",
-    "seconds": 5,
-    "aspect": "9:16",
-    "image": "marketing/social/tilly/tilly-wardrobe.png",
-    "script": "Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst.",
-    "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V05/s2.mp4"
+    "prompt": "Handyfoto: übervoller offener Kleiderschrank im hellen Schlafzimmer, dicht behängte Stange, hohe Pulloverstapel, keine Personen",
+    "out": "marketing/social/produktion/V05/s1.png"
   },
   {
     "video": "V05",
@@ -92,7 +103,16 @@
     "image": "marketing/social/tilly/tilly-wardrobe.png",
     "script": "Speicher dir das für dein Ausmisten.",
     "prompt": "Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild",
-    "out": "marketing/social/produktion/V05/s4.mp4"
+    "out": "marketing/social/produktion/V05/s5.mp4"
+  },
+  {
+    "video": "V06",
+    "kind": "voice",
+    "model": "seed_audio_1_5",
+    "reference": "944bead4-9c68-4db5-939e-cb6832e1a984",
+    "prompt": "Exakt dieselbe Sprecherin wie in @Audio 1, gleiche Stimme, gleiches Tempo, warm und natürlich, sagt: \"Was hast du im Dezember wirklich getragen? Tuckly zeigt dir jeden Monat deinen Rückblick. Dein Lieblingsteil, deine Farben, deine Outfits. Alles aus deinem Trage-Tagebuch. Was wäre dein Top-Teil?\"",
+    "script": "Was hast du im Dezember wirklich getragen? Tuckly zeigt dir jeden Monat deinen Rückblick. Dein Lieblingsteil, deine Farben, deine Outfits. Alles aus deinem Trage-Tagebuch. Was wäre dein Top-Teil?",
+    "out": "marketing/social/produktion/V06/stimme.wav"
   },
   {
     "video": "V08",

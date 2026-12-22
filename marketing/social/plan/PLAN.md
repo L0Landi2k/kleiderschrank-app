@@ -6,7 +6,7 @@ Start: 04.01.2027 (verschiebt sich, bis Tuckly öffentlich im Store ist: `START`
 
 **40 Videos, 12 Karussells, 14 davon mit Tilly.** Säulen: Anprobe 13, Clueless/Heute 8, Koffer 5, Zahlen/Ausmisten 6, Funktion 8.
 
-Geschätzte Higgsfield-Credits: **211**, mit Neuversuchen (×1.5) **316 von 1.200** (Plus). Preise in `tools/social/plan.mjs` (CREDITS), am Testvideo V02 abgelesen.
+Geschätzte Higgsfield-Credits: **212**, mit Neuversuchen (×1.5) **317 von 1.200** (Plus). Preise in `tools/social/plan.mjs` (CREDITS), am Testvideo V02 abgelesen.
 
 Jedes Video geht auf TikTok und Instagram (Reel). Auf Instagram laufen Variante B und C des Hooks als Probe-Reels (nur Nicht-Follower).
 
@@ -14,12 +14,12 @@ Jedes Video geht auf TikTok und Instagram (Reel). Auf Instagram laufen Variante 
 
 | Datum | Zeit | Nr. | Säule | Art | Länge | Titel | Credits |
 |---|---|---|---|---|---|---|---|
-| Mo 04.01.2027 | 17:00 | V01 | Anprobe | App | 14 s | Kleid anprobiert, ohne es zu kaufen | 0 |
+| Mo 04.01.2027 | 17:00 | V01 | Anprobe | App | 14 s | Kleid anprobiert, ohne es zu kaufen | 2.5 |
 | Di 05.01.2027 | 17:00 | V02 | Funktion | Tilly + App | 28 s | Tilly stellt sich vor: Was Tuckly kann | 11.25 |
-| Mi 06.01.2027 | 17:00 | V03 | Clueless/Heute | App | 18 s | Chers Schrank aus Clueless, in echt | 5 |
-| Do 07.01.2027 | 17:00 | V04 | Anprobe | App | 12 s | Drei Jacken, eine Entscheidung | 0 |
-| Fr 08.01.2027 | 16:00 | V05 | Zahlen/Ausmisten | Tilly + App | 22 s | 107 Teile im Schrank | 16.5 |
-| Sa 09.01.2027 | 11:00 | V06 | Zahlen/Ausmisten | App | 15 s | Mein Monatsrückblick | 0 |
+| Mi 06.01.2027 | 17:00 | V03 | Clueless/Heute | App | 18 s | Chers Schrank aus Clueless, in echt | 7.5 |
+| Do 07.01.2027 | 17:00 | V04 | Anprobe | App | 12 s | Drei Jacken, eine Entscheidung | 2.5 |
+| Fr 08.01.2027 | 16:00 | V05 | Zahlen/Ausmisten | Tilly + App | 22 s | 107 Teile im Schrank | 7.25 |
+| Sa 09.01.2027 | 11:00 | V06 | Zahlen/Ausmisten | App | 15 s | Mein Monatsrückblick | 2.5 |
 
 Karussell (Sa 11:00, Instagram + TikTok-Fotomodus): K01 5 Regeln fürs Ausmisten im Januar; K12 So funktioniert Tuckly in 5 Schritten
 

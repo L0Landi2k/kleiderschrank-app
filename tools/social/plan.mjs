@@ -29,7 +29,7 @@ export function dateOf(v, start = START) {
 export const timeOf = (v) => (videos.filter((x) => x.week === v.week && x.day === v.day).indexOf(v) === 1 ? '20:00' : TIME[v.day]);
 
 export function creditsOf(v) {
-  let c = v.format === 'tilly' ? CREDITS.voice : 0;
+  let c = tillyScript(v) ? CREDITS.voice : 0;
   for (const s of v.scenes) if (s.src === 'tilly') c += clipSeconds(s) * CREDITS.tillySecond; else if (s.src === 'broll') c += CREDITS.broll; else if (s.src === 'still' && s.prompt) c += CREDITS.still;
   return Math.round(c * 100) / 100;
 }
@@ -74,7 +74,7 @@ function skripteMd() {
       const bild = sc.rec ? `\`${sc.rec}\`` : sc.prompt ? sc.prompt : '';
       s += `| ${i + 1} | ${SRC[sc.src]} | ${bild} | ${sc.text ?? ''} | ${sc.say ?? ''} |\n`;
     });
-    if (v.format === 'tilly') s += `\n**Sprachaufnahme, ein Stück (Seed Audio 1.5, ${TILLY.voice.name}):** „${tillyScript(v)}“\n`;
+    if (tillyScript(v)) s += `\n**Sprachaufnahme, ein Stück (Seed Audio 1.5, ${TILLY.voice.name}):** „${tillyScript(v)}“\n`;
     s += `\n**Titel für YouTube Shorts:** ${v.title}  \n**Bildunterschrift:** ${v.caption}\n\n**Hashtags:** ${v.tags.join(' ')}  \n**Suchbegriffe (in Text + Bildunterschrift):** ${v.search.join(', ')}\n\n`;
   }
   s += `---\n\n# Karussells\n\n`;
@@ -88,7 +88,7 @@ function skripteMd() {
 function produktion() {
   const jobs = [];
   for (const v of videos) {
-    if (v.format === 'tilly') jobs.push({ video: v.id, kind: 'voice', model: TILLY.voice.model, reference: TILLY.voice.referenceJob, prompt: `${TILLY.voice.promptPrefix}"${tillyScript(v)}"`, script: tillyScript(v), out: `marketing/social/produktion/${v.id}/stimme.wav` });
+    if (tillyScript(v)) jobs.push({ video: v.id, kind: 'voice', model: TILLY.voice.model, reference: TILLY.voice.referenceJob, prompt: `${TILLY.voice.promptPrefix}"${tillyScript(v)}"`, script: tillyScript(v), out: `marketing/social/produktion/${v.id}/stimme.wav` });
     v.scenes.forEach((sc, i) => {
       if (sc.src === 'tilly') jobs.push({ video: v.id, kind: 'tilly', model: 'seedance_2_0_mini', resolution: '720p', seconds: clipSeconds(sc), aspect: '9:16', image: TILLY.referenceImage, script: sc.say ?? '', prompt: TILLY.scenePrompt, out: `marketing/social/produktion/${v.id}/s${i + 1}.mp4` });
       if (sc.src === 'broll') jobs.push({ video: v.id, kind: 'broll', model: 'seedance_2_0_mini', seconds: 5, aspect: '9:16', prompt: sc.prompt, out: `marketing/social/produktion/${v.id}/s${i + 1}.mp4` });

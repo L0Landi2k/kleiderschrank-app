@@ -61,3 +61,61 @@ export function weatherState(now) {
   const city = { name: 'Berlin', country: 'Deutschland', lat: 52.52, lon: 13.405 };
   return { state: { city, days: [day(0, 5, 0, 2), day(1, 4, -1, 3), day(2, 6, 1, 2)], fetchedAt: now, fetchedFor: '52.520,13.405', setupDismissed: true }, version: 1 };
 }
+
+/**
+ * Trage-Tagebuch Dezember 2026 für Rückblick und „Schrank in Zahlen“. Blazer und Sneaker bleiben liegen → Ladenhüter.
+ */
+export function applyWearLog(state) {
+  const combos = [['w1', 'w3', 'w2', 'w8', 'w10'], ['w11', 'w2', 'w8'], ['w3', 'w6', 'w12'], ['w1', 'w11', 'w4', 'w8', 'w10'], ['w3', 'w2', 'w8', 'w10']];
+  const log = [];
+  let k = 0;
+  for (let d = Date.UTC(2026, 11, 1); d <= Date.UTC(2027, 0, 8); d += 864e5) {
+    const day = new Date(d).toISOString().slice(0, 10);
+    if (['2026-12-06', '2026-12-13', '2026-12-25', '2027-01-01'].includes(day)) continue;
+    log.push({ id: `w_${day}`, date: day, garmentIds: combos[k++ % combos.length], occasion: 'casual' });
+  }
+  state.wearLog = log.reverse();
+  for (const g of state.garments) {
+    const mine = state.wearLog.filter((w) => w.garmentIds.includes(g.id));
+    g.createdAt = Date.parse('2026-08-20T10:00:00Z') - g.createdAt % 1000;
+    g.wearCount = mine.length;
+    if (mine.length) g.lastWornAt = mine[0].date;
+  }
+  return state;
+}
+
+// Shop-Teile (erzeugt, erfundener Shop) mit fertiger Anprobe. Zustand von `shop-tryon-v1` (ShopTryOn in src/services/shop/tryOn.ts).
+const piece = (o) => ({ pattern: 'solid', gender: 'women', fit: 'regular', brand: undefined, ...o });
+const SHOP = [
+  { id: 'kleid', look: 'look7', image: 's1', aspect: 440 / 900, price: 79.95, pairedIds: ['w8'],
+    fields: piece({ category: 'dresses', subcategory: 'Wickelkleid', name: 'Grünes Satin-Wickelkleid', colors: c('green', '#0F4A3A'), material: 'Satin', seasons: COLD, occasions: ['date', 'evening', 'business_casual'], formality: 4, styleTags: ['elegant', 'feminin'] }),
+    feedback: { verdict: 'addition', score: 8, headline: 'Ein festlicher Farbtupfer für deinen ruhigen Schrank', colors: 'Dunkelgrün passt gut zu Camel, Creme und Schwarz, also zu fast allem, was du hast.', style: 'Eleganter als deine Alltagsteile, mit Stiefeletten und Mantel aber sofort tragbar.', similarIds: [], combinable: 5 } },
+  { id: 'jacke-a', look: 'look8', image: 's2', aspect: 721 / 900, price: 149, pairedIds: ['w7', 'w2', 'w8'],
+    fields: piece({ category: 'outerwear', subcategory: 'Bikerjacke', name: 'Schwarze Lederjacke', colors: c('black', '#1B1B1B'), material: 'Leder', seasons: ['spring', 'autumn'], occasions: DAY, formality: 2, styleTags: ['lässig', 'klassisch'] }),
+    feedback: { verdict: 'match', score: 9, headline: 'Passt zu fast jedem Teil im Schrank', colors: 'Schwarz greift Tasche und Stiefeletten auf.', style: 'Lässiger Gegenpol zu Mantel und Blazer.', similarIds: [], combinable: 6 } },
+  { id: 'jacke-b', look: 'look9', image: 's3', aspect: 754 / 900, price: 89.95, pairedIds: ['w7', 'w2', 'w8'],
+    fields: piece({ category: 'outerwear', subcategory: 'Steppjacke', name: 'Olivgrüne Steppjacke', colors: c('olive', '#5B6038'), material: 'Polyester', seasons: COLD, occasions: ['casual'], formality: 1, styleTags: ['sportlich', 'lässig'] }),
+    feedback: { verdict: 'exotic', score: 6, headline: 'Praktisch, aber sportlicher als dein Stil', colors: 'Oliv passt zu Creme und Denim.', style: 'Sportlicher als der Rest deines Schranks.', similarIds: [], combinable: 5 } },
+  { id: 'jacke-c', look: 'look10', image: 's4', aspect: 700 / 800, price: 119, pairedIds: ['w7', 'w2', 'w8'],
+    fields: piece({ category: 'outerwear', subcategory: 'Bouclé-Jacke', name: 'Cremefarbene Bouclé-Jacke', colors: c('cream', '#EDE3D0'), material: 'Bouclé', seasons: ['spring', 'autumn', 'winter'], occasions: SMART, formality: 3, styleTags: ['elegant', 'klassisch'] }),
+    feedback: { verdict: 'match', score: 9, headline: 'Trifft deinen klassischen Stil', colors: 'Creme passt zu Denim, Schwarz und Bordeaux.', style: 'Elegant und trotzdem alltagstauglich.', similarIds: [], combinable: 7 } },
+];
+
+/** `only`: Kennungen der gewünschten Anproben. */
+export function shopState(now, only) {
+  const items = SHOP.filter((s) => only.includes(s.id)).map((s, i) => ({
+    id: s.id, createdAt: now - 60000 * (i + 1), screenshotUri: dataUri(s.image), imageUri: dataUri(s.image), aspect: s.aspect,
+    product: { name: s.fields.name, price: s.price, currency: 'EUR' }, fields: s.fields, feedback: s.feedback, pairedIds: s.pairedIds, tryOnUri: dataUri(s.look), status: 'done',
+  }));
+  return { state: { items }, version: 1 };
+}
+
+/** Produktseite eines erfundenen Shops (keine echte Marke), für „Screenshot aus dem Online-Shop“. */
+export const shopPage = () => `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>
+*{box-sizing:border-box;margin:0}body{font-family:Inter,system-ui,sans-serif;color:#1c1c1c;background:#fff;padding-top:52px}
+header{position:fixed;top:0;left:0;right:0;height:56px;background:#fff;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:22px;z-index:2}
+header b{font-size:16px;letter-spacing:.14em;font-weight:600}.img{width:100%;height:560px;object-fit:contain;background:#fff;display:block}
+main{padding:18px}h1{font-size:21px;font-weight:600}.p{font-size:19px;margin:6px 0 18px}.s{display:flex;gap:10px;margin:10px 0 20px}.s span{border:1px solid #ccc;border-radius:6px;padding:11px 16px;font-size:15px}.s .on{border:2px solid #1c1c1c}
+button{width:100%;height:52px;border:0;border-radius:6px;background:#1c1c1c;color:#fff;font:600 16px Inter,system-ui}.d{color:#666;font-size:15px;line-height:1.5;margin-top:18px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;z-index:5;pointer-events:none}#thumb{position:fixed;left:18px;bottom:24px;width:120px;border:4px solid #fff;border-radius:14px;box-shadow:0 8px 30px #0005;opacity:0;z-index:4;background:#fff;transition:opacity .2s}
+</style><header><span>☰</span><b>ONLINE-SHOP</b><span>♡</span></header><img class="img" src="${dataUri('s1-shop')}"><main><h1>Satin-Wickelkleid, Dunkelgrün</h1><p class="p">79,95 €</p><div class="s"><span>XS</span><span>S</span><span class="on">M</span><span>L</span></div><button>In den Warenkorb</button><p class="d">Midikleid mit V-Ausschnitt, langen Ärmeln und Bindegürtel.</p><div style="height:300px"></div></main><img id="thumb" src="${dataUri('s1-shop')}"><div id="flash"></div>`;

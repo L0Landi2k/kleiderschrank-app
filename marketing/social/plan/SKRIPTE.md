@@ -8,20 +8,22 @@ Legende Quelle: App-Aufnahme, Tilly im Bild (Seedance 2.0 Mini), KI-Clip (Seedan
 
 ## V01 · Kleid anprobiert, ohne es zu kaufen
 
-Mo 04.01.2027, 17:00 · Anprobe · nur App · ca. 14 s · 0 Credits
+Mo 04.01.2027, 17:00 · Anprobe · nur App · ca. 14 s · 2.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: Ich hab dieses Kleid nie gekauft. Trotzdem anprobiert.
+- A: Dieses Kleid ist nicht gekauft. Nur anprobiert.
 - B: Erst anprobieren, dann kaufen. Vom Sofa aus.
 - C: Rücksendung gespart in 10 Sekunden
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | App-Aufnahme | `shop-screenshot` | Screenshot aus dem Online-Shop |  |
-| 2 | App-Aufnahme | `shop-tryon-result` | Tuckly zieht es dir an |  |
-| 3 | App-Aufnahme | `shop-verdict` | und sagt, was in deinem Schrank dazu passt |  |
-| 4 | Textkarte |  | Tuckly. Kostenlos im App Store und bei Google Play |  |
+| 1 | App-Aufnahme | `ad-shop-page` | Screenshot aus dem Shop | Kleid im Shop gesehen, aber du bist nicht sicher? |
+| 2 | App-Aufnahme | `ad-shop-result` | Tuckly zieht es an | Mach einen Screenshot, und Tuckly zieht es deinem Modell an. |
+| 3 | App-Aufnahme | `ad-shop-verdict` | Passt es zu deinem Schrank? | Dazu siehst du, was aus deinem Schrank dazu passt. |
+| 4 | Textkarte |  | Jetzt mit Tuckly testen | Erst anprobieren, dann kaufen. |
+
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Kleid im Shop gesehen, aber du bist nicht sicher? Mach einen Screenshot, und Tuckly zieht es deinem Modell an. Dazu siehst du, was aus deinem Schrank dazu passt. Erst anprobieren, dann kaufen.“
 
 **Titel für YouTube Shorts:** Kleid anprobiert, ohne es zu kaufen  
 **Bildunterschrift:** Screenshot rein, anprobiert, entschieden. Tuckly zieht dir Teile aus Online-Shops virtuell an und zeigt, was du schon dazu hast. Schick das der Freundin, die alles zurückschickt.
@@ -62,7 +64,7 @@ Di 05.01.2027, 17:00 · Funktion · Tilly + App · ca. 28 s · 11.25 Credits
 
 ## V03 · Chers Schrank aus Clueless, in echt
 
-Mi 06.01.2027, 17:00 · Clueless/Heute · nur App · ca. 18 s · 5 Credits
+Mi 06.01.2027, 17:00 · Clueless/Heute · nur App · ca. 18 s · 7.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
@@ -72,11 +74,12 @@ Mi 06.01.2027, 17:00 · Clueless/Heute · nur App · ca. 18 s · 5 Credits
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | KI-Clip (Seedance 2.0 Mini) | Begehbarer Kleiderschrank im 90er-Stil, Kamerafahrt auf ein leuchtendes Display, warme Farben, keine Personen, keine Logos | Erinnerst du dich? |  |
-| 2 | App-Aufnahme | `wardrobe-scroll` | Dein ganzer Schrank als Katalog |  |
-| 3 | App-Aufnahme | `studio-swipe` | Oberteil wischen, Hose wischen |  |
-| 4 | App-Aufnahme | `studio-tryon` | Anziehen |  |
-| 5 | Textkarte |  | Tuckly · Link im Profil |  |
+| 1 | KI-Clip (Seedance 2.0 Mini) | Begehbarer Kleiderschrank im 90er-Stil, Kamerafahrt auf ein leuchtendes Display, warme Farben, keine Personen, keine Logos | Erinnerst du dich? | Erinnerst du dich an den Kleiderschrank aus Clueless? |
+| 2 | App-Aufnahme | `ad-wardrobe` | Dein Schrank als Katalog | Den gibt es jetzt wirklich, mit deinen eigenen Sachen. |
+| 3 | App-Aufnahme | `ad-studio` | Wischen und kombinieren | Oberteil wischen, Hose wischen, und an einem Modell ansehen. |
+| 4 | Textkarte |  | Tuckly · Link im Profil | Wer hätte ihn damals auch gewollt? |
+
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Erinnerst du dich an den Kleiderschrank aus Clueless? Den gibt es jetzt wirklich, mit deinen eigenen Sachen. Oberteil wischen, Hose wischen, und an einem Modell ansehen. Wer hätte ihn damals auch gewollt?“
 
 **Titel für YouTube Shorts:** Chers Schrank aus Clueless, in echt  
 **Bildunterschrift:** Der Clueless-Schrank, nur mit deinen eigenen Sachen. Durchwischen, kombinieren, an einem Modell ansehen. Wer hätte ihn damals auch gewollt?
@@ -88,20 +91,22 @@ Mi 06.01.2027, 17:00 · Clueless/Heute · nur App · ca. 18 s · 5 Credits
 
 ## V04 · Drei Jacken, eine Entscheidung
 
-Do 07.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
+Do 07.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 2.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: Welche Jacke? Ich hab alle drei anprobiert, ohne zu bestellen.
+- A: Drei Jacken anprobiert, keine bestellt.
 - B: Stop. Nicht alle drei bestellen.
 - C: A, B oder C? Kommentier.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | App-Aufnahme | `shop-tryon-a` | A |  |
-| 2 | App-Aufnahme | `shop-tryon-b` | B |  |
-| 3 | App-Aufnahme | `shop-tryon-c` | C |  |
-| 4 | Textkarte |  | Welche würdest du nehmen? A, B oder C |  |
+| 1 | App-Aufnahme | `ad-shop-a` | A: Lederjacke | Drei Jacken, eine Entscheidung. A, die schwarze Lederjacke. |
+| 2 | App-Aufnahme | `ad-shop-b` | B: Steppjacke | B, die olivgrüne Steppjacke. |
+| 3 | App-Aufnahme | `ad-shop-c` | C: Bouclé-Jacke | Oder C, die cremefarbene Bouclé-Jacke. |
+| 4 | Textkarte |  | A, B oder C? | Welche würdest du nehmen? |
+
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Drei Jacken, eine Entscheidung. A, die schwarze Lederjacke. B, die olivgrüne Steppjacke. Oder C, die cremefarbene Bouclé-Jacke. Welche würdest du nehmen?“
 
 **Titel für YouTube Shorts:** Drei Jacken, eine Entscheidung  
 **Bildunterschrift:** Drei Jacken aus dem Shop, virtuell anprobiert mit Tuckly. Welche nimmst du? Antwort in die Kommentare.
@@ -113,22 +118,23 @@ Do 07.01.2027, 17:00 · Anprobe · nur App · ca. 12 s · 0 Credits
 
 ## V05 · 107 Teile im Schrank
 
-Fr 08.01.2027, 16:00 · Zahlen/Ausmisten · Tilly + App · ca. 22 s · 16.5 Credits
+Fr 08.01.2027, 16:00 · Zahlen/Ausmisten · Tilly + App · ca. 22 s · 7.25 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: 107 Teile hat eine Frau im Schnitt im Schrank. Wie viele trägst du?
+- A: 107 Teile im Schrank. Wie viele trägst du?
 - B: Rate mal, wie viele Teile in deinem Schrank hängen.
 - C: Ausmisten im Januar? Erst zählen.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | Tilly im Bild (Seedance 2.0 Mini) |  | 107 Teile (Greenpeace 2022) | Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. |
-| 2 | Tilly im Bild (Seedance 2.0 Mini) |  | Welche trägst du wirklich? | Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. |
-| 3 | App-Aufnahme | `stats` | Schrank in Zahlen | Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. |
-| 4 | Tilly im Bild (Seedance 2.0 Mini) |  | Speichern fürs Ausmisten | Speicher dir das für dein Ausmisten. |
+| 1 | Standbild | Handyfoto: übervoller offener Kleiderschrank im hellen Schlafzimmer, dicht behängte Stange, hohe Pulloverstapel, keine Personen | 107 Teile (Greenpeace 2022) | Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. |
+| 2 | App-Aufnahme | `ad-wardrobe` | Welche trägst du wirklich? | Die Frage ist nicht, wie viele, sondern welche du wirklich trägst. |
+| 3 | App-Aufnahme | `ad-stats` | Dein Schrank in Zahlen | Tuckly zählt mit, was du trägst, |
+| 4 | App-Aufnahme | `ad-shelf` | Deine Ladenhüter | und zeigt dir deine Ladenhüter. |
+| 5 | Tilly im Bild (Seedance 2.0 Mini) |  | Speichern fürs Ausmisten | Speicher dir das für dein Ausmisten. |
 
-**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele. Sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.“
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Frauen in Deutschland haben im Schnitt 107 Kleidungsstücke im Schrank. Die Frage ist nicht, wie viele, sondern welche du wirklich trägst. Tuckly zählt mit, was du trägst, und zeigt dir deine Ladenhüter. Speicher dir das für dein Ausmisten.“
 
 **Titel für YouTube Shorts:** 107 Teile im Schrank  
 **Bildunterschrift:** 107 Teile im Schnitt (Greenpeace-Umfrage 2022). Tuckly zeigt dir, welche du wirklich trägst und welche nur hängen. Wie viele schätzt du bei dir?
@@ -140,22 +146,24 @@ Fr 08.01.2027, 16:00 · Zahlen/Ausmisten · Tilly + App · ca. 22 s · 16.5 Cred
 
 ## V06 · Mein Monatsrückblick
 
-Sa 09.01.2027, 11:00 · Zahlen/Ausmisten · nur App · ca. 15 s · 0 Credits
+Sa 09.01.2027, 11:00 · Zahlen/Ausmisten · nur App · ca. 15 s · 2.5 Credits
 
 **Hooks** (erste 2 Sekunden, groß im Bild)
 
-- A: Spotify Wrapped, aber für deinen Kleiderschrank.
+- A: Dein Dezember im Kleiderschrank.
 - B: Was du im Dezember wirklich getragen hast.
 - C: Dein Kleiderschrank hat einen Jahresrückblick.
 
 | # | Quelle | Bild | Text im Bild | Sprechtext |
 |---|---|---|---|---|
-| 1 | App-Aufnahme | `recap` | Dein Monat in Outfits |  |
-| 2 | App-Aufnahme | `recap-top` | Lieblingsteil, Serie, Farben |  |
-| 3 | Textkarte |  | Tuckly rechnet es aus deinem Trage-Tagebuch |  |
+| 1 | App-Aufnahme | `ad-recap` | Dein Monat in Outfits | Was hast du im Dezember wirklich getragen? Tuckly zeigt dir jeden Monat deinen Rückblick. |
+| 2 | App-Aufnahme | `ad-recap-top` | Lieblingsteil und Farben | Dein Lieblingsteil, deine Farben, deine Outfits. |
+| 3 | Textkarte |  | Dein Trage-Tagebuch | Alles aus deinem Trage-Tagebuch. Was wäre dein Top-Teil? |
+
+**Sprachaufnahme, ein Stück (Seed Audio 1.5, Stimme 9):** „Was hast du im Dezember wirklich getragen? Tuckly zeigt dir jeden Monat deinen Rückblick. Dein Lieblingsteil, deine Farben, deine Outfits. Alles aus deinem Trage-Tagebuch. Was wäre dein Top-Teil?“
 
 **Titel für YouTube Shorts:** Mein Monatsrückblick  
-**Bildunterschrift:** Wrapped für den Kleiderschrank: Tuckly zeigt jeden Monat, was du getragen hast, deine Lieblingsteile und Farben. Was wäre dein Top-Teil?
+**Bildunterschrift:** Monatsrückblick für den Kleiderschrank: Tuckly zeigt jeden Monat, was du getragen hast, deine Lieblingsteile und Farben. Was wäre dein Top-Teil?
 
 **Hashtags:** #tuckly #ausmisten #kleiderschrank #nachhaltigemode #capsulewardrobe  
 **Suchbegriffe (in Text + Bildunterschrift):** Outfit Tagebuch App, Kleiderschrank Rückblick
