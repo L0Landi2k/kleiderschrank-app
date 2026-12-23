@@ -1,4 +1,4 @@
-# Tuckly Kennzahlen (2026-12-22 18:26 UTC)
+# Tuckly Kennzahlen (2026-12-23 11:29 UTC)
 
 ## ✅ Alles im Rahmen
 
@@ -24,7 +24,7 @@ Keine Schwelle überschritten (oder noch zu wenig Daten für eine Aussage).
 | Kostenkonto-Treffer (30 Tage, davon zahlend) | 0 (0) |
 | Einladungen 30 Tage (angenommen / bezahlt) | 0 (0 / 0) |
 
-Nicht mitgezählt: 32 Test- und Altkonten (KI-Kosten bisher 17,95 €) und Testkäufe. Gezählt wird ab 2026-12-23.
+Nicht mitgezählt: 34 Test- und Altkonten (KI-Kosten bisher 17,95 €) und Testkäufe. Gezählt wird ab 2026-12-23.
 
 ## Trichter (Konten der letzten 30 Tage)
 
@@ -52,6 +52,7 @@ Nicht mitgezählt: 32 Test- und Altkonten (KI-Kosten bisher 17,95 €) und Testk
 
 | Tag | gesamt | kostenlos | Probe | zahlend |
 |---|---:|---:|---:|---:|
+| 2026-12-23 | 0 | 0 | 0 | 0 |
 | 2026-12-22 | 0 | 0 | 0 | 0 |
 | 2026-12-21 | 0 | 0 | 0 | 0 |
 | 2026-12-20 | 0 | 0 | 0 | 0 |
@@ -65,6 +66,5 @@ Nicht mitgezählt: 32 Test- und Altkonten (KI-Kosten bisher 17,95 €) und Testk
 | 2026-12-12 | 0 | 0 | 0 | 0 |
 | 2026-12-11 | 0 | 0 | 0 | 0 |
 | 2026-12-10 | 0 | 0 | 0 | 0 |
-| 2026-12-09 | 0 | 0 | 0 | 0 |
 
 _Anonym gezählt auf dem eigenen Server (keine Werbe-Tracker). Schwellen: src/domain/metrics.ts._
