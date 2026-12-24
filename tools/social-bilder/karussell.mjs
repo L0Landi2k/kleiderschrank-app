@@ -18,6 +18,7 @@ const css = `${schrift('DMSerif', 'DMSerifDisplay-Regular.ttf', 400)}${schrift('
 *{box-sizing:border-box;margin:0}body{width:1080px;height:1350px;background:#F5F4F1;color:#141414;font:600 38px/1.4 Inter;position:relative;overflow:hidden}
 .marke{font-size:30px;font-weight:700;color:#8A6A3B}h1{font:400 88px/1.06 DMSerif;margin:14px 0 20px;text-wrap:balance}.text{text-wrap:balance}
 .kopf{position:absolute;left:80px;right:80px;top:80px}.fuss{position:absolute;left:80px;right:80px;bottom:52px;display:flex;justify-content:space-between;font-size:26px;color:#6B6862}
+.ki{position:absolute;left:80px;top:40px;font-size:26px;line-height:1;color:rgba(128,122,116,.75)}.ki.dunkel{color:rgba(50,45,40,.65)}.ki.hell{color:rgba(255,255,255,.65);text-shadow:0 1px 8px rgba(0,0,0,.45)}
 .foto{position:absolute;inset:0;overflow:hidden}.foto img{width:100%;height:100%;object-fit:cover}
 .foto+.unten{position:absolute;left:0;right:0;bottom:0;padding:260px 80px 130px;color:#fff;background:linear-gradient(transparent,rgba(15,12,8,.62) 38%,rgba(15,12,8,.86))}
 .unten .marke{color:#F0D9AE}.hell{color:#EDE8DF}
@@ -28,8 +29,8 @@ ol{list-style:none;padding:0;margin:56px 0;counter-reset:n}li{counter-increment:
 function folie(f, n, von) {
   const text = `<p class="marke">${f.marke}</p><h1>${f.titel}</h1>`;
   const unter = `<p class="text">${f.text}</p>`;
-  const ki = f.art === 'liste' ? '' : 'KI-generiert';
-  const fuss = `<div class="fuss ${f.art === 'foto' ? 'hell' : ''}"><span>Tuckly</span><span>${ki}</span><span>${n}/${von}</span></div>`;
+  const ki = f.art === 'liste' ? '' : `<div class="ki ${f.art !== 'foto' ? '' : f.hellerGrund ? 'dunkel' : 'hell'}">KI-generiert</div>`;
+  const fuss = `<div class="fuss ${f.art === 'foto' ? 'hell' : ''}"><span>Tuckly</span><span>${n}/${von}</span></div>${ki}`;
   if (f.art === 'foto') {
     const stil = `object-position:${f.lage};transform:scale(${f.zoom ?? 1});transform-origin:${f.lage}`;
     return `<div class="foto"><img src="${bild(f.bild)}" style="${stil}"></div><div class="unten">${text}${unter}</div>${fuss}`;
