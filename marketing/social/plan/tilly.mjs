@@ -22,7 +22,7 @@ export const TILLY = {
     'Die Frau aus dem Startbild spricht direkt in die Handykamera, Lippen genau zur Tonaufnahme, ruhige natürliche Gestik, kein Handy in der Hand, ' +
     'heller Raum mit Tageslicht, Kleiderstange unscharf im Hintergrund, keine Logos, kein Text im Bild',
   rules: [
-    'Heißt „Tilly, unsere Stylistin“; jedes Video trägt durchgehend sichtbar „KI-generiert“, dazu der Plattform-Schalter. Gibt sich nie als echter Mensch aus.',
+    'Heißt „Tilly, unsere Stylistin“; jedes Video trägt durchgehend lesbar, aber dezent „KI-generiert“ (oben links), dazu der Plattform-Schalter. Gibt sich nie als echter Mensch aus.',
     'Erzählt nie eigene Erlebnisse („ich habe gekauft“, „mein Freund“) und gibt sich nie als Nutzerin aus.',
     'Zeigt nur Funktionen, die live sind; Zahlen nur mit Quelle in der Bildunterschrift.',
     'Duzt, kurze Sätze, kein Englisch-Mix, keine Superlative ohne Beleg („die beste App“).',

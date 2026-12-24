@@ -167,8 +167,9 @@ function ass(v, tm, hook, aiLabel, words) {
   s += st('SayLight', 'Inter', 66, '&H00FFFFFF', 1, 2, 90, SAFE.bottom + 40);
   s += st('SayDark', 'Inter SemiBold', 50, '&H00606468', 0, 8, 60, 330);
   s += st('Card', 'DM Serif Display', 104, '&H00141414', 0, 5, 90, 0);
-  s += st('LabelLight', 'Inter SemiBold', 32, '&H18FFFFFF', 0, 8, 60, 125);
-  s += st('LabelDark', 'Inter SemiBold', 32, '&H00747A80', 0, 8, 60, 125);
+  // KI-Hinweis: klein und halb durchsichtig oben links, aber durchgehend und lesbar (Regel: marketing/social/TILLY.md)
+  s += st('LabelLight', 'Inter SemiBold', 26, '&H59FFFFFF', 0, 7, 60, 148);
+  s += st('LabelDark', 'Inter SemiBold', 26, '&H40747A80', 0, 7, 60, 148);
   s += '\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n';
   const ev = (a, b, name, t, mv = 0) => {
     // Über dem Handy ist Platz für eine Zeile (Szenentext) bzw. zwei kleinere (Hook)

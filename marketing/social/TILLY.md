@@ -41,7 +41,9 @@ Test am 22.12.2026: mit der Regel 8 von 8 Bildern richtig (4× 1K, 4× 2K).
 
 ## Kennzeichnung
 
-- Im Bild oben durchgehend „KI-generiert“ (macht `render.mjs` automatisch). Nie weglassen, nie verkürzen.
+- „KI-generiert“ durchgehend im Bild, aber dezent (Andreas, 24.12.2026): oben links, 26 px bei 1080 px Breite, auf Foto weiß mit 65 % Deckkraft
+  und weichem Schatten, auf Creme grau mit 75 % (macht `render.mjs` automatisch). Nicht kleiner oder blasser, nie weglassen: Art. 50 KI-VO verlangt
+  „klar und unterscheidbar, spätestens beim ersten Kontakt“, nennt aber keine Größe. Dass Plattform-Schalter oder Beschreibung allein reichen, ist nicht belegt.
 - Plattform-Schalter für KI-Inhalte immer an.
 - Sprechtext, Bildunterschrift und Bio: „Tilly, unsere Stylistin“, ohne „KI“ davor (Andreas, 22.12.2026).
 - Tilly gibt sich nie als echter Mensch aus. Fragt jemand in den Kommentaren, ob sie echt ist: ehrlich antworten, dass sie KI-generiert ist.

@@ -30,7 +30,7 @@ node tools/social/render.mjs V02 --draft         # mit Platzhaltern, um Takt und
 - Videos mit Stimme: `stimme.wav` läuft durch, `takt.json` (`scenes`, `end`, `words`) bestimmt Schnitte und Untertitel.
   Videos ohne Stimme sind stumm; für Instagram brauchen sie noch Ton mit geklärten Rechten (keine Musikauswahl über die Schnittstelle).
 - Texte über libass (`fonts/`: DM Serif Display = Tuckly-Überschrift, Inter, beide SIL Open Font License):
-  Hook groß oben (erste 2,4 s), Szenentext als Kasten, Untertitel aus dem Sprechtext, „KI-generiert“ oben links,
+  Hook groß oben (erste 2,4 s), Szenentext als Kasten, Untertitel aus dem Sprechtext, „KI-generiert“ klein und halb durchsichtig oben links,
   sobald Tilly, ein KI-Clip oder ein KI-Bild vorkommt. Alles innerhalb der sicheren Zone (oben 140, unten 400, rechts 140 px).
 
 ## Noch zu bauende Szenen
