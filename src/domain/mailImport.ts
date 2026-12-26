@@ -163,7 +163,7 @@ export function safeSourceUrl(url: unknown): string | undefined {
 }
 
 /** Vorbelegung eines Schrankteils aus der Bestellung; überschreibt die Erkennung aus dem Foto. */
-export type GarmentPreset = Partial<Pick<Garment, 'name' | 'brand' | 'size' | 'price' | 'estNewPrice' | 'condition' | 'notes' | 'purchaseDate' | 'sourceUrl'>>;
+export type GarmentPreset = Partial<Pick<Garment, 'name' | 'brand' | 'size' | 'price' | 'quantity' | 'estNewPrice' | 'condition' | 'notes' | 'purchaseDate' | 'sourceUrl'>>;
 
 /**
  * Vorbelegung aus fremder Quelle (Route-Parameter `/add?preset=…`) prüfen: nur bekannte Felder mit richtigem Typ,
@@ -218,6 +218,7 @@ export function mailItemPreset(item: MailItem): GarmentPreset {
     preset.price = item.price;
     preset.estNewPrice = Math.round(item.price);
   }
+  if (item.quantity && item.quantity > 1) preset.quantity = item.quantity;
   const url = safeSourceUrl(item.url);
   if (url) preset.sourceUrl = url;
   if (item.orderedAt) preset.purchaseDate = item.orderedAt;

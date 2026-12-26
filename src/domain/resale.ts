@@ -1,6 +1,7 @@
 import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO, formatPrice } from './catalog';
 import { locale, t } from '../i18n';
 import type { NewPriceCheck } from './newPrice';
+import { quantityOf } from './quantity';
 import type { BrandTier, Category, Condition, Garment } from './types';
 
 /**
@@ -192,13 +193,14 @@ export interface WardrobeValue {
 }
 
 /** Summe der Schätzungen über alle übergebenen Teile („Schrankwert“). */
-export function wardrobeValue(garments: readonly ResaleFields[]): WardrobeValue {
+export function wardrobeValue(garments: readonly (ResaleFields & Pick<Garment, 'quantity'>)[]): WardrobeValue {
   const sum = { low: 0, high: 0, mid: 0, count: garments.length };
   for (const g of garments) {
     const e = estimateResale(g);
-    sum.low += e.low;
-    sum.high += e.high;
-    sum.mid += e.mid;
+    const n = quantityOf(g);
+    sum.low += e.low * n;
+    sum.high += e.high * n;
+    sum.mid += e.mid * n;
   }
   return sum;
 }

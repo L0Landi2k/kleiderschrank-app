@@ -16,7 +16,7 @@
       "android": {
         "serviceAccountKeyPath": "./secrets/play-service-account.json",
         "track": "internal",
-        "releaseStatus": "draft"
+        "releaseStatus": "completed"
       },
       "ios": {}
     }

@@ -2781,3 +2781,18 @@ test('Outfit-Frage über den Link: Seite ohne Skript, Herz, „Lieber anders“ 
   const en = await worker.fetch(path, { headers: { 'accept-language': 'en-GB,en;q=0.9' } });
   assert.ok((await en.text()).includes('Ida is asking you'));
 });
+
+test('Store-Fassungen: nur mit Admin-Token gemeldet, /v1/me gibt sie an die App weiter', async () => {
+  const { token } = await newAccount({ device: 'android-release-000001' });
+  const post = (body, headers = ADMIN) => call('/v1/admin/store-releases', { method: 'POST', headers, body });
+  const own = { platform: 'android', channel: 'test', build: 5, version: '0.3.0' };
+  assert.equal((await post(own, {})).status, 401);
+  assert.deepEqual((await call('/v1/me', { token })).json.releases, {});
+  assert.equal((await post({ ...own, platform: 'web' })).status, 400);
+  assert.equal((await post({ ...own, build: '5' })).status, 400);
+  assert.equal((await post(own)).status, 200);
+  await post({ ...own, build: 6 });
+  assert.deepEqual((await call('/v1/me', { token })).json.releases, { android: { test: { build: 6, version: '0.3.0' } } });
+  await post({ platform: 'android', channel: 'test', build: null });
+  assert.deepEqual((await call('/v1/me', { token })).json.releases, {});
+});

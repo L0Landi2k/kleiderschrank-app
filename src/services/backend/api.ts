@@ -3,6 +3,7 @@ import type { MailLogEntry } from '@/domain/mailImport';
 import type { ExtrasStatus, GiftId } from '@/domain/extras';
 import type { FeedbackContext, FeedbackKind } from '@/domain/feedback';
 import type { Plan, PlanId, BillingPeriod, QuotaStatus } from '@/domain/plans';
+import type { StoreReleases } from '@/domain/storeRelease';
 import { t } from '@/i18n';
 import { getSecret, setSecret } from '@/services/storage/secret';
 import { useBackup } from '@/store/backup';
@@ -190,6 +191,8 @@ export interface AccountStatus {
   };
   /** Zusatzkäufe sichtbar (Anproben-Paket/Modell-Wechsel bzw. Abo verschenken). Fehlt bei älteren Servern = aus. */
   extras?: ExtrasStatus;
+  /** Neueste Fassungen in den Stores (Hinweis „Neue Version verfügbar“). Fehlt bei älteren Servern. */
+  releases?: StoreReleases;
   /** Gratismonate aus Einladungen: erhalten bzw. noch offen (werden nach Abo-Ende eingelöst). */
   rewards?: { months: number; owed: number };
   plan: Plan;

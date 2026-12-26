@@ -3,6 +3,7 @@ import { isBabyAge, babyAdvice } from './babyDress';
 import { isoDate, seasonOf } from './catalog';
 import { activeChildren, childKindName, childSeason, childStock, gapLabel, growthCheck, pieceCount, type ChildItemKind, type FamilyDoc } from './children';
 import { variant, type Nudge } from './nudges';
+import { paidFor } from './quantity';
 import { daysBetween } from './rotation';
 import { fitsSeason, seasonStart, seasonSwapOffer } from './seasonSwap';
 import { combinableWith } from './shopCheck';
@@ -15,7 +16,7 @@ import type { Garment, OccasionId, Season } from './types';
  * vier in der Woche, Ruhezeit, seltener bei Ungeöffnetem) gelten über `planNudges` für alle zusammen.
  */
 
-type Fields = Pick<Garment, 'id' | 'name' | 'category' | 'subcategory' | 'colors' | 'pattern' | 'styleTags' | 'formality' | 'occasions' | 'seasons' | 'favorite' | 'wearCount' | 'lastWornAt' | 'createdAt' | 'archivedAt' | 'storedAt' | 'demo' | 'price'>;
+type Fields = Pick<Garment, 'id' | 'name' | 'category' | 'subcategory' | 'colors' | 'pattern' | 'styleTags' | 'formality' | 'occasions' | 'seasons' | 'favorite' | 'wearCount' | 'lastWornAt' | 'createdAt' | 'archivedAt' | 'storedAt' | 'demo' | 'price' | 'quantity'>;
 
 const DAY = 86_400_000;
 
@@ -130,7 +131,7 @@ export function anniversaryNudge(garments: readonly Fields[], now: Date, horizon
   const { g, when, years } = best;
   const name = nameOf(g);
   const id = `anniv-${g.id}-${when.getFullYear()}`;
-  const perWear = g.price && g.wearCount ? (g.price / g.wearCount).toLocaleString(locale(), { style: 'currency', currency: 'EUR' }) : null;
+  const perWear = g.price && g.wearCount ? (paidFor(g) / g.wearCount).toLocaleString(locale(), { style: 'currency', currency: 'EUR' }) : null;
   return {
     id,
     kind: 'anniversary',

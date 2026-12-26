@@ -8,6 +8,7 @@ import { TextField } from '@/components/wardrobe/fields';
 import { Button, IconButton, Notice, Txt, type IconName } from '@/components/ui';
 import { categoryLabel } from '@/domain/catalog';
 import { accessoryMatches, packGroups, packProgress, type PackItem } from '@/domain/trip';
+import { copiesToPack } from '@/domain/laundry';
 import { extraGroupLabel, groupExtras, travelDayPieces } from '@/domain/packing';
 import type { Garment, Trip, WardrobeType } from '@/domain/types';
 import { t, tp } from '@/i18n';
@@ -119,6 +120,8 @@ export function PackList({
     else parts.push(days === n && n > 1 ? tp(n, 'Alle {count} Tage', 'Alle {count} Tage') : daysLabel(days));
     if (own && days > 0) parts.push(t('von dir gewählt'));
     else if (accessory && accessoryMatches(trip, garment, garments)) parts.push(t('passt farblich zu deinen Outfits'));
+    const copies = copiesToPack(garment, days);
+    if (copies > 1) parts.push(t('{count} Stück einpacken', { count: copies }));
     const base = parts.join(' · ');
     return worn.has(garment.id) ? t('{note} · am Reisetag anziehen', { note: base }) : base;
   };

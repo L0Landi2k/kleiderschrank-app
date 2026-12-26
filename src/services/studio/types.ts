@@ -115,6 +115,8 @@ export class StudioError extends Error {
     readonly status?: number,
     /** Verbindung abgebrochen oder Zeit abgelaufen: liegt nicht am Teil, später geht es meist. */
     readonly connection?: 'lost' | 'timeout',
+    /** Das Modell hat ohne Grund kein Bild geliefert (kein Inhaltsfilter): Ein zweiter Versuch klappt fast immer. */
+    readonly noImage = false,
   ) {
     super(message);
     this.name = 'StudioError';
@@ -136,6 +138,16 @@ export async function withRetry<T>(call: () => Promise<T>, waits: readonly numbe
       if (!again || attempt >= waits.length) throw e;
       await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
     }
+  }
+}
+
+/** Leere Antwort des Bildmodells einmal sofort wiederholen (der Server gibt die Anprobe ohne Bild zurück). */
+export async function retryNoImage<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (e) {
+    if (e instanceof StudioError && e.noImage) return call();
+    throw e;
   }
 }
 

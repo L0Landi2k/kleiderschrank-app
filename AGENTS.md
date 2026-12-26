@@ -118,7 +118,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Ebenen da sind, sonst Collage). Fremde Daten vom Partner immer über `sanitizeSharedWardrobe`. Kein eigener Reiter: eine Zeile im Profil,
   neuer Vorschlag als Karte auf „Heute“ (geht Reise/Rückblick/Serie vor).
 - Freunde, Gruppen, Outfit-Fragen (aus bis zur nächsten Store-Version, Schritte in `docs/freunde.md`): Regeln und Texte `src/domain/friends.ts` (App **und** Server),
-  Wortfilter `wordFilter.ts`, Server `server/src/friends.ts` (Migration 0024, `/v1/friends…`), Antwortseite ohne App `friendsPage.ts` (`/f/<link>`, `/i/<code>`,
+  Wortfilter `wordFilter.ts`, Server `server/src/friends.ts` (Migration 0025, `/v1/friends…`), Antwortseite ohne App `friendsPage.ts` (`/f/<link>`, `/i/<code>`,
   HTML ohne Skript, über tuckly.de weitergereicht von `site/worker.ts`), Push `push.ts` (Expo). Eine Frage = 1–4 Outfits (`Ask`): eins → Herz oder „Lieber anders“
   (nie Daumen runter), mehrere → A–D wählen; Empfänger = Freunde, Gruppen und/oder Link; nach 7 Tagen gelöscht. Direkt Gefragte sehen nur ihre Antwort,
   Gruppen alles, das steht vor dem Senden da. Verbinden nur per Einladung oder Anfrage in einer gemeinsamen Gruppe, Gruppen nur mit Zustimmung; Partner zählt als Freund.
@@ -206,7 +206,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (`Garment.tuck` aus der Erkennung), Sakko zu nur förmlich, Leinenhemd locker gekrempelt; nie etwas erfinden (kein Gürtel, keine Schuhe, die nicht angezogen sind).
   Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.
   Studio-Rückansicht nur, wenn ein getragenes Teil ein Rückseitenfoto (`Garment.back`) hat; persönliches Modell von hinten gern mit Foto von hinten.
-  Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (gesteckt = eigenes Bild). Studio: Oberteil-Ebene endet an der Bundlinie
+  Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (rein und raus je eigenes Bild). „Drüber“ beschreibt die
+  Reihenfolge der Lagen statt einer Verneinung, Hemden sind zugeknöpft (`buttonUp`). Das vorige Foto nur umzubearbeiten verschlechtert Gesicht und Stoff nach wenigen Tauschen: immer neu erzeugen. Studio: Oberteil-Ebene endet an der Bundlinie
   (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Oberteil (bleibt beim Hosentausch).
 - Umziehen im Studio: Das Modell behält das bisherige Teil an, bis die neue Ebene da ist (`wornWhileFitting`, `studioStore.shown`), die Anprobe behält
   das letzte Foto (`TryOnPanel` `lastUri`) und startet nach einem Tausch erst nach 1,2 s. Netz- und Dienstfehler (`isTemporary`) werden wiederholt und
@@ -218,6 +219,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Prüfer-Zugang (`server/src/review.ts`, `src/components/account/RedeemCode.tsx`): Store-Prüfer dürfen weder kaufen noch Testphasen nutzen →
   Profil → Abo → „Code einlösen“ (`POST /v1/redeem`) schaltet Premium für 30 Tage frei (+ einmalig Kostenrahmen). Im Repo nur der SHA-256
   (`REVIEW_CODE_SHA256` in `server/wrangler.toml`), der Code selbst steht nur in Play Console „Anmeldedaten“ bzw. App-Review-Notizen.
+- Neue Store-Fassungen: „Store: neue Fassung bei Bedarf“ (`store-auto.yml`, abends) baut und verteilt an Play-Test und TestFlight, wenn sich native Teile,
+  `app.json` oder Icon ändern (`tools/store/fingerprint.mjs`); `store-sync.yml` + `tools/store/sync.mjs` melden die wirklich verfügbare Fassung an
+  `/v1/admin/store-releases` (Migration 0024). App: `src/domain/storeRelease.ts`, `StoreUpdateBanner` („Neue Version verfügbar“, nicht bei OTA). Öffentliche Freigabe nur von Hand.
 - Pilottest: Tester-Code (gleiches Feld „Code einlösen“, `redeemTester` in `review.ts`, `TESTER_CODE_SHA256`/`TESTER_UNTIL`/`TESTER_MAX`) setzt `users.tester_until`
   = Premium ohne kleine Probe-Mengen, fester Kostenrahmen `testerLifetimeUsd` (guard.ts), Testkäufe ändern nur die Stufe. Fehlermeldungen: `src/domain/feedback.ts`,
   `server/src/feedback.ts` (Migration 0022, `POST /v1/feedback`), App Profil → „Fehler melden oder Idee schicken“, mit Tester-Zugang zusätzlich der Griff am
@@ -251,6 +255,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Hosen nach 3×, Jeans nach 5×; Sakko, Mantel, Schuhe, Taschen nie. Gerechnet aus Trage-Log (+ Plänen ab heute), am Trage-Tag selbst bleibt alles stehen.
   Korrektur: `cleanAt` („Ist wieder sauber“) und `laundryAt` („In die Wäsche“). An die Engine als `unavailableIds` (`laundryOn`): neuer Aufrufer von
   `suggestOutfits` = Wäsche mitgeben; kleiner Schrank füllt aus der Wäsche auf (Hinweis auf der Karte). Koffer: Stand am Abreisetag (`packablePool`).
+  Mehrfach vorhanden (`Garment.quantity`, `src/domain/quantity.ts`, Zähler „Anzahl“ in den Details eines Teils, keine Abfrage beim Hinzufügen): pausiert erst,
+  wenn alle Exemplare in der Wäsche sind; `price` gilt je Stück, Summen über `paidFor`.
   Liste und Waschrhythmus unter `/shelf?tab=laundry`, Tropfen auf der Kachel im Schrank.
 - Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
   eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.
