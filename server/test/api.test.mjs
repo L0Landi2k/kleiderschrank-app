@@ -2262,6 +2262,45 @@ test('Kennzahlen: Schritte aus der App, Webhook-Ereignisse, Auswertung mit Trich
   assert.equal((after.events30.cancel ?? 0) - (before.events30.cancel ?? 0), 1);
 });
 
+test('Kennzahlen: Nutzung je Funktion, Bilder je Nutzerin, nah am Limit, Zeit bis zum Schritt', async () => {
+  const ADMIN = { authorization: 'Bearer admin-test' };
+  const report = async () => (await call('/v1/admin/metrics', { headers: ADMIN })).json;
+  const before = await report();
+  const { token, userId } = await newAccount();
+  assert.equal((await call('/v1/me', { token })).status, 200);
+  const sent = await call('/v1/metrics', { token, method: 'POST', body: { events: [{ name: 'garment_added' }, { name: 'garment_added' }, { name: 'wear_logged', kind: 'today' }, { name: 'items_1' }] } });
+  assert.equal(sent.json.accepted, 4);
+  // Drei Anprobe-Fotos im Kostenprotokoll, Anproben-Zähler voll (alle Zeiträume, je nach Stufe des neuen Kontos).
+  const month = new Date().toISOString().slice(0, 7);
+  const now = Date.now();
+  sql(PERSIST, `INSERT INTO usage (user_id, at, kind, model, cost_usd) VALUES ('${userId}', ${now}, 'try-on', 'm', 0.04), ('${userId}', ${now}, 'try-on', 'm', 0.04), ('${userId}', ${now}, 'try-on', 'm', 0.04)`);
+  sql(PERSIST, `INSERT INTO counters (user_id, key, period, count) VALUES ('${userId}', 'tryOns', 'lifetime', 999), ('${userId}', 'tryOns', '${month}', 999)`);
+
+  const r = await report();
+  const feat = (rep, name) => rep.usage.features.find((f) => f.name === name) ?? { users: 0, count: 0, days: 0 };
+  assert.equal(feat(r, 'garment_added').users - feat(before, 'garment_added').users, 1);
+  assert.equal(feat(r, 'garment_added').count - feat(before, 'garment_added').count, 2);
+  assert.equal(feat(r, 'wear_logged').days - feat(before, 'wear_logged').days, 1);
+  assert.ok(r.usage.ai.some((a) => a.kind === 'try-on' && a.calls >= 3));
+  const img = r.usage.perUser.find((p) => p.key === 'try-on');
+  assert.ok(Object.values(img.byBucket).some((b) => b.max >= 3));
+  const nearSum = (rep, key) => Object.values(rep.usage.nearLimit.find((q) => q.key === key).byBucket).reduce((a, b) => a + b.full, 0);
+  assert.equal(nearSum(r, 'tryOns') - nearSum(before, 'tryOns'), 1);
+  const anySum = (rep) => Object.values(rep.usage.nearAny).reduce((a, b) => a + b, 0);
+  assert.ok(anySum(r) - anySum(before) >= 1);
+  const t1 = (rep) => rep.usage.timeTo.find((t) => t.step === 'items_1').users;
+  assert.equal(t1(r) - t1(before), 1);
+  const md = await worker.fetch('/v1/admin/metrics?format=md', { headers: ADMIN });
+  const text = await md.text();
+  assert.match(text, /## Funktionen \(30 Tage\)/);
+  assert.match(text, /## Nah am Limit/);
+  assert.match(text, /## Zeit bis zum Schritt/);
+
+  // Konto löschen nimmt auch die Nutzung je Funktion mit.
+  assert.equal((await call('/v1/me', { token, method: 'DELETE' })).status, 200);
+  assert.equal(feat(await report(), 'garment_added').users, feat(before, 'garment_added').users);
+});
+
 /** SQL direkt auf der lokalen Datenbank eines Test-Workers. */
 const sql = (dir, command) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'kleiderschrank', '--local', '--persist-to', dir, '--command', command], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
 

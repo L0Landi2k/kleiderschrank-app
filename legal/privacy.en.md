@@ -278,8 +278,11 @@ it or delete your account. Legal basis: Art. 6(1)(b) GDPR (a feature you use you
 To see which features help and where Tuckly falls short, our own server (Cloudflare, see 3.4) counts which steps are reached in the
 app, e.g. "first item added", "Studio opened", "subscription page opened", "purchase started/completed", "reminder delivered/opened"
 (with the reminder type), plus the days the app was used and subscription events from RevenueCat (trial, payment, cancellation,
-expiry). For each step we store only the first time it was reached, with timestamp and your anonymous account ID, plus daily totals
-without any account link. **No photos, wardrobe content, text you enter, location or advertising ID; nothing is shared with third
+expiry). For each step we store the first time it was reached, with timestamp, and the days on which it occurred, each with your
+anonymous account ID, plus daily totals without any account link. We also analyse, in aggregated form, the counters and cost log we
+already keep for your plan's quotas and for abuse protection (see 3.4), e.g. how many images and items accrue per user on average, how
+many accounts are close to their limits and how long it takes to reach a step. No additional data is collected for this; the analysis
+is used to adjust features and prices. **No photos, wardrobe content, text you enter, location or advertising ID; nothing is shared with third
 parties and no third-party analytics or advertising services are used.** You can switch usage statistics off at any time (consent
 dialog or Profile → Privacy → "Analyse usage anonymously"); the app then stops sending steps. Active days are deleted after 400 days,
 everything linked to your account at the latest when the account is deleted. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a

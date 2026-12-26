@@ -29,6 +29,21 @@ export const APP_EVENTS = [
   'chat',
   'recap_open',
   'gap_open',
+  // Funktionen im Alltag (jedes Mal gezählt, für „wie oft je Nutzerin“)
+  'garment_added',
+  'garment_count',
+  'outfit_saved',
+  'wear_logged',
+  'laundry',
+  'occasion_custom',
+  'plan_outfit',
+  'trip_new',
+  'trip_edit',
+  'studio_back',
+  'studio_tuck',
+  'feedback_sent',
+  // Vorgemerkt für den Planer (Aufruf nach PR 116)
+  'planner_open',
   // Weg zum Abo
   'offer_seen',
   'plans_open',
@@ -159,7 +174,32 @@ export const METRIC_THRESHOLDS = {
   /** Neue Konten, die nicht einmal ein Teil anlegen (Konten 2–30 Tage alt). */
   noItemMaxShare: 0.6,
   noItemMinAccounts: 30,
+  /** Aktive Zahlende, die bei einem Kontingent bei 80 % oder mehr stehen (Mengen zu knapp?). */
+  nearLimitPaidMaxShare: 0.25,
+  nearLimitMinPaying: 10,
 } as const;
+
+/** Ab diesem Anteil am Limit zählt ein Konto als „nah am Limit“. */
+export const NEAR_LIMIT_SHARE = 0.8;
+
+/** KI-Arten, die ein Bild erzeugen (für „Bilder je Nutzerin“); Name → Anzeige im Bericht. */
+export const IMAGE_KINDS: Record<string, string> = {
+  'try-on': 'Anprobe-Fotos',
+  'try-on-redo': 'Anprobe neu (kostenlos)',
+  'garment-fit': 'Studio-Anpassungen',
+  'shop-photo': 'Shop-Fotos',
+  'garment-extract': 'Aus Gruppenfoto gelöst',
+  avatar: 'Modell',
+  'avatar-back': 'Modell von hinten',
+};
+
+/** Median einer Zahlenliste (leer = null). */
+export function median(values: number[]): number | null {
+  if (!values.length) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
 
 /** Kennzahlen, die der Check braucht (Auszug aus dem Bericht). */
 export interface MetricKpis {
@@ -179,6 +219,9 @@ export interface MetricKpis {
   youngNoItem: number;
   /** Notbremse/Warnungen des Kostenschutzes in den letzten 24 Std. */
   brakeEvents24h: number;
+  /** Aktive Zahlende (30 Tage) und davon bei einem Kontingent ≥ 80 %. Fehlt in alten Berichten. */
+  paidActive30?: number;
+  nearLimitPaid?: number;
 }
 
 export type AlertLevel = 'warn' | 'info';
@@ -217,6 +260,10 @@ export function evaluateKpis(k: MetricKpis, th = METRIC_THRESHOLDS): MetricAlert
   if (k.youngAccounts >= th.noItemMinAccounts) {
     const share = k.youngNoItem / k.youngAccounts;
     if (share > th.noItemMaxShare) out.push({ id: 'no_item', level: 'warn', text: `${pct(share)} der neuen Konten legen kein einziges Teil an (Grenze ${pct(th.noItemMaxShare)}). Einstieg prüfen.` });
+  }
+  if ((k.paidActive30 ?? 0) >= th.nearLimitMinPaying) {
+    const share = (k.nearLimitPaid ?? 0) / k.paidActive30!;
+    if (share > th.nearLimitPaidMaxShare) out.push({ id: 'near_limit', level: 'info', text: `${k.nearLimitPaid} aktive Zahlende stehen bei einem Kontingent bei 80 % oder mehr (${pct(share)}, Grenze ${pct(th.nearLimitPaidMaxShare)}). Mengen oder Pakete prüfen, Tabelle „Nah am Limit“.` });
   }
   return out;
 }

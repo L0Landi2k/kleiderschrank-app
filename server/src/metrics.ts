@@ -3,7 +3,10 @@ import {
   evaluateKpis,
   EUR_PER_USD,
   FUNNEL,
+  IMAGE_KINDS,
+  median,
   METRIC_THRESHOLDS,
+  NEAR_LIMIT_SHARE,
   planBucket,
   sanitizeEvents,
   type MetricAlert,
@@ -12,8 +15,9 @@ import {
   type ServerEvent,
 } from '../../src/domain/metrics';
 
-import type { User } from './auth';
-import { guardConfig } from './guard';
+import { toUser, type User } from './auth';
+import { creditStatus, guardConfig, type GuardConfig } from './guard';
+import { BONUS_AVATARS, BONUS_AVATARS_USED, BONUS_TRY_ONS, BONUS_TRY_ONS_USED, quotaList, quotaPeriods, type QuotaCounts } from './quota';
 import { json, readJson, requireAdmin, type Env } from './http';
 
 /**
@@ -26,7 +30,9 @@ import { json, readJson, requireAdmin, type Env } from './http';
  *   „Kennzahlen täglich“ auf den Zweig `kennzahlen` gelegt; Schwellen und Warnungen in `evaluateKpis`.
  * - Test- und Altkonten zählen nirgends mit (`isTestAccount`): vor `METRICS_SINCE` angelegt, Entwickler-Konto,
  *   Testkauf (Sandbox) oder Prüfer-Code. Sie werden nur ausgeblendet, nie gelöscht.
- * Alles mit Konto-Bezug (metric_marks, metric_active) fällt mit dem Konto weg; metric_daily sind reine Summen.
+ * - Nutzung im Detail (`buildUsage`): Funktionen je Nutzerin (metric_use), Bilder und Teile je Nutzerin, nah am Limit
+ *   (Kontingent-Zähler und Kostenkonto, die es für Kontingente und Kostenschutz ohnehin gibt), Zeit bis zum Schritt.
+ * Alles mit Konto-Bezug (metric_marks, metric_active, metric_use) fällt mit dem Konto weg; metric_daily sind reine Summen.
  */
 
 const DAY = 86_400_000;
@@ -89,7 +95,12 @@ export async function postMetrics(request: Request, env: Env, user: User): Promi
     await env.DB.batch(
       events.flatMap((e) => [
         env.DB.prepare('INSERT OR IGNORE INTO metric_marks (user_id, name, at) VALUES (?, ?, ?)').bind(user.id, e.name, e.at),
-        ...(counts ? [upsertDaily(env, dayKey(e.at!), e.name, e.kind ?? '', bucket, 1)] : []),
+        ...(counts
+          ? [
+              upsertDaily(env, dayKey(e.at!), e.name, e.kind ?? '', bucket, 1),
+              env.DB.prepare('INSERT OR IGNORE INTO metric_use (day, user_id, name) VALUES (?, ?, ?)').bind(dayKey(e.at!), user.id, e.name),
+            ]
+          : []),
       ]),
     );
   }
@@ -151,12 +162,17 @@ export async function recordBilling(env: Env, e: { type: string; userId: string;
 
 /** Zum Löschen des Kontos (auth.ts). */
 export function deleteMetricStatements(env: Env, userId: string): D1PreparedStatement[] {
-  return [env.DB.prepare('DELETE FROM metric_marks WHERE user_id = ?').bind(userId), env.DB.prepare('DELETE FROM metric_active WHERE user_id = ?').bind(userId)];
+  return [
+    env.DB.prepare('DELETE FROM metric_marks WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM metric_active WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM metric_use WHERE user_id = ?').bind(userId),
+  ];
 }
 
 /** Zeitjob: alte aktive Tage entfernen. */
 export async function runMetricJobs(env: Env, now = Date.now()): Promise<void> {
-  await env.DB.prepare('DELETE FROM metric_active WHERE day < ?').bind(dayKey(now - ACTIVE_KEEP_DAYS * DAY)).run();
+  const old = dayKey(now - ACTIVE_KEEP_DAYS * DAY);
+  await env.DB.batch([env.DB.prepare('DELETE FROM metric_active WHERE day < ?').bind(old), env.DB.prepare('DELETE FROM metric_use WHERE day < ?').bind(old)]);
 }
 
 // ── Auswertung ─────────────────────────────────────────────────────────────────────
@@ -205,9 +221,34 @@ export interface MetricsReport {
   offers30: { kind: string; seen: number }[];
   referrals: { created30: number; credited30: number; paid30: number; total: number; paidTotal: number };
   guard: { creditHits30: number; creditHitsPaid30: number; brakeEvents24h: number };
+  usage: UsageReport;
   kpis: MetricKpis;
   alerts: MetricAlert[];
   thresholds: typeof METRIC_THRESHOLDS;
+}
+
+/** Durchschnitt und Median je aktiver Nutzerin (30 Tage), getrennt nach Gruppe. */
+export interface PerUserStat {
+  key: string;
+  label: string;
+  byBucket: Record<string, { users: number; avg: number | null; median: number | null; max: number }>;
+}
+
+export interface UsageReport {
+  /** Funktionen in 30 Tagen: wie viele Nutzerinnen, wie oft, Anteil an den Aktiven (Schritte aus der App). */
+  features: { name: string; users: number; count: number; days: number; share: number | null }[];
+  /** KI-Aufrufe je Art in 30 Tagen. */
+  ai: { kind: string; users: number; calls: number; costEur: number }[];
+  /** Bilder und Teile je aktiver Nutzerin (30 Tage). */
+  perUser: PerUserStat[];
+  /** Je Kontingent und Gruppe: Konten mit Grenze, davon ≥ 80 % und am Limit. Kostenkonto als Schlüssel `credit`. */
+  nearLimit: { key: string; byBucket: Record<string, { users: number; near: number; full: number }> }[];
+  /** Aktive Konten mit mindestens einem Kontingent ≥ 80 %, je Gruppe. */
+  nearAny: Record<string, number>;
+  /** Mediane Stunden von der Anlage bis zum Schritt (Konten, die ihn erreicht haben). */
+  timeTo: { step: string; label: string; users: number; medianHours: number | null }[];
+  /** Für das Kostenkonto nur so viele Konten geprüft (die mit den höchsten Kosten); 0 = alle. */
+  creditSampled: number;
 }
 
 type Row = Record<string, unknown>;
@@ -372,7 +413,10 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
     d30,
     now - 2 * DAY,
   );
+  const usage = await buildUsage(env, { USERS, REAL, now, from30: dailyFrom(d30), mau, byBucket30 });
   const kpis: MetricKpis = {
+    paidActive30: byBucket30.paid,
+    nearLimitPaid: usage.nearAny.paid ?? 0,
     maturedAccounts: num(matured.n),
     maturedPaid: num(matured.paid),
     freeActive30: byBucket30.free,
@@ -416,10 +460,166 @@ export async function buildReport(env: Env, now = Date.now(), days = 30): Promis
     offers30,
     referrals: { created30: num(refs.c30), credited30: num(refs.cr30), paid30: num(refs.p30), total: num(refs.total), paidTotal: num(refs.paid) },
     guard: { creditHits30: num(hits.n), creditHitsPaid30: num(hits.paid), brakeEvents24h: kpis.brakeEvents24h },
+    usage,
     kpis,
     alerts: evaluateKpis(kpis),
     thresholds: METRIC_THRESHOLDS,
   };
+}
+
+const BUCKETS = ['free', 'trial', 'paid'] as const;
+const QUOTA_KEYS = ['items', 'newItems', 'shopPhotos', 'tryOns', 'avatars', 'styleChat'] as const;
+/** Höchstens so viele Konten einzeln auf ihr Kostenkonto prüfen (je eine Abfrage). */
+const CREDIT_SAMPLE = 150;
+const TIME_STEPS = ['items_1', 'items_5', 'first_outfit', 'studio_open', 'offer_seen', 'trial_start', 'paid'];
+
+/** Nutzung im Detail für die Preis- und Funktionsplanung (nur echte Konten, aktiv in den letzten 30 Tagen). */
+async function buildUsage(
+  env: Env,
+  c: { USERS: string; REAL: string; now: number; from30: string; mau: number; byBucket30: Record<string, number> },
+): Promise<UsageReport> {
+  const { USERS, REAL, now, from30 } = c;
+  const d30 = now - 30 * DAY;
+
+  // Gruppe je Konto = Stand am letzten aktiven Tag im Zeitraum.
+  const act = await all<{ user_id: string; bucket: string }>(env, `SELECT user_id, bucket FROM metric_active WHERE day >= ? AND ${REAL} ORDER BY day`, from30);
+  const bucketOf = new Map<string, string>();
+  for (const a of act) bucketOf.set(a.user_id, a.bucket);
+  const activeIds = [...bucketOf.keys()];
+  const ACTIVE = `user_id IN (SELECT DISTINCT user_id FROM metric_active WHERE day >= '${from30.replace(/[^\d-]/g, '')}' AND ${REAL})`;
+
+  // Funktionen
+  const useRows = await all<{ name: string; users: number; days: number }>(
+    env,
+    `SELECT name, COUNT(DISTINCT user_id) AS users, COUNT(*) AS days FROM metric_use WHERE day >= ? AND ${REAL} GROUP BY name`,
+    from30,
+  );
+  const cntRows = await all<{ name: string; n: number }>(env, `SELECT name, SUM(n) AS n FROM metric_daily WHERE day >= ? AND name != 'revenue' GROUP BY name`, from30);
+  const features = useRows
+    .map((u) => ({ name: u.name, users: num(u.users), days: num(u.days), count: num(cntRows.find((r) => r.name === u.name)?.n), share: share(num(u.users), c.mau) }))
+    .sort((a, b) => b.users - a.users || b.count - a.count);
+
+  // KI-Aufrufe je Art
+  const aiRows = await all<{ kind: string; users: number; calls: number; usd: number }>(
+    env,
+    `SELECT kind, COUNT(DISTINCT user_id) AS users, COUNT(*) AS calls, SUM(cost_usd) AS usd FROM usage WHERE at >= ? AND ${REAL} GROUP BY kind ORDER BY calls DESC`,
+    d30,
+  );
+  const ai = aiRows.map((r) => ({ kind: r.kind, users: num(r.users), calls: num(r.calls), costEur: r2(num(r.usd) * EUR_PER_USD) }));
+
+  // Bilder und Teile je aktiver Nutzerin (Konten ohne Aufruf zählen mit 0)
+  const perKind = await all<{ user_id: string; kind: string; n: number }>(
+    env,
+    `SELECT user_id, kind, COUNT(*) AS n FROM usage WHERE at >= ? AND kind IN (${Object.keys(IMAGE_KINDS).map(() => '?').join(',')}) AND ${ACTIVE} GROUP BY user_id, kind`,
+    d30,
+    ...Object.keys(IMAGE_KINDS),
+  );
+  const newItems = await all<{ user_id: string; n: number }>(env, `SELECT user_id, COUNT(*) AS n FROM garments WHERE created_at >= ? AND shop = 0 AND ${ACTIVE} GROUP BY user_id`, d30);
+  const items = await all<{ user_id: string; n: number }>(env, `SELECT user_id, COUNT(*) AS n FROM garments WHERE deleted_at IS NULL AND ${ACTIVE} GROUP BY user_id`);
+  const stat = (key: string, label: string, valueOf: (id: string) => number): PerUserStat => {
+    const byBucket: PerUserStat['byBucket'] = {};
+    for (const b of BUCKETS) {
+      const vals = activeIds.filter((id) => bucketOf.get(id) === b).map(valueOf);
+      byBucket[b] = { users: vals.length, avg: vals.length ? r2(vals.reduce((x, y) => x + y, 0) / vals.length) : null, median: median(vals), max: vals.length ? Math.max(...vals) : 0 };
+    }
+    return { key, label, byBucket };
+  };
+  const kindCount = (kinds: string[]) => (id: string) => perKind.filter((r) => r.user_id === id && kinds.includes(r.kind)).reduce((x, r) => x + num(r.n), 0);
+  const perUser: PerUserStat[] = [
+    stat('images', 'Bilder gesamt', kindCount(Object.keys(IMAGE_KINDS))),
+    stat('try-on', IMAGE_KINDS['try-on'], kindCount(['try-on'])),
+    stat('garment-fit', IMAGE_KINDS['garment-fit'], kindCount(['garment-fit'])),
+    stat('shop-photo', IMAGE_KINDS['shop-photo'], kindCount(['shop-photo'])),
+    stat('avatar', 'Modell (vorn + hinten)', kindCount(['avatar', 'avatar-back'])),
+    stat('new-items', 'Neue Teile', (id) => num(newItems.find((r) => r.user_id === id)?.n)),
+    stat('items', 'Teile im Schrank', (id) => num(items.find((r) => r.user_id === id)?.n)),
+  ];
+
+  // Nah am Limit: dieselbe Rechnung wie die Anzeige in der App (quotaList), nur gesammelt gelesen.
+  const userRows = await all<Parameters<typeof toUser>[0]>(env, `SELECT * FROM ${USERS} u WHERE u.id IN (SELECT user_id FROM metric_active WHERE day >= ?)`, from30);
+  const counters = await all<{ user_id: string; key: string; period: string; count: number }>(
+    env,
+    `SELECT user_id, key, period, count FROM counters WHERE ${ACTIVE} AND key IN ('newItems', 'shopPhotos', 'tryOns', 'avatars', 'styleChat', ?, ?, ?, ?)`,
+    BONUS_TRY_ONS,
+    BONUS_TRY_ONS_USED,
+    BONUS_AVATARS,
+    BONUS_AVATARS_USED,
+  );
+  const cnt = new Map(counters.map((r) => [`${r.user_id}|${r.key}|${r.period}`, num(r.count)]));
+  const empty = () => Object.fromEntries(BUCKETS.map((b) => [b, { users: 0, near: 0, full: 0 }])) as Record<string, { users: number; near: number; full: number }>;
+  const near = new Map<string, Record<string, { users: number; near: number; full: number }>>([...QUOTA_KEYS, 'credit'].map((k) => [k, empty()]));
+  const nearUsers = new Set<string>();
+  // Familie über den Partner (withFamilyPlan) wird hier nicht aufgelöst: diese Konten zählen mit ihrer eigenen Stufe.
+  const users = userRows.map((row) => toUser(row, env, now));
+  for (const u of users) {
+    const b = bucketOf.get(u.id);
+    if (!b || !near.get('items')![b]) continue;
+    const p = quotaPeriods(u);
+    const get = (key: string, period: string) => cnt.get(`${u.id}|${key}|${period}`) ?? 0;
+    const counts: QuotaCounts = {
+      items: num(items.find((r) => r.user_id === u.id)?.n),
+      newItems: get('newItems', p.newItems),
+      shopPhotos: get('shopPhotos', 'lifetime'),
+      tryOns: get('tryOns', p.tryOns),
+      avatars: get('avatars', p.avatars),
+      styleChat: get('styleChat', p.styleChat),
+      bonusTryOns: get(BONUS_TRY_ONS, 'lifetime'),
+      bonusTryOnsUsed: get(BONUS_TRY_ONS_USED, 'lifetime'),
+      bonusAvatars: get(BONUS_AVATARS, 'lifetime'),
+      bonusAvatarsUsed: get(BONUS_AVATARS_USED, 'lifetime'),
+    };
+    for (const q of quotaList(u, counts)) {
+      if (q.limit == null || q.limit <= 0) continue;
+      const cell = near.get(q.key)![b];
+      cell.users++;
+      if (q.used >= q.limit * NEAR_LIMIT_SHARE) {
+        cell.near++;
+        nearUsers.add(u.id);
+      }
+      if (q.used >= q.limit) cell.full++;
+    }
+  }
+
+  // Kostenkonto: nur die Konten mit den höchsten Kosten einzeln prüfen (der Rest ist weit weg vom Rahmen).
+  const config: GuardConfig = await guardConfig(env);
+  const spent = await all<{ id: string; n: number }>(
+    env,
+    `SELECT substr(key, 7) AS id, n FROM guard_counters WHERE win = 'life' AND key LIKE 'usd:u:%' AND substr(key, 7) IN (SELECT DISTINCT user_id FROM metric_active WHERE day >= ? AND ${REAL}) ORDER BY n DESC LIMIT ${CREDIT_SAMPLE}`,
+    from30,
+  );
+  const minLimit = Math.min(config.freeLifetimeUsd, config.trialLifetimeUsd, config.testerLifetimeUsd);
+  const credit = near.get('credit')!;
+  for (const b of BUCKETS) credit[b].users = c.byBucket30[b] ?? 0;
+  for (const s of spent) {
+    const u = users.find((x) => x.id === s.id);
+    const b = u && bucketOf.get(u.id);
+    if (!u || !b || !credit[b] || num(s.n) < minLimit * NEAR_LIMIT_SHARE) continue;
+    const st = await creditStatus(env, config, u);
+    if (st.limitUsd > 0 && st.spentUsd >= st.limitUsd * NEAR_LIMIT_SHARE) {
+      credit[b].near++;
+      nearUsers.add(u.id);
+    }
+    if (st.limitUsd > 0 && st.spentUsd >= st.limitUsd) credit[b].full++;
+  }
+  const nearAny: Record<string, number> = { free: 0, trial: 0, paid: 0 };
+  for (const id of nearUsers) {
+    const b = bucketOf.get(id);
+    if (b && b in nearAny) nearAny[b]++;
+  }
+
+  // Zeit bis zum Schritt (Konten seit Beginn der Zählung)
+  const steps = await all<{ name: string; h: number }>(
+    env,
+    `SELECT m.name, (m.at - u.created_at) / 3600000.0 AS h FROM metric_marks m JOIN ${USERS} u ON u.id = m.user_id WHERE m.name IN (${TIME_STEPS.map(() => '?').join(',')}) AND m.at >= u.created_at`,
+    ...TIME_STEPS,
+  );
+  const timeTo = TIME_STEPS.map((step) => {
+    const hs = steps.filter((r) => r.name === step).map((r) => num(r.h));
+    const m = median(hs);
+    return { step, label: FUNNEL.find((f) => f.step === step)?.label ?? step, users: hs.length, medianHours: m == null ? null : Math.round(m * 10) / 10 };
+  });
+
+  return { features, ai, perUser, nearLimit: [...near].map(([key, byBucket]) => ({ key, byBucket })), nearAny, timeTo, creditSampled: spent.length >= CREDIT_SAMPLE ? CREDIT_SAMPLE : 0 };
 }
 
 /** GET /v1/admin/metrics?days=30&format=html|md – Auswertung (nur mit ADMIN_TOKEN); ohne format JSON. */
@@ -446,6 +646,52 @@ export async function adminMetrics(request: Request, env: Env): Promise<Response
 
 const fmtPct = (v: number | null) => (v == null ? '–' : `${Math.round(v * 1000) / 10} %`);
 const fmtEur = (v: number | null) => (v == null ? '–' : `${v.toFixed(2).replace('.', ',')} €`);
+
+const QUOTA_LABEL: Record<string, string> = {
+  items: 'Teile im Schrank',
+  newItems: 'Neue Aufnahmen',
+  shopPhotos: 'Shop-Fotos',
+  tryOns: 'Anprobe-Fotos',
+  avatars: 'Modell-Wechsel',
+  styleChat: 'Stil-Chat',
+  credit: 'Kostenkonto',
+};
+const fmtNum = (v: number | null) => (v == null ? '–' : String(Math.round(v * 10) / 10).replace('.', ','));
+const fmtHours = (h: number | null) => (h == null ? '–' : h < 1 ? `${Math.round(h * 60)} Min.` : h < 48 ? `${fmtNum(h)} Std.` : `${fmtNum(h / 24)} Tage`);
+
+/** Abschnitte „Nutzung im Detail“ (für Preise und Funktionen). */
+function renderUsageMarkdown(u: UsageReport | undefined, lines: string[]): void {
+  if (!u) return;
+  lines.push('', '## Funktionen (30 Tage)', '');
+  if (u.features.length) {
+    lines.push('| Schritt | Nutzerinnen | Anteil an Aktiven | Tage mit Nutzung | Anzahl |', '|---|---:|---:|---:|---:|');
+    for (const f of u.features) lines.push(`| ${f.name} | ${f.users} | ${fmtPct(f.share)} | ${f.days} | ${f.count} |`);
+  } else lines.push('Noch keine Schritte gemeldet.');
+  if (u.ai.length) {
+    lines.push('', '## KI-Aufrufe je Art (30 Tage)', '', '| Art | Nutzerinnen | Aufrufe | Kosten |', '|---|---:|---:|---:|');
+    for (const a of u.ai) lines.push(`| ${a.kind} | ${a.users} | ${a.calls} | ${fmtEur(a.costEur)} |`);
+  }
+  lines.push('', '## Je aktiver Nutzerin (30 Tage): Durchschnitt / Median / Höchstwert', '', '| | kostenlos | Probezeit | zahlend |', '|---|---|---|---|');
+  for (const p of u.perUser) {
+    const cell = (b: string) => {
+      const v = p.byBucket[b];
+      return v && v.users ? `${fmtNum(v.avg)} / ${fmtNum(v.median)} / ${v.max}` : '–';
+    };
+    lines.push(`| ${p.label} | ${cell('free')} | ${cell('trial')} | ${cell('paid')} |`);
+  }
+  lines.push('', '## Nah am Limit (aktive Konten, 80 % oder mehr / ganz voll)', '', '| Kontingent | kostenlos | Probezeit | zahlend |', '|---|---|---|---|');
+  for (const q of u.nearLimit) {
+    const cell = (b: string) => {
+      const v = q.byBucket[b];
+      return v && v.users ? `${v.near} / ${v.full} von ${v.users}` : '–';
+    };
+    lines.push(`| ${QUOTA_LABEL[q.key] ?? q.key} | ${cell('free')} | ${cell('trial')} | ${cell('paid')} |`);
+  }
+  lines.push(`| Mindestens eins ≥ 80 % | ${u.nearAny.free ?? 0} | ${u.nearAny.trial ?? 0} | ${u.nearAny.paid ?? 0} |`);
+  if (u.creditSampled) lines.push('', `Kostenkonto: nur die ${u.creditSampled} Konten mit den höchsten KI-Kosten geprüft.`);
+  lines.push('', '## Zeit bis zum Schritt (Median ab Kontoanlage)', '', '| Schritt | Konten | Median |', '|---|---:|---:|');
+  for (const t of u.timeTo) lines.push(`| ${t.label} | ${t.users} | ${fmtHours(t.medianHours)} |`);
+}
 
 /** Bericht als Markdown (gleiche Inhalte wie die HTML-Seite; der Workflow legt ihn als BERICHT.md ab). */
 export function renderMarkdown(r: MetricsReport): string {
@@ -490,6 +736,7 @@ export function renderMarkdown(r: MetricsReport): string {
     lines.push('', '## Abo-Angebote gesehen (30 Tage, nach Ort)', '', '| Ort | gesehen |', '|---|---:|');
     for (const o of r.offers30) lines.push(`| ${o.kind} | ${o.seen} |`);
   }
+  renderUsageMarkdown(r.usage, lines);
   lines.push('', `## Tagesaktive (${r.days} Tage)`, '', '| Tag | gesamt | kostenlos | Probe | zahlend |', '|---|---:|---:|---:|---:|');
   for (const d of [...r.active.daily].reverse().slice(0, 14)) lines.push(`| ${d.day} | ${d.total} | ${d.free} | ${d.trial} | ${d.paid} |`);
   lines.push('', '_Anonym gezählt auf dem eigenen Server (keine Werbe-Tracker). Schwellen: src/domain/metrics.ts._');

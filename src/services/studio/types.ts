@@ -19,6 +19,8 @@ export interface StudioProvider {
   tryOn: (input: TryOnInput) => Promise<{ dataUri: string; model: string }>;
   /** Prüft den Taillen-Ausschnitt einer Anprobe: true = Hosenbund sichtbar, null = nicht zu beurteilen. */
   waistVisible: (crop: { base64: string; mime: string }) => Promise<boolean | null>;
+  /** Korrigiert nur den Saum im fertigen Foto (Oberteil über den Bund); geht nicht vom Kontingent ab, der Server begrenzt die Zahl. */
+  fixHem: (photo: { base64: string; mime: string }, quality: ModelQuality) => Promise<{ dataUri: string; model: string }>;
   /** Persönliches Modell aus einem eigenen Foto (gleiche Person, neutrale Pose). */
   avatar: (photo: { base64: string; mime: string }) => Promise<{ dataUri: string; model: string }>;
   /**
@@ -94,8 +96,6 @@ export interface TryOnInput {
   quality: ModelQuality;
   /** Zusätzliche Anweisung (z. B. Shop-Anprobe: Passform laut Shop, Model im Screenshot ignorieren). */
   notes?: string;
-  /** Zweiter Versuch nach einer misslungenen Tragweise: geht nicht vom Kontingent ab (Server begrenzt die Zahl). */
-  redo?: boolean;
   /** Bezug für das Kosten-Protokoll (z. B. ID der Shop-Anprobe). */
   ref?: string;
 }

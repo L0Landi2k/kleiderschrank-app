@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { FEEDBACK_MAX_IMAGE_BYTES, pushTrail, type FeedbackContext, type FeedbackKind } from '@/domain/feedback';
 import { locale } from '@/i18n';
 import { postFeedback } from '@/services/backend/api';
+import { track } from '@/services/metrics/bus';
 import { currentUpdate } from '@/services/updates';
 import { useWardrobe } from '@/store/wardrobe';
 
@@ -53,4 +54,5 @@ export async function sendFeedback(input: { kind: FeedbackKind; text: string; im
   const images: string[] = [];
   for (const uri of input.images) images.push(await toUpload(uri));
   await postFeedback({ kind: input.kind, text: input.text.trim(), context: feedbackContext(), images });
+  track('feedback_sent', input.kind);
 }

@@ -15,7 +15,7 @@ import { useWardrobe } from '@/store/wardrobe';
 import { studioBase } from './fit';
 import { describeStudioError, getStudioProvider } from './index';
 import { cropForUpload, shrinkForUpload } from './shrink';
-import type { TryOnInput } from './types';
+import type { ModelQuality } from './models';
 
 /**
  * Virtuelle Anprobe: aus den Teilen eines Outfits (und dem eigenen Foto aus
@@ -80,7 +80,7 @@ interface TryOnState {
   /** Laufende Erzeugungen mit Startzeit (nicht persistiert). */
   running: Record<string, number>;
   errors: Record<string, string>;
-  /** Falsch gesteckte Fotos, die gerade kostenlos neu erzeugt werden (nicht persistiert). */
+  /** Falsch gesteckte Fotos, die gerade kostenlos nachgebessert werden (nicht persistiert). */
   fixing: Record<string, boolean>;
 }
 
@@ -97,6 +97,8 @@ export const useTryOn = create<TryOnState>()(
 /** Upload-Größen: Teile 512 px, Person 768 px (reicht für die feste Ausgabeauflösung). */
 const ITEM_SIDE = 512;
 const PERSON_SIDE = 768;
+/** Fertiges Foto beim Nachbessern: volle Größe, sonst wird es weicher. */
+const HEM_FIX_SIDE = 1200;
 
 /** Erzeugt (oder erneuert) die Anprobe für diese Teile; liefert die Bild-URI. */
 export async function createTryOn(garments: Garment[], options: { force?: boolean } & StylingOptions = {}): Promise<string> {
@@ -129,17 +131,16 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
     const person = personUri ? await shrinkForUpload(personUri, PERSON_SIDE) : await studioBase().load().catch(() => undefined);
     // Anprobe: Lite ist etwa doppelt so schnell bei gleicher Qualität im Test; „Immer Pro“ nimmt 2.1.
     const quality = useSettings.getState().studioQuality === 'best' ? 'fast' : 'lite';
-    const input: TryOnInput = {
+    const { dataUri } = await getStudioProvider().tryOn({
       person,
       items,
       wardrobeType: useWardrobe.getState().profile.wardrobeType,
       quality,
       notes: stylingPrompt(plan) ?? undefined,
-    };
-    const { dataUri } = await getStudioProvider().tryOn(input);
+    });
     const uri = await storeResult(key, dataUri);
     // Das Foto steht sofort da; geprüft und nötigenfalls nachgebessert wird im Hintergrund.
-    if (shouldCheckWaist(plan)) void fixWaist(key, uri, input);
+    if (shouldCheckWaist(plan)) void fixWaist(key, uri, quality);
     return uri;
   } catch (e) {
     useTryOn.setState((s) => ({ errors: { ...s.errors, [key]: describeStudioError(e) } }));
@@ -159,16 +160,17 @@ async function storeResult(key: string, dataUri: string): Promise<string> {
 }
 
 /**
- * „Drüber getragen“ gewählt, aber das Foto zeigt den Hosenbund: genau einmal kostenlos neu erzeugen.
+ * „Drüber getragen“ gewählt, aber das Foto zeigt den Hosenbund: genau einmal kostenlos den Saum im Foto korrigieren.
+ * Neu erzeugen hilft kaum: Bei denselben Teilen macht das Bildmodell oft denselben Fehler noch einmal.
  * Fehler bleiben still, das erste Foto steht dann einfach weiter da.
  */
-async function fixWaist(key: string, uri: string, input: TryOnInput): Promise<void> {
+async function fixWaist(key: string, uri: string, quality: ModelQuality): Promise<void> {
   const current = () => useTryOn.getState().results[key]?.uri === uri && !useTryOn.getState().running[key];
   try {
     const provider = getStudioProvider();
     if ((await provider.waistVisible(await cropForUpload(uri, WAIST_CROP, 768))) !== true || !current()) return;
     useTryOn.setState((s) => ({ fixing: { ...s.fixing, [key]: true } }));
-    const { dataUri } = await provider.tryOn({ ...input, redo: true });
+    const { dataUri } = await provider.fixHem(await shrinkForUpload(uri, HEM_FIX_SIDE), quality);
     if (current()) await storeResult(key, dataUri);
   } catch {
     // Prüfung oder zweiter Versuch nicht möglich (Netz, Grenze erreicht): erstes Foto behalten.

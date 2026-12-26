@@ -176,7 +176,7 @@ async function bumpCounter(env: Env, user: User, key: string, quota: QuotaKey, l
 
 /** Einladungsbonus (polls.ts): gutgeschriebene und davon verbrauchte Extra-Anproben, beide einmalig. */
 export const BONUS_TRY_ONS = 'bonusTryOns';
-const BONUS_TRY_ONS_USED = 'bonusTryOnsUsed';
+export const BONUS_TRY_ONS_USED = 'bonusTryOnsUsed';
 /** Gekaufte Modell-Wechsel (extras.ts); hier statt dort definiert, damit quota.ts nicht von extras.ts abhängt. */
 export const BONUS_AVATARS = 'bonusAvatars';
 export const BONUS_AVATARS_USED = 'bonusAvatarsUsed';
@@ -312,31 +312,59 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
   }
 }
 
-/** Verbrauch und Limits für die Anzeige in der App. */
-export async function quotaStatus(env: Env, user: User): Promise<{ quotas: QuotaStatus[]; resetAt: number }> {
+/** Zeiträume der Zähler, die `quotaStatus` liest (für die Auswertung über viele Konten). */
+export function quotaPeriods(user: User): Record<'newItems' | 'tryOns' | 'avatars' | 'styleChat', string> {
+  const l = limitsFor(user.plan, user.storeTrial);
+  return { newItems: periodOf(l.newItems.lifetime), tryOns: periodOf(l.tryOns.lifetime), avatars: periodFor(l.avatars), styleChat: periodOf(l.styleChat.lifetime) };
+}
+
+/** Zählerstände eines Kontos, aus denen sich die Kontingente ergeben. */
+export interface QuotaCounts {
+  items: number;
+  newItems: number;
+  shopPhotos: number;
+  tryOns: number;
+  avatars: number;
+  styleChat: number;
+  bonusTryOns: number;
+  bonusTryOnsUsed: number;
+  bonusAvatars: number;
+  bonusAvatarsUsed: number;
+}
+
+/** Kontingente aus den Zählerständen (rein; gleiche Rechnung für die App-Anzeige und die Kennzahlen). */
+export function quotaList(user: User, c: QuotaCounts): QuotaStatus[] {
   const plan = PLANS[user.plan];
   const l = limitsFor(user.plan, user.storeTrial);
-  const [items, newItems, shopPhotos, tryOns, avatars, styleChat, bonus, bonusUsed, avatarsLeft] = await Promise.all([
+  // Übrige Extra-Anproben erhöhen das Limit (verbrauchte zählen nicht in „used“, das gehört zum Zeitraum).
+  const tryOnsLeft = Math.max(0, c.bonusTryOns - c.bonusTryOnsUsed);
+  const avatarsLeft = Math.max(0, c.bonusAvatars - c.bonusAvatarsUsed);
+  return [
+    { key: 'items', used: c.items, limit: l.maxItems, lifetime: true },
+    { key: 'newItems', used: c.newItems, limit: newItemsLimit(plan, itemsPeriod(user)), lifetime: l.newItems.lifetime },
+    { key: 'shopPhotos', used: c.shopPhotos, limit: l.shopPhotos === 'all' ? null : l.shopPhotos, lifetime: true },
+    { key: 'tryOns', used: c.tryOns, limit: l.tryOns.count + tryOnsLeft, lifetime: l.tryOns.lifetime },
+    { key: 'avatars', used: c.avatars, limit: l.avatars.count + avatarsLeft, lifetime: l.avatars.lifetime, yearly: l.avatars.yearly },
+    { key: 'styleChat', used: c.styleChat, limit: l.styleChat.count, lifetime: l.styleChat.lifetime },
+  ];
+}
+
+/** Verbrauch und Limits für die Anzeige in der App. */
+export async function quotaStatus(env: Env, user: User): Promise<{ quotas: QuotaStatus[]; resetAt: number }> {
+  const p = quotaPeriods(user);
+  const [items, newItems, shopPhotos, tryOns, avatars, styleChat, bonusTryOns, bonusTryOnsUsed, bonusAvatars, bonusAvatarsUsed] = await Promise.all([
     activeItems(env, user.id),
-    counter(env, user.id, 'newItems', periodOf(l.newItems.lifetime)),
+    counter(env, user.id, 'newItems', p.newItems),
     counter(env, user.id, 'shopPhotos', 'lifetime'),
-    counter(env, user.id, 'tryOns', periodOf(l.tryOns.lifetime)),
-    counter(env, user.id, 'avatars', periodFor(l.avatars)),
-    counter(env, user.id, 'styleChat', periodOf(l.styleChat.lifetime)),
+    counter(env, user.id, 'tryOns', p.tryOns),
+    counter(env, user.id, 'avatars', p.avatars),
+    counter(env, user.id, 'styleChat', p.styleChat),
     counter(env, user.id, BONUS_TRY_ONS, 'lifetime'),
     counter(env, user.id, BONUS_TRY_ONS_USED, 'lifetime'),
-    bonusLeft(env, user.id, BONUS_AVATARS, BONUS_AVATARS_USED),
+    counter(env, user.id, BONUS_AVATARS, 'lifetime'),
+    counter(env, user.id, BONUS_AVATARS_USED, 'lifetime'),
   ]);
-  // Übrige Extra-Anproben erhöhen das Limit (verbrauchte zählen nicht in „used“, das gehört zum Zeitraum).
-  const tryOnsLeft = Math.max(0, bonus - bonusUsed);
-  const quotas: QuotaStatus[] = [
-    { key: 'items', used: items, limit: l.maxItems, lifetime: true },
-    { key: 'newItems', used: newItems, limit: newItemsLimit(plan, itemsPeriod(user)), lifetime: l.newItems.lifetime },
-    { key: 'shopPhotos', used: shopPhotos, limit: l.shopPhotos === 'all' ? null : l.shopPhotos, lifetime: true },
-    { key: 'tryOns', used: tryOns, limit: l.tryOns.count + tryOnsLeft, lifetime: l.tryOns.lifetime },
-    { key: 'avatars', used: avatars, limit: l.avatars.count + avatarsLeft, lifetime: l.avatars.lifetime, yearly: l.avatars.yearly },
-    { key: 'styleChat', used: styleChat, limit: l.styleChat.count, lifetime: l.styleChat.lifetime },
-  ];
+  const quotas = quotaList(user, { items, newItems, shopPhotos, tryOns, avatars, styleChat, bonusTryOns, bonusTryOnsUsed, bonusAvatars, bonusAvatarsUsed });
   return { quotas, resetAt: nextResetAt() };
 }
 

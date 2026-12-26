@@ -5,6 +5,7 @@ import { isoDate } from '@/domain/catalog';
 import { newId } from '@/domain/id';
 import { dropGarmentsFromTrips, upsertTrip } from '@/domain/trip';
 import type { Trip, TripDay } from '@/domain/types';
+import { track } from '@/services/metrics/bus';
 import { kvStorage } from '@/services/storage/kv';
 
 /**
@@ -37,10 +38,14 @@ const patchTrip = (trips: Trip[], id: string, fn: (t: Trip) => Trip) => trips.ma
 
 export const useTrips = create<TripsState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       trips: [],
       hydrated: false,
-      saveTrip: (trip) => set((s) => ({ trips: upsertTrip(s.trips, trip, isoDate()) })),
+      saveTrip: (trip) => {
+        const known = get().trips.some((t) => t.id === trip.id);
+        set((s) => ({ trips: upsertTrip(s.trips, trip, isoDate()) }));
+        track(known ? 'trip_edit' : 'trip_new');
+      },
       removeTrip: (id) => set((s) => ({ trips: s.trips.filter((t) => t.id !== id) })),
       togglePacked: (tripId, garmentId) =>
         set((s) => ({

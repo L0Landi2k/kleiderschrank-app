@@ -29,6 +29,7 @@ import { releaseGarmentSlot } from '@/store/account';
 import { useTrips } from '@/store/trips';
 import { selectDay, useWeather } from '@/store/weather';
 import { deleteImage, rebaseImageUri } from '@/services/storage/images';
+import { track } from '@/services/metrics/bus';
 import { kvStorage } from '@/services/storage/kv';
 
 /** Arten, die als Tasche gelten (für Teile, die vor der Kategorie „Taschen“ als Accessoire angelegt wurden). */
@@ -232,11 +233,19 @@ export const useWardrobe = create<WardrobeState>()(
       ...EMPTY,
       hydrated: false,
 
-      addGarment: (garment) => set((s) => ({ garments: [garment, ...s.garments] })),
-      addGarments: (garments) => set((s) => ({ garments: [...garments, ...s.garments] })),
+      addGarment: (garment) => {
+        set((s) => ({ garments: [garment, ...s.garments] }));
+        if (!garment.demo) track('garment_added');
+      },
+      addGarments: (garments) => {
+        set((s) => ({ garments: [...garments, ...s.garments] }));
+        for (const g of garments) if (!g.demo) track('garment_added', 'batch');
+      },
 
-      updateGarment: (id, patch) =>
-        set((s) => ({ garments: s.garments.map((g) => (g.id === id ? { ...g, ...patch } : g)) })),
+      updateGarment: (id, patch) => {
+        set((s) => ({ garments: s.garments.map((g) => (g.id === id ? { ...g, ...patch } : g)) }));
+        if (patch.quantity != null) track('garment_count');
+      },
 
       removeGarment: (id) => {
         const g = get().garments.find((x) => x.id === id);
@@ -289,6 +298,7 @@ export const useWardrobe = create<WardrobeState>()(
         set((s) => ({
           customOccasions: existing ? s.customOccasions.map((o) => (o.id === occasion.id ? occasion : o)) : [...s.customOccasions, occasion],
         }));
+        track('occasion_custom', existing ? 'edit' : 'new');
         return occasion;
       },
 
@@ -309,6 +319,7 @@ export const useWardrobe = create<WardrobeState>()(
           // Ein neu gespeichertes Outfit ist ein „Gefällt mir“ für das Stilprofil.
           ...(existing ? {} : learn(s, { garmentIds: outfit.garmentIds, verdict: 'like', occasion: outfit.occasion, ref: outfit.id })),
         }));
+        if (!existing) track('outfit_saved');
         return outfit;
       },
 
@@ -334,12 +345,18 @@ export const useWardrobe = create<WardrobeState>()(
               : g,
           ),
         }));
+        track('wear_logged', date && date !== isoDate() ? 'past' : 'today');
       },
 
-      markClean: (ids) =>
-        set((s) => ({ garments: s.garments.map((g) => (ids.includes(g.id) ? { ...g, cleanAt: isoDate(), laundryAt: undefined } : g)) })),
+      markClean: (ids) => {
+        set((s) => ({ garments: s.garments.map((g) => (ids.includes(g.id) ? { ...g, cleanAt: isoDate(), laundryAt: undefined } : g)) }));
+        track('laundry', 'clean');
+      },
 
-      markLaundry: (ids) => set((s) => ({ garments: s.garments.map((g) => (ids.includes(g.id) ? { ...g, laundryAt: isoDate() } : g)) })),
+      markLaundry: (ids) => {
+        set((s) => ({ garments: s.garments.map((g) => (ids.includes(g.id) ? { ...g, laundryAt: isoDate() } : g)) }));
+        track('laundry', 'in');
+      },
 
       removeWear: (id) => {
         const entry = get().wearLog.find((w) => w.id === id);
@@ -363,6 +380,7 @@ export const useWardrobe = create<WardrobeState>()(
       planOutfit: ({ date, garmentIds, occasion }) => {
         const plan: PlannedOutfit = { id: newId('p_'), date, garmentIds, occasion, createdAt: Date.now() };
         set((s) => ({ planned: upsertPlan(s.planned, plan, isoDate()) }));
+        track('plan_outfit');
         return plan;
       },
 
