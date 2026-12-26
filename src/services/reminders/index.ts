@@ -37,7 +37,8 @@ const CHANNEL_DAILY = 'daily';
 const CHANNEL_TIPS = 'tips';
 
 let cached: Lib | null | undefined;
-function lib(): Lib | null {
+/** Auch für Push-Nachrichten der Freunde (services/friends/push.ts). */
+export function lib(): Lib | null {
   if (cached !== undefined) return cached;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -65,6 +66,11 @@ function handleResponse(n: Lib, response: ResponseLike): void {
   const data = response.notification.request.content.data ?? {};
   const garmentId = typeof data.garmentId === 'string' ? data.garmentId : undefined;
   const go = () => {
+    if (data.type === 'friends') {
+      // Push vom Server: nur eigene Seiten öffnen.
+      router.push((typeof data.path === 'string' && data.path.startsWith('/friends') ? data.path : '/friends') as never);
+      return;
+    }
     if (data.type === 'nudge') {
       if (typeof data.nudgeId === 'string') markNudgeOpened(data.nudgeId);
       const param = typeof data.param === 'string' ? data.param : undefined;

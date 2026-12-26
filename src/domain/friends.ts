@@ -30,7 +30,8 @@ export const FRIENDS = {
   maxMessage: 140,
   maxOptions: 4,
   maxTitle: 40,
-  maxSlots: 9,
+  /** Bilder je Outfit: am Modell liegen Basisbild, Ebenen und Jackensäume übereinander. */
+  maxSlots: 16,
   maxImages: 20,
   imageMaxSide: 800,
   maxImageBytes: 900 * 1024,
@@ -278,7 +279,7 @@ export interface FriendGroup {
   /** Ich bin eingeladen, habe aber noch nicht zugestimmt. */
   invited: boolean;
   invitedBy: string | null;
-  members: { userId: string; name: string; pending: boolean; friend: boolean }[];
+  members: { userId: string; name: string; pending: boolean; friend: boolean; me: boolean }[];
 }
 
 export interface FriendsOverview {
@@ -322,6 +323,31 @@ export function todayHint(o: Pick<FriendsOverview, 'asks' | 'requests' | 'groups
 /** Zahl der Dinge, die auf mich warten (Punkt an der Zeile im Profil). */
 export const waitingCount = (o: Pick<FriendsOverview, 'asks' | 'requests' | 'groups'>, now = Date.now()): number =>
   openForMe(o.asks, now).length + o.asks.filter((a) => a.mine && a.unread > 0).length + o.requests.length + o.groups.filter((g) => g.invited).length;
+
+/** „vor 5 Minuten“, „gestern“ – grob, denn mehr braucht es bei 7 Tagen nicht. */
+export function agoText(at: number, now = Date.now()): string {
+  const min = Math.floor(Math.max(0, now - at) / 60_000);
+  if (min < 2) return t('gerade eben');
+  if (min < 60) return t('vor {count} Minuten', { count: min });
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / DAY);
+  if (days <= 0) return tp(Math.floor(min / 60), 'vor einer Stunde', 'vor {count} Stunden');
+  if (days === 1) return t('gestern');
+  if (days < 14) return t('vor {count} Tagen', { count: days });
+  return t('vor {count} Wochen', { count: Math.floor(days / 7) });
+}
+
+/** „noch 6 Tage“ bzw. „nur noch heute“. */
+export function leftText(expiresAt: number, now = Date.now()): string {
+  const days = Math.floor((expiresAt - now) / DAY);
+  return days >= 1 ? tp(days, 'noch einen Tag', 'noch {count} Tage') : t('nur noch heute');
+}
+
+/** „Lena, Jonas und Mia“; ab dem vierten Namen „Lena, Jonas und 3 weitere“. */
+export function namesText(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  if (names.length <= 3) return t('{names} und {last}', { names: names.slice(0, -1).join(', '), last: names[names.length - 1] });
+  return t('{names} und {count} weitere', { names: names.slice(0, 2).join(', '), count: names.length - 2 });
+}
 
 /** Text zum Verschicken des Links. */
 export const askShareText = (question: string, url: string): string => [question, t('Sag mir kurz, was du meinst (ohne App, ohne Anmeldung): {url}', { url })].join('\n');

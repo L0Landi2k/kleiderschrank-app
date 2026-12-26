@@ -31,6 +31,9 @@ export const colors = {
   likeBg: '#E9F2EC',
   dislike: '#B3261E',
   dislikeBg: '#FBEDEB',
+  /** Herz („Gefällt mir“ unter Freunden) und offene Punkte dazu. */
+  love: '#B4473F',
+  loveBg: '#F8E6E2',
   warningBg: '#FBF4E6',
   warningText: '#7A5520',
   overlay: 'rgba(20,20,20,0.45)',
@@ -39,6 +42,25 @@ export const colors = {
   /** Schleier über der Studio-Fläche (Kachelton, leicht transparent). */
   overlayTile: 'rgba(243,242,238,0.88)',
 } as const;
+
+/**
+ * Eine gedeckte Farbe je Thema: `bg` Fläche, `ink` Schrift darauf, `mid` Symbolfläche und Balken.
+ * Auf einem Bildschirm höchstens zwei farbige Flächen; Reiterleiste und Hauptknöpfe bleiben neutral.
+ */
+export const tones = {
+  /** Schrank und Pflege: Salbei. */
+  closet: { bg: '#E5E8DE', ink: '#4C5945', mid: '#7F8E74' },
+  /** Heute und Serie: Creme. */
+  today: { bg: '#F4EDDF', ink: '#6B5836', mid: '#AB9060' },
+  /** Anprobieren, Shoppen, „Was dir fehlt“: warmes Grau. */
+  tryOn: { bg: '#EAE6E5', ink: '#5A5151', mid: '#8F8484' },
+  /** Planung und Reisen: Blaugrau. */
+  plan: { bg: '#E1E6E9', ink: '#44545F', mid: '#7A8D99' },
+  /** Stil und Anlässe: helles Terrakotta. */
+  style: { bg: '#F1E2D7', ink: '#7C4D3A', mid: '#BA806A' },
+} as const;
+
+export type Tone = keyof typeof tones;
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 

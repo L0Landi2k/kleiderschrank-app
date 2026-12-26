@@ -28,6 +28,8 @@ import { useMailEnabled } from '@/services/mail/import';
 import { PlanSection } from '@/components/account/PlanSection';
 import { SummaryCard } from '@/components/account/SummaryCard';
 import { openTripPlanner } from '@/components/trip/TripEntry';
+import { waitingCount } from '@/domain/friends';
+import { useFriends } from '@/services/friends';
 import { useHousehold, useHouseholdAvailable } from '@/services/household';
 import { isBackendMode } from '@/services/backend/api';
 import { AI_MODELS, isAiConfigured, isStudioConfigured, STUDIO_QUALITIES, useSettings } from '@/store/settings';
@@ -168,6 +170,16 @@ function HouseholdRow() {
   const router = useRouter();
   const available = useHouseholdAvailable();
   const household = useHousehold();
+  const friends = useFriends();
+  // Freunde freigeschaltet: eine Seite für alle Menschen, Partner und Kinder stehen dort unter „Familie“.
+  if (friends.enabled) {
+    const waiting = waitingCount(friends) + (household?.newSuggestions ?? 0);
+    return (
+      <Section title={t('Gemeinsam')}>
+        <LinkRow testID="profile-friends" icon="people-outline" label={t('Freunde & Familie')} value={waiting ? t('{count} neu', { count: waiting }) : friends.friends.length ? String(friends.friends.length) : undefined} onPress={() => router.push('/friends' as never)} />
+      </Section>
+    );
+  }
   if (!available) return null;
   const value = household?.partner
     ? household.newSuggestions

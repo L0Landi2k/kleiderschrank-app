@@ -5,6 +5,7 @@ import { formatLongDate } from '@/components/outfit/dates';
 import { Button, Chip, Divider, IconButton, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import type { Garment } from '@/domain/types';
 import { t } from '@/i18n';
+import { useFriendsEnabled } from '@/services/friends';
 import { usePollsEnabled } from '@/services/polls';
 import { colors, shadow, spacing } from '@/theme';
 
@@ -56,6 +57,7 @@ function Sheet({
   occasion: string;
   onAskFriends?: () => void;
 }) {
+  const friends = useFriendsEnabled();
   const polls = usePollsEnabled();
   const date = formatLongDate(new Date());
   const poster = usePosterShare(POSTER_ASPECT);
@@ -125,7 +127,16 @@ function Sheet({
         <Txt variant="caption" center style={styles.privacy}>
           {poster.available ? t('Ohne Preise. Geteilt wird nur dieses Bild.') : t('Ohne Preise.')}
         </Txt>
-        {polls && onAskFriends ? (
+        {friends && onAskFriends ? (
+          <View style={styles.ask} testID="outfit-share-ask">
+            <Divider />
+            <Txt variant="button">{t('Unsicher, ob es passt?')}</Txt>
+            <Txt variant="small" muted>
+              {t('Deine Freunde antworten mit einem Herz oder einem Vorschlag, auch ohne App.')}
+            </Txt>
+            <Button testID="outfit-share-ask-friends" label={t('Freunde fragen')} icon="paper-plane-outline" variant="secondary" onPress={onAskFriends} />
+          </View>
+        ) : polls && onAskFriends ? (
           <View style={styles.ask} testID="outfit-share-ask">
             <Divider />
             <Txt variant="button">{t('Unsicher, welches es wird?')}</Txt>

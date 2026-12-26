@@ -527,7 +527,7 @@ async function overview(request: Request, env: Env, user: User): Promise<Respons
           owner: rows[0].owner_id === user.id,
           invited: !mine.joined_at,
           invitedBy: mine.joined_at ? null : mine.inviter,
-          members: rows.filter((m) => !blocked.has(m.user_id)).map((m) => ({ userId: m.user_id, name: m.name, pending: !m.joined_at, friend: friendIds.has(m.user_id) })),
+          members: rows.filter((m) => !blocked.has(m.user_id)).map((m) => ({ userId: m.user_id, name: m.name, pending: !m.joined_at, friend: friendIds.has(m.user_id), me: m.user_id === user.id })),
         },
       ];
     }),

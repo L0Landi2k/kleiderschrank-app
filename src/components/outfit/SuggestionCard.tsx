@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { AskFriendsButton } from '@/components/friends/Today';
 import { Badge, Button, Chip, IconButton, Txt } from '@/components/ui';
 import { wearsPerWash } from '@/domain/laundry';
 import { lessTargets, type LessTarget } from '@/domain/outfitEngine';
@@ -49,6 +50,7 @@ export function SuggestionCard({
   onPlan,
   onStudio,
   onShare,
+  onAskFriends,
 }: {
   suggestion: OutfitSuggestion;
   /** Aufgelöste Teile in Anzeigereihenfolge. */
@@ -86,6 +88,8 @@ export function SuggestionCard({
   onStudio: () => void;
   /** Outfit als Karte teilen. */
   onShare?: () => void;
+  /** „Freunde fragen“; fehlt, solange die Funktion aus ist. */
+  onAskFriends?: () => void;
 }) {
   const studioIncluded = useFeature('studio');
   const occasions = useOccasions();
@@ -146,6 +150,7 @@ export function SuggestionCard({
             style={styles.share}
           />
         ) : null}
+        {onAskFriends ? <AskFriendsButton testID={`ask-friends-${index}`} onPress={onAskFriends} /> : null}
       </View>
 
       <View style={styles.body}>

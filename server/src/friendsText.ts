@@ -19,7 +19,7 @@ export const textLang = (raw: string | null | undefined): TextLang => {
 /** Sprache des Browsers: erste bekannte aus Accept-Language, ohne Angabe Deutsch. */
 export function acceptedLang(request: Request): TextLang {
   const header = request.headers.get('accept-language');
-  if (!header) return 'de';
+  if (!header || header.trim() === '*') return 'de';
   const known = header
     .split(',')
     .map((p) => p.trim().split(';')[0].toLowerCase().split('-')[0])
