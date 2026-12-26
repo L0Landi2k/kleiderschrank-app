@@ -7,6 +7,8 @@ import { createPairCode, deleteInboxItem, extensionStatus, getInboxImage, listIn
 import { adminGuardReset, adminGuardStatus, adminGuardUpdate, runGuardJobs } from './guard';
 import { familyRoute } from './family';
 import { adminFeedback, adminFeedbackImage, cleanupFeedback, postFeedback } from './feedback';
+import { adminFriends, friendsRoute, runFriendsJobs } from './friends';
+import { friendsPublicRoute } from './friendsPage';
 import { householdRoute } from './household';
 import { CORS, HttpError, errorResponse, json, type Env } from './http';
 import {
@@ -65,6 +67,7 @@ import { rewardsSummary, settleOwedRewards } from './rewards';
  * - Haushalt: Partner verknüpfen, Schrank teilen, Outfits vorschlagen (siehe household.ts)
  * - Kennzahlen: anonyme Messung des Wegs bis zum Abo, Auswertung /v1/admin/metrics (siehe metrics.ts)
  * - Freundinnen-Abstimmung /p/<id> und Einladungsbonus (ausgeschaltet bis POLLS_ENABLED, siehe polls.ts)
+ * - Freunde, Gruppen, Outfit-Fragen und Seiten /f/…, /i/… (ausgeschaltet bis FRIENDS_ENABLED, siehe friends.ts)
  */
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -114,6 +117,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const res = await pollsPublicRoute(request, env, path, method);
     if (res) return res;
   }
+  // Outfit-Fragen und Einladungen ohne App, siehe friendsPage.ts
+  if (path.startsWith('/f/') || path.startsWith('/i/')) {
+    const res = await friendsPublicRoute(request, env, ctx, path, method);
+    if (res) return res;
+  }
+  if (path === '/v1/admin/friends/reports' && (method === 'GET' || method === 'POST')) return adminFriends(request, env);
   // Werbe-Mails: Double-Opt-in und Abmelden (ohne Anmeldung), siehe marketing.ts
   if (path === '/m/confirm' || path === '/m/unsub') {
     const res = await marketingPublicRoute(request, env, path, method);
@@ -210,6 +219,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (res) return res;
   }
 
+  if (path.startsWith('/v1/friends')) {
+    const res = await friendsRoute(request, env, user, ctx, path, method);
+    if (res) return res;
+  }
+
   if (path === '/v1/backup') {
     if (method === 'GET') return backupInfo(env, user);
     if (method === 'DELETE') return deleteBackup(env, user);
@@ -275,6 +289,7 @@ export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(runMarketJobs(env));
     ctx.waitUntil(runPollJobs(env));
+    ctx.waitUntil(runFriendsJobs(env));
     ctx.waitUntil(runGuardJobs(env));
     ctx.waitUntil(runMarketingJobs(env));
     ctx.waitUntil(runMetricJobs(env));

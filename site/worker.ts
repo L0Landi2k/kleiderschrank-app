@@ -5,6 +5,8 @@ import { classifyVisit, isBot, berlinDayHour } from './visits';
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** Backend (Service-Verbindung): Outfit-Fragen /f/… und Einladungen /i/… ohne App. */
+  API?: Fetcher;
   /** Optionaler Zusatz für die IP-Hashes. */
   SITE_IP_SECRET?: string;
   /** "0" schließt die Warteliste (Formular meldet Fehler, nichts wird gespeichert). */
@@ -139,6 +141,8 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/api/waitlist') return waitlist(req, env, ctx);
+    // Outfit-Fragen und Einladungen: Seiten baut das Backend (server/src/friendsPage.ts). Bewusst ohne Besucherzählung.
+    if (env.API && /^\/[fi]\/./.test(url.pathname)) return env.API.fetch(req);
     // Der Ratgeber heißt seit Dezember 2026 Blog: alte Adressen dauerhaft umleiten (Suchmaschinen übernehmen das Ranking).
     if (url.pathname === '/ratgeber' || url.pathname.startsWith('/ratgeber/')) {
       return Response.redirect(`${url.origin}/blog${url.pathname.slice('/ratgeber'.length) || '/'}${url.search}`, 301);
