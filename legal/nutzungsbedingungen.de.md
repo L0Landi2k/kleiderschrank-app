@@ -135,7 +135,7 @@ Wer den Link einer Abstimmung kennt, kann sie sehen und abstimmen. Abstimmungen 
 gelöscht. Einladungsboni (zusätzliche Anproben) werden nach den in der App angezeigten Bedingungen gewährt, haben keinen Geldwert und
 können nicht ausgezahlt werden.
 
-### § 10a Freunde, Gruppen und Outfit-Fragen (erst gültig, wenn freigeschaltet)
+### § 10a Freunde, Gruppen und Outfit-Fragen
 
 (1) Du kannst Outfits an verbundene Personen, Gruppen oder per Link schicken. Wer einen Link kennt, kann das Outfit sehen und antworten. Fragen
 enden nach 7 Tagen; danach werden Bilder und Antworten gelöscht.

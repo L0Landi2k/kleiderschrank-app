@@ -1,0 +1,32 @@
+name: 'Push: Schlüssel hinterlegen'
+
+# Prüft die vier Push-Secrets und hinterlegt sie bei Expo (tools/push/setup.mjs, Anleitung docs/freunde.md).
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Vorhandene Schlüssel ersetzen'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/push/setup.mjs
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APPLE_TEAM_ID: B969X9DBS5
+          FORCE: ${{ inputs.force && '1' || '' }}

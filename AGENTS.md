@@ -130,7 +130,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   „Passend zu mir“ = `pairScore`/`rankPairs` (Förmlichkeit + Farben, ohne KI); Anzeige über `Look`/`LayerStack` (Modell nur, wenn alle
   Ebenen da sind, sonst Collage). Fremde Daten vom Partner immer über `sanitizeSharedWardrobe`. Kein eigener Reiter: eine Zeile im Profil,
   neuer Vorschlag als Karte auf „Heute“ (geht Reise/Rückblick/Serie vor).
-- Freunde, Gruppen, Outfit-Fragen (aus bis zur nächsten Store-Version, Schritte in `docs/freunde.md`): Regeln und Texte `src/domain/friends.ts` (App **und** Server),
+- Freunde, Gruppen, Outfit-Fragen (an, Mitteilungen noch aus, Stand und Schritte in `docs/freunde.md`): Regeln und Texte `src/domain/friends.ts` (App **und** Server),
   Wortfilter `wordFilter.ts`, Server `server/src/friends.ts` (Migration 0025, `/v1/friends…`), Antwortseite ohne App `friendsPage.ts` (`/f/<link>`, `/i/<code>`,
   HTML ohne Skript, über tuckly.de weitergereicht von `site/worker.ts`), Push `push.ts` (Expo). Eine Frage = 1–4 Outfits (`Ask`): eins → Herz oder „Lieber anders“
   (nie Daumen runter), mehrere → A–D wählen; Empfänger = Freunde, Gruppen und/oder Link; nach 7 Tagen gelöscht. Direkt Gefragte sehen nur ihre Antwort,

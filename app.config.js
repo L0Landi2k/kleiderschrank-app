@@ -13,7 +13,10 @@ module.exports = ({ config }) => {
       disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
     },
   ];
-  const base = { ...config, plugins: [...(config.plugins ?? []), sentry] };
+  // Mitteilungen auf Android: Pfad zur Firebase-Datei, beim Store-Build als Datei-Variable bei EAS (docs/freunde.md).
+  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
+  const android = googleServicesFile ? { ...config.android, googleServicesFile } : config.android;
+  const base = { ...config, android, plugins: [...(config.plugins ?? []), sentry] };
   const projectId = process.env.EAS_PROJECT_ID || config.extra?.eas?.projectId;
   if (!projectId) {
     return { ...base, updates: { enabled: false } };

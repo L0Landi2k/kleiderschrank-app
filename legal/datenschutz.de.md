@@ -372,7 +372,7 @@ Shop-Anprobe mit dem Produktbild.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Finanzierung der App).
 
-### 3.22 Freunde, Gruppen und Outfit-Fragen (erst aktiv, wenn freigeschaltet)
+### 3.22 Freunde, Gruppen und Outfit-Fragen
 
 Du kannst Outfits an Freunde, an Gruppen oder per Link schicken und eine kurze Antwort bekommen („Freunde fragen“). Dabei verarbeiten wir:
 
