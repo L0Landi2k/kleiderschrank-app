@@ -214,7 +214,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Modell), `ScenePicker`, `ModelPicker`, `CategoryTray` (Plätze + Teile, beim Oberteil „Über der Hose | In der Hose“; unter 700 pt Höhe zugeklappt), `LookDone` (Abschluss-Bild nach dem Speichern). Alles auf dem Gerät, ohne KI.
   Abdeckungen in Ebenen tragen Deckkraft 254 (`COVER_ALPHA` in `fitMask.ts`, Stoff immer 255) und werden in `studioCut.ts` zu Löchern: Ebenen nie skalieren
   oder verlustbehaftet speichern. Ältere Ebenen ohne `marked` stellt `canMark`/`enqueueFit` kostenlos neu frei. Persönliches Modell und Anprobe-Foto löst
-  `personMatte.ts` vom Grund; klappt das nicht, bleibt der graue Studiogrund ohne Kulissenwahl. `FittedCanvas` zeigt das zusammengelegte Bild und blendet beim Wischen den fertigen Look mit dem Nachbarteil ein (nie die Basiskleidung).
+  `personMatte.ts` vom Grund (Foto: grobe Form aus U²-Net-p, dann `placeOnModel`, weil Fotos 3:4 und Modelle 9:16 sind); klappt das nicht, bleibt der graue Studiogrund ohne Kulissenwahl. `FittedCanvas` zeigt das zusammengelegte Bild und blendet beim Wischen den fertigen Look mit dem Nachbarteil ein (nie die Basiskleidung).
 - Marken (`src/domain/brands.ts`): Erkennung sucht Etikett/Pflegeetikett/Logo/Knöpfe und bekommt die Schrankmarken als Hinweis; unsichere
   Marke landet als `brandGuess` (Vorschlag), nicht als `brand`. Etikett-Foto (`src/services/labelScan.ts`) nur auf Wunsch, Art
   `garment-analysis` am selben Teil. Der feste Erkennungs-Prompt ist per `cache_control` zwischengespeichert.

@@ -3,7 +3,7 @@
 // liefert ein eng beschnittenes, transparentes PNG plus dominante Farben.
 import * as ort from 'onnxruntime-web/wasm';
 import { fitMask, outerwearHalo, refineLayer } from '../../src/domain/fitMask.ts';
-import { personMatte } from '../../src/domain/personMatte.ts';
+import { personMatte, placeOnModel } from '../../src/domain/personMatte.ts';
 import { composeCut } from '../../src/domain/studioCut.ts';
 
 const SIZE = 320;
@@ -157,6 +157,32 @@ function withTimeout(p, ms, what) {
   return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' (Zeitüberschreitung)')), ms))]);
 }
 
+// U²-Net-p auf ein Bild (Canvas): Vordergrund-Maske 0–1 in SIZE×SIZE.
+async function segment(sess, src) {
+  // Modell-Eingabe 320x320, normalisiert, NCHW.
+  const small = canvas(SIZE, SIZE);
+  const smctx = small.getContext('2d', { willReadFrequently: true });
+  smctx.drawImage(src, 0, 0, SIZE, SIZE);
+  const px = smctx.getImageData(0, 0, SIZE, SIZE).data;
+  const input = new Float32Array(3 * SIZE * SIZE);
+  const plane = SIZE * SIZE;
+  for (let i = 0; i < plane; i++) {
+    input[i] = (px[i * 4] / 255 - MEAN[0]) / STD[0];
+    input[plane + i] = (px[i * 4 + 1] / 255 - MEAN[1]) / STD[1];
+    input[2 * plane + i] = (px[i * 4 + 2] / 255 - MEAN[2]) / STD[2];
+  }
+  const feeds = {};
+  feeds[sess.inputNames[0]] = new ort.Tensor('float32', input, [1, 3, SIZE, SIZE]);
+  const out = await sess.run(feeds);
+  const raw = out[sess.outputNames[0]].data;
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < plane; i++) { if (raw[i] < mn) mn = raw[i]; if (raw[i] > mx) mx = raw[i]; }
+  const mask = new Float32Array(plane);
+  const range = mx - mn || 1;
+  for (let i = 0; i < plane; i++) mask[i] = (raw[i] - mn) / range;
+  return mask;
+}
+
 async function processImage(msg) {
   const sess = await withTimeout(getSession(), 60000, 'Modell konnte nicht geladen werden');
   const img = await loadImage(msg.image);
@@ -181,27 +207,8 @@ async function processImage(msg) {
   const sctx = src.getContext('2d', { willReadFrequently: true });
   sctx.drawImage(img, cx / scale, cy / scale, cw / scale, ch / scale, 0, 0, cw, ch);
 
-  // Modell-Eingabe 320x320, normalisiert, NCHW.
-  const small = canvas(SIZE, SIZE);
-  const smctx = small.getContext('2d', { willReadFrequently: true });
-  smctx.drawImage(src, 0, 0, SIZE, SIZE);
-  const px = smctx.getImageData(0, 0, SIZE, SIZE).data;
-  const input = new Float32Array(3 * SIZE * SIZE);
   const plane = SIZE * SIZE;
-  for (let i = 0; i < plane; i++) {
-    input[i] = (px[i * 4] / 255 - MEAN[0]) / STD[0];
-    input[plane + i] = (px[i * 4 + 1] / 255 - MEAN[1]) / STD[1];
-    input[2 * plane + i] = (px[i * 4 + 2] / 255 - MEAN[2]) / STD[2];
-  }
-  const feeds = {};
-  feeds[sess.inputNames[0]] = new ort.Tensor('float32', input, [1, 3, SIZE, SIZE]);
-  const out = await sess.run(feeds);
-  const raw = out[sess.outputNames[0]].data;
-  let mn = Infinity, mx = -Infinity;
-  for (let i = 0; i < plane; i++) { if (raw[i] < mn) mn = raw[i]; if (raw[i] > mx) mx = raw[i]; }
-  const mask = new Float32Array(plane);
-  const range = mx - mn || 1;
-  for (let i = 0; i < plane; i++) mask[i] = (raw[i] - mn) / range;
+  const mask = await segment(sess, src);
   const coverage = keepMainComponents(mask, SIZE, SIZE);
   if (coverage < 0.01) throw new Error('Kein Kleidungsstück erkannt');
 
@@ -317,21 +324,54 @@ function toPng(rgba, w, h) {
   return c.toDataURL('image/png');
 }
 
-// Person vom Studiohintergrund lösen (persönliches Modell, Anprobe-Foto). `body` = freigestelltes Modell in derselben Pose.
+// Person vom Studiohintergrund lösen (persönliches Modell, Anprobe-Foto).
+// Mit `frame` (Seitenverhältnis und Körperrahmen des Modells) ist es ein Anprobe-Foto: Das Freistell-Modell liefert die grobe
+// Form, `personMatte` die Kante, und die Person landet unverzerrt an derselben Stelle wie das Modell.
 async function cutPerson(msg) {
-  const [img, bodyImg] = await withTimeout(Promise.all([loadImage(msg.image), msg.body ? loadImage(msg.body) : null]), 20000, 'Bilder laden');
+  const img = await withTimeout(loadImage(msg.image), 20000, 'Bilder laden');
   const s = Math.min(1, (msg.maxHeight || 1376) / img.naturalHeight);
   const w = Math.round(img.naturalWidth * s);
   const h = Math.round(img.naturalHeight * s);
-  let body;
-  if (bodyImg) {
-    const b = pixels(bodyImg, w, h);
-    body = new Uint8Array(w * h);
-    for (let i = 0; i < body.length; i++) body[i] = b[i * 4 + 3] > 127 ? 1 : 0;
-  }
-  const r = personMatte(pixels(img, w, h), w, h, { body });
+  const { frame } = msg;
+  const r = personMatte(pixels(img, w, h), w, h, { guide: frame ? await personGuide(img, w, h) : undefined });
   const [x0, y0, x1, y1] = r.box;
-  post({ type: 'image-result', id: msg.id, png: toPng(r.rgba, w, h), box: [x0 / w, y0 / h, x1 / w, y1 / h], reliable: r.reliable });
+  if (!frame || !r.reliable) {
+    post({ type: 'image-result', id: msg.id, png: toPng(r.rgba, w, h), box: [x0 / w, y0 / h, x1 / w, y1 / h], reliable: r.reliable });
+    return;
+  }
+  const { width, scale, dx, dy } = placeOnModel(r.box, frame.box, w, h, frame.aspect);
+  const c = canvas(width, h);
+  const cut = canvas(w, h);
+  cut.getContext('2d').putImageData(new ImageData(r.rgba, w, h), 0, 0);
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(cut, dx, dy, w * scale, h * scale);
+  post({ type: 'image-result', id: msg.id, png: c.toDataURL('image/png'), box: [(x0 * scale + dx) / width, (y0 * scale + dy) / h, (x1 * scale + dx) / width, (y1 * scale + dy) / h], reliable: true });
+}
+
+// Grobe Personenmaske in Bildgröße. Nur der mittlere Streifen geht ins Modell: Dort steht die Person, und die Kante wird genauer.
+async function personGuide(img, w, h) {
+  const sess = await withTimeout(getSession(), 30000, 'Modell konnte nicht geladen werden');
+  const cw = Math.min(w, Math.round(h * 0.56));
+  const x = Math.round((w - cw) / 2);
+  const strip = canvas(cw, h);
+  strip.getContext('2d').drawImage(img, -x, 0, w, h);
+  const mask = await segment(sess, strip);
+  const small = canvas(SIZE, SIZE);
+  const rgba = new Uint8ClampedArray(SIZE * SIZE * 4);
+  for (let i = 0; i < mask.length; i++) {
+    rgba[i * 4] = Math.round(mask[i] * 255);
+    rgba[i * 4 + 3] = 255;
+  }
+  small.getContext('2d').putImageData(new ImageData(rgba, SIZE, SIZE), 0, 0);
+  const big = canvas(w, h);
+  const ctx = big.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, x, 0, cw, h);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  const out = new Uint8Array(w * h);
+  for (let i = 0; i < out.length; i++) out[i] = d[i * 4];
+  return out;
 }
 
 // Basisbild und freigestelltes Modell bleiben bis zum nächsten Modell im Speicher.
