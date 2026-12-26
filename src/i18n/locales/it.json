@@ -73,10 +73,6 @@
   "one": "Aggiungi 1 capo all'armadio",
   "other": "Aggiungi {count} capi all'armadio"
  },
- "1 Teil passt ‖ {count} Teile passen": {
-  "one": "1 capo adatto",
-  "other": "{count} capi adatti"
- },
  "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
   "one": "Eliminare 1 capo?",
   "other": "Eliminare {count} capi?"
@@ -2692,7 +2688,6 @@
  },
  "{done} von {total}": "{done} di {total}",
  "{done} von {total} gepackt": "{done} di {total} in valigia",
- "{excludedCount} ausgeschlossen": "{excludedCount} esclusi",
  "{formality} von 5 · {label}": "{formality} su 5 · {label}",
  "{from} bis {to}": "da {from} a {to}",
  "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3429,5 +3424,14 @@
  "Feineinstellung": "Regolazione fine",
  "Gedeckte Farben": "Colori sobri",
  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Solo nero, grigio, blu navy e bianco, niente di vivace",
- "Eigenen Anlass verstehen": "Capire la tua occasione"
+ "Eigenen Anlass verstehen": "Capire la tua occasione",
+ "Ruhig & schlicht": "Semplice e sobrio",
+ "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Qui si usano scarpe scure, ma nel tuo armadio non ce ne sono ancora di adatte.",
+ "Wie oft brauchst du das?": "Quanto spesso ti serve?",
+ "Nur dieses Mal": "Solo questa volta",
+ "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Scompare dopo averlo indossato, al massimo dopo {days} giorni.",
+ "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+  "one": "1 capo possibile",
+  "other": "{count} capi possibili"
+ }
 }

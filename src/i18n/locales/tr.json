@@ -73,10 +73,6 @@
   "one": "Gardıroba 1 parça ekle",
   "other": "Gardıroba {count} parça ekle"
  },
- "1 Teil passt ‖ {count} Teile passen": {
-  "one": "1 parça uygun",
-  "other": "{count} parça uygun"
- },
  "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
   "one": "1 parça atılsın mı?",
   "other": "{count} parça atılsın mı?"
@@ -2692,7 +2688,6 @@
  },
  "{done} von {total}": "{done} / {total}",
  "{done} von {total} gepackt": "{done}/{total} paketlendi",
- "{excludedCount} ausgeschlossen": "{excludedCount} hariç",
  "{formality} von 5 · {label}": "5 üzerinden {formality} · {label}",
  "{from} bis {to}": "{from} – {to}",
  "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3429,5 +3424,14 @@
  "Feineinstellung": "İnce ayar",
  "Gedeckte Farben": "Sakin renkler",
  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Yalnızca siyah, gri, lacivert ve beyaz, canlı renk yok",
- "Eigenen Anlass verstehen": "Kendi etkinliğini anlama"
+ "Eigenen Anlass verstehen": "Kendi etkinliğini anlama",
+ "Ruhig & schlicht": "Sade ve ölçülü",
+ "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Burada koyu renk ayakkabı beklenir, ama dolabında henüz uygun bir tane yok.",
+ "Wie oft brauchst du das?": "Buna ne sıklıkla ihtiyacın var?",
+ "Nur dieses Mal": "Yalnızca bu sefer",
+ "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Giydikten sonra, en geç {days} gün içinde kaybolur.",
+ "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+  "one": "1 parça uygun",
+  "other": "{count} parça uygun"
+ }
 }

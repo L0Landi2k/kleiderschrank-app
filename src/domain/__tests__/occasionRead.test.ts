@@ -2,8 +2,8 @@ import { describe, expect, test } from '@jest/globals';
 
 import { DEMO_ITEMS } from '@/services/demo/demoData';
 
-import { guessOccasion, nameFromText, sanitizeOccasionRead, shiftFormality } from '../occasionRead';
-import { isMuted, resolveOccasion } from '../occasions';
+import { guessOccasion, looksOneOff, nameFromText, sanitizeOccasionRead, shiftFormality } from '../occasionRead';
+import { currentOccasions, isDarkShoe, isMuted, resolveOccasion } from '../occasions';
 import { suggestOutfits } from '../outfitEngine';
 import { EMPTY_PREFS, type CustomOccasion, type Garment } from '../types';
 
@@ -36,7 +36,7 @@ describe('Anlass ohne KI verstehen', () => {
   test('Stimmung verschiebt die Stufe', () => {
     expect(guessOccasion('Dinner, schick').rules.formality).toEqual([4, 5]);
     expect(guessOccasion('Dinner, aber nicht zu schick').rules.formality).toEqual([2, 4]);
-    expect(guessOccasion('Gartenparty bei den Schwiegereltern, nett, aber nicht steif').rules).toMatchObject({ label: 'Gartenparty', includes: ['casual'], formality: [2, 3] });
+    expect(guessOccasion('Gartenparty bei den Schwiegereltern, nett, aber nicht steif').rules).toMatchObject({ label: 'Gartenparty', includes: ['casual', 'date'], formality: [3, 3] });
   });
 
   test('Unbekanntes startet als Casual und sagt es', () => {
@@ -64,4 +64,34 @@ test('Name aus dem Text, Stufen verschieben', () => {
   expect(shiftFormality([2, 3], 1)).toEqual([3, 4]);
   expect(shiftFormality([4, 5], 1)).toEqual([5, 5]);
   expect(shiftFormality([5, 5], 1)).toBeNull();
+});
+
+test('Gartenparty und Unbekanntes führen zu verschiedenen Outfits', () => {
+  const keys = (text: string) => looks(text, 'winter').slice(0, 3).map((s) => s.key).join();
+  expect(keys('Gartenparty bei den Schwiegereltern, nett, aber nicht steif')).not.toBe(keys('Zeppelinflug'));
+});
+
+test('ernste Anlässe: dunkle Schuhe, wenn es welche gibt, und ein ruhiger Titel', () => {
+  const byId = new Map(wardrobe.map((g) => [g.id, g]));
+  for (const s of looks('Beerdigung', 'winter')) {
+    expect(s.title).toBe('Ruhig & schlicht');
+    expect(s.garmentIds.some((id) => isDarkShoe(byId.get(id)!))).toBe(true);
+  }
+});
+
+describe('Nur für dieses Mal', () => {
+  const now = new Date('2026-12-26T12:00');
+  const once: CustomOccasion = { id: 'custom_o', createdAt: now.getTime(), ...guessOccasion('Beerdigung').rules, once: true };
+  const shown = (wear: string[], plan: string[], at = now) => currentOccasions([once], wear.map((date) => ({ date, occasion: once.id })), plan.map((date) => ({ date, occasion: once.id })), at).length === 1;
+  test('vorgewählt bei einmaligen Anlässen', () => {
+    expect([looksOneOff('Beerdigung von Onkel Karl'), looksOneOff('Hochzeit Lena'), looksOneOff('Brunch')]).toEqual([true, true, false]);
+  });
+  test('verschwindet nach dem Tragen oder nach 30 Tagen, ein Plan hält es', () => {
+    expect(shown([], [])).toBe(true);
+    expect(shown(['2026-12-26'], [])).toBe(true);
+    expect(shown(['2026-12-25'], [])).toBe(false);
+    expect(shown([], [], new Date('2027-01-26T12:00'))).toBe(false);
+    expect(shown([], ['2027-02-01'], new Date('2027-01-26T12:00'))).toBe(true);
+    expect(currentOccasions([{ ...once, once: false }], [], [], new Date('2028-01-01'))).toHaveLength(1);
+  });
 });

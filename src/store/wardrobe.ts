@@ -7,7 +7,7 @@ import { newId } from '@/domain/id';
 import { applyFeedback, bagSizeOf, lessOf, type LessTarget } from '@/domain/outfitEngine';
 import { seedFromQuiz } from '@/domain/styleProfile';
 import { feltTemperature } from '@/domain/weather';
-import { allOccasions, type OccasionRule } from '@/domain/occasions';
+import { allOccasions, currentOccasions, type OccasionRule } from '@/domain/occasions';
 import { dropGarmentsFromPlans, upsertPlan } from '@/domain/planning';
 import { activeGarments, addDays, KEEP_DAYS } from '@/domain/rotation';
 import {
@@ -452,8 +452,15 @@ export function useActiveGarments(): Garment[] {
 
 /** Alle wählbaren Anlässe (eigene zuerst) als einheitliche Regeln. */
 export function useOccasions(): OccasionRule[] {
+  return allOccasions(useCurrentCustoms());
+}
+
+/** Eigene Anlässe zur Auswahl (ohne erledigte einmalige). Zum Auflösen gespeicherter Kennungen `customOccasions` nehmen. */
+export function useCurrentCustoms(): CustomOccasion[] {
   const customs = useWardrobe((s) => s.customOccasions);
-  return allOccasions(customs);
+  const wearLog = useWardrobe((s) => s.wearLog);
+  const planned = useWardrobe((s) => s.planned);
+  return currentOccasions(customs, wearLog, planned);
 }
 
 export function useGarment(id: string | undefined): Garment | undefined {

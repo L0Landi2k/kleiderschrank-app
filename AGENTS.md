@@ -47,7 +47,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Kennungen indizieren, sondern `resolveOccasion`/`useOccasions` nutzen.
   Eigener Anlass in eigenen Worten (`src/domain/occasionRead.ts` App **und** Server, `src/services/ai/readOccasion.ts`): Haiku übersetzt den Text
   einmal in Regeln (Art `occasion-read`, alle Stufen, Tageszähler), sonst `guessOccasion` mit der Wortliste des Kalenders; Editor zeigt Beispiele
-  aus dem eigenen Schrank mit „Lockerer/Schicker“, Regler unter „Feineinstellung“. `muted` = nur gedeckte Farben.
+  aus dem eigenen Schrank mit „Lockerer/Schicker“, Regler unter „Feineinstellung“. `muted` = nur gedeckte Farben, dunkle Schuhe bevorzugt.
+  `once` = nur dieses Mal: Zur Auswahl und für den Kalender immer `useCurrentCustoms`/`currentOccasions`, zum Auflösen von Kennungen `customOccasions`.
 - Rotation (`src/domain/rotation.ts`): Ladenhüter-Timer, Archiv (`archivedAt`, wiederherstellbar). Schrank, Vorschläge und Studio
   arbeiten mit `useActiveGarments()`; nur Tagebuch, Detail und `/shelf` sehen Aussortiertes.
 - Wertschätzung (`src/domain/resale.ts`): Preis wird gerechnet (Neupreis × Zustand × Markenstufe), die KI liefert beim Erkennen

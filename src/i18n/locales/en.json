@@ -73,10 +73,6 @@
   "one": "Add 1 item to wardrobe",
   "other": "Add {count} items to wardrobe"
  },
- "1 Teil passt ‖ {count} Teile passen": {
-  "one": "1 item fits",
-  "other": "{count} items fit"
- },
  "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
   "one": "Discard 1 item?",
   "other": "Discard {count} items?"
@@ -2692,7 +2688,6 @@
  },
  "{done} von {total}": "{done} of {total}",
  "{done} von {total} gepackt": "{done} of {total} packed",
- "{excludedCount} ausgeschlossen": "{excludedCount} excluded",
  "{formality} von 5 · {label}": "{formality} of 5 · {label}",
  "{from} bis {to}": "{from} to {to}",
  "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3429,5 +3424,14 @@
  "Feineinstellung": "Fine-tuning",
  "Gedeckte Farben": "Muted colours",
  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Only black, grey, navy and white, nothing bright",
- "Eigenen Anlass verstehen": "Understand your own occasion"
+ "Eigenen Anlass verstehen": "Understand your own occasion",
+ "Ruhig & schlicht": "Calm & simple",
+ "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Dark shoes are customary here, but there are no suitable ones in your wardrobe yet.",
+ "Wie oft brauchst du das?": "How often do you need this?",
+ "Nur dieses Mal": "Just this once",
+ "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Disappears after you've worn it, after {days} days at the latest.",
+ "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+  "one": "1 item is an option",
+  "other": "{count} items are an option"
+ }
 }

@@ -73,10 +73,6 @@
   "one": "1 item naar je kast",
   "other": "{count} items naar je kast"
  },
- "1 Teil passt ‖ {count} Teile passen": {
-  "one": "1 item past",
-  "other": "{count} items passen"
- },
  "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
   "one": "1 item weggooien?",
   "other": "{count} items weggooien?"
@@ -2692,7 +2688,6 @@
  },
  "{done} von {total}": "{done} van {total}",
  "{done} von {total} gepackt": "{done} van {total} ingepakt",
- "{excludedCount} ausgeschlossen": "{excludedCount} uitgesloten",
  "{formality} von 5 · {label}": "{formality} van 5 · {label}",
  "{from} bis {to}": "{from} tot {to}",
  "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3429,5 +3424,14 @@
  "Feineinstellung": "Fijnafstelling",
  "Gedeckte Farben": "Ingetogen kleuren",
  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Alleen zwart, grijs, navy en wit, niets fels",
- "Eigenen Anlass verstehen": "Eigen gelegenheid begrijpen"
+ "Eigenen Anlass verstehen": "Eigen gelegenheid begrijpen",
+ "Ruhig & schlicht": "Eenvoudig en ingetogen",
+ "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Donkere schoenen zijn hier gebruikelijk, maar je kast heeft nog geen geschikte.",
+ "Wie oft brauchst du das?": "Hoe vaak heb je dit nodig?",
+ "Nur dieses Mal": "Alleen deze keer",
+ "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Verdwijnt na het dragen, uiterlijk na {days} dagen.",
+ "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+  "one": "1 item komt in aanmerking",
+  "other": "{count} items komen in aanmerking"
+ }
 }

@@ -1,5 +1,5 @@
-import { OCCASION_INFO } from './catalog';
-import { OCCASIONS, type BagSize, type Category, type ColorName, type CustomOccasion, type Garment, type Occasion, type OccasionId } from './types';
+import { isoDate, OCCASION_INFO } from './catalog';
+import { OCCASIONS, type BagSize, type Category, type ColorName, type CustomOccasion, type Garment, type Occasion, type OccasionId, type PlannedOutfit, type WearEntry } from './types';
 
 /**
  * Anlässe als einheitliche Regeln. Eingebaute Anlässe (Business, Casual …) und selbst angelegte
@@ -77,6 +77,28 @@ export function resolveOccasion(id: OccasionId | undefined, customs: readonly Cu
   if (id && (OCCASIONS as readonly string[]).includes(id)) return builtInRule(id as Occasion);
   const custom = customs.find((c) => c.id === id);
   return custom ? customRule(custom) : builtInRule('casual');
+}
+
+/** Spätestens so lange steht ein einmaliger Anlass zur Auswahl. */
+export const ONCE_DAYS = 30;
+
+/**
+ * Eigene Anlässe, die noch zur Auswahl stehen. Einmalige („Beerdigung von Onkel Karl“) fallen weg, sobald sie an einem
+ * früheren Tag getragen wurden oder nach 30 Tagen; ein Plan für heute oder später hält sie. Gespeichert bleiben sie,
+ * damit Tagebuch und Outfits ihren Namen behalten.
+ */
+export function currentOccasions(
+  customs: readonly CustomOccasion[],
+  wearLog: readonly Pick<WearEntry, 'date' | 'occasion'>[],
+  planned: readonly Pick<PlannedOutfit, 'date' | 'occasion'>[],
+  now: Date = new Date(),
+): CustomOccasion[] {
+  const today = isoDate(now);
+  return customs.filter((c) => {
+    if (!c.once || planned.some((p) => p.occasion === c.id && p.date >= today)) return true;
+    if (wearLog.some((w) => w.occasion === c.id && w.date < today)) return false;
+    return now.getTime() - c.createdAt < ONCE_DAYS * 86_400_000;
+  });
 }
 
 /** Alle wählbaren Anlässe: eigene zuerst (sie sind der Nutzerin am wichtigsten), dann die eingebauten. */
@@ -161,6 +183,11 @@ export function isMuted(g: Pick<Garment, 'colors' | 'pattern'>): boolean {
   // „other“ ist meist eine Melange, kein auffälliges Muster.
   if (['checked', 'floral', 'dotted', 'print'].includes(g.pattern)) return false;
   return g.colors.filter((c, i) => i === 0 || c.share >= 0.2).every((c) => MUTED_COLORS.includes(c.name));
+}
+
+/** Dunkle Schuhe, wie sie zu ernsten Anlässen erwartet werden. */
+export function isDarkShoe(g: Pick<Garment, 'category' | 'colors'>): boolean {
+  return g.category === 'shoes' && ['black', 'navy'].includes(g.colors[0]?.name ?? '');
 }
 
 /** Auswahl an Symbolen für eigene Anlässe (Ionicons). */

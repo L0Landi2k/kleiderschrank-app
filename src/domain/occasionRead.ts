@@ -105,6 +105,17 @@ const EXCLUDE: Record<Occasion, string[]> = {
 const LOOSER = /nicht (zu |so |allzu )?(steif|schick|fein|formlich|formell|elegant|overdressed)|locker|entspannt|gemutlich|bequem|lassig|not (too )?(stiff|formal|fancy)|relaxed|comfy/;
 const SMARTER = /schick|elegant|edel|festlich|besonderes|was hermachen|formlich|formell|fancy|smart/;
 
+/** „Nett“, Schwiegereltern, Chefin: gepflegt statt Alltag. */
+const NEAT = /(^|[^a-z])(nett|gepflegt|ordentlich|hubsch|nice|neat)|schwieger|chef/;
+const OUTDOOR = /draußen|drauß|garten|(^|[^a-z])park|picknick|wiese|strand|outdoor|garden/;
+const PARTY = /party|feier|(^|[^a-z])fest($|[^a-z])/;
+
+/** Anlässe, die meist nur einmal vorkommen: „Nur dieses Mal“ ist dann vorgewählt. */
+export function looksOneOff(text: string): boolean {
+  const match = occasionForText(text);
+  return !!match && (match.mourning || match.occasion === 'festive' || /gesprach|interview/.test(normalizeTerm(match.keyword)));
+}
+
 function moodStep(text: string): -1 | 0 | 1 {
   const s = normalizeTerm(text);
   return LOOSER.test(s) ? -1 : SMARTER.test(s) ? 1 : 0;
@@ -120,17 +131,23 @@ export function guessOccasion(text: string): { rules: OccasionRules; known: bool
   const mood = moodStep(text);
   // „Nicht steif“ ist im Alltag schon erfüllt und soll nicht bei der Jogginghose landen.
   const step = mood < 0 && usual[1] <= 3 ? 0 : mood;
-  const formality = (step && shiftFormality(usual, step)) || usual;
+  const s = normalizeTerm(text);
+  const everyday = id === 'casual';
+  const neat = everyday && NEAT.test(s);
+  const base = (step && shiftFormality(usual, step)) || usual;
+  const formality: [number, number] = neat ? [3, Math.max(3, base[1])] : [base[0], base[1]];
+  const includes: Occasion[] = mourning ? ['business', 'business_casual'] : neat ? ['casual', 'date'] : everyday && PARTY.test(s) ? ['casual', 'evening'] : [id];
+  const outdoor = OUTDOOR.test(s) && !mourning;
   return {
-    known: !!match || mood !== 0,
+    known: !!match || mood !== 0 || neat || outdoor || PARTY.test(s),
     rules: {
       label: nameFromText(text),
       icon: ICON[id],
       formality: [...formality],
       formal: strict,
-      includes: mourning ? ['business', 'business_casual'] : [id],
-      excludeTerms: mourning ? [...EXCLUDE.business, 'Jeans', 'Sneaker', 'T-Shirt'] : EXCLUDE[id],
-      preferTerms: [],
+      includes,
+      excludeTerms: mourning ? [...EXCLUDE.business, 'Jeans', 'Sneaker', 'T-Shirt'] : outdoor ? [...EXCLUDE[id].filter((e) => e !== 'Absatzschuhe'), 'Absatzschuhe'] : EXCLUDE[id],
+      preferTerms: neat ? ['Bluse', 'Hemd', 'Kleid'] : [],
       bagSizes: [],
       muted: mourning,
     },

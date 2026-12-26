@@ -10,8 +10,8 @@ import { FORMALITY_LABEL } from '@/components/wardrobe/GarmentForm';
 import { KeyboardScroll } from '@/components/wardrobe/KeyboardScroll';
 import { BAG_SIZE_LABEL, OCCASION_INFO } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
-import { guessOccasion, nameFromText, OCCASION_NAME_MAX, OCCASION_TEXT_MAX, shiftFormality } from '@/domain/occasionRead';
-import { EXCLUDE_PRESETS, OCCASION_ICONS, PREFER_PRESETS, isExcluded, isMuted, matchesOccasion, normalizeTerm, resolveOccasion } from '@/domain/occasions';
+import { guessOccasion, looksOneOff, nameFromText, OCCASION_NAME_MAX, OCCASION_TEXT_MAX, shiftFormality } from '@/domain/occasionRead';
+import { EXCLUDE_PRESETS, OCCASION_ICONS, PREFER_PRESETS, isDarkShoe, isExcluded, isMuted, matchesOccasion, normalizeTerm, ONCE_DAYS, resolveOccasion } from '@/domain/occasions';
 import { suggestOutfits } from '@/domain/outfitEngine';
 import { wearableNow } from '@/domain/seasonSwap';
 import { BAG_SIZES, OCCASIONS, type BagSize, type CustomOccasion, type CustomOccasionId, type Garment, type Occasion } from '@/domain/types';
@@ -138,7 +138,6 @@ export function OccasionEditor({ id, fromToday }: { id: string | undefined; /** 
   const preview = resolveOccasion('custom_preview', [{ ...value, id: 'custom_preview', createdAt: 0, formality: [lo, hi] }]);
   const tagged = garments.filter((g) => (existing ? g.occasions.includes(existing.id) : false) || matchesOccasion(g, preview));
   const fitting = tagged.filter((g) => !isExcluded(g, preview) && (!preview.muted || isMuted(g)));
-  const excludedCount = tagged.length - fitting.length;
   const text = value.hint?.trim() ?? '';
   const canSave = !busy && (value.label.trim().length > 0 || text.length > 0);
   const showResult = !isNew || read !== null;
@@ -159,6 +158,7 @@ export function OccasionEditor({ id, fromToday }: { id: string | undefined; /** 
     return mean < lo - 0.75 || mean > hi + 0.75 || (!!preview.muted && core.some((g) => !isMuted(g)));
   };
   const poorFit = showResult && (examples.length === 0 || examples.every((e) => off(e.items)));
+  const noDarkShoes = !!preview.muted && examples.length > 0 && !examples.some((e) => e.items.some(isDarkShoe));
   const looser = shiftFormality([lo, hi], -1);
   const smarter = shiftFormality([lo, hi], 1);
   const facts = [
@@ -174,7 +174,7 @@ export function OccasionEditor({ id, fromToday }: { id: string | undefined; /** 
     setBusy(false);
     setRead(result.source);
     // Beim Bearbeiten bleibt der gewählte Name, nur die Regeln ändern sich.
-    setDraft({ ...value, ...result.rules, label: isNew ? result.rules.label : value.label, hint: value.hint });
+    setDraft({ ...value, ...result.rules, label: isNew ? result.rules.label : value.label, once: isNew ? looksOneOff(text) : value.once, hint: value.hint });
   };
 
   const save = () => {
@@ -183,7 +183,7 @@ export function OccasionEditor({ id, fromToday }: { id: string | undefined; /** 
       ...value,
       id: existing?.id,
       // Ohne „Outfits zeigen“ gespeichert: Die Wortliste versteht den Text trotzdem.
-      ...(isNew && read === null && !fine ? guessOccasion(text).rules : {}),
+      ...(isNew && read === null && !fine ? { ...guessOccasion(text).rules, once: looksOneOff(text) } : {}),
       label: value.label.trim() || nameFromText(text),
       hint: value.hint?.trim() || undefined,
       ...(isNew && read === null && !fine ? {} : { formality: [lo, hi] as [number, number] }),
@@ -220,8 +220,7 @@ export function OccasionEditor({ id, fromToday }: { id: string | undefined; /** 
           <View style={styles.footer}>
             <View style={styles.footerRow}>
               <Txt variant="caption" style={{ flex: 1 }} testID="occasion-preview">
-                {showResult || fine ? tp(fitting.length, '1 Teil passt', '{count} Teile passen') : ''}
-                {(showResult || fine) && excludedCount ? ` · ${tr('{excludedCount} ausgeschlossen', { excludedCount })}` : ''}
+                {showResult || fine ? tp(fitting.length, '1 Teil kommt infrage', '{count} Teile kommen infrage') : ''}
               </Txt>
               <Button testID="occasion-save" label={tr('Speichern')} onPress={save} disabled={!canSave} style={styles.save} />
             </View>
@@ -277,6 +276,10 @@ export function OccasionEditor({ id, fromToday }: { id: string | undefined; /** 
                 <Txt variant="small" testID="occasion-unknown">
                   {tr('Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.')}
                 </Txt>
+              ) : noDarkShoes ? (
+                <Txt variant="small" testID="occasion-dark-shoes">
+                  {tr('Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.')}
+                </Txt>
               ) : poorFit ? (
                 <Txt variant="small" testID="occasion-poor-fit">
                   {tr('Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.')}
@@ -286,6 +289,19 @@ export function OccasionEditor({ id, fromToday }: { id: string | undefined; /** 
                 <Button testID="occasion-looser" variant="secondary" small label={tr('Lockerer')} disabled={!looser} onPress={() => looser && set({ formality: looser })} style={styles.flex} />
                 <Button testID="occasion-smarter" variant="secondary" small label={tr('Schicker')} disabled={!smarter} onPress={() => smarter && set({ formality: smarter })} style={styles.flex} />
               </View>
+            </Field>
+
+            <Field label={tr('Wie oft brauchst du das?')}>
+              <Segmented
+                testIDPrefix="occasion-once"
+                options={[
+                  { value: 'once', label: tr('Nur dieses Mal') },
+                  { value: 'keep', label: tr('Behalten') },
+                ]}
+                value={value.once ? 'once' : 'keep'}
+                onChange={(v) => set({ once: v === 'once' })}
+              />
+              {value.once ? <Txt variant="caption">{tr('Verschwindet nach dem Tragen, spätestens nach {days} Tagen.', { days: ONCE_DAYS })}</Txt> : null}
             </Field>
           </>
         ) : null}

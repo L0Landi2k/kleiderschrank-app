@@ -73,10 +73,6 @@
   "one": "Adicionar 1 peça ao guarda-roupa",
   "other": "Adicionar {count} peças ao guarda-roupa"
  },
- "1 Teil passt ‖ {count} Teile passen": {
-  "one": "1 peça adequada",
-  "other": "{count} peças adequadas"
- },
  "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
   "one": "Descartar 1 peça?",
   "other": "Descartar {count} peças?"
@@ -2692,7 +2688,6 @@
  },
  "{done} von {total}": "{done} de {total}",
  "{done} von {total} gepackt": "{done} de {total} na mala",
- "{excludedCount} ausgeschlossen": "{excludedCount} excluídas",
  "{formality} von 5 · {label}": "{formality} de 5 · {label}",
  "{from} bis {to}": "{from} a {to}",
  "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3429,5 +3424,14 @@
  "Feineinstellung": "Ajuste fino",
  "Gedeckte Farben": "Cores discretas",
  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Só preto, cinza, azul-marinho e branco, nada chamativo",
- "Eigenen Anlass verstehen": "Entender sua própria ocasião"
+ "Eigenen Anlass verstehen": "Entender sua própria ocasião",
+ "Ruhig & schlicht": "Simples e discreto",
+ "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Aqui o habitual são sapatos escuros, mas ainda não há nenhum adequado no seu guarda-roupa.",
+ "Wie oft brauchst du das?": "Com que frequência você precisa disto?",
+ "Nur dieses Mal": "Só desta vez",
+ "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Desaparece depois de usar, no máximo após {days} dias.",
+ "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+  "one": "1 peça possível",
+  "other": "{count} peças possíveis"
+ }
 }

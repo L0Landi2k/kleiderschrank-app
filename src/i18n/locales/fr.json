@@ -73,10 +73,6 @@
   "one": "Ajouter 1 pièce au dressing",
   "other": "Ajouter {count} pièces au dressing"
  },
- "1 Teil passt ‖ {count} Teile passen": {
-  "one": "1 pièce convient",
-  "other": "{count} pièces conviennent"
- },
  "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
   "one": "Supprimer 1 pièce ?",
   "other": "Supprimer {count} pièces ?"
@@ -2692,7 +2688,6 @@
  },
  "{done} von {total}": "{done} sur {total}",
  "{done} von {total} gepackt": "{done} sur {total} dans la valise",
- "{excludedCount} ausgeschlossen": "{excludedCount} exclue(s)",
  "{formality} von 5 · {label}": "{formality} sur 5 · {label}",
  "{from} bis {to}": "{from} à {to}",
  "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3429,5 +3424,14 @@
  "Feineinstellung": "Réglages fins",
  "Gedeckte Farben": "Couleurs sobres",
  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Uniquement noir, gris, bleu marine et blanc, rien de vif",
- "Eigenen Anlass verstehen": "Comprendre ta propre occasion"
+ "Eigenen Anlass verstehen": "Comprendre ta propre occasion",
+ "Ruhig & schlicht": "Simple et discret",
+ "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Des chaussures foncées seraient de mise, mais ta garde-robe n'en contient pas encore.",
+ "Wie oft brauchst du das?": "Tu en as besoin souvent ?",
+ "Nur dieses Mal": "Juste cette fois",
+ "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Disparaît après avoir été porté, au plus tard au bout de {days} jours.",
+ "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+  "one": "1 pièce possible",
+  "other": "{count} pièces possibles"
+ }
 }

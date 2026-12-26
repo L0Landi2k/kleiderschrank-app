@@ -10,7 +10,7 @@ import type { OccasionId } from '@/domain/types';
 import { t } from '@/i18n';
 import { calendarAvailable, calendarPermission, eventsBetween, requestCalendar } from '@/services/calendar';
 import { useSettings } from '@/store/settings';
-import { useWardrobe } from '@/store/wardrobe';
+import { useCurrentCustoms, useWardrobe } from '@/store/wardrobe';
 import { colors, spacing } from '@/theme';
 
 /** Ab so vielen Tagen mit der App kommt das Angebot (oder früher, nach dem ersten Eintrag). */
@@ -26,7 +26,7 @@ function time(d: Date): string {
  */
 export function useCalendarToday(dayOffset = 0): DayPick | null {
   const on = useSettings((s) => s.calendarHints);
-  const customs = useWardrobe((s) => s.customOccasions);
+  const customs = useCurrentCustoms();
   const [events, setEvents] = useState<CalendarEventLite[] | null>(null);
 
   useFocusEffect(() => {

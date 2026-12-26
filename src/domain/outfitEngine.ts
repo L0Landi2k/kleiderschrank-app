@@ -1,6 +1,6 @@
 import { COLOR_INFO, isoDate, seasonOf } from './catalog';
 import { hexToHsl, pairKey } from './color';
-import { isExcluded, isMuted, matchesAnyTerm, matchesOccasion, resolveOccasion, type OccasionRule } from './occasions';
+import { isDarkShoe, isExcluded, isMuted, matchesAnyTerm, matchesOccasion, resolveOccasion, type OccasionRule } from './occasions';
 import { byLikelyClean, wearsPerWash } from './laundry';
 import { styleLabel } from './styleWords';
 import { t } from '../i18n';
@@ -567,7 +567,7 @@ export function scoreOutfit(
     reasons.push({ text: t('{color} als Farbakzent', { color: COLOR_INFO[[...accents][0]].label }), priority: 4 });
 
   const score = Math.round(clamp(pts, 0, 100));
-  const title = outfitTitle(items, accents, tonal, patterned.length, bestClassic);
+  const title = rule.muted ? t('Ruhig & schlicht') : outfitTitle(items, accents, tonal, patterned.length, bestClassic);
   const why = reasons
     .sort((a, b) => b.priority - a.priority)
     .map((r) => r.text)
@@ -746,7 +746,8 @@ function filterByOccasion(
   // Ausschlüsse des Anlasses gelten hart, auch wenn dadurch wenig übrig bleibt.
   if (rule.excludeTerms.length) list = list.filter((g) => !isExcluded(g, rule));
   if (rule.muted) {
-    const muted = list.filter(isMuted);
+    const dark = cat === 'shoes' ? list.filter(isDarkShoe) : [];
+    const muted = dark.length ? dark : list.filter(isMuted);
     // Ohne gedecktes Oberteil, Hose oder Schuhe ginge gar kein Outfit; alles andere bleibt dann lieber weg.
     if (muted.length || !['tops', 'bottoms', 'shoes'].includes(cat)) list = muted;
   }
