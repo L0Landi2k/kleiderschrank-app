@@ -513,7 +513,6 @@ export function StudioScreen() {
         <View ref={areaRef} style={styles.area} onLayout={onAreaLayout} collapsable={false}>
           {canvas.width > 0 && fittedMode ? (
             <FittedCanvas
-              key={shownSide}
               width={canvas.width}
               height={canvas.height}
               base={shownBase}

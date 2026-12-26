@@ -249,6 +249,10 @@ export interface Garment {
   wearCount: number;
   /** ISO-Datum (YYYY-MM-DD) des letzten Tragens. */
   lastWornAt?: string;
+  /** „Ist wieder sauber“ (YYYY-MM-DD): Alles, was bis zu diesem Tag getragen wurde, zählt nicht mehr für die Wäsche. */
+  cleanAt?: string;
+  /** „In die Wäsche“ selbst gemeldet (YYYY-MM-DD). Siehe `laundry.ts`. */
+  laundryAt?: string;
   /** true, wenn das Teil aus dem Demo-Kleiderschrank stammt. */
   demo?: boolean;
   /**
@@ -416,6 +420,8 @@ export interface Profile {
   tourSeen?: boolean;
   /** Antworten des Stil-Quiz (beim Wiederholen werden die alten Startwerte ersetzt). */
   styleQuiz?: StyleQuizAnswers;
+  /** Waschrhythmus in Tagen: so lange pausiert Getragenes in Vorschlägen (Standard `LAUNDRY_DAYS`). */
+  laundryDays?: number;
   /** Hinweis auf das Stil-Quiz unter „Heute“ weggeklickt. */
   styleQuizDismissed?: boolean;
   /** Zuletzt beantwortete Saisonwechsel-Nachfrage (Kennung wie „2026-winter“). */
@@ -462,6 +468,8 @@ export interface TripDay {
   source: TripWeatherSource;
   /** Von Hand gewählt („Anderes Outfit“, anderer Anlass): Neu mischen und Anpassen lassen den Tag stehen. */
   locked?: boolean;
+  /** Teile, die die Nutzerin für diesen Tag selbst gewählt hat: bleiben bei jeder Neuberechnung im Outfit. */
+  pins?: string[];
   /**
    * Ortswechsel an diesem Tag (z. B. München → Salzburg): Wetter je Ort für die Anzeige. `weather`
    * ist dann die vorsichtige Mischung aus beiden (kühlere Temperatur, Regen, wenn es irgendwo regnet).
@@ -526,4 +534,12 @@ export interface Trip {
   reserveIds?: string[];
   /** Abgelehnte „Für alle Fälle“-Vorschläge (Art, z. B. `rain`), damit sie nicht wiederkommen. */
   reserveSkipped?: string[];
+  /** Mütze, Schal, Sonnenbrille …: vom Wetter nahegelegt, farblich zu den Outfits gewählt (ohne festen Tag). */
+  accessoryIds?: string[];
+  /** Von der Nutzerin zusätzlich eingepackte Teile: bleiben immer im Koffer. */
+  extraIds?: string[];
+  /** Für diese Reise ausgetauschte oder herausgenommene Teile (Wäsche, verliehen): werden nicht mehr vorgeschlagen. */
+  excludedIds?: string[];
+  /** Abgelehnte Automatik ohne festen Tag: `layer` (Extra-Schicht) oder eine Accessoire-Art (`scarf` …). */
+  slotsSkipped?: string[];
 }

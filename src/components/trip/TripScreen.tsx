@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { router } from 'expo-router';
 
+import { PieceStrip } from '@/components/outfit/PieceStrip';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { confirmAction } from '@/components/wardrobe/confirm';
 import { Button, Chip, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
@@ -10,24 +11,29 @@ import { isoDate } from '@/domain/catalog';
 import { outfitKey } from '@/domain/outfitEngine';
 import { occasionLabel } from '@/domain/occasions';
 import { addDays } from '@/domain/rotation';
-import { capsuleCombos, FORECAST_DAYS, forecastHeadline, forecastReach, tripDayAdvice, tripLat, tripLength, TRIP_MAX_DAYS, type TripLat } from '@/domain/trip';
+import { capsuleCombos, dayAccessories, FORECAST_DAYS, forecastHeadline, forecastReach, tripDayAdvice, tripLat, tripLength, tripPieces, piecesDiff, TRIP_MAX_DAYS, type TripLat } from '@/domain/trip';
 import { placeOn, tripTitle } from '@/domain/tripStops';
 import type { Garment, OccasionId, StylePrefs, Trip, TripDay } from '@/domain/types';
 import { seasonName, weatherIcon, weatherLabel, weatherSummary, type DayWeather } from '@/domain/weather';
 import { t, tp } from '@/i18n';
 import {
   acceptReserve,
+  addTripPiece,
   adaptTrip,
   adoptTripPlans,
   checkTripForecast,
+  ensureTripAccessories,
   keepTripAsIs,
-  removeReserve,
+  planTripPiece,
+  removeTripPiece,
   repackTrip,
   reshuffleTrip,
   skipReserve,
   swapTripDay,
+  swapTripPiece,
   tripPlanConflicts,
   tripReserve,
+  undoTripEdit,
   type ForecastUpdate,
 } from '@/services/trip';
 import { useTrip, useTrips } from '@/store/trips';
@@ -39,6 +45,7 @@ import { LuggageCard } from './LuggageCard';
 import { ChildPackCards } from '@/components/family/ChildPackCard';
 
 import { PackList } from './PackList';
+import { PieceSheet, type PieceTarget } from './PieceSheet';
 import { ReserveCard } from './ReserveCard';
 import type { TripLuggage } from '@/domain/packing';
 import { TripTopBar } from './TripTopBar';
@@ -190,6 +197,8 @@ function CombosSection({
 /** Eine Reise: Kopf mit Wetter, dann Packliste oder Outfits je Tag. */
 /** So lange zeigt „Übernehmen“ seine Bestätigung. */
 const CONFIRM_MS = 3000;
+/** So lange bleibt „Rückgängig“ nach einer Änderung am Koffer stehen. */
+const UNDO_MS = 9000;
 
 export function TripScreen({ id }: { id: string }) {
   const trip = useTrip(id);
@@ -218,6 +227,10 @@ export function TripScreen({ id }: { id: string }) {
   /** Tag, für den „Anderes Outfit“ nichts Neues mehr fand (Hinweis direkt in der Karte). */
   const [exhausted, setExhausted] = useState<string | null>(null);
   const [adoptedNow, setAdoptedNow] = useState(false);
+  /** Teil, das gerade bearbeitet wird (Menü oder Auswahl offen). */
+  const [target, setTarget] = useState<PieceTarget | null>(null);
+  /** Meldung nach einer Änderung am Koffer, mit dem Stand davor zum Zurücknehmen. */
+  const [edit, setEdit] = useState<{ text: string; before: Trip } | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   // Beim Öffnen (sobald die Reisen geladen sind) die Vorhersage nachladen.
@@ -227,6 +240,7 @@ export function TripScreen({ id }: { id: string }) {
     const t = useTrips.getState().trips.find((x) => x.id === id);
     if (!t) return;
     let alive = true;
+    ensureTripAccessories(t);
     void checkTripForecast(t).then((u) => {
       if (alive) setUpdate(u);
     });
@@ -241,6 +255,12 @@ export function TripScreen({ id }: { id: string }) {
     const timer = setTimeout(() => setAdoptedNow(false), CONFIRM_MS);
     return () => clearTimeout(timer);
   }, [adoptedNow]);
+
+  useEffect(() => {
+    if (!edit) return;
+    const timer = setTimeout(() => setEdit(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [edit]);
 
   if (!hydrated) {
     return (
@@ -321,16 +341,44 @@ export function TripScreen({ id }: { id: string }) {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
+  /**
+   * Nach einer Änderung von Hand: unten kurz sagen, was sich noch bewegt hat (die Liste bleibt, wo sie ist).
+   * `chosen`: Teile, die die Nutzerin selbst angefasst hat – die stehen schon im ersten Satz.
+   */
+  const reportEdit = (after: Trip, lead: string, chosen: string[]) => {
+    const own = new Set(chosen);
+    const diff = piecesDiff(tripPieces(trip), tripPieces(after));
+    const added = diff.added.filter((x) => !own.has(x));
+    const removed = diff.removed.filter((x) => !own.has(x));
+    const days = after.days
+      .map((d, i) => (d.garmentIds.join('|') === trip.days[i]?.garmentIds.join('|') ? 0 : i + 1))
+      .filter((n) => n > 0);
+    const text = [
+      lead,
+      days.length ? t('Angepasst: Tag {days}.', { days: days.join(', ') }) : '',
+      added.length ? t('Neu dabei: {names}.', { names: names(added) }) : '',
+      removed.length ? t('Bleibt zu Hause: {names}.', { names: names(removed) }) : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    setTarget(null);
+    setShown({});
+    setExhausted(null);
+    setMessage(null);
+    setEdit({ text, before: trip });
+  };
+
   const reshuffle = () => {
     setMenuOpen(false);
+    setEdit(null);
     reshuffleTrip(trip);
     setShown({});
     setExhausted(null);
     announce({
       tone: 'info',
       text: trip.adoptedAt
-        ? t('Neu gemischt, auch im Kalender. Abgehaktes und von dir gewählte Tage bleiben.')
-        : t('Neu gemischt. Abgehaktes und von dir gewählte Tage bleiben.'),
+        ? t('Neu gemischt, auch im Kalender. Abgehaktes und von dir Gewähltes bleiben.')
+        : t('Neu gemischt. Abgehaktes und von dir Gewähltes bleiben.'),
     });
   };
 
@@ -541,14 +589,19 @@ export function TripScreen({ id }: { id: string }) {
               onToggleExtra={(e) => toggleExtra(trip.id, e)}
               onAddExtra={(l) => addExtra(trip.id, l)}
               onRemoveExtra={(e) => removeExtra(trip.id, e)}
-              onRemoveReserve={(g) => removeReserve(trip, g)}
+              onEditPiece={(garment) => setTarget({ kind: 'piece', garment })}
+              onAddPiece={() => setTarget({ kind: 'add' })}
             />
             <ChildPackCards trip={trip} onAdd={(l) => addExtra(trip.id, l)} />
           </View>
         ) : (
           <View style={styles.days}>
+            <Txt variant="small" muted testID="trip-outfits-hint">
+              {t('Tippe auf ein Teil, um es auszutauschen. Der Koffer passt sich an.')}
+            </Txt>
             {trip.days.map((d, i) => {
               const line = dayWeatherLine(d, tripLat(trip));
+              const extra = dayAccessories(trip, d, garments);
               return (
                 <PlannedCard
                   key={d.date}
@@ -567,9 +620,20 @@ export function TripScreen({ id }: { id: string }) {
                     </View>
                   }
                   garments={resolve(d.garmentIds)}
-                  onPressGarment={(g) => router.push(`/garment/${g.id}` as never)}
+                  onPressGarment={(garment) => setTarget({ kind: 'piece', garment, date: d.date })}
                   emptyText={t('Für diesen Tag fehlt noch etwas Passendes. Mit einem anderen Anlass klappt es vielleicht.')}
                   style={styles.dayCard}>
+                  {extra.length ? (
+                    <View style={styles.dayExtra} testID={`trip-day-extra-${d.date}`}>
+                      <Txt variant="caption">{t('Dazu bei diesem Wetter')}</Txt>
+                      <PieceStrip
+                        garments={extra}
+                        captions={false}
+                        background={colors.bg}
+                        onPressGarment={(garment) => setTarget({ kind: 'piece', garment })}
+                      />
+                    </View>
+                  ) : null}
                   <View style={styles.dayActions}>
                     <TextLink testID={`trip-swap-${d.date}`} label={t('Anderes Outfit')} onPress={() => swap(d)} />
                     <TextLink
@@ -621,6 +685,42 @@ export function TripScreen({ id }: { id: string }) {
           </View>
         )}
       </ScrollView>
+      {edit ? (
+        <View style={styles.snackWrap} pointerEvents="box-none">
+          <View style={styles.snack} testID="trip-edit-message" accessibilityLiveRegion="polite">
+            <Txt variant="small" style={styles.snackText}>
+              {edit.text}
+            </Txt>
+            <TextLink
+              testID="trip-edit-undo"
+              label={t('Rückgängig')}
+              color={colors.onAccent}
+              onPress={() => {
+                undoTripEdit(edit.before);
+                setEdit(null);
+              }}
+            />
+          </View>
+        </View>
+      ) : null}
+      <PieceSheet
+        trip={trip}
+        target={target}
+        onClose={() => setTarget(null)}
+        onSwap={(old, next, date) =>
+          reportEdit(swapTripPiece(trip, old.id, next.id, date), t('{next} statt {old}.', { next: next.name, old: old.name }), [old.id, next.id])
+        }
+        onRemove={(g) => reportEdit(removeTripPiece(trip, g.id), t('{name} bleibt zu Hause.', { name: g.name }), [g.id])}
+        onPlan={(g, date) => reportEdit(planTripPiece(trip, g.id, date), t('{name} ist eingeplant.', { name: g.name }), [g.id])}
+        onAdd={(g) => {
+          const { trip: after, date } = addTripPiece(trip, g.id);
+          reportEdit(after, date ? t('{name} ist eingepackt und eingeplant.', { name: g.name }) : t('{name} ist eingepackt.', { name: g.name }), [g.id]);
+        }}
+        onOpenGarment={(g) => {
+          setTarget(null);
+          router.push(`/garment/${g.id}` as never);
+        }}
+      />
     </Screen>
   );
 }
@@ -680,6 +780,20 @@ const styles = StyleSheet.create({
   combos: { gap: spacing.sm, paddingTop: spacing.md },
   combosHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dayCard: {},
+  dayExtra: { gap: spacing.xs },
+  snackWrap: { position: 'absolute', left: 0, right: 0, bottom: spacing.xl, paddingHorizontal: spacing.lg, alignItems: 'center' },
+  snack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    width: '100%',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accent,
+    ...shadow.md,
+  },
+  snackText: { flex: 1, color: colors.onAccent },
   dayWeather: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   dayActions: {
     flexDirection: 'row',
