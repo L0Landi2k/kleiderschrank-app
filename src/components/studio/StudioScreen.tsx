@@ -323,7 +323,7 @@ export function StudioScreen() {
   const display = wornWhileFitting(garmentsOf(garments, shownIds), wearable, (g) => hasFit(g, shownBase.key, shownSide));
   const offline = useConnectionNotice() === 'offline';
   const cut = useModelCut(shownBase, hydrated && fittedMode);
-  const photoCut = usePhotoCut(photoUri, cut);
+  const photoCut = usePhotoCut(photoUri, cut, shownBase.aspect);
   // Ältere Ebenen am Modell einmal kostenlos neu freistellen, damit vor der Kulisse keine hellen Ränder bleiben.
   const markKey = cut ? Object.values(display).filter((g) => canMark(g, shownBase.key, shownSide)).map((g) => g.id).join('|') : '';
   useEffect(() => {

@@ -232,10 +232,13 @@ async function imageJob(message: Record<string, unknown>, timeoutMs: number): Pr
   });
 }
 
-/** Person vom schlichten Studiohintergrund lösen. `body` = freigestelltes Modell in derselben Pose (Anprobe-Foto). */
-export async function cutPerson(image: string, body?: string, timeoutMs = 40000): Promise<ImageResult> {
-  await waitReady(15000);
-  return imageJob({ type: 'cut', image, body }, timeoutMs);
+/**
+ * Person vom schlichten Studiohintergrund lösen. `frame` (Anprobe-Foto) = Seitenverhältnis und Körperrahmen des Modells:
+ * Das Ergebnis steht dann unverzerrt an derselben Stelle wie das Modell.
+ */
+export async function cutPerson(image: string, frame?: { aspect: number; box: readonly number[] }, timeoutMs = 40000): Promise<ImageResult> {
+  await (frame ? ensureAssets() : waitReady(15000));
+  return imageJob({ type: 'cut', image, frame }, timeoutMs);
 }
 
 export interface ComposeLayer {

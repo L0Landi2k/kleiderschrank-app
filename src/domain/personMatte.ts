@@ -179,6 +179,30 @@ const grow = (m: Uint8Array, w: number, h: number, n: number, on: 0 | 1 = 1) => 
   return out;
 };
 
+/** Mehrheit im Quadrat mit Radius `r`. */
+function majority(m: Uint8Array, w: number, h: number, r: number): Uint8Array {
+  const W = w + 1;
+  const sum = new Int32Array(W * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let row = 0;
+    for (let x = 0; x < w; x++) {
+      row += m[y * w + x];
+      sum[(y + 1) * W + x + 1] = sum[y * W + x + 1] + row;
+    }
+  }
+  const out = new Uint8Array(m.length);
+  for (let y = 0; y < h; y++) {
+    const ya = Math.max(0, y - r) * W;
+    const yb = Math.min(h, y + r + 1) * W;
+    for (let x = 0; x < w; x++) {
+      const xa = Math.max(0, x - r);
+      const xb = Math.min(w, x + r + 1);
+      if ((sum[yb + xb] - sum[ya + xb] - sum[yb + xa] + sum[ya + xa]) * 2 > ((yb - ya) / W) * (xb - xa)) out[y * w + x] = 1;
+    }
+  }
+  return out;
+}
+
 /** Nur die größte Fläche und alles, was mindestens `share` davon hat. */
 export function mainParts(m: Uint8Array, w: number, h: number, share: number): Uint8Array {
   const label = new Int32Array(m.length);
@@ -210,12 +234,18 @@ export function mainParts(m: Uint8Array, w: number, h: number, share: number): U
 }
 
 export interface PersonHints {
-  /** Anprobe-Foto: Umriss des Modells ohne Kleidung (gleiche Pose), dort ist nie Hintergrund. */
-  body?: Uint8Array;
+  /** Grobe Personenmaske des Freistell-Modells (0–255, w×h): Form ist sicher, die Kante auf einige Pixel ungenau. */
+  guide?: Uint8Array;
 }
 
-/** Mit bekanntem Umriss darf der Hintergrund deutlich dunkler werden (Verlauf, Schlagschatten). */
-const WITH_BODY_DARKER = 48;
+/** Mit Maske: sicher Person bzw. sicher Hintergrund. */
+const SURE_PERSON = 235;
+const SURE_BACKDROP = 12;
+/** Außerhalb der Maskenkante darf der Hintergrund deutlich dunkler sein (Verlauf, Schlagschatten). */
+const GUIDED_DARKER = 60;
+/** Innerhalb der Maskenkante zählt nur, was dem Hintergrund fast gleicht: sonst fransen weiße Shirts und Sneaker aus. */
+const TIGHT = { darker: 7, brighter: 5, chroma: 6 } as const;
+
 /** Hintergrundfarbe je Pixel als Mittel des sicheren Hintergrunds in der Nähe (großes Fenster, wo nahe nichts liegt). */
 function localBackdrop(img: Rgba, sure: Uint8Array, w: number, h: number): Float32Array {
   const W = w + 1;
@@ -247,23 +277,6 @@ function localBackdrop(img: Rgba, sure: Uint8Array, w: number, h: number): Float
         for (let c = 0; c < 3; c++) out[(y * w + x) * 3 + c] = k ? box(sums[c]) / k : 220;
         break;
       }
-    }
-  }
-  return out;
-}
-
-/** Zusammenhängende Flächen, die `seed` berühren. */
-function touching(m: Uint8Array, seed: Uint8Array, w: number, h: number): Uint8Array {
-  const out = new Uint8Array(m.length);
-  const stack: number[] = [];
-  for (let i = 0; i < m.length; i++) if (m[i] && seed[i]) (out[i] = 1), stack.push(i);
-  while (stack.length) {
-    const i = stack.pop()!;
-    const x = i % w;
-    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
-      if (j < 0 || j >= m.length || !m[j] || out[j]) continue;
-      out[j] = 1;
-      stack.push(j);
     }
   }
   return out;
@@ -309,7 +322,7 @@ function openPockets(person: Uint8Array, isBackdrop: (i: number) => boolean, w: 
 
 export function personMatte(img: Rgba, w: number, h: number, hints: PersonHints = {}): PersonMatte {
   const n = w * h;
-  const { body } = hints;
+  const { guide } = hints;
   const S = smooth(img, w, h);
   const light = new Float32Array(n);
   for (let i = 0; i < n; i++) light[i] = luma(S[i * 3], S[i * 3 + 1], S[i * 3 + 2]);
@@ -323,38 +336,45 @@ export function personMatte(img: Rgba, w: number, h: number, hints: PersonHints 
   };
   const invert = (m: Uint8Array) => m.map((v) => (v ? 0 : 1)) as Uint8Array;
   let person: Uint8Array;
-  let floorAt = n;
 
   // Hintergrund erst aus den Rändern schätzen, dann aus der gefundenen Fläche genauer.
-  const darker = body ? WITH_BODY_DARKER : DARKER;
-  const inner = body ? grow(body, w, h, Math.max(3, Math.round(w * 0.008)), 0) : undefined;
+  const inner = guide ? grow(guide.map((v) => (v > SURE_PERSON ? 1 : 0)), w, h, Math.max(2, Math.round(w * 0.004)), 0) : undefined;
+  const outer = guide ? grow(guide.map((v) => (v > SURE_BACKDROP ? 1 : 0)), w, h, 3) : undefined;
   let bgMask: Uint8Array = new Uint8Array(n);
   const rim = Math.max(3, Math.round(w * 0.12));
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < rim || x >= w - rim || y < h * 0.03) bgMask[y * w + x] = 1;
-  bg = fitBackdrop(img, bgMask, w, h);
-  const backdrop = (i: number) => !inner?.[i] && near(i, darker, BRIGHTER, CHROMA);
-  for (let pass = 0; pass < 2; pass++) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (outer ? !outer[y * w + x] : x < rim || x >= w - rim || y < h * 0.03) bgMask[y * w + x] = 1;
+  bg = guide ? localBackdrop(img, bgMask, w, h) : fitBackdrop(img, bgMask, w, h);
+  if (guide && inner && outer) {
+    const backdrop = (i: number) => {
+      if (!outer[i]) return true;
+      if (inner[i]) return false;
+      return guide[i] > 127 ? guide[i] < 190 && near(i, TIGHT.darker, TIGHT.brighter, TIGHT.chroma) : near(i, GUIDED_DARKER, BRIGHTER, CHROMA) || guide[i] < 40;
+    };
+    person = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (!backdrop(i)) person[i] = 1;
+    // Kante beruhigen: Mehrheit der Umgebung, damit an hellem Stoff keine Zacken stehen bleiben.
+    person = majority(majority(person, w, h, 3), w, h, 2);
+    bg = localBackdrop(img, grow(person, w, h, 2).map((v) => (v ? 0 : 1)), w, h);
+  } else {
+    const backdrop = (i: number) => near(i, DARKER, BRIGHTER, CHROMA);
+    for (let pass = 0; pass < 2; pass++) {
+      bgMask = flood(backdrop, light, w, h);
+      bg = fitBackdrop(img, bgMask, w, h);
+    }
     bgMask = flood(backdrop, light, w, h);
-    bg = fitBackdrop(img, bgMask, w, h);
+    // Füße finden, dort zusätzlich den Bodenschatten zum Hintergrund zählen.
+    person = mainParts(invert(bgMask), w, h, 0.02);
+    const [top0, bottom0] = extent(person, w, h);
+    if (top0 >= 0) {
+      const floor = top0 + (bottom0 - top0) * 0.9;
+      bgMask = flood((i, y) => (y > floor ? near(i, SHADOW, BRIGHTER, CHROMA) : backdrop(i)), light, w, h, floor);
+      person = invert(bgMask);
+    }
+    // Ab hier zählt die Farbe direkt daneben (Verläufe, Schatten).
+    bg = localBackdrop(img, grow(bgMask, w, h, 2, 0), w, h);
+    person = openPockets(person, (i) => near(i, POCKET.darker, BRIGHTER, POCKET.chroma), w, h, w * 0.07);
   }
-  bgMask = flood(backdrop, light, w, h);
-  // Füße finden, dort zusätzlich den Bodenschatten zum Hintergrund zählen.
-  person = mainParts(invert(bgMask), w, h, 0.02);
-  const [top0, bottom0] = extent(person, w, h);
-  if (top0 >= 0) {
-    const floor = top0 + (bottom0 - top0) * 0.9;
-    floorAt = Math.round(floor) * w;
-    // Am Boden schützt der Umriss nicht: Neben Schuhen liegt frei, wo das Modell barfuß stand.
-    bgMask = flood((i, y) => (y > floor ? near(i, SHADOW, BRIGHTER, CHROMA) : backdrop(i)), light, w, h, floor);
-    person = invert(bgMask);
-  }
-  // Ab hier zählt die Farbe direkt daneben (Verläufe, Schatten).
-  bg = localBackdrop(img, grow(bgMask, w, h, 2, 0), w, h);
-  const pocket = (i: number) => (i > floorAt || !body?.[i]) && near(i, POCKET.darker, BRIGHTER, POCKET.chroma);
-  person = openPockets(person, pocket, w, h, body ? w * 0.2 : w * 0.07);
   person = mainParts(grow(grow(person, w, h, 1, 0), w, h, 1), w, h, 0.02);
-  // Mit bekanntem Umriss bleibt nur, was am Modell hängt (kein Schattenrest am Bildrand).
-  if (body) person = touching(person, body, w, h);
 
   let count = 0;
   let x0 = w;
@@ -415,4 +435,16 @@ export function personMatte(img: Rgba, w: number, h: number, hints: PersonHints 
   const coverage = count / n;
   const tall = (y1 - y0) / h;
   return { rgba, box: [x0, y0, x1 + 1, y1 + 1], coverage, reliable: count > 0 && coverage > 0.08 && coverage < 0.6 && tall > 0.6 && x0 > 0 && x1 < w - 1 };
+}
+
+/**
+ * Freigestelltes Anprobe-Foto in den Rahmen des Modells setzen: höchstens so groß wie das Modell, Mitte auf Mitte, Füße auf demselben Boden.
+ * Die Bild-KI liefert 3:4, das eingebaute Modell ist 9:16; ohne Umrechnung stünde die Person gestaucht auf der Bühne.
+ * Ausgerichtet wird an der Bildmitte, nicht am Körperrahmen: Eine Handtasche macht ihn einseitig breiter.
+ */
+export function placeOnModel(box: readonly number[], model: readonly number[], w: number, h: number, aspect: number): { width: number; scale: number; dx: number; dy: number } {
+  const width = Math.round(h * aspect);
+  // Nie größer als das Modell, sonst ragt der Kopf in die Leiste oben.
+  const scale = Math.min(1, ((model[3] - model[1]) * h) / Math.max(1, box[3] - box[1]));
+  return { width, scale, dx: (width - w * scale) / 2, dy: model[3] * h - box[3] * scale };
 }
