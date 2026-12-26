@@ -42,6 +42,7 @@ export function WeekPlanScreen() {
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const customOccasions = useWardrobe((s) => s.customOccasions);
   const lastSuggested = useWardrobe((s) => s.lastSuggested);
+  const laundryDays = useWardrobe((s) => s.profile.laundryDays);
   const wearLog = useWardrobe((s) => s.wearLog);
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const hydrated = useWardrobe((s) => s.hydrated);
@@ -94,7 +95,7 @@ export function WeekPlanScreen() {
   const [shown, setShown] = useState<Record<string, string[]>>({});
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   if (hydrated && calendar && !missing && !proposal) {
-    setProposal(planWeek(pool, prefs, inputs, { customOccasions, bagMode, lastSuggested, worn }));
+    setProposal(planWeek(pool, prefs, inputs, { customOccasions, bagMode, lastSuggested, worn, laundryDays }));
   }
 
   const byId = new Map(allGarments.map((g) => [g.id, g]));
@@ -111,6 +112,7 @@ export function WeekPlanScreen() {
       customOccasions,
       bagMode,
       lastSuggested,
+      laundryDays,
       worn: [...worn, ...otherDays.map(([date, garmentIds]) => ({ date, garmentIds }))],
     });
     if (!next) return;

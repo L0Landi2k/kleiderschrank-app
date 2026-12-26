@@ -3372,7 +3372,11 @@
  "Wäsche": "Was",
  "Alles sauber": "Alles schoon",
  "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Items die je als gedragen markeert en die gewassen worden, wachten hier een paar dagen voordat ze weer worden voorgesteld.",
- "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Overhemden, shirts en jurken pauzeren {days} dagen na het dragen, broeken en breigoed pas na meerdere keren. Blazers, jassen en schoenen blijven altijd beschikbaar.",
  "Alles wieder sauber": "Alles weer schoon",
- "Wieder da ab {date}": "Weer beschikbaar vanaf {date}"
+ "Wieder da ab {date}": "Weer beschikbaar vanaf {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "Zo lang pauzeren overhemden, shirts en jurken na het dragen, broeken en breigoed pas na meerdere keren.",
+ "Ich wasche etwa alle": "Ik was ongeveer elke",
+ "{days} Tage": "{days} dagen",
+ "{name} ({count}× getragen)": "{name} ({count}× gedragen)",
+ "{name}, in der Wäsche": "{name}, in de was"
 }

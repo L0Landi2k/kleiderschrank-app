@@ -3644,7 +3644,11 @@
  "Wäsche": "Pranie",
  "Alles sauber": "Wszystko czyste",
  "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Rzeczy oznaczone jako noszone, które wymagają prania, czekają tu kilka dni, zanim znów pojawią się w propozycjach.",
- "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Koszule, T-shirty i sukienki mają {days} dni przerwy po noszeniu, spodnie i dzianiny dopiero po kilku razach. Marynarki, płaszcze i buty są zawsze dostępne.",
  "Alles wieder sauber": "Wszystko znów czyste",
- "Wieder da ab {date}": "Wróci: {date}"
+ "Wieder da ab {date}": "Wróci: {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "Tyle przerwy mają koszule, T-shirty i sukienki po noszeniu, spodnie i dzianiny dopiero po kilku razach.",
+ "Ich wasche etwa alle": "Piorę mniej więcej co",
+ "{days} Tage": "{days} dni",
+ "{name} ({count}× getragen)": "{name} (noszone {count}×)",
+ "{name}, in der Wäsche": "{name}, w praniu"
 }

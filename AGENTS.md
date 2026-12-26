@@ -219,11 +219,11 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   30 Tage) und aussortierte, unverkaufte Teile (`for_sale`, App meldet die Zahl beim Schrank-Abgleich); Marktplatz ab 5.000 an 7 Tagen in Folge
   + 1.000 Teile → Laufzeit-Schalter `rollout_state` + Nachricht (ohne Stripe-Secrets nur Nachricht). `ROLLOUT_AUTO = "0"` = nur melden,
   Stand/von Hand: `/v1/admin/rollout`. `marketEnabledFor` ist dadurch async.
-- Wäsche (`src/domain/laundry.ts`, ohne KI): Nach dem Tragen fehlt ein Teil 5 Tage in Vorschlägen: Hemd, Shirt, Kleid, Sportsachen nach 1×, Strick und
+- Wäsche (`src/domain/laundry.ts`, ohne KI): Nach dem Tragen fehlt ein Teil 5 Tage (`profile.laundryDays`: 3/5/7) in Vorschlägen: Hemd, Shirt, Kleid, Sportsachen nach 1×, Strick und
   Hosen nach 3×, Jeans nach 5×; Sakko, Mantel, Schuhe, Taschen nie. Gerechnet aus Trage-Log (+ Plänen ab heute), am Trage-Tag selbst bleibt alles stehen.
   Korrektur: `cleanAt` („Ist wieder sauber“) und `laundryAt` („In die Wäsche“). An die Engine als `unavailableIds` (`laundryOn`): neuer Aufrufer von
   `suggestOutfits` = Wäsche mitgeben; kleiner Schrank füllt aus der Wäsche auf (Hinweis auf der Karte). Koffer: Stand am Abreisetag (`packablePool`).
-  Liste unter `/shelf?tab=laundry`.
+  Liste und Waschrhythmus unter `/shelf?tab=laundry`, Tropfen auf der Kachel im Schrank.
 - Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
   eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.
 - Hinweise (`src/domain/nudges.ts`, `src/domain/personalNudges.ts`, `src/services/reminders/nudges.ts`): 14 lokale Arten (Probezeit-Ende, Reise,

@@ -3372,7 +3372,11 @@
  "Wäsche": "Colada",
  "Alles sauber": "Todo limpio",
  "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Las prendas que marcas como usadas y hay que lavar esperan aquí unos días antes de volver a proponerse.",
- "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Camisas, camisetas y vestidos descansan {days} días después de usarlos; pantalones y punto, solo tras varios usos. Blazers, abrigos y zapatos siguen siempre disponibles.",
  "Alles wieder sauber": "Todo limpio otra vez",
- "Wieder da ab {date}": "Disponible desde el {date}"
+ "Wieder da ab {date}": "Disponible desde el {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "Ese tiempo descansan camisas, camisetas y vestidos tras usarlos; pantalones y punto, solo tras varios usos.",
+ "Ich wasche etwa alle": "Hago la colada cada",
+ "{days} Tage": "{days} días",
+ "{name} ({count}× getragen)": "{name} (usada {count}×)",
+ "{name}, in der Wäsche": "{name}, en la colada"
 }

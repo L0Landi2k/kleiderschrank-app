@@ -52,9 +52,12 @@ describe('Wäsche', () => {
   it('Hemd fehlt ab dem nächsten Tag für fünf Tage, nicht am Trage-Tag', () => {
     const shirt = g('tops', 'Hemd');
     expect(laundryState(shirt, [MON], MON)).toBeNull();
-    expect(laundryState(shirt, [MON], TUE)).toEqual({ since: MON, backOn: '2026-12-20', marked: false });
+    expect(laundryState(shirt, [MON], TUE)).toEqual({ since: MON, backOn: '2026-12-20', marked: false, wears: 1 });
     expect(laundryState(shirt, [MON], '2026-12-19')).not.toBeNull();
     expect(laundryState(shirt, [MON], '2026-12-20')).toBeNull();
+    // Waschrhythmus aus dem Profil.
+    expect(laundryState(shirt, [MON], '2026-12-18', 3)).toBeNull();
+    expect(laundryState(shirt, [MON], '2026-12-21', 7)?.backOn).toBe('2026-12-22');
     // Ohne Trage-Log (geteilter Schrank) zählt das letzte Tragen.
     expect(laundryState({ ...shirt, lastWornAt: MON }, [], TUE)).not.toBeNull();
   });
@@ -75,7 +78,7 @@ describe('Wäsche', () => {
     expect(laundryState({ ...shirt, cleanAt: MON }, [MON], TUE)).toBeNull();
     expect(laundryState({ ...shirt, cleanAt: '2026-12-13' }, [MON], TUE)).not.toBeNull();
     const coat = g('outerwear', 'Mantel', { laundryAt: MON });
-    expect(laundryState(coat, [], MON)).toEqual({ since: MON, backOn: '2026-12-20', marked: true });
+    expect(laundryState(coat, [], MON)).toEqual({ since: MON, backOn: '2026-12-20', marked: true, wears: 0 });
     expect(laundryState(coat, [], '2026-12-20')).toBeNull();
     expect(laundryState(coat, [TUE], '2026-12-16')).toBeNull();
   });

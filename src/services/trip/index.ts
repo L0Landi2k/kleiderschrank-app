@@ -61,8 +61,8 @@ function context(trip?: Pick<Trip, 'luggage'>): {
 
 /** Ohne Teile, die am Abreisetag noch in der Wäsche sind; `keep` (abgehakt, fest gewählt) bleibt. */
 function cleanForTrip(pool: Garment[], start: string, keep?: ReadonlySet<string>): Garment[] {
-  const { wearLog, planned } = useWardrobe.getState();
-  return packablePool(pool, laundryOn(pool, wornOrPlanned(wearLog, planned, isoDate()), start), keep);
+  const { wearLog, planned, profile } = useWardrobe.getState();
+  return packablePool(pool, laundryOn(pool, wornOrPlanned(wearLog, planned, isoDate()), start, profile.laundryDays), keep);
 }
 
 /** „Ausgehen & Feiern“: Abende dürfen öfter vorkommen. */

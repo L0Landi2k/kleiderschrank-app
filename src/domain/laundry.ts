@@ -10,6 +10,8 @@ import type { Category, Garment, PlannedOutfit, WearEntry } from './types';
 
 /** So viele Tage nach dem Tragen fehlt ein Teil, das in die Wäsche muss (waschen, trocknen, bügeln). */
 export const LAUNDRY_DAYS = 5;
+/** Wählbar in der Wäsche-Liste: „Ich wasche etwa alle …“ (`Profile.laundryDays`). */
+export const LAUNDRY_RHYTHMS = [3, 5, 7] as const;
 /** Nach so langer Pause zählt ein mehrmals tragbares Teil wieder als frisch. */
 const FRESH_AFTER_DAYS = 14;
 
@@ -47,22 +49,24 @@ export interface LaundryInfo {
   backOn: string;
   /** Von der Nutzerin selbst gemeldet (sonst aus dem Tragen gerechnet). */
   marked: boolean;
+  /** Wie oft seit der letzten Wäsche getragen (0 = selbst gemeldet). */
+  wears: number;
 }
 
 /**
  * Ist das Teil am Tag `day` in der Wäsche? Es zählt nur, was vor `day` getragen wurde: Am Trage-Tag selbst
  * bleiben die Vorschläge stehen, ab dem nächsten Tag fehlt das Teil.
  */
-export function laundryState(g: LaundryFields, wornOn: readonly string[], day: string): LaundryInfo | null {
+export function laundryState(g: LaundryFields, wornOn: readonly string[], day: string, pause: number = LAUNDRY_DAYS): LaundryInfo | null {
   const dates = [...new Set(g.lastWornAt ? [...wornOn, g.lastWornAt] : wornOn)].filter((d) => d < day && (!g.cleanAt || d > g.cleanAt)).sort();
   const last = dates[dates.length - 1];
-  const info = (since: string, marked: boolean): LaundryInfo | null => {
-    const backOn = addDays(since, LAUNDRY_DAYS + 1);
-    return day < backOn ? { since, backOn, marked } : null;
+  const info = (since: string, marked: boolean, wears: number): LaundryInfo | null => {
+    const backOn = addDays(since, pause + 1);
+    return day < backOn ? { since, backOn, marked, wears } : null;
   };
   // Selbst gemeldet: gilt sofort. Wird es danach getragen, war es offenbar wieder sauber.
   if (g.laundryAt && g.laundryAt <= day && !(last && last > g.laundryAt)) {
-    const marked = info(g.laundryAt, true);
+    const marked = info(g.laundryAt, true, 0);
     if (marked) return marked;
   }
   const limit = wearsPerWash(g);
@@ -75,13 +79,13 @@ export function laundryState(g: LaundryFields, wornOn: readonly string[], day: s
     worn++;
     prev = d;
   }
-  return last && worn >= limit ? info(last, false) : null;
+  return last && worn >= limit ? info(last, false, worn) : null;
 }
 
 type Worn = Pick<WearEntry, 'date' | 'garmentIds'>;
 
 /** Alle Teile, die am Tag `day` in der Wäsche sind. */
-export function laundryOn(garments: readonly LaundryFields[], worn: readonly Worn[], day: string): Map<string, LaundryInfo> {
+export function laundryOn(garments: readonly LaundryFields[], worn: readonly Worn[], day: string, pause: number = LAUNDRY_DAYS): Map<string, LaundryInfo> {
   const dates = new Map<string, string[]>();
   for (const w of worn) {
     if (w.date >= day) continue;
@@ -93,7 +97,7 @@ export function laundryOn(garments: readonly LaundryFields[], worn: readonly Wor
   }
   const out = new Map<string, LaundryInfo>();
   for (const g of garments) {
-    const info = laundryState(g, dates.get(g.id) ?? [], day);
+    const info = laundryState(g, dates.get(g.id) ?? [], day, pause);
     if (info) out.set(g.id, info);
   }
   return out;

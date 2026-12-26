@@ -185,7 +185,7 @@ function currentContext(today: string): string {
     city: weather.city?.name,
     forecast: forecast || undefined,
     planned,
-    laundry: [...laundryOn(stylistGarments(), wearLog, today)].map(([id, x]) => ({ id, backOn: x.backOn })),
+    laundry: [...laundryOn(stylistGarments(), wearLog, today, profile.laundryDays)].map(([id, x]) => ({ id, backOn: x.backOn })),
   });
 }
 

@@ -3372,7 +3372,11 @@
  "Wäsche": "Çamaşır",
  "Alles sauber": "Hepsi temiz",
  "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Giyildi olarak işaretlediğin ve yıkanması gereken parçalar, tekrar önerilmeden önce burada birkaç gün bekler.",
- "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Gömlek, tişört ve elbiseler giyildikten sonra {days} gün dinlenir, pantolon ve trikolar ancak birkaç giyimden sonra. Blazer, kaban ve ayakkabılar her zaman hazır kalır.",
  "Alles wieder sauber": "Hepsi tekrar temiz",
- "Wieder da ab {date}": "Tekrar hazır: {date}"
+ "Wieder da ab {date}": "Tekrar hazır: {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "Gömlek, tişört ve elbiseler giyildikten sonra bu kadar dinlenir, pantolon ve trikolar ancak birkaç giyimden sonra.",
+ "Ich wasche etwa alle": "Çamaşır yıkama sıklığım",
+ "{days} Tage": "{days} gün",
+ "{name} ({count}× getragen)": "{name} ({count}× giyildi)",
+ "{name}, in der Wäsche": "{name}, çamaşırda"
 }

@@ -420,6 +420,8 @@ export interface Profile {
   tourSeen?: boolean;
   /** Antworten des Stil-Quiz (beim Wiederholen werden die alten Startwerte ersetzt). */
   styleQuiz?: StyleQuizAnswers;
+  /** Waschrhythmus in Tagen: so lange pausiert Getragenes in Vorschlägen (Standard `LAUNDRY_DAYS`). */
+  laundryDays?: number;
   /** Hinweis auf das Stil-Quiz unter „Heute“ weggeklickt. */
   styleQuizDismissed?: boolean;
   /** Zuletzt beantwortete Saisonwechsel-Nachfrage (Kennung wie „2026-winter“). */

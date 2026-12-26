@@ -96,7 +96,7 @@ function tomorrowLook(now: Date, opts: { occasion?: OccasionId; weather?: DayWea
       bagMode: w.profile.wardrobeType === 'men' ? 'optional' : 'preferred',
       lastSuggested: w.lastSuggested,
       count: 1,
-      unavailableIds: new Set(laundryOn(pool, wornOrPlanned(w.wearLog, w.planned, isoDate(now)), isoDate(tomorrow)).keys()),
+      unavailableIds: new Set(laundryOn(pool, wornOrPlanned(w.wearLog, w.planned, isoDate(now)), isoDate(tomorrow), w.profile.laundryDays).keys()),
       weather: advice && opts.weather && { season: advice.season, outer: advice.outer, rain: advice.rain, temp: feltTemperature(opts.weather) },
     });
     if (!first) return undefined;

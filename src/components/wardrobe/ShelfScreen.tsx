@@ -6,7 +6,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { openTab } from '@/components/nav';
 import { Button, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
 import { formatPrice, isoDate } from '@/domain/catalog';
-import { LAUNDRY_DAYS, laundryOn } from '@/domain/laundry';
+import { LAUNDRY_DAYS, LAUNDRY_RHYTHMS, laundryOn } from '@/domain/laundry';
 import { estimateResale, formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
 import { activeGarments, addDays, archivedGarments, idleText, staleGarments, type StaleItem } from '@/domain/rotation';
 import type { Garment } from '@/domain/types';
@@ -26,6 +26,7 @@ export function ShelfScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
   const garments = useWardrobe((s) => s.garments);
+  const laundryDays = useWardrobe((s) => s.profile.laundryDays) ?? LAUNDRY_DAYS;
   const wearLog = useWardrobe((s) => s.wearLog);
   const lastSuggested = useWardrobe((s) => s.lastSuggested);
   const staleDays = useReminders((s) => s.staleDays);
@@ -34,7 +35,7 @@ export function ShelfScreen() {
   const today = isoDate();
   const stale = staleGarments(garments, { today, staleDays, lastSuggested });
   // Stand für morgen, damit auch erscheint, was heute an war.
-  const laundry = laundryOn(activeGarments(garments), wearLog, addDays(today, 1));
+  const laundry = laundryOn(activeGarments(garments), wearLog, addDays(today, 1), laundryDays);
   const inLaundry = garments.filter((g) => laundry.has(g.id)).sort((a, b) => (laundry.get(a.id)!.backOn < laundry.get(b.id)!.backOn ? -1 : 1));
   const archived = archivedGarments(garments);
   const unsold = archived.filter((g) => g.soldPrice == null);
@@ -75,6 +76,18 @@ export function ShelfScreen() {
         />
       </View>
 
+      {tab === 'laundry' ? (
+        <View style={[styles.tabs, styles.rhythm]}>
+          <Txt variant="label">{t('Ich wasche etwa alle')}</Txt>
+          <Segmented
+            testIDPrefix="laundry-rhythm"
+            options={LAUNDRY_RHYTHMS.map((days) => ({ value: days as number, label: t('{days} Tage', { days }) }))}
+            value={laundryDays}
+            onChange={(days) => store().setProfile({ laundryDays: days })}
+          />
+        </View>
+      ) : null}
+
       {tab === 'stale' ? (
         stale.length === 0 ? (
           <EmptyState
@@ -112,7 +125,7 @@ export function ShelfScreen() {
         ) : (
           <ScrollView contentContainerStyle={styles.list} testID="shelf-laundry-list">
             <Txt variant="small" muted style={styles.listIntro}>
-              {t('Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.', { days: LAUNDRY_DAYS })}
+              {t('So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.')}
             </Txt>
             <Button
               testID="laundry-all-clean"
@@ -290,6 +303,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   // Einträge als ruhige Liste mit Haarlinien statt einzelner Karten.
   item: { gap: spacing.md, paddingVertical: spacing.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  rhythm: { gap: spacing.sm, paddingTop: spacing.sm },
   allClean: { alignSelf: 'flex-start', marginTop: spacing.sm },
   actionRow: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1, paddingHorizontal: spacing.sm },

@@ -161,8 +161,9 @@ export default function TodayScreen() {
   const pool = forWardrobe(garments, wardrobeType).filter((g) => !g.storedAt || g.id === anchor?.id);
   const missing = missingForOutfits(pool);
   // Gestern Getragenes ist in der Wäsche; was sie heute anzieht, fehlt erst in der Ansicht „Morgen“.
-  const laundry = laundryOn(pool, wornOrPlanned(wearLog, planned, today), target);
-  const laundryTomorrow = laundryOn(pool, wearLog, tomorrow);
+  const laundryDays = useWardrobe((s) => s.profile.laundryDays);
+  const laundry = laundryOn(pool, wornOrPlanned(wearLog, planned, today), target, laundryDays);
+  const laundryTomorrow = laundryOn(pool, wearLog, tomorrow, laundryDays);
   const markLaundry = useWardrobe((s) => s.markLaundry);
   // Neu berechnen nur bei Anlass-/Seed-Wechsel oder geändertem Bestand – nicht nach
   // jeder Bewertung, damit Karten nicht unter dem Finger umsortiert werden.
@@ -454,7 +455,7 @@ export default function TodayScreen() {
               onLike={() => like(s)}
               onToggleDislike={() => setDislikeOpen((k) => (k === s.key ? null : s.key))}
               onDislike={(r) => dislike(s, r)}
-              washNext={s.garmentIds.filter((id) => laundryTomorrow.has(id) && !laundry.has(id))}
+              washNext={s.garmentIds.flatMap((id) => (laundryTomorrow.has(id) && !laundry.has(id) ? [{ id, wears: laundryTomorrow.get(id)!.wears }] : []))}
               laundry={s.garmentIds.filter((id) => laundry.has(id))}
               onLaundry={(g) => {
                 markLaundry([g.id]);

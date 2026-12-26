@@ -75,8 +75,8 @@ export function SuggestionCard({
   onLess?: (target: LessTarget) => void;
   /** Teile dieses Vorschlags, die vermutlich noch in der Wäsche sind (nur wenn der Schrank sonst nichts hergibt). */
   laundry?: string[];
-  /** Nach dem Tragen: Teile, die ab morgen in der Wäsche sind. */
-  washNext?: string[];
+  /** Nach dem Tragen: Teile, die ab morgen in der Wäsche sind, und wie oft sie seit der letzten getragen wurden. */
+  washNext?: { id: string; wears: number }[];
   /** „Gerade in der Wäsche“: Teil fehlt ab sofort in den Vorschlägen. */
   onLaundry?: (g: Garment) => void;
   onWorn: () => void;
@@ -97,7 +97,11 @@ export function SuggestionCard({
   // Höchstens zwei Begründungen, ruhig als ein Absatz.
   const washable = garments.filter((g) => Number.isFinite(wearsPerWash(g)) && !laundry.includes(g.id));
   const inLaundry = garments.filter((g) => laundry.includes(g.id));
-  const washing = garments.filter((g) => washNext.includes(g.id));
+  const washing = washNext.flatMap(({ id, wears }) => {
+    const name = garments.find((g) => g.id === id)?.name;
+    // Bei Hosen und Strick den Grund nennen: erst nach mehrmals Tragen.
+    return name ? [wears > 1 ? t('{name} ({count}× getragen)', { name, count: wears }) : name] : [];
+  });
   const reasons = suggestion.reasons.slice(0, 2).join(' · ');
   return (
     <View testID={`suggestion-card-${index}`} style={styles.card}>
@@ -243,7 +247,7 @@ export function SuggestionCard({
           <View style={styles.note} testID={`wash-note-${index}`}>
             <Ionicons name="water-outline" size={13} color={colors.textMuted} />
             <Txt variant="caption" style={{ flex: 1 }}>
-              {t('Ab morgen in der Wäsche: {names}', { names: washing.map((g) => g.name).join(', ') })}
+              {t('Ab morgen in der Wäsche: {names}', { names: washing.join(', ') })}
             </Txt>
           </View>
         ) : null}

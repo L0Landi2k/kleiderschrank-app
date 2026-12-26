@@ -68,7 +68,7 @@ function Inner() {
   // Mein Look (für „Passend zu mir“): die besten Vorschläge aus meinem Schrank zum selben Anlass.
   const myPool = forWardrobe(mine, profile.wardrobeType).filter((g) => !g.storedAt);
   const myById = new Map(mine.map((g) => [g.id, g]));
-  const myLooks = mode === 'match' && !missingForOutfits(myPool) ? suggestOutfits(myPool, prefs, { occasion: rule, seed: 1, today, bagMode: bagMode(profile.wardrobeType), count: 4, unavailableIds: new Set(laundryOn(myPool, wearLog, today).keys()) }) : [];
+  const myLooks = mode === 'match' && !missingForOutfits(myPool) ? suggestOutfits(myPool, prefs, { occasion: rule, seed: 1, today, bagMode: bagMode(profile.wardrobeType), count: 4, unavailableIds: new Set(laundryOn(myPool, wearLog, today, profile.laundryDays).keys()) }) : [];
   const myLook = myLooks.find((l) => l.key === mineKey) ?? myLooks[0];
   const myItems = myLook ? itemsOf(myLook, myById) : [];
   const myBase = studioBase(profile);

@@ -64,6 +64,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const [face, setFace] = useState<Face>('front');
   const occasions = useOccasions();
   const staleDays = useReminders((s) => s.staleDays);
+  const laundryDays = useWardrobe((s) => s.profile.laundryDays);
   const wearLog = useWardrobe((s) => s.wearLog);
 
   const back = () => {
@@ -150,7 +151,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const idle = idleDays(garment, isoDate());
   const stale = !archived && idle >= staleDays;
   // Stand für morgen: Was heute an war, kommt danach in die Wäsche.
-  const laundry = archived ? undefined : laundryOn([garment], wearLog, addDays(isoDate(), 1)).get(garment.id);
+  const laundry = archived ? undefined : laundryOn([garment], wearLog, addDays(isoDate(), 1), laundryDays).get(garment.id);
   const fitting = occasions.filter((o) => matchesOccasion(garment, o));
 
   const shopUrl = safeSourceUrl(garment.sourceUrl);
@@ -415,7 +416,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         <View style={styles.quiet}>
           <QuietAction testID="garment-edit" icon="create-outline" label={t('Bearbeiten')} onPress={() => setEditing(fieldsOf(garment))} />
           {archived || laundry || ['shoes', 'bags', 'jewelry'].includes(garment.category) ? null : (
-            <QuietAction testID="garment-laundry" icon="water-outline" label={t('Wäsche')} accessibilityLabel={t('In die Wäsche')} onPress={() => useWardrobe.getState().markLaundry([garment.id])} />
+            <QuietAction testID="garment-laundry" icon="water-outline" label={t('In die Wäsche')} onPress={() => useWardrobe.getState().markLaundry([garment.id])} />
           )}
           {archived ? null : <QuietAction testID="garment-archive" icon="archive-outline" label={t('Aussortieren')} onPress={archive} />}
           <QuietAction
@@ -512,7 +513,7 @@ function QuietAction({
       onPress={onPress}
       style={({ pressed }) => [styles.quietAction, pressed && { backgroundColor: colors.surface }]}>
       <Ionicons name={icon} size={17} color={color} />
-      <Txt variant="small" style={[styles.quietText, { color }]} numberOfLines={1}>
+      <Txt variant="small" center style={[styles.quietText, { color }]} numberOfLines={2}>
         {label}
       </Txt>
     </Pressable>
@@ -589,7 +590,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    paddingHorizontal: spacing.xs,
     borderRadius: radius.sm,
   },
   quietText: { fontWeight: '600' },

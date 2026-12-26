@@ -3372,7 +3372,11 @@
  "Wäsche": "Laundry",
  "Alles sauber": "All clean",
  "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Items you mark as worn that need washing wait here for a few days before they are suggested again.",
- "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Shirts, tees and dresses take a break for {days} days after wearing, trousers and knitwear only after several wears. Blazers, coats and shoes always stay available.",
  "Alles wieder sauber": "Everything is clean again",
- "Wieder da ab {date}": "Back from {date}"
+ "Wieder da ab {date}": "Back from {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "That's how long shirts, tees and dresses pause after wearing, trousers and knitwear only after several wears.",
+ "Ich wasche etwa alle": "I do laundry about every",
+ "{days} Tage": "{days} days",
+ "{name} ({count}× getragen)": "{name} (worn {count}×)",
+ "{name}, in der Wäsche": "{name}, in the laundry"
 }

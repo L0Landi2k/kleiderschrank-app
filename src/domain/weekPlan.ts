@@ -24,6 +24,7 @@ export interface WeekPlanOptions {
   lastSuggested?: SuggestOptions['lastSuggested'];
   seed?: number;
   /** Getragenes (Trage-Log): Was in der Wäsche ist, wird nicht verplant. */
+  laundryDays?: number;
   worn?: readonly Pick<WearEntry, 'date' | 'garmentIds'>[];
 }
 
@@ -64,7 +65,7 @@ function pickDay(
     excludeKeys: [...(opts.excludeKeys ?? [])],
     seed: opts.seed,
     count: 20,
-    unavailableIds: new Set(laundryOn(garments, opts.worn ?? [], day.date).keys()),
+    unavailableIds: new Set(laundryOn(garments, opts.worn ?? [], day.date, opts.laundryDays).keys()),
   });
   if (!list.length) return undefined;
   // Liste ist nach Bewertung sortiert: das erste mit minimaler Überschneidung nehmen.
