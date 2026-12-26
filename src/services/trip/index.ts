@@ -21,6 +21,7 @@ import {
   tripPieces,
   type CapsuleOptions,
 } from '@/domain/trip';
+import { addPiece, finish, planPiece, removePiece, swapPiece, swapScores, undoEdit, withAccessories, type TripEditContext } from '@/domain/tripEdit';
 import { reserveSuggestions, type ReserveKind, type ReserveSuggestion } from '@/domain/tripReserve';
 import { combineForecasts, datesForPlace, sanitizeStops, tripPlaces } from '@/domain/tripStops';
 import type { Garment, OccasionId, StylePrefs, Trip, TripLeg, TripStop } from '@/domain/types';
@@ -38,15 +39,24 @@ import { useWardrobe } from '@/store/wardrobe';
 /** Höchstens so oft wird die Vorhersage einer Reise neu geholt. */
 const REFRESH_MS = 3 * 60 * 60 * 1000;
 
-function context(trip?: Pick<Trip, 'luggage'>): {
+function context(
+  trip?: Trip,
+  /** Gerade gewähltes Teil: darf auch von außerhalb des Schrank-Typs kommen. */
+  chosen?: string,
+): {
   pool: Garment[];
   prefs: StylePrefs;
   opts: Omit<CapsuleOptions, 'seed' | 'keep'>;
 } {
   const s = useWardrobe.getState();
   const type = s.profile.wardrobeType;
+  const active = activeGarments(s.garments);
+  const suggested = forWardrobe(active, type);
+  // Selbst Gewähltes gehört dazu, auch wenn die App es von sich aus nicht vorschlagen würde.
+  const own = new Set([...(trip ? tripPieces(trip) : []), ...(chosen ? [chosen] : [])]);
+  const known = new Set(suggested.map((g) => g.id));
   return {
-    pool: forWardrobe(activeGarments(s.garments), type),
+    pool: [...suggested, ...active.filter((g) => own.has(g.id) && !known.has(g.id))],
     prefs: s.prefs,
     // Wie auf „Heute“: Damen und Individuell mit Tasche, Herren nur, wenn sie zum Anlass passt.
     opts: {
@@ -56,6 +66,11 @@ function context(trip?: Pick<Trip, 'luggage'>): {
       ...(trip?.luggage ? { caps: luggageCaps(trip.luggage.size), volumeWeight: 1 } : {}),
     },
   };
+}
+
+function editContext(trip: Trip, chosen?: string): TripEditContext {
+  const { pool, prefs, opts } = context(trip, chosen);
+  return { garments: pool, prefs, opts, today: isoDate() };
 }
 
 /** „Ausgehen & Feiern“: Abende dürfen öfter vorkommen. */
@@ -163,7 +178,7 @@ function commit(before: Trip, after: Trip) {
 
 /** „Neu mischen“: neue Kapsel, gepackte Teile und von Hand gewählte Tage bleiben. */
 export function reshuffleTrip(trip: Trip): Trip {
-  const { pool, prefs, opts } = context();
+  const { pool, prefs, opts } = context(trip);
   const next = fillTrip({ ...trip, seed: trip.seed + 1 }, pool, prefs, opts);
   commit(trip, next);
   return next;
@@ -174,7 +189,7 @@ export function reshuffleTrip(trip: Trip): Trip {
  * und Abgehaktes bleiben; der bisherige Koffer kostet nichts, damit sich nur ändert, was muss.
  */
 export function repackTrip(trip: Trip, luggage: TripLuggage): { added: string[]; removed: string[] } {
-  const { pool, prefs, opts } = context();
+  const { pool, prefs, opts } = context(trip);
   const smaller = !!trip.luggage && luggageRank(luggage) < luggageRank(trip.luggage);
   // Kleiner geworden: neu ausdenken (sonst hält der alte Koffer fest). Größer: Bestehendes behalten.
   const next = fillTrip({ ...trip, luggage }, pool, prefs, opts, smaller ? [] : tripPieces(trip));
@@ -222,7 +237,7 @@ export async function checkTripForecast(trip: Trip, options?: { force?: boolean 
   let action = changed.length ? forecastAction(trip, today) : 'apply';
   if (action === 'ask') {
     // Nur fragen, wenn „Anpassen“ wirklich etwas am Koffer ändern würde.
-    const { pool, prefs, opts } = context();
+    const { pool, prefs, opts } = context(trip);
     const adapted = adaptTripToForecast(trip, fresh, changed, pool, prefs, opts, legs);
     const same = adapted.days.every((d, i) => d.garmentIds.join('|') === trip.days[i]?.garmentIds.join('|'));
     if (same) action = 'apply';
@@ -243,7 +258,7 @@ export function keepTripAsIs(trip: Trip, update: ForecastUpdate) {
 
 /** „Anpassen“: Wetter übernehmen und betroffene Tage neu packen (feste Tage und Abgehaktes bleiben). */
 export function adaptTrip(trip: Trip, update: ForecastUpdate): { added: string[]; removed: string[] } {
-  const { pool, prefs, opts } = context();
+  const { pool, prefs, opts } = context(trip);
   // Nur Tage, deren Outfit nicht mehr zum Wetter passt, werden neu gewählt.
   const next: Trip = {
     ...adaptTripToForecast(trip, update.fresh, update.changed, pool, prefs, opts, update.legs),
@@ -271,11 +286,12 @@ export function swapTripDay(trip: Trip, date: string, shown: readonly string[], 
     excludeKeys: shown,
   });
   if (!ids && !occasion) return undefined;
-  const next: Trip = {
+  const changed: Trip = {
     ...t,
-    days: t.days.map((d) => (d.date === date ? { ...d, garmentIds: ids ?? [], locked: true } : d)),
+    days: t.days.map((d) => (d.date === date ? { ...d, garmentIds: ids ?? (d.pins?.length ? d.garmentIds : []), locked: true } : d)),
   };
-  commit(trip, next);
+  // Schal und Mütze wieder auf die Farben des neuen Outfits abstimmen.
+  commit(trip, finish(trip, changed, editContext(trip)));
   return ids;
 }
 
@@ -332,12 +348,51 @@ export function skipReserve(trip: Trip, kind: ReserveKind) {
   useTrips.getState().saveTrip({ ...trip, reserveSkipped: [...new Set([...(trip.reserveSkipped ?? []), kind])] });
 }
 
-/** Reserve-Teil wieder aus dem Koffer nehmen (zählt als „nicht nötig“ für seine Art). */
-export function removeReserve(trip: Trip, garmentId: string, kind?: ReserveKind) {
-  useTrips.getState().saveTrip({
-    ...trip,
-    reserveIds: (trip.reserveIds ?? []).filter((id) => id !== garmentId),
-    packed: trip.packed.filter((id) => id !== garmentId || tripPieces({ ...trip, reserveIds: [] }).includes(id)),
-    ...(kind ? { reserveSkipped: [...new Set([...(trip.reserveSkipped ?? []), kind])] } : {}),
-  });
+// ═══════════════════════════════════════════════════════════════════════════
+// KOFFER VON HAND ÄNDERN
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Teil gegen ein beliebiges aus dem Schrank tauschen: auf der ganzen Reise oder nur an `date`. */
+export function swapTripPiece(trip: Trip, oldId: string, newId: string, date?: string): Trip {
+  const next = swapPiece(trip, oldId, newId, editContext(trip, newId), date);
+  commit(trip, next);
+  return next;
+}
+
+/** Teil nicht mitnehmen; Outfits, die es brauchen, bekommen Ersatz. */
+export function removeTripPiece(trip: Trip, id: string): Trip {
+  const next = removePiece(trip, id, editContext(trip));
+  commit(trip, next);
+  return next;
+}
+
+/** Zusätzliches Teil einpacken; `date` = Tag, an dem es gleich eingeplant wurde. */
+export function addTripPiece(trip: Trip, id: string): { trip: Trip; date?: string } {
+  const result = addPiece(trip, id, editContext(trip, id));
+  commit(trip, result.trip);
+  return result;
+}
+
+/** Teil an einem bestimmten Tag tragen. */
+export function planTripPiece(trip: Trip, id: string, date: string): Trip {
+  const next = planPiece(trip, id, date, editContext(trip, id));
+  commit(trip, next);
+  return next;
+}
+
+/** Letzte Änderung zurücknehmen (`before` = Stand davor). */
+export function undoTripEdit(before: Trip) {
+  const current = useTrips.getState().trips.find((x) => x.id === before.id);
+  if (current) commit(current, undoEdit(before, current));
+}
+
+/** Punkte je Teil als Ersatz (für die Reihenfolge der Auswahl). */
+export function tripSwapScores(trip: Trip, oldId: string, date?: string): Map<string, number> {
+  return swapScores(trip, oldId, editContext(trip), date);
+}
+
+/** Reisen von vor dieser Funktion: Mütze, Schal und Co. aus dem Schrank einmal nachtragen (nur vor der Abreise). */
+export function ensureTripAccessories(trip: Trip) {
+  if (trip.accessoryIds || trip.start < isoDate()) return;
+  useTrips.getState().saveTrip(withAccessories(trip, editContext(trip)));
 }

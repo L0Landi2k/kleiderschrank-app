@@ -4,9 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { GarmentImage } from '@/components/GarmentImage';
 import { TextField } from '@/components/wardrobe/fields';
-import { IconButton, Notice, Txt } from '@/components/ui';
+import { Button, IconButton, Notice, Txt } from '@/components/ui';
 import { categoryLabel } from '@/domain/catalog';
-import { packGroups, packProgress } from '@/domain/trip';
+import { accessoryMatches, packGroups, packProgress, type PackItem } from '@/domain/trip';
 import { extraGroupLabel, groupExtras, travelDayPieces } from '@/domain/packing';
 import type { Garment, Trip, WardrobeType } from '@/domain/types';
 import { t, tp } from '@/i18n';
@@ -41,7 +41,8 @@ export function PackList({
   onToggleExtra,
   onAddExtra,
   onRemoveExtra,
-  onRemoveReserve,
+  onEditPiece,
+  onAddPiece,
 }: {
   trip: Trip;
   garments: Garment[];
@@ -50,8 +51,10 @@ export function PackList({
   onToggleExtra: (id: string) => void;
   onAddExtra: (label: string) => void;
   onRemoveExtra: (id: string) => void;
-  /** „Für alle Fälle“-Teil wieder rausnehmen. */
-  onRemoveReserve?: (id: string) => void;
+  /** Drei Punkte bzw. langes Drücken: austauschen, einplanen, nicht mitnehmen. */
+  onEditPiece: (g: Garment) => void;
+  /** Weiteres Teil aus dem Schrank einpacken. */
+  onAddPiece: () => void;
 }) {
   const [draft, setDraft] = useState('');
   const groups = packGroups(trip, garments);
@@ -66,6 +69,20 @@ export function PackList({
     if (!draft.trim()) return;
     onAddExtra(draft);
     setDraft('');
+  };
+
+  /** Zeile unter dem Namen: wann getragen, warum dabei, ob selbst gewählt. */
+  const noteFor = ({ garment, days, layer, reserve, accessory, own }: PackItem): string => {
+    if (garment.archivedAt) return t('Aussortiert');
+    const parts: string[] = [];
+    if (layer) parts.push(t('Zum Drüberziehen, passt über deine Oberteile'));
+    else if (reserve) parts.push(t('Für alle Fälle, falls das Wetter umschlägt'));
+    else if (days === 0) parts.push(t('Zusätzlich dabei, ohne festen Tag'));
+    else parts.push(days === n && n > 1 ? tp(n, 'Alle {count} Tage', 'Alle {count} Tage') : daysLabel(days));
+    if (own && days > 0) parts.push(t('von dir gewählt'));
+    else if (accessory && accessoryMatches(trip, garment, garments)) parts.push(t('passt farblich zu deinen Outfits'));
+    const base = parts.join(' · ');
+    return worn.has(garment.id) ? t('{note} · am Reisetag anziehen', { note: base }) : base;
   };
 
   return (
@@ -96,6 +113,11 @@ export function PackList({
           />
         </View>
       </View>
+      {progress.done === 0 ? (
+        <Txt variant="small" muted testID="pack-edit-hint">
+          {t('Etwas ist in der Wäsche oder gefällt dir nicht? Über die drei Punkte tauschst du es aus.')}
+        </Txt>
+      ) : null}
       {all ? (
         <View testID="pack-all-done">
           <Notice tone="success" icon="checkmark-circle" text={t('Alles gepackt. Gute Reise.')} style={styles.flush} />
@@ -107,59 +129,49 @@ export function PackList({
           <Txt variant="label" style={styles.groupTitle}>
             {categoryLabel(group.category, wardrobeType)}
           </Txt>
-          {group.items.map(({ garment, days, packed, layer, reserve }) => {
-            const base = garment.archivedAt
-              ? t('Aussortiert')
-              : layer
-                ? t('Zum Drüberziehen, passt über deine Oberteile')
-                : reserve
-                  ? t('Für alle Fälle, falls das Wetter umschlägt')
-                : days === n && n > 1
-                  ? tp(n, 'Alle {count} Tage', 'Alle {count} Tage')
-                  : daysLabel(days);
-            const note = worn.has(garment.id) ? t('{note} · am Reisetag anziehen', { note: base }) : base;
-            const row = (
-              <Pressable
-                key={garment.id}
-                testID={`pack-item-${garment.id}`}
-                accessibilityRole="checkbox"
-                accessibilityLabel={t('{name}, {note}', {
-                  name: garment.name,
-                  note,
-                })}
-                accessibilityState={{ checked: packed }}
-                onPress={() => onTogglePiece(garment.id)}
-                style={({ pressed }) => [styles.row, reserve && styles.rowFlex, pressed && styles.rowPressed]}>
-                <Check on={packed} />
-                <View style={[styles.thumb, packed && styles.thumbDone]}>
-                  <GarmentImage garment={garment} aspect={1} padding="10%" />
-                </View>
-                <View style={styles.rowText}>
-                  <Txt numberOfLines={1} style={packed && styles.doneText}>
-                    {garment.name}
-                  </Txt>
-                  <Txt variant="caption" style={garment.archivedAt ? styles.archived : undefined}>
-                    {note}
-                  </Txt>
-                </View>
-              </Pressable>
-            );
-            if (!reserve || !onRemoveReserve) return row;
+          {group.items.map((item) => {
+            const { garment, packed } = item;
+            const note = noteFor(item);
             return (
-              <View key={garment.id} style={styles.reserveRow}>
-                {row}
+              <View key={garment.id} style={styles.pieceRow}>
+                <Pressable
+                  testID={`pack-item-${garment.id}`}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={t('{name}, {note}', {
+                    name: garment.name,
+                    note,
+                  })}
+                  accessibilityState={{ checked: packed }}
+                  onPress={() => onTogglePiece(garment.id)}
+                  onLongPress={() => onEditPiece(garment)}
+                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+                  <Check on={packed} />
+                  <View style={[styles.thumb, packed && styles.thumbDone]}>
+                    <GarmentImage garment={garment} aspect={1} padding="10%" />
+                  </View>
+                  <View style={styles.rowText}>
+                    <Txt numberOfLines={1} style={packed && styles.doneText}>
+                      {garment.name}
+                    </Txt>
+                    <Txt variant="caption" style={garment.archivedAt ? styles.archived : undefined}>
+                      {note}
+                    </Txt>
+                  </View>
+                </Pressable>
                 <IconButton
-                  testID={`pack-reserve-remove-${garment.id}`}
-                  icon="close"
-                  size={16}
-                  label={t('{name} nicht mitnehmen', { name: garment.name })}
-                  onPress={() => onRemoveReserve(garment.id)}
+                  testID={`pack-edit-${garment.id}`}
+                  icon="ellipsis-horizontal"
+                  size={18}
+                  color={colors.textMuted}
+                  label={t('{name} austauschen oder herausnehmen', { name: garment.name })}
+                  onPress={() => onEditPiece(garment)}
                 />
               </View>
             );
           })}
         </View>
       ))}
+      <Button testID="pack-add-piece" label={t('Teil aus dem Schrank einpacken')} icon="add" variant="secondary" onPress={onAddPiece} />
 
       <View style={styles.group}>
         <Txt variant="label" style={styles.groupTitle}>
@@ -235,7 +247,9 @@ const styles = StyleSheet.create({
   },
   group: { gap: spacing.xxs },
   groupTitle: { paddingBottom: spacing.xs, color: colors.textMuted },
+  pieceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   row: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
@@ -244,8 +258,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   rowPressed: { opacity: 0.6 },
-  rowFlex: { flex: 1 },
-  reserveRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   thumb: { width: 52, height: 52, borderRadius: radius.sm, overflow: 'hidden' },
   rowText: { flex: 1, minWidth: 0, gap: spacing.xxs },
   doneText: { color: colors.textMuted },
