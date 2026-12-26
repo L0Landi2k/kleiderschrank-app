@@ -48,6 +48,8 @@ export function TodayHead({
   chat?: boolean;
 }) {
   const advice = weather?.day ? weatherAdvice(weather.day) : undefined;
+  // Neben „Lena fragt dich“ ist nur Platz für ein Wort.
+  const friendsField = !daySwitch && !!friends;
   return (
     <ToneCard tone="today" style={styles.card} testID="today-head">
       <View style={styles.top}>
@@ -68,8 +70,8 @@ export function TodayHead({
         <View style={styles.fields}>
           {daySwitch ? <DaySwitch value={daySwitch.value} onChange={daySwitch.onChange} /> : friends ? <FriendsField hint={friends} /> : streak ? <StreakField streak={streak} /> : null}
           {chat ? (
-            <Field testID="chat-open" icon="sparkles" label={t('Deine Stylistin fragen')} onPress={() => router.push('/chat' as never)} grow>
-              {t('Stylistin fragen')}
+            <Field testID="chat-open" icon="sparkles" label={t('Deine Stylistin fragen')} onPress={() => router.push('/chat' as never)} grow={!friendsField}>
+              {friendsField ? t('Stylistin') : t('Stylistin fragen')}
             </Field>
           ) : null}
         </View>

@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   split: { flexDirection: 'row', gap: 3, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.tile },
   half: { flex: 1, width: 'auto', height: '100%' },
   // Rechts steht das angezogene Outfit mit eigenen Knöpfen: „Freunde fragen“ wandert auf die Seite der Einzelteile.
-  askSplit: { right: undefined, left: spacing.sm, bottom: spacing.sm, maxWidth: '47%' },
+  askSplit: { right: undefined, left: spacing.sm, bottom: spacing.sm, maxWidth: '48%' },
   half2: { flex: 1, minWidth: 0, paddingHorizontal: spacing.sm },
   match: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: tones.today.bg },
   matchText: { fontWeight: '600', color: tones.today.ink },

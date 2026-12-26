@@ -80,10 +80,10 @@ export function AskFriendsButton({ onPress, testID, style }: { onPress: () => vo
 }
 
 const styles = StyleSheet.create({
-  field: { flex: 1, minHeight: sizes.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.bg },
+  field: { flex: 1, minHeight: sizes.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm + spacing.xxs, borderRadius: radius.md, backgroundColor: colors.bg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: sizes.listRowTall, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: tones.today.bg },
   person: { backgroundColor: colors.bg },
   heart: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.loveBg, alignItems: 'center', justifyContent: 'center' },
-  ask: { position: 'absolute', right: spacing.md, bottom: spacing.md, maxWidth: '48%', minHeight: sizes.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.bg, ...shadow.md },
+  ask: { position: 'absolute', right: spacing.md, bottom: spacing.md, maxWidth: '48%', minHeight: sizes.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm + spacing.xxs, borderRadius: radius.pill, backgroundColor: colors.bg, ...shadow.md },
   askText: { flexShrink: 1 },
 });

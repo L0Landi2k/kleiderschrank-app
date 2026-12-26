@@ -137,7 +137,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Gruppen alles, das steht vor dem Senden da. Verbinden nur per Einladung oder Anfrage in einer gemeinsamen Gruppe, Gruppen nur mit Zustimmung; Partner zählt als Freund.
   Hochgeladen werden nur freigestellte Teile, das eigene Modell nur bei ausdrücklicher Wahl (`modelView`). Pflicht für die Stores: Regeln, Wortfilter, Melden, Blockieren,
   Prüfung binnen 24 Std. (Workflow „Server: Meldungen“, 3 Meldungen verbergen von selbst). App: `src/services/friends` (Abgleich, Postausgang ohne Netz),
-  Store `friends-v1` (nicht in der Sicherung), `src/components/friends/` (Routen `/friends…`), Einstieg `Today.tsx` (`FriendsTeaser`, `AskFriendsButton`),
+  Store `friends-v1` (nicht in der Sicherung), `src/components/friends/` (Routen `/friends…`), Einstieg `Today.tsx` (tagsüber `FriendsField` im Kopf statt der Serie, abends `FriendsTeaser` als Karte, `AskFriendsButton` im Outfit-Bild),
   `openAskFriends(looks)`. Schalter `FRIENDS_ENABLED`/`FRIENDS_TESTERS`, `PUSH_ENABLED`; die App zeigt Einstiege nur bei `useFriendsEnabled()`.
 - Familie und Kinderprofile: Stufe `family` (`plans.ts`: `FAMILY`, `childProfilesFor`, `familyPriceEur`, Store-Produkte `family[2-4]_monthly|yearly`
   mit `children`) gilt für beide Erwachsenen im Haushalt (`withFamilyPlan` in `server/src/auth.ts`, `User.sharedFrom`; eigene Mengen je Person,
