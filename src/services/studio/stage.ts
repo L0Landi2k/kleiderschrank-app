@@ -56,7 +56,7 @@ interface StageState {
 const useStage = create<StageState>(() => ({ models: {}, outfits: {}, photos: {} }));
 
 /** So viele fertige Bilder bleiben im Speicher (je etwa 1 MB). */
-const KEEP = 8;
+const KEEP = 12;
 function keepLast<T>(all: Record<string, T>, key: string, value: T): Record<string, T> {
   const entries = Object.entries(all).filter(([k]) => k !== key);
   return Object.fromEntries([...entries.slice(-(KEEP - 1)), [key, value]]);

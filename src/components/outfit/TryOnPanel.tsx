@@ -20,7 +20,7 @@ import { tryOnsLeft, useAccount, useFeature } from '@/store/account';
 import { TryOnPackHint } from '@/components/account/ExtrasSection';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors, sizes, spacing } from '@/theme';
+import { colors, radius, shadow, sizes, spacing, stage } from '@/theme';
 
 import { TryOnProgress } from './TryOnProgress';
 
@@ -135,7 +135,7 @@ export function TryOnPanel({
         size={18}
         label={t('Anprobe-Bild teilen')}
         floating
-        style={styles.share}
+        style={[styles.share, overlay && styles.shareStudio]}
         onPress={() => void shareFile(result.uri, t('Anprobe teilen')).catch(() => undefined)}
       />
     ) : null;
@@ -201,20 +201,20 @@ export function TryOnPanel({
         ) : null}
         {running || error || (!result && available) ? (
           <Pressable
-            style={[styles.pill, running && styles.pillWide, !!error && !running && styles.pillError]}
+            style={[styles.stagePill, !!error && !running && styles.pillError]}
             disabled={!error || running}
             accessibilityRole={error && !running ? 'button' : undefined}
             onPress={() => start()}
             testID={`${testID}-status`}>
             {startedAt ? (
-              <TryOnProgress startedAt={startedAt} light testID={`${testID}-progress`} />
+              <TryOnProgress startedAt={startedAt} testID={`${testID}-progress`} />
             ) : (
-              <Txt variant="caption" style={{ color: colors.onAccent }} numberOfLines={2}>
+              <Txt variant="caption" style={styles.stagePillText} numberOfLines={4}>
                 {error ? error : t('Wird angezogen…')}
               </Txt>
             )}
             {error && !running ? (
-              <Txt variant="caption" style={{ color: colors.onAccent, fontWeight: '700', textDecorationLine: 'underline' }}>
+              <Txt variant="caption" style={{ color: colors.text, fontWeight: '700', textDecorationLine: 'underline' }}>
                 {t('Erneut')}
               </Txt>
             ) : null}
@@ -229,7 +229,7 @@ export function TryOnPanel({
             onPress={() => start(true)}
             style={({ pressed }) => [styles.regenLabel, pressed && { opacity: 0.7 }]}>
             <Ionicons name="refresh" size={15} color={colors.text} />
-            <Txt variant="caption" style={{ color: colors.text }}>
+            <Txt variant="caption" style={{ color: colors.text, flexShrink: 1 }}>
               {t('Neu erzeugen (1 Anprobe)')}
             </Txt>
           </Pressable>
@@ -377,18 +377,33 @@ const styles = StyleSheet.create({
   regen: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
   regenLabel: {
     position: 'absolute',
-    right: spacing.sm,
-    bottom: spacing.sm,
+    left: spacing.lg,
+    top: 0,
+    maxWidth: '40%',
     minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
-    borderRadius: 999,
-    backgroundColor: colors.overlayLight,
+    borderRadius: radius.lg,
+    backgroundColor: stage.glass,
   },
   share: { position: 'absolute', left: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
   aiBadge: { position: 'absolute', left: spacing.sm, top: spacing.sm },
-  // Studio: unter dem Knopf „Eigenes Foto“, sonst verdeckt er die Kennzeichnung.
-  aiBadgeStudio: { position: 'absolute', left: spacing.md, top: spacing.md + sizes.controlSmall + spacing.xs },
+  aiBadgeStudio: { position: 'absolute', left: spacing.md, bottom: spacing.sm },
+  shareStudio: { left: spacing.md, bottom: spacing.sm + sizes.iconCircle },
+  // Studio: links neben dem Kopf, damit Gesicht und Kleidung frei bleiben.
+  stagePill: {
+    position: 'absolute',
+    left: spacing.lg,
+    top: 0,
+    width: '40%',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.lg,
+    backgroundColor: stage.glass,
+    ...shadow.sm,
+  },
+  stagePillText: { color: colors.text },
 });

@@ -45,8 +45,9 @@ export function LookDone({
   const [panel, setPanel] = useState(190);
   const prefs = useWardrobe((s) => s.prefs);
   const spec = SCENES[scene];
-  const layout = stageLayout({ width, height, headroom: insets.top + sizes.icon + spacing.xl * 2, footroom: panel + spacing.sm }, spec, model.box, aspect);
+  const layout = stageLayout({ width, height, headroom: insets.top + sizes.icon + spacing.xl * 2, footroom: panel + spacing.xl }, spec, model.box, aspect);
   const { title } = scoreOutfit(garments, 'casual', prefs);
+  const inset = Math.max(0, (width - MAX_CONTENT_WIDTH) / 2);
   const dots = [...new Set(garments.map((g) => g.colors[0]?.name).filter((c) => !!c))].slice(0, 5);
 
   return (
@@ -56,13 +57,13 @@ export function LookDone({
           <StageBackdrop scene={scene} layout={layout} />
           <FloorShadow layout={layout} spec={spec} />
           <Image source={{ uri: image }} style={[styles.abs, layout.model]} contentFit="fill" accessibilityLabel={t('Dein fertiger Look')} />
-          <LinearGradient colors={[stage.fade[0], stage.fade[1]]} locations={[0, 0.62]} style={[styles.fade, { height: panel + insets.bottom + 110 }]} pointerEvents="none" />
+          <LinearGradient colors={[stage.fade[0], stage.fade[1]]} locations={[0, 0.62]} style={[styles.fade, { height: panel + spacing.xxl * 2 }]} pointerEvents="none" />
         </View>
-        <View style={[styles.top, { top: insets.top + spacing.sm }]}>
+        <View style={[styles.top, { top: insets.top + spacing.sm, left: inset + spacing.lg, right: inset + spacing.lg }]}>
           <GlassButton icon="chevron-back" label={t('Weiter ändern')} testID="look-back" onPress={onClose} />
           <GlassButton icon="image-outline" label={t('Kulisse')} testID="look-scene" onPress={onScene} />
         </View>
-        <View style={[styles.panel, { paddingBottom: insets.bottom + spacing.lg }]} onLayout={(e) => setPanel(e.nativeEvent.layout.height)}>
+        <View style={[styles.panel, { left: inset, right: inset, paddingBottom: insets.bottom + spacing.lg }]} onLayout={(e) => setPanel(e.nativeEvent.layout.height)}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Txt variant="display" numberOfLines={2} style={{ color: stage.onDark }}>
@@ -88,7 +89,7 @@ export function LookDone({
                 style={({ pressed }) => [styles.action, styles.actionGlass, pressed && { opacity: 0.7 }]}>
                 <Ionicons name="share-outline" size={iconSize.sm} color={stage.onDark} />
                 <Txt variant="button" style={{ color: stage.onDark }}>
-                  {t('Teilen')}
+                  {t('Look teilen')}
                 </Txt>
               </Pressable>
             ) : null}
@@ -119,9 +120,9 @@ const styles = StyleSheet.create({
   shot: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   abs: { position: 'absolute' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  top: { position: 'absolute', left: spacing.lg, right: spacing.lg, flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+  top: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   glass: { minHeight: sizes.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2, paddingLeft: spacing.md, paddingRight: spacing.lg, borderRadius: radius.pill, backgroundColor: stage.glass },
-  panel: { position: 'absolute', bottom: 0, left: 0, right: 0, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: spacing.xl, gap: spacing.md },
+  panel: { position: 'absolute', bottom: 0, paddingHorizontal: spacing.xl, gap: spacing.md },
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
   dots: { flexDirection: 'row', paddingBottom: spacing.xs },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: stage.onDark },

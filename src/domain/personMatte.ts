@@ -323,6 +323,7 @@ export function personMatte(img: Rgba, w: number, h: number, hints: PersonHints 
   };
   const invert = (m: Uint8Array) => m.map((v) => (v ? 0 : 1)) as Uint8Array;
   let person: Uint8Array;
+  let floorAt = n;
 
   // Hintergrund erst aus den Rändern schätzen, dann aus der gefundenen Fläche genauer.
   const darker = body ? WITH_BODY_DARKER : DARKER;
@@ -342,12 +343,14 @@ export function personMatte(img: Rgba, w: number, h: number, hints: PersonHints 
   const [top0, bottom0] = extent(person, w, h);
   if (top0 >= 0) {
     const floor = top0 + (bottom0 - top0) * 0.9;
-    bgMask = flood((i, y) => (y > floor ? !inner?.[i] && near(i, SHADOW, BRIGHTER, CHROMA) : backdrop(i)), light, w, h, floor);
+    floorAt = Math.round(floor) * w;
+    // Am Boden schützt der Umriss nicht: Neben Schuhen liegt frei, wo das Modell barfuß stand.
+    bgMask = flood((i, y) => (y > floor ? near(i, SHADOW, BRIGHTER, CHROMA) : backdrop(i)), light, w, h, floor);
     person = invert(bgMask);
   }
   // Ab hier zählt die Farbe direkt daneben (Verläufe, Schatten).
   bg = localBackdrop(img, grow(bgMask, w, h, 2, 0), w, h);
-  const pocket = (i: number) => !body?.[i] && near(i, POCKET.darker, BRIGHTER, POCKET.chroma);
+  const pocket = (i: number) => (i > floorAt || !body?.[i]) && near(i, POCKET.darker, BRIGHTER, POCKET.chroma);
   person = openPockets(person, pocket, w, h, body ? w * 0.2 : w * 0.07);
   person = mainParts(grow(grow(person, w, h, 1, 0), w, h, 1), w, h, 0.02);
   // Mit bekanntem Umriss bleibt nur, was am Modell hängt (kein Schattenrest am Bildrand).

@@ -42,7 +42,7 @@ const SLOTS: readonly { category: Category; label: string }[] = [
   { category: 'jewelry', label: t('Schmuck') },
   { category: 'accessories', label: t('Accessoire') },
 ];
-const SLOT_STEP = studioSizes.slot + spacing.xl;
+const SLOT_STEP = studioSizes.slot + spacing.sm * 2;
 
 /** Plätze mit dem, was das Modell trägt, darunter die Teile des gewählten Platzes. */
 export function CategoryTray({ active, garments, worn, loading, compact = false, onSelectCategory, onPick, onTakeOff, ...drag }: Props) {
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   root: { gap: spacing.md },
   scroll: { flexGrow: 0 },
   slots: { paddingHorizontal: spacing.lg, gap: spacing.sm },
-  slot: { width: studioSizes.slot + spacing.lg, alignItems: 'center', gap: spacing.xs },
+  slot: { width: studioSizes.slot + spacing.sm, alignItems: 'center', gap: spacing.xs },
   slotBox: {
     width: studioSizes.slot,
     height: studioSizes.slot,

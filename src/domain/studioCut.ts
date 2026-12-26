@@ -24,6 +24,8 @@ const luma = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 
 /** Saum: So farblos und so nah an der Helligkeit des Hintergrunds ist nur der Hintergrund des KI-Bilds. */
 const HALO_CHROMA = 16;
 const HALO_LIGHT = 30;
+/** Halbdurchsichtiger Schleier (heller Bodenschein neben Schuhen): darf etwas dunkler sein als der Saum. */
+const HAZE_LIGHT = 55;
 
 /** Neben einer Abdeckung ist die Stoffkante mit Hintergrund gemischt: weich auslaufen lassen, Farbe von weiter innen. */
 function edgeOf(rgba: Rgba, i: number, w: number, n: number): { a: number; from: number } | null {
@@ -45,20 +47,22 @@ function edgeOf(rgba: Rgba, i: number, w: number, n: number): { a: number; from:
 export function composeCut(model: Rgba, base: Rgba, layers: readonly CutLayer[], w: number, h: number): Uint8ClampedArray {
   const n = w * h;
   const out = new Uint8ClampedArray(model);
+  // Helligkeit des Hintergrunds je Zeile, vom linken und rechten Rand des Basisbilds.
+  const backdrop = new Float32Array(h);
+  for (let y = 0; y < h; y++) {
+    const l = (y * w + 2) * 4;
+    const r = (y * w + w - 3) * 4;
+    backdrop[y] = Math.min(luma(base[l], base[l + 1], base[l + 2]), luma(base[r], base[r + 1], base[r + 2]));
+  }
+  const pale = (img: Rgba, i: number, below: number) => {
+    const o = i * 4;
+    return Math.max(img[o], img[o + 1], img[o + 2]) - Math.min(img[o], img[o + 1], img[o + 2]) <= HALO_CHROMA && luma(img[o], img[o + 1], img[o + 2]) >= backdrop[Math.floor(i / w)] - below;
+  };
   for (const { rgba, halo, clip } of layers) {
     if (halo) {
-      // Hintergrundhelligkeit je Zeile vom linken und rechten Rand des Basisbilds.
-      for (let y = 0; y < h; y++) {
-        const l = y * w * 4 + 8;
-        const r = (y * w + w - 3) * 4;
-        const light = Math.min(luma(base[l], base[l + 1], base[l + 2]), luma(base[r], base[r + 1], base[r + 2])) - HALO_LIGHT;
-        for (let i = y * w; i < (y + 1) * w; i++) {
-          const o = i * 4;
-          if (!halo[o + 3] || !out[o + 3]) continue;
-          const lo = Math.min(halo[o], halo[o + 1], halo[o + 2]);
-          const hi = Math.max(halo[o], halo[o + 1], halo[o + 2]);
-          if (hi - lo <= HALO_CHROMA && luma(halo[o], halo[o + 1], halo[o + 2]) >= light) out[o + 3] = (out[o + 3] * (255 - halo[o + 3])) / 255;
-        }
+      for (let i = 0; i < n; i++) {
+        const o = i * 4;
+        if (halo[o + 3] && out[o + 3] && pale(halo, i, HALO_LIGHT)) out[o + 3] = (out[o + 3] * (255 - halo[o + 3])) / 255;
       }
     }
     for (let i = 0; i < n; i++) {
@@ -73,6 +77,7 @@ export function composeCut(model: Rgba, base: Rgba, layers: readonly CutLayer[],
         out[o + 3] = 0;
         continue;
       }
+      if (raw < COVER_ALPHA && !out[o + 3] && pale(rgba, i, HAZE_LIGHT)) continue;
       let a = raw / 255;
       let from = o;
       if (raw === 255) {

@@ -18,6 +18,10 @@ import { useStudio } from './studioStore';
 /** Ab diesem Anteil der Canvas-Breite (oder bei schnellem Wisch) wird gewechselt. */
 const SWIPE_DISTANCE = 0.2;
 const SWIPE_VELOCITY = 650;
+/** Fingerweg (Anteil der Breite), nach dem der nächste Look ganz eingeblendet ist. */
+const BLEND_WIDTH = 0.32;
+/** So lange bleibt der eingeblendete Look nach dem Loslassen liegen, bis er auch darunter angekommen ist. */
+const ARRIVE_MS = 420;
 /** Kommt eine Ebene später als so viele ms nach dem Wechsel an, blendet sie über das bisherige Teil. */
 const LATE_MS = 500;
 const CROSSFADE_MS = 260;
@@ -62,23 +66,33 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
   }
 
   // Vor einer Kulisse: Sobald das Outfit steht, ersetzt es ein zusammengelegtes Bild ohne die hellen Abdeckungen der
-  // Ebenen. Beim Wischen kommen die Ebenen wieder hervor, nach einem Tipp bleibt der bisherige Look bis zum neuen stehen.
-  const stack: StageLayer[] = [];
-  for (const category of order) {
-    const g = garments[category];
-    const layer = g ? layerOf(g) : undefined;
-    if (!layer) continue;
-    const clip = category === 'tops' && tuckedAt != null && bottomsLayer ? { line: tuckedAt, span: tuckSpan(bottomsLayer.box, bottomsLayer.waistSpan) } : undefined;
-    stack.push({ layer, clip });
-  }
+  // Ebenen. Nach einem Wechsel bleibt der bisherige Look, bis der neue da ist (nie zurück auf die Basiskleidung).
+  const stackOf = (worn: Partial<Record<Category, Garment>>): StageLayer[] => {
+    const bottoms = worn.bottoms ? layerOf(worn.bottoms) : undefined;
+    const line = tuck === 'in' && worn.tops && bottoms ? tuckLine(bottoms.box, bottoms.waist) : null;
+    const out: StageLayer[] = [];
+    for (const category of line != null ? tuckedOrder(layerOrderFor(worn)) : layerOrderFor(worn)) {
+      const g = worn[category];
+      const layer = g ? layerOf(g) : undefined;
+      if (!layer) continue;
+      out.push({ layer, clip: category === 'tops' && line != null && bottoms ? { line, span: tuckSpan(bottoms.box, bottoms.waistSpan) } : undefined });
+    }
+    return out;
+  };
+  const stack = stackOf(garments);
   const look = useOutfitCut(base, model, stack);
   const [held, setHeld] = useState<{ uri: string; base: string }>();
   if (look && held?.uri !== look) setHeld({ uri: look, base: base.key });
   if (held && (stack.length === 0 || held.base !== base.key)) setHeld(undefined);
-  const [dragging, setDragging] = useState(false);
-  const swiped = useStudio((s) => s.swap.dir !== 0);
-  const settled = !dragging && !!model && stack.length > 0;
-  const lookUri = settled ? (look ?? (look === undefined && !swiped ? held?.uri : undefined)) : undefined;
+  const lookUri = model && stack.length > 0 ? (look ?? (look === undefined ? held?.uri : undefined)) : undefined;
+  // Beim Wischen blendet der Look mit dem Nachbarteil über den jetzigen; dafür liegt er schon bereit.
+  const beside = (g: Garment | undefined) => (look && g && layerOf(g) ? stackOf({ ...garments, [g.category]: g }) : []);
+  const nextLook = useOutfitCut(base, model, beside(neighbors?.next));
+  const prevLook = useOutfitCut(base, model, beside(neighbors?.prev ?? neighbors?.next));
+  // Nach dem Loslassen bleiben die eingeblendeten Bilder dieselben, bis der neue Look darunter angekommen ist.
+  const [pinned, setPinned] = useState<{ next?: string; prev?: string }>();
+  const over = pinned ?? { next: nextLook ?? undefined, prev: prevLook ?? undefined };
+  const nudge = useSharedValue(0);
   // Ist schon ein Look zu sehen, blendet der nächste direkt über; sonst erst umschalten, wenn das Bild geladen ist.
   const [loaded, setLoaded] = useState(false);
   if (loaded && !lookUri) setLoaded(false);
@@ -92,6 +106,11 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
     if (release.current) clearTimeout(release.current);
   }, []);
 
+  // Der Look folgt dem Finger ein Stück und wird dabei zum nächsten.
+  const nudgeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: Math.max(-14, Math.min(14, nudge.get() * 0.14)) }] }));
+  const nextStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, -dragX.get() / (W * BLEND_WIDTH))) }));
+  const prevStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, dragX.get() / (W * BLEND_WIDTH))) }));
+
   const targetAt = (x: number, y: number): Category =>
     fittedTarget(x / Math.max(1, W), y / Math.max(1, H), visible, garments, useStudio.getState().active);
 
@@ -100,12 +119,14 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
     minDistance: 8,
     onActivate: (e) => {
       if (release.current) clearTimeout(release.current);
-      setDragging(true);
+      release.current = null;
+      setPinned(undefined);
       const target = targetAt(e.x - e.translationX, e.y - e.translationY);
       if (target !== useStudio.getState().active) useStudio.getState().setActive(target);
     },
     onUpdate: (e) => {
       dragX.set(e.translationX);
+      nudge.set(e.translationX);
     },
     onDeactivate: (e) => {
       const tx = e.translationX;
@@ -114,9 +135,19 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
       const swapped = !e.canceled && (far || fast) && onSwipe(tx < 0 ? 1 : -1, tx);
       // Ist das neue Teil noch nicht angepasst, bleibt das alte an und federt zurück.
       const next = tx < 0 ? neighbors?.next : (neighbors?.prev ?? neighbors?.next);
+      nudge.set(withSpring(0, { damping: 18, stiffness: 220 }));
+      if (swapped && covered && (tx < 0 ? over.next : over.prev)) {
+        setPinned(over);
+        dragX.set(withTiming(Math.sign(tx) * W * BLEND_WIDTH, { duration: 140 }));
+        release.current = setTimeout(() => {
+          release.current = null;
+          setPinned(undefined);
+          dragX.set(0);
+        }, ARRIVE_MS);
+        return;
+      }
       if (swapped && next && layerOf(next)) dragX.set(0);
       else dragX.set(withSpring(0, { damping: 18, stiffness: 220 }));
-      release.current = setTimeout(() => setDragging(false), swapped ? 240 : 320);
     },
   });
 
@@ -133,16 +164,28 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
     <GestureDetector gesture={gestures} touchAction="pan-y" userSelect="none">
       <View collapsable={false} style={[styles.canvas, !!model && styles.clear, { width: W, height: H }]} testID="studio-canvas">
         {lookUri ? (
-          <Image
-            key="look"
-            source={{ uri: lookUri }}
-            style={StyleSheet.absoluteFill}
-            contentFit="fill"
-            transition={covered ? 180 : 0}
-            onLoad={() => setLoaded(true)}
-            testID="studio-look"
-            accessibilityLabel={t('Outfit am Studio-Modell')}
-          />
+          // Ohne Zeiger: Im Browser startet sonst das Ziehen des Bilds statt des Wischens.
+          <Animated.View style={[StyleSheet.absoluteFill, nudgeStyle]} pointerEvents="none">
+            <Image
+              source={{ uri: lookUri }}
+              style={StyleSheet.absoluteFill}
+              contentFit="fill"
+              transition={covered ? 180 : 0}
+              onLoad={() => setLoaded(true)}
+              testID="studio-look"
+              accessibilityLabel={t('Outfit am Studio-Modell')}
+            />
+            {covered && over.next ? (
+              <Animated.View style={[StyleSheet.absoluteFill, nextStyle]}>
+                <Image source={{ uri: over.next }} style={StyleSheet.absoluteFill} contentFit="fill" />
+              </Animated.View>
+            ) : null}
+            {covered && over.prev ? (
+              <Animated.View style={[StyleSheet.absoluteFill, prevStyle]}>
+                <Image source={{ uri: over.prev }} style={StyleSheet.absoluteFill} contentFit="fill" />
+              </Animated.View>
+            ) : null}
+          </Animated.View>
         ) : null}
         <View style={[StyleSheet.absoluteFill, covered && styles.hidden]} pointerEvents="none">
         <Image source={model?.source ?? base.source} style={StyleSheet.absoluteFill} contentFit="fill" transition={60} accessibilityLabel={t('Studio-Modell')} />

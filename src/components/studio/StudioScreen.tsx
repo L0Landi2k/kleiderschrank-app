@@ -381,6 +381,8 @@ export function StudioScreen() {
   const plain = fitCanvas(area.width, area.height - headroom - footroom, canvasAspect);
   const frame = onStage ? layout.model : { left: (area.width - plain.width) / 2, top: headroom + (area.height - headroom - footroom - plain.height) / 2, ...plain };
   const canvas = { width: frame.width, height: frame.height };
+  // Tablet: Die Bühne füllt die Breite, die Knöpfe bleiben in der Inhaltsspalte.
+  const controlsInset = Math.max(0, (area.width - MAX_CONTENT_WIDTH) / 2);
   const dark = onStage && !!spec.dark;
 
   // Nachbarn in der aktiven Kategorie: schauen beim Wischen schon herein.
@@ -412,7 +414,7 @@ export function StudioScreen() {
   // Foto erst zeigen, wenn es ebenfalls freigestellt ist; geht das nicht, im Ganzen über der Bühne.
   const photoOnStage = dressed && photoUri && typeof photoCut === 'string' ? photoCut : undefined;
   const photoPlain = dressed && photoUri && photoCut === null ? photoUri : undefined;
-  const finished = photoOnStage ?? (dressed ? undefined : lookUri);
+  const finished = photoOnStage ?? (dressed && photoUri ? undefined : lookUri);
   const showHint = !profile.studioHintSeen && wornIds.length > 0 && activeList.length > 1 && !!activeGarment && !dressed && !scenePicking && !photoMenu && !moreMenu;
   const hintSeen = () => {
     if (!profile.studioHintSeen) useWardrobe.getState().setProfile({ studioHintSeen: true });
@@ -586,8 +588,8 @@ export function StudioScreen() {
         ) : null}
 
         {/* Alles unterhalb liegt zwischen Kopfzeile und Blatt. */}
-        <View style={[styles.controls, { top: insets.top, bottom: studioSizes.sheetOverlap }]} pointerEvents="box-none">
-          {dressed ? <TryOnPanel garments={wornGarments} styling={styling} testID="studio-tryon" overlay autoStart onPhoto={setPhotoUri} style={styles.tryOn} /> : null}
+        <View style={[styles.controls, { top: insets.top, bottom: studioSizes.sheetOverlap, left: controlsInset, right: controlsInset }]} pointerEvents="box-none">
+          {dressed ? <TryOnPanel garments={wornGarments} styling={styling} testID="studio-tryon" overlay autoStart onPhoto={setPhotoUri} style={{ top: sizes.icon + spacing.lg + (backAvailable ? sizes.icon : 0) }} /> : null}
 
           <View style={styles.header} pointerEvents="box-none">
             <Txt variant="headline" style={[styles.headline, dark && { color: stage.onDark }]} numberOfLines={1}>
@@ -605,25 +607,6 @@ export function StudioScreen() {
               }}
             />
           </View>
-          {/* Der Stand der Anpassung (Abbruch, „Erneut“) steht schon auf der Bühne: nicht zweimal dasselbe melden. */}
-          {offline && unfitted.length && !dressed ? null : <ConnectionNotice style={styles.netNotice} testID="studio-connection" />}
-
-          {!dressed && unfitted.length ? (
-            <FitStatus
-              text={
-                failed
-                  ? `${failed.name}: ${fitError(failed, side)}`
-                  : fitQueue.stopped && !fitting
-                    ? fitQueue.stopped
-                    : side === 'back'
-                      ? t('{name} wird von hinten ans Modell angepasst…', { name: (fitting ?? unfitted[0]).name })
-                      : t('{name} wird ans Modell angepasst…', { name: (fitting ?? unfitted[0]).name })
-              }
-              busy={!failed && !(fitQueue.stopped && !fitting)}
-              onRetry={failed ? () => retryFit(failed.id, side) : fitQueue.stopped && !fitting ? resumeUnfitted : undefined}
-            />
-          ) : null}
-
           {fittedMode && backAvailable ? (
             <ViewSwitch
               side={switchSide}
@@ -641,6 +624,20 @@ export function StudioScreen() {
                 useStudio.getState().setView(next);
                 tick('light');
               }}
+            />
+          ) : null}
+
+          {!dressed && unfitted.length ? (
+            <FitStatus
+              text={
+                failed
+                  ? `${failed.name}: ${fitError(failed, side)}`
+                  : fitQueue.stopped && !fitting
+                    ? fitQueue.stopped
+                    : t('Wird angepasst…')
+              }
+              busy={!failed && !(fitQueue.stopped && !fitting)}
+              onRetry={failed ? () => retryFit(failed.id, side) : fitQueue.stopped && !fitting ? resumeUnfitted : undefined}
             />
           ) : null}
 
@@ -806,6 +803,10 @@ export function StudioScreen() {
 
       <View style={styles.sheet}>
         <View style={styles.sheetInner}>
+          {/* Der Stand der Anpassung (Abbruch, „Erneut“) steht schon auf der Bühne: nicht zweimal dasselbe melden. */}
+          {offline && unfitted.length && !dressed ? null : (
+               <ConnectionNotice style={styles.netNotice} testID="studio-connection" />
+          )}
           {scenePicking && onStage ? (
             <ScenePicker choice={sceneChoice} auto={auto} onPick={(choice) => { useWardrobe.getState().setProfile({ studioScene: choice }); tick('select'); }} onDone={() => setScenePicking(false)} />
           ) : (
@@ -955,9 +956,9 @@ function GlassIcon({ icon, label, onPress, disabled, testID }: { icon: IconName;
 /** Hinweis oben auf der Bühne: Teil wird angepasst, oder Fehler mit „Erneut“. */
 function FitStatus({ text, busy, onRetry }: { text: string; busy: boolean; onRetry?: () => void }) {
   return (
-    <View style={styles.fitStatus} testID="studio-fit-status" accessibilityLiveRegion="polite">
+    <View style={[styles.fitStatus, busy && styles.fitBusy]} testID="studio-fit-status" accessibilityLiveRegion="polite">
       {busy ? <ActivityIndicator size="small" color={colors.text} /> : null}
-      <Txt variant="caption" numberOfLines={2} style={{ color: colors.text, flexShrink: 1 }}>
+      <Txt variant="caption" numberOfLines={5} style={{ color: colors.text, flexShrink: 1 }}>
         {text}
       </Txt>
       {onRetry ? (
@@ -1067,27 +1068,25 @@ const styles = StyleSheet.create({
   area: { flex: 1, minHeight: 200, overflow: 'hidden', backgroundColor: colors.tile },
   frame: { position: 'absolute' },
   plainPhoto: { backgroundColor: colors.tile },
-  controls: { position: 'absolute', left: 0, right: 0, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
-  tryOn: { top: sizes.icon + spacing.lg },
+  controls: { position: 'absolute' },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.xl, paddingRight: spacing.lg, paddingTop: spacing.sm },
   headline: { flex: 1, fontSize: 27, lineHeight: 34 },
   glassIcon: { width: sizes.icon, height: sizes.icon, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: stage.glass, ...shadow.sm },
-  netNotice: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
+  netNotice: { marginHorizontal: spacing.lg },
   fitStatus: {
     alignSelf: 'flex-start',
-    maxWidth: '72%',
-    minHeight: 36,
+    maxWidth: '40%',
     marginTop: spacing.sm,
     marginLeft: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
+    alignItems: 'flex-start',
+    gap: spacing.xs,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.xl,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.lg,
     backgroundColor: stage.glass,
     ...shadow.sm,
   },
+  fitBusy: { maxWidth: '46%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill },
   viewSwitchPlace: { alignSelf: 'flex-start', marginLeft: spacing.lg, marginTop: spacing.sm },
   rail: { position: 'absolute', right: spacing.md, top: '34%' },
   tags: { position: 'absolute', left: spacing.md, bottom: spacing.sm, alignItems: 'flex-start', gap: spacing.xs },
@@ -1177,7 +1176,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
   },
-  actionDisabled: { backgroundColor: colors.surface, },
+  actionDisabled: { backgroundColor: colors.surface },
   // Zwei Zeilen erlaubt: Übersetzungen (z. B. Französisch, Polnisch) sind oft länger als das Deutsche.
   actionText: { fontSize: 14, lineHeight: 17, textAlign: 'center', flexShrink: 1 },
   ghost: { position: 'absolute', left: 0, top: 0, width: GHOST.width, height: GHOST.height, opacity: 0.92 },
