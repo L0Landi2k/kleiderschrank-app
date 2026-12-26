@@ -24,4 +24,10 @@ describe('Automatische Freischaltung', () => {
     // Reihenfolge der Einträge egal
     expect(streakDays(market, [...days(8, 6000, 2000)].reverse())).toBe(8);
   });
+
+  it('Shop-Partner: 1.000 aktive Konten an 7 Tagen in Folge, ohne Bedingung zum Marktplatz', () => {
+    const partners = ROLLOUT_RULES.find((r) => r.feature === 'partners')!;
+    expect(ruleReady(partners, days(7, 1000, 0))).toBe(true);
+    expect(ruleReady(partners, days(7, 999, 5000))).toBe(false);
+  });
 });

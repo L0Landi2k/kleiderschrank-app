@@ -30,6 +30,9 @@ export interface Env {
   /** Marktplatz: "1" = für alle an. Sonst nur für die Konto-IDs in MARKET_TESTERS (kommagetrennt). */
   MARKET_ENABLED?: string;
   MARKET_TESTERS?: string;
+  /** Shop-Partner in „Was dir fehlt“ (partners.ts): "1" = für alle an. Sonst nur für die Konto-IDs in PARTNERS_TESTERS. */
+  PARTNERS_ENABLED?: string;
+  PARTNERS_TESTERS?: string;
   /** Automatische Freischaltung (rollout.ts): "0" = Zeitjob prüft und meldet nur, schaltet nichts ein. */
   ROLLOUT_AUTO?: string;
   /** Zusatzkäufe (extras.ts): "1" = Anproben-Paket/Modell-Wechsel bzw. Abo verschenken für alle sichtbar. */

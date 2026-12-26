@@ -106,6 +106,7 @@ Server den Marktplatz zur Laufzeit ein (ohne Deploy) und schickt eine Nachricht 
 - Stand: `GET /v1/admin/rollout` (ADMIN_TOKEN). Von Hand: `POST /v1/admin/rollout {"feature":"market","enabled":false}` (bleibt dann aus)
   bzw. `{"run":true}` für einen sofortigen Tageslauf.
 - `ROLLOUT_AUTO = "0"`: nur melden, nie selbst einschalten.
+- Dieselbe Automatik schaltet Shop-Partner in „Was dir fehlt“ ab 1.000 aktiven Konten ein, siehe [shop-partner.md](shop-partner.md).
 - Weitere Funktionen nach demselben Muster: Eintrag in `ROLLOUT_RULES` und je ein Fall in `missingFor`/`alreadyOn`.
 
 ## 3. Store-Builds (EAS)

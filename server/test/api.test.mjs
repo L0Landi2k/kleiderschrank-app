@@ -2382,7 +2382,8 @@ test('Automatische Freischaltung: Marktplatz ab 5.000 aktiven Konten an 7 Tagen 
     seed(dir, 5000, 1200);
     const res = await run(w);
     assert.equal(res.measured, true);
-    assert.deepEqual(res.notified, ['market']);
+    // Shop-Partner erreichen die Schwelle auch, es fehlt aber noch ein Partner mit Produkten.
+    assert.deepEqual(res.notified, ['market', 'partners']);
     assert.deepEqual(res.enabled, []);
     assert.equal(await marketOn(w), false);
     const status = await (await w.fetch('/v1/admin/rollout', { headers: { authorization: 'Bearer admin-test' } })).json();
@@ -2404,6 +2405,66 @@ test('Automatische Freischaltung: Marktplatz ab 5.000 aktiven Konten an 7 Tagen 
     assert.equal(off.status, 200);
     assert.deepEqual((await run(w)).enabled, []);
     assert.equal(await marketOn(w), false);
+  });
+});
+
+test('Shop-Partner: aus ohne Schalter, Import, Angebote, Bild, Klick, automatische Freischaltung', async () => {
+  const product = (sku, over = {}) => ({ sku, gapId: 'trench', title: `Trenchcoat ${sku}`, priceCents: 9999, currency: 'EUR', imageUrl: 'https://img.example.com/1.jpg', linkUrl: 'https://track.example.com/go?p=1', ...over });
+  const admin = { authorization: 'Bearer admin-test', 'content-type': 'application/json' };
+  await withWorker({ ADMIN_TOKEN: 'admin-test', PARTNERS_ENABLED: '0', ALLOW_INSECURE_FETCH: '1' }, async (w, dir) => {
+    const acc = await (await w.fetch('/v1/auth/anonymous', { method: 'POST', headers: { 'cf-connecting-ip': '10.8.8.8' } })).json();
+    const auth = { authorization: `Bearer ${acc.token}`, 'content-type': 'application/json' };
+    const offers = async (q) => (await w.fetch(`/v1/partners/offers?${q}`, { headers: auth })).json();
+    const put = (id, body, headers = admin) => w.fetch(`/v1/admin/partners/${id}`, { method: 'PUT', headers, body: JSON.stringify(body) });
+    const partner = { name: 'Testshop', countries: ['DE', 'AT'], clickParam: 'clickref', tryOn: true };
+
+    assert.equal((await put('testshop', { partner, products: [product('1')] }, auth)).status, 401);
+    const saved = await (await put('testshop', { partner, products: [product('1', { gender: 'women', oldPriceCents: 12999 }), product('2', { gender: 'men' }), product('3', { linkUrl: 'http://unsicher.example.com' })] })).json();
+    assert.deepEqual(saved, { saved: 2, rejected: 1 });
+    // Leerer Feed überschreibt nichts
+    assert.equal((await put('testshop', { partner, products: [] })).status, 400);
+
+    // Aus: keine Angebote, kein Klick
+    assert.deepEqual(await offers('gaps=trench&country=DE'), { enabled: false, offers: {} });
+    assert.equal((await w.fetch('/v1/partners/click', { method: 'POST', headers: auth, body: '{"id":"x"}' })).status, 404);
+
+    // Schwelle erreicht und Partner da: schaltet sich selbst ein
+    const now = Date.now();
+    sql(dir, `WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 1000) INSERT INTO users (id, token_hash, created_at, last_seen_at) SELECT 'u_seed' || i, 'h' || i, ${now}, ${now - 86400_000} FROM s`);
+    sql(dir, `INSERT INTO rollout_metrics (day, mau, for_sale, at) VALUES ${[1, 2, 3, 4, 5, 6].map((d) => `('${new Date(now - d * 86400_000).toISOString().slice(0, 10)}', 1000, 0, ${now})`).join(', ')}`);
+    const run = await (await w.fetch('/v1/admin/rollout', { method: 'POST', headers: admin, body: '{"run":true}' })).json();
+    assert.deepEqual(run.enabled, ['partners']);
+
+    const women = await offers('gaps=trench,jeans,quatsch&country=DE&gender=women');
+    assert.equal(women.enabled, true);
+    assert.deepEqual(Object.keys(women.offers), ['trench']);
+    assert.equal(women.offers.trench.length, 1);
+    const offer = women.offers.trench[0];
+    assert.equal(offer.partner, 'Testshop');
+    assert.equal(offer.oldPriceCents, 12999);
+    // Der Shop-Link steht nicht in der Liste
+    assert.ok(!JSON.stringify(women).includes('example.com'));
+    assert.equal((await offers('gaps=trench&country=DE')).offers.trench.length, 2);
+    assert.deepEqual((await offers('gaps=trench&country=FR')).offers, {});
+
+    // Klick: Link mit Kennung des Basics, nur Tagessumme
+    const click = await (await w.fetch('/v1/partners/click', { method: 'POST', headers: auth, body: JSON.stringify({ id: offer.id }) })).json();
+    assert.equal(click.url, 'https://track.example.com/go?p=1&clickref=tuckly-trench');
+    const report = await (await w.fetch('/v1/admin/partners', { headers: admin })).json();
+    assert.deepEqual(report.clicks30, [{ partnerId: 'testshop', gapId: 'trench', clicks: 1 }]);
+
+    // Bild über den eigenen Server, nur echte Bilder
+    sql(dir, `UPDATE partner_products SET image_url = 'http://127.0.0.1:${IMAGE_PORT}/img/d01.png' WHERE id = '${offer.id}'`);
+    const img = await w.fetch(offer.image);
+    assert.equal(img.status, 200);
+    assert.match(img.headers.get('content-type'), /^image\//);
+    await img.arrayBuffer();
+    assert.equal((await w.fetch('/v1/partners/image/pp_000000000000000000000000')).status, 404);
+
+    // Alte Preise verschwinden von selbst
+    sql(dir, `UPDATE partner_products SET updated_at = ${now - 4 * 86400_000}`);
+    assert.deepEqual((await offers('gaps=trench&country=DE')).offers, {});
+    assert.equal((await w.fetch('/v1/admin/partners/testshop', { method: 'DELETE', headers: admin })).status, 200);
   });
 });
 

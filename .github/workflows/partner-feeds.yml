@@ -1,0 +1,41 @@
+name: 'Partner-Feeds'
+
+# Holt jeden Morgen die Produkt-Feeds der Shop-Partner, sucht darin die Basics aus „Was dir fehlt“ und schickt nur diese an
+# den Server (tools/partners/import.mjs). Partner stehen im Repo-Secret PARTNER_FEEDS (JSON, siehe docs/shop-partner.md),
+# weil die Feed-Adressen der Netzwerke einen Schlüssel enthalten. Ohne Secret passiert nichts.
+on:
+  schedule:
+    - cron: '40 3 * * *' # 04:40 Uhr deutscher Winterzeit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: partner-feeds
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PARTNER_FEEDS: ${{ secrets.PARTNER_FEEDS }}
+    steps:
+      - if: env.PARTNER_FEEDS != ''
+        uses: actions/checkout@v4
+      - if: env.PARTNER_FEEDS != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: env.PARTNER_FEEDS != ''
+        name: Feeds übernehmen
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          API_URL: ${{ vars.API_URL || 'https://kleiderschrank-api.andreasesser13.workers.dev' }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          export ADMIN_TOKEN
+          node tools/partners/import.mjs | tee -a "$GITHUB_STEP_SUMMARY"

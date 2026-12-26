@@ -28,6 +28,7 @@ export const APP_EVENTS = [
   'trip',
   'chat',
   'recap_open',
+  'gap_open',
   // Weg zum Abo
   'offer_seen',
   'plans_open',
