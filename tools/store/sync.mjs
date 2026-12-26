@@ -118,7 +118,10 @@ async function syncIos(waitMinutes) {
   for (const b of builds) note(`  Stand Build ${b.build}: ${b.processing}, intern ${b.detail?.internalBuildState}, extern ${b.detail?.externalBuildState}, automatisch ${b.detail?.autoNotifyEnabled}`);
   const groupBuilds = new Set((await asc(`/v1/betaGroups/${group.id}/relationships/builds?limit=200`)).data.map((b) => b.id));
   note(`  In der Gruppe: ${builds.filter((b) => groupBuilds.has(b.id)).map((b) => b.build).join(', ') || 'kein Build'} · öffentlicher Link ${group.attributes.publicLinkEnabled ? 'an' : 'aus'}`);
-  await report('ios', 'test', newest(builds.filter((b) => groupBuilds.has(b.id) && b.detail?.externalBuildState === 'IN_BETA_TESTING')));
+  // Freigegeben, in der Gruppe und mit automatischer Verteilung = zu haben. „IN_BETA_TESTING“ meldet Apple offenbar erst mit der ersten externen Testerin.
+  const available = (b) =>
+    groupBuilds.has(b.id) && (b.detail?.externalBuildState === 'IN_BETA_TESTING' || (b.detail?.externalBuildState === 'BETA_APPROVED' && b.detail.autoNotifyEnabled));
+  await report('ios', 'test', newest(builds.filter(available)));
 
   const live = await asc(`/v1/apps/${APP_ID}/appStoreVersions?filter[appVersionState]=READY_FOR_DISTRIBUTION&include=build&limit=5`);
   const liveBuilds = new Map((live.included ?? []).filter((i) => i.type === 'builds').map((i) => [i.id, Number(i.attributes.version)]));
