@@ -7,7 +7,7 @@
  * er einrichten kann (z. B. Stripe-Schlüssel), kommt nur die Nachricht und die Funktion bleibt aus.
  */
 
-export type RolloutFeature = 'market';
+export type RolloutFeature = 'market' | 'partners';
 
 export interface RolloutRule {
   feature: RolloutFeature;
@@ -22,8 +22,14 @@ export interface RolloutRule {
 /**
  * Marktplatz ab 5.000 aktiven Nutzerinnen: Bei ca. 20 % mit Aussortiertem und 1 % Kaufquote je Woche entstehen
  * so erst genug Inserate je Größe und Kategorie, dass Stöbern nicht leer wirkt. 1.000 Teile = Startangebot.
+ *
+ * Shop-Partner ab 1.000 aktiven Nutzerinnen: Vorher bringt Provision nur Centbeträge, und Netzwerke wollen Reichweite sehen.
+ * Fehlen dann noch Partner, kommt nur die Nachricht „jetzt bewerben“.
  */
-export const ROLLOUT_RULES: readonly RolloutRule[] = [{ feature: 'market', minMau: 5000, days: 7, minForSale: 1000 }];
+export const ROLLOUT_RULES: readonly RolloutRule[] = [
+  { feature: 'market', minMau: 5000, days: 7, minForSale: 1000 },
+  { feature: 'partners', minMau: 1000, days: 7 },
+];
 
 export interface DailyMetrics {
   /** Tag (UTC) als JJJJ-MM-TT. */
@@ -67,5 +73,7 @@ export function rolloutLabel(feature: RolloutFeature): string {
   switch (feature) {
     case 'market':
       return 'Marktplatz';
+    case 'partners':
+      return 'Shop-Partner in „Was dir fehlt“';
   }
 }

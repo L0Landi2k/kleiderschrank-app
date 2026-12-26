@@ -402,7 +402,7 @@ export default function TodayScreen() {
             subtitle={occasionLabel(todayPlan.occasion, customOccasions) || undefined}
             garments={todayPlanItems}
             onPressGarment={openGarment}
-            primary={{ testID: 'planned-wear', label: t('Heute getragen'), onPress: wearPlan }}
+            primary={{ testID: 'planned-wear', label: t('Heute tragen'), onPress: wearPlan }}
             secondary={{ testID: 'planned-drop', label: t('Doch etwas anderes'), onPress: () => removePlan(todayPlan.id) }}
             style={styles.planned}
           />

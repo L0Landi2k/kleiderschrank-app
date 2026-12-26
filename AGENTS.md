@@ -67,6 +67,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   nur ein Tag), nicht mitnehmen, zusätzlich einpacken, an einem Tag tragen, Rückgängig. Eigene Wahl = `TripDay.pins`/`Trip.extraIds` und übersteht jede
   Neuberechnung; Herausgenommenes = `excludedIds`. Mütze, Schal, Brille … (`src/domain/tripAccessories.ts`, `accessoryIds`) kommen nach Wetter und
   Farbe aus dem Schrank dazu, nicht über die Outfit-Engine; nur was fehlt, steht auf der Checkliste.
+  Was am Abreisetag noch in der Wäsche ist (`useTripLaundry`), wird in Packliste und Auswahl gekennzeichnet, aber nie gesperrt.
   Reise teilen (`src/domain/tripShare.ts`, App **und** Server, ohne KI): Buchungslink/-text aus Booking.com, Airbnb & Co. über `/share`
   (`isTripShare` → Seite auf dem Gerät laden, Daten aus URL-Parametern/JSON-LD, Ort per Open-Meteo-Suche) → `/trip/new?prefill=<JSON>`
   (immer über `sanitizeTripPrefill`, Formular zum Bestätigen). Im Formular „Aus Buchung übernehmen“ (`TripImport`): Text/Link einfügen oder
@@ -201,6 +202,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Umziehen im Studio: Das Modell behält das bisherige Teil an, bis die neue Ebene da ist (`wornWhileFitting`, `studioStore.shown`), die Anprobe behält
   das letzte Foto (`TryOnPanel` `lastUri`) und startet nach einem Tausch erst nach 1,2 s. Netz- und Dienstfehler (`isTemporary`) werden wiederholt und
   halten die Warteschlange an, stehen aber nie als `fittedError` am Teil (sonst kostet jede Kombination ein Foto).
+  Begriffe überall gleich: „Vorschau“ (Ebenen), „Echt anziehen“ (Anprobe-Foto), „Heute tragen“; Rückansicht über den Umschalter „Vorn | Hinten“.
 - Marken (`src/domain/brands.ts`): Erkennung sucht Etikett/Pflegeetikett/Logo/Knöpfe und bekommt die Schrankmarken als Hinweis; unsichere
   Marke landet als `brandGuess` (Vorschlag), nicht als `brand`. Etikett-Foto (`src/services/labelScan.ts`) nur auf Wunsch, Art
   `garment-analysis` am selben Teil. Der feste Erkennungs-Prompt ist per `cache_control` zwischengespeichert.
@@ -228,6 +230,14 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   30 Tage) und aussortierte, unverkaufte Teile (`for_sale`, App meldet die Zahl beim Schrank-Abgleich); Marktplatz ab 5.000 an 7 Tagen in Folge
   + 1.000 Teile → Laufzeit-Schalter `rollout_state` + Nachricht (ohne Stripe-Secrets nur Nachricht). `ROLLOUT_AUTO = "0"` = nur melden,
   Stand/von Hand: `/v1/admin/rollout`. `marketEnabledFor` ist dadurch async.
+- „Was dir fehlt“ (`src/domain/wardrobeGaps.ts`, `src/components/gaps/`, Route `/gap/<id>`): 13 Basics mit KI-Beispielbildern (`assets/gaps/`, immer mit
+  „Beispielbild“), Outfits mit eigenen Teilen (`gapLooks`), Bild je Schranktyp (`gapImage`). „Habe ich schon“/„Kein Interesse“ = `profile.gapsHidden`, Merken = `profile.gapsSaved`.
+  `GapsSection` braucht keine Angaben und kann auf jede Seite umziehen.
+- Shop-Partner (Affiliate, aus): Regeln, Feed-Zuordnung und Prüfung `src/domain/partners.ts` (App, Server **und** Import), Server `server/src/partners.ts`
+  (Migration 0023), täglicher Import `tools/partners/import.mjs` (Workflow „Partner-Feeds“, Secret `PARTNER_FEEDS`), App `src/services/partners`,
+  `OfferList`. Schalter `PARTNERS_ENABLED`/`PARTNERS_TESTERS`, sonst automatisch ab 1.000 aktiven Konten und einem Partner mit Produkten. Regeln: Angebote
+  beeinflussen nie, was fehlt; jede Karte trägt „Anzeige“; Reihenfolge ohne Provision; keine Schrankdaten oder Konto-IDs an Shops, Bilder nur über
+  den eigenen Server. Keine echten Shop-Namen, Logos oder Produkte zeigen, solange es keinen Vertrag gibt. Einrichtung: `docs/shop-partner.md`.
 - Wäsche (`src/domain/laundry.ts`, ohne KI): Nach dem Tragen fehlt ein Teil 5 Tage (`profile.laundryDays`: 3/5/7) in Vorschlägen: Hemd, Shirt, Kleid, Sportsachen nach 1×, Strick und
   Hosen nach 3×, Jeans nach 5×; Sakko, Mantel, Schuhe, Taschen nie. Gerechnet aus Trage-Log (+ Plänen ab heute), am Trage-Tag selbst bleibt alles stehen.
   Korrektur: `cleanAt` („Ist wieder sauber“) und `laundryAt` („In die Wäsche“). An die Engine als `unavailableIds` (`laundryOn`): neuer Aufrufer von

@@ -284,6 +284,17 @@ dialog or Profile → Privacy → "Analyse usage anonymously"); the app then sto
 everything linked to your account at the latest when the account is deleted. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a
 useful, economically viable app) and Section 25(2) no. 2 TDDDG for sending from the app.
 
+### 3.21 Offers from partner shops (only once enabled)
+
+Under "What you're missing" the app may show matching products from shops that pay us a commission on purchases. Every offer is labelled
+"Ad". Your device works out which items you are missing. Our server only receives the identifiers of the missing basics (e.g. "trench coat"),
+your country from the device settings and women/men; we do not store this request. Product images are loaded through our own server, so the
+shop learns nothing about you before you tap. When you tap an offer, we count the click as a daily total without any link to your account and
+open the shop in your browser through a partner link. The link only says which basic the offer belonged to, nothing about you. From then on the
+shop and its affiliate network process data under their own responsibility (e.g. IP address, cookies to attribute the purchase); their privacy
+notices apply. The network only tells us that a commission was earned and how much, not who bought. "Try on for real" uses the shop try-on with
+the product image. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in funding the app).
+
 ## 4. Recipients and international transfers
 
 Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, GitHub (problem reports only), Apple/Google as

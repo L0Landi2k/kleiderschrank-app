@@ -1,5 +1,5 @@
 import { type ComponentRef, useEffect, useRef } from 'react';
-import { Pressable, ScrollView as PlainScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView as PlainScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, ScrollView, usePanGesture } from 'react-native-gesture-handler';
 
 import { GarmentImage } from '@/components/GarmentImage';
@@ -23,6 +23,8 @@ interface Props extends TrayDragHandlers {
   garments: Garment[];
   counts: Record<Category, number>;
   selectedId?: string;
+  /** Das gewählte Teil wird gerade angezogen (Ladering auf der Kachel). */
+  loading?: boolean;
   /** IDs der Kategorien, die gerade auf dem Mannequin liegen (Punkt am Reiter). */
   filled: Partial<Record<Category, string>>;
   onSelectCategory: (category: Category) => void;
@@ -30,7 +32,7 @@ interface Props extends TrayDragHandlers {
 }
 
 /** Kategorie-Reiter und die Leiste mit den Teilen der aktiven Kategorie. */
-export function CategoryTray({ active, garments, counts, selectedId, filled, onSelectCategory, onPick, ...drag }: Props) {
+export function CategoryTray({ active, garments, counts, selectedId, loading, filled, onSelectCategory, onPick, ...drag }: Props) {
   const tabsRef = useRef<ComponentRef<typeof PlainScrollView>>(null);
   const tabX = useRef<Partial<Record<Category, number>>>({});
 
@@ -91,7 +93,7 @@ export function CategoryTray({ active, garments, counts, selectedId, filled, onS
             contentContainerStyle={styles.trayContent}
             testID="studio-tray">
             {garments.map((garment) => (
-              <TrayItem key={garment.id} garment={garment} selected={garment.id === selectedId} onPick={onPick} {...drag} />
+              <TrayItem key={garment.id} garment={garment} selected={garment.id === selectedId} loading={loading && garment.id === selectedId} onPick={onPick} {...drag} />
             ))}
           </ScrollView>
         )}
@@ -103,11 +105,12 @@ export function CategoryTray({ active, garments, counts, selectedId, filled, onS
 function TrayItem({
   garment,
   selected,
+  loading,
   onPick,
   onDragStart,
   onDragMove,
   onDragEnd,
-}: { garment: Garment; selected: boolean; onPick: (garment: Garment) => void } & TrayDragHandlers) {
+}: { garment: Garment; selected: boolean; loading?: boolean; onPick: (garment: Garment) => void } & TrayDragHandlers) {
   // Lange drücken, dann ziehen: Das Teil folgt dem Finger auf das Mannequin.
   const drag = usePanGesture({
     runOnJS: true,
@@ -125,11 +128,16 @@ function TrayItem({
         accessibilityRole="button"
         accessibilityLabel={t('{name} anziehen', { name: garment.name })}
         accessibilityHint={t('Tippen zum Anziehen, lange drücken und ziehen zum Ablegen auf dem Mannequin')}
-        accessibilityState={{ selected }}
+        accessibilityState={{ selected, busy: !!loading }}
         onPress={() => onPick(garment)}
         style={({ pressed }) => [styles.item, selected && styles.itemSelected, pressed && { opacity: 0.7 }]}>
         <View pointerEvents="none" style={styles.itemImage}>
           <GarmentImage garment={garment} aspect={null} padding={6} style={styles.itemImage} />
+          {loading ? (
+            <View style={styles.itemLoading} testID={`tray-loading-${garment.id}`}>
+              <ActivityIndicator size="small" color={colors.text} />
+            </View>
+          ) : null}
         </View>
       </Pressable>
     </GestureDetector>
@@ -157,5 +165,6 @@ const styles = StyleSheet.create({
   trayEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
   item: { width: TRAY_TILE.width, height: TRAY_TILE.height, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.xs, overflow: 'hidden' },
   itemSelected: { borderColor: colors.text },
+  itemLoading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.overlayLight },
   itemImage: { width: '100%', height: '100%' },
 });

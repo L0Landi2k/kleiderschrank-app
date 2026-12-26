@@ -13,6 +13,9 @@ on:
       - 'src/domain/market.ts'
       - 'src/domain/metrics.ts'
       - 'src/domain/occasionRead.ts'
+      - 'src/domain/partners.ts'
+      - 'src/domain/wardrobeGaps.ts'
+      - 'src/domain/rollout.ts'
       - '.github/workflows/server.yml'
   pull_request:
     paths:
@@ -22,6 +25,9 @@ on:
       - 'src/domain/market.ts'
       - 'src/domain/metrics.ts'
       - 'src/domain/occasionRead.ts'
+      - 'src/domain/partners.ts'
+      - 'src/domain/wardrobeGaps.ts'
+      - 'src/domain/rollout.ts'
   workflow_dispatch:
     inputs:
       grant_user:

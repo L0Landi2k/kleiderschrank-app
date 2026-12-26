@@ -59,7 +59,7 @@ export function SuggestionCard({
   saved: boolean;
   /** Dieses Outfit ist für morgen geplant. */
   planned: boolean;
-  /** „plan“: Ansicht „Morgen“ – Hauptaktion legt das Outfit für morgen fest statt „Heute getragen“. */
+  /** „plan“: Ansicht „Morgen“ – Hauptaktion legt das Outfit für morgen fest statt „Heute tragen“. */
   mode?: 'today' | 'plan';
   dislikeOpen: boolean;
   /** „Warum dieser Vorschlag?“ aufgeklappt. */
@@ -195,7 +195,7 @@ export function SuggestionCard({
           ) : (
             <Button
               testID={`worn-${index}`}
-              label={worn ? t('Getragen') : t('Heute getragen')}
+              label={worn ? t('Getragen') : t('Heute tragen')}
               icon={worn ? 'checkmark-circle' : undefined}
               variant={worn ? 'secondary' : 'primary'}
               disabled={worn}
@@ -386,7 +386,7 @@ function WhyPanel({
         </View>
       ) : (
         <Txt variant="small" muted>
-          {t('Noch nichts Bestimmtes. Je öfter du „Heute getragen“, Daumen oder Speichern nutzt, desto persönlicher werden die Vorschläge.')}
+          {t('Noch nichts Bestimmtes. Je öfter du „Heute tragen“, Daumen oder Speichern nutzt, desto persönlicher werden die Vorschläge.')}
         </Txt>
       )}
       {less.length ? (
