@@ -2,6 +2,7 @@ import { FIT_CHECK_MAX_TOKENS, FIT_CHECK_MODEL } from '../../src/domain/fitCheck
 import { OCCASION_READ_MAX_BODY_BYTES, OCCASION_READ_MAX_TOKENS, OCCASION_READ_MODEL } from '../../src/domain/occasionRead';
 import { STYLE_CHAT_MAX_TOKENS, STYLE_CHAT_MODEL } from '../../src/domain/styleChat';
 import { TRIP_READ_MAX_TOKENS, TRIP_READ_MODEL } from '../../src/domain/tripShare';
+import { TRY_ON_CHECK_MODEL } from '../../src/domain/tryOnCheck';
 import { USAGE_KINDS, claudeCostUsd, imageCost, type ClaudeUsage, type GeminiUsage, type UsageKind } from '../../src/domain/costs';
 
 import type { User } from './auth';
@@ -29,7 +30,7 @@ function kindOf(request: Request): { kind: UsageKind; ref: string | null } {
 
 /** Arten, die die App über Claude bzw. die Bildmodelle abruft (Neupreis und Bestellmails laufen nur im Server). */
 const CLAUDE_KINDS: readonly UsageKind[] = ['garment-analysis', 'studio-check', 'shop-check', 'body-anchors', 'style-chat', 'photo-detect', 'fit-check', 'trip-read', 'occasion-read'];
-const GEMINI_KINDS: readonly UsageKind[] = ['shop-photo', 'try-on', 'avatar', 'avatar-back', 'garment-fit', 'garment-extract'];
+const GEMINI_KINDS: readonly UsageKind[] = ['shop-photo', 'try-on', 'avatar', 'avatar-back', 'garment-fit', 'garment-extract', 'try-on-check', 'try-on-redo'];
 
 /** Kostenschutz zuerst (Bremse, Deckel), dann das Kontingent; scheitert das Kontingent, Reservierung zurück. */
 async function begin(request: Request, env: Env, user: User, kind: UsageKind, ref: string | null, estimate: number, ctx: ExecutionContext): Promise<{ spend: Spend; release: () => Promise<void> }> {
@@ -152,9 +153,12 @@ export async function proxyGemini(request: Request, env: Env, user: User, model:
   // Das teure Pro-Modell nur für Shop-Fotos (Nachbesserung bei Mängeln).
   if (/pro/i.test(model) && kind !== 'shop-photo') throw new HttpError(400, 'invalid_request_error', 'Modell nicht erlaubt.');
   if (!GEMINI_KINDS.includes(kind)) throw new HttpError(400, 'invalid_request_error', 'Art passt nicht zum Modell.');
+  // Die Anprobe-Prüfung ist der einzige Textaufruf: festes Modell, und dieses Modell für nichts anderes.
+  const check = kind === 'try-on-check';
+  if (check !== (model === TRY_ON_CHECK_MODEL)) throw new HttpError(400, 'invalid_request_error', 'Modell nicht erlaubt.');
   const { raw, body } = await readJson<{ contents?: { parts?: object[] }[] }>(request, MAX_BODY_BYTES);
   if (!body || typeof body !== 'object') throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
-  const estimate = await validateGemini(env, user, model, body as Record<string, unknown>);
+  const estimate = await validateGemini(env, user, model, body as Record<string, unknown>, check);
   const { spend, release } = await begin(request, env, user, kind, ref, estimate, ctx);
   let upstream: Response;
   const started = Date.now();
@@ -184,7 +188,7 @@ export async function proxyGemini(request: Request, env: Env, user: User, model:
     const inputImages = (body.contents?.[0]?.parts ?? []).filter((p) => 'inline_data' in p || 'inlineData' in p).length;
     // Kein Bild (z. B. Inhaltsfilter): Kontingent zurückgeben, die Nutzerin bekam ja nichts – aber nicht beliebig oft
     // (sonst ließen sich endlos Aufrufe ohne Kontingent auslösen, die trotzdem kosten).
-    if (!images && (await allowRefund(env, user))) await release();
+    if (!images && !check && (await allowRefund(env, user))) await release();
     cost = imageCost(model, json.usageMetadata, images, inputImages).costUsd;
   } catch {
     // Antwort ohne verwertbaren Verbrauch: Reservierung (Obergrenze) bleibt stehen.

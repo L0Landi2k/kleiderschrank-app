@@ -17,6 +17,8 @@ export interface StudioProvider {
   generate: (input: StudioInput) => Promise<{ dataUri: string; model: string }>;
   /** Virtuelle Anprobe: Ganzkörperbild der Person (oder eines Modells) im Outfit. */
   tryOn: (input: TryOnInput) => Promise<{ dataUri: string; model: string }>;
+  /** Prüft den Taillen-Ausschnitt einer Anprobe: true = Hosenbund sichtbar, null = nicht zu beurteilen. */
+  waistVisible: (crop: { base64: string; mime: string }) => Promise<boolean | null>;
   /** Persönliches Modell aus einem eigenen Foto (gleiche Person, neutrale Pose). */
   avatar: (photo: { base64: string; mime: string }) => Promise<{ dataUri: string; model: string }>;
   /**
@@ -92,6 +94,8 @@ export interface TryOnInput {
   quality: ModelQuality;
   /** Zusätzliche Anweisung (z. B. Shop-Anprobe: Passform laut Shop, Model im Screenshot ignorieren). */
   notes?: string;
+  /** Zweiter Versuch nach einer misslungenen Tragweise: geht nicht vom Kontingent ab (Server begrenzt die Zahl). */
+  redo?: boolean;
   /** Bezug für das Kosten-Protokoll (z. B. ID der Shop-Anprobe). */
   ref?: string;
 }
