@@ -114,8 +114,10 @@ async function syncIos(waitMinutes) {
   const latest = newest(builds.filter((b) => b.processing === 'VALID'));
   if (latest) await distribute(latest, group.id);
 
+  builds = await iosBuilds();
+  for (const b of builds) note(`  Stand Build ${b.build}: ${b.processing}, intern ${b.detail?.internalBuildState}, extern ${b.detail?.externalBuildState}`);
   const groupBuilds = new Set((await asc(`/v1/betaGroups/${group.id}/relationships/builds?limit=200`)).data.map((b) => b.id));
-  await report('ios', 'test', newest((await iosBuilds()).filter((b) => groupBuilds.has(b.id) && b.detail?.externalBuildState === 'IN_BETA_TESTING')));
+  await report('ios', 'test', newest(builds.filter((b) => groupBuilds.has(b.id) && b.detail?.externalBuildState === 'IN_BETA_TESTING')));
 
   const live = await asc(`/v1/apps/${APP_ID}/appStoreVersions?filter[appVersionState]=READY_FOR_DISTRIBUTION&include=build&limit=5`);
   const liveBuilds = new Map((live.included ?? []).filter((i) => i.type === 'builds').map((i) => [i.id, Number(i.attributes.version)]));
