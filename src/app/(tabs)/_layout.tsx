@@ -6,13 +6,13 @@ import { Tabs } from 'expo-router/js-tabs';
 import { AppTour } from '@/components/tour/AppTour';
 import type { IconName } from '@/components/ui';
 import { t } from '@/i18n';
-import { colors, sizes } from '@/theme';
+import { colors, radius, sizes } from '@/theme';
 
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
   { name: 'index', title: t('Schrank'), icon: 'shirt-outline', iconActive: 'shirt' },
   { name: 'today', title: t('Heute'), icon: 'sparkles-outline', iconActive: 'sparkles' },
   { name: 'studio', title: t('Studio'), icon: 'body-outline', iconActive: 'body' },
-  { name: 'diary', title: t('Tagebuch'), icon: 'calendar-outline', iconActive: 'calendar' },
+  { name: 'planner', title: t('Planer'), icon: 'calendar-outline', iconActive: 'calendar' },
   { name: 'profile', title: t('Profil'), icon: 'person-outline', iconActive: 'person' },
 ];
 
@@ -28,7 +28,7 @@ export default function TabsLayout() {
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: colors.text,
-          tabBarInactiveTintColor: colors.textFaint,
+          tabBarInactiveTintColor: colors.tabInactive,
           tabBarStyle: {
             backgroundColor: colors.bg,
             borderTopColor: colors.border,
@@ -49,7 +49,9 @@ export default function TabsLayout() {
               title: tab.title,
               tabBarButtonTestID: `tab-${tab.name}`,
               tabBarIcon: ({ color, focused, size }) => (
-                <Ionicons name={focused ? tab.iconActive : tab.icon} size={(size ?? 22) - 1} color={String(color ?? colors.text)} />
+                <View style={[styles.icon, focused && styles.iconActive]}>
+                  <Ionicons name={focused ? tab.iconActive : tab.icon} size={(size ?? 22) - 1} color={String(color ?? colors.text)} />
+                </View>
               ),
             }}
           />
@@ -59,3 +61,8 @@ export default function TabsLayout() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  icon: { width: 52, height: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  iconActive: { backgroundColor: colors.tabActive },
+});

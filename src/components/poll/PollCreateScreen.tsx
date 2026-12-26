@@ -234,7 +234,7 @@ export function PollCreateScreen() {
               </View>
             ) : null}
             <Txt variant="caption" center>
-              {t('Läuft {days} Tage. Später findest du sie im Tagebuch unter „Abstimmungen“.', { days: POLL.ttlDays })}
+              {t('Läuft {days} Tage. Später findest du sie im Schrank unter „Outfits“.', { days: POLL.ttlDays })}
             </Txt>
           </View>
         ) : null}

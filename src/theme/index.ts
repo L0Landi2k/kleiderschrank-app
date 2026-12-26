@@ -33,6 +33,10 @@ export const colors = {
   dislikeBg: '#FBEDEB',
   warningBg: '#FBF4E6',
   warningText: '#7A5520',
+  /** Hinterlegung des aktiven Reiters. */
+  tabActive: '#EFEDE8',
+  /** Inaktive Reiter (≥ 3:1 auf Weiß). */
+  tabInactive: '#85837D',
   overlay: 'rgba(20,20,20,0.45)',
   /** Heller Schleier über Bildern (z. B. während neu erzeugt wird). */
   overlayLight: 'rgba(255,255,255,0.6)',
@@ -41,16 +45,23 @@ export const colors = {
 } as const;
 
 /**
- * Gedeckte Töne je Bereich (Andreas, 26.12.2026: nichts Knalliges). `bg` = weiche Fläche, `ink` = Schrift und
- * Auswahl darauf, `mid` = Symbole. Hauptknöpfe bleiben schwarz.
+ * Eine gedeckte Farbe je Thema: `bg` Fläche, `ink` Schrift darauf, `mid` Symbolfläche und Balken.
+ * Auf einem Bildschirm höchstens zwei farbige Flächen; Reiterleiste und Hauptknöpfe bleiben neutral.
  */
 export const tones = {
+  /** Schrank und Pflege: Salbei. */
   closet: { bg: '#E5E8DE', ink: '#4C5945', mid: '#7F8E74' },
+  /** Heute und Serie: Creme. */
   today: { bg: '#F4EDDF', ink: '#6B5836', mid: '#AB9060' },
+  /** Anprobieren, Shoppen, „Was dir fehlt“: warmes Grau. */
   tryOn: { bg: '#EAE6E5', ink: '#5A5151', mid: '#8F8484' },
+  /** Planung und Reisen: Blaugrau. */
   plan: { bg: '#E1E6E9', ink: '#44545F', mid: '#7A8D99' },
+  /** Stil und Anlässe: helles Terrakotta. */
   style: { bg: '#F1E2D7', ink: '#7C4D3A', mid: '#BA806A' },
 } as const;
+
+export type Tone = keyof typeof tones;
 
 /** Flächen über Bildern (Studio-Bühne): fast deckend, damit Schrift vor jeder Kulisse lesbar bleibt. */
 export const stage = {
@@ -85,6 +96,10 @@ export const sizes = {
   listRowTall: 64,
   /** Runde Fläche hinter einem Icon in Zeilen und Hinweis-Punkten. */
   iconCircle: 32,
+  /** Quadratische Symbolfläche in Themenfarbe. */
+  toneIcon: 36,
+  /** Ring-Anzeige (Anteil, Fortschritt). */
+  ring: 92,
   /** Buchstaben-/Auswahl-Kreis auf Kacheln (groß bzw. auf kleinen Vorschaubildern). */
   badge: 28,
   badgeSmall: 22,

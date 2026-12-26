@@ -48,6 +48,13 @@ appId: de.tuckly.app
     timeout: 120000
 - takeScreenshot: 02-schrank
 - tapOn:
+    id: 'wardrobe-view-check'
+- extendedWaitUntil:
+    visible:
+      id: 'check-numbers'
+    timeout: 20000
+- takeScreenshot: 02b-check
+- tapOn:
     id: 'tab-today'
 - waitForAnimationToEnd
 - takeScreenshot: 03-heute
@@ -60,9 +67,9 @@ appId: de.tuckly.app
 - waitForAnimationToEnd
 - takeScreenshot: 04-studio
 - tapOn:
-    id: 'tab-diary'
+    id: 'tab-planner'
 - waitForAnimationToEnd
-- takeScreenshot: 05-tagebuch
+- takeScreenshot: 05-planer
 - tapOn:
     id: 'tab-profile'
 # Entwicklung: für Kundinnen verborgen, 7× auf die Version tippen schaltet sie frei (ohne Backend ist sie immer da).
@@ -89,7 +96,7 @@ appId: de.tuckly.app
     element:
       id: 'diag-cutout'
     direction: DOWN
-    # Das Profil ist lang (Schrankwert, Anlässe, Rotation, Abo …): zügig scrollen, genug Zeit lassen.
+    # Der Bereich „Entwicklung“ ist lang (Kosten …): zügig scrollen, genug Zeit lassen.
     speed: 80
     timeout: 120000
 - tapOn:

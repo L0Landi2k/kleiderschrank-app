@@ -1,6 +1,6 @@
 // Nimmt die App-Ansichten für die Store-Screenshots auf (Web-Build + Demo-Schrank). Siehe README.md.
 const { chromium } = require('playwright');const L=require('./lib');const seed=require('./seed');const fs=require('fs');
-const HIDE=['notice-open-profile','notice-api-key','season-swap','setup-card','weather-setup','style-quiz-teaser','tryon-hint'];
+const HIDE=['notice-open-profile','notice-api-key','season-swap','setup-card','weather-setup','style-quiz-teaser','tryon-hint','nav-hint-ok'];
 const css0=HIDE.map(t=>`[data-testid="${t}"]`).join(',')+'{display:none!important}';const css=css0;
 (async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:430,height:932},deviceScaleFactor:3,locale:'de-DE',timezoneId:'Europe/Berlin'});
 await c.addInitScript(()=>{const D=Date;const fixed=D.parse('2026-12-12T08:40:00+01:00');const off=fixed-D.now();
@@ -27,6 +27,8 @@ if(want('studio'))await shot('studio','/studio',async()=>{await p.evaluate((img)
   for(const el of document.querySelectorAll('div')){const t=el.textContent.trim();if(el.children.length===0&&['Speichern','Echt anziehen','Heute tragen'].includes(t)){let b=el;while(b&&b.getAttribute('role')!=='button')b=b.parentElement;if(!b)continue;b.style.opacity='1';b.querySelectorAll('*').forEach(x=>{x.style.opacity='1'});
     if(t==='Heute tragen'){b.style.backgroundColor='#141414';b.querySelectorAll('div').forEach(x=>{x.style.color='#fff'})}else{b.style.backgroundColor='#F4F3F0';b.querySelectorAll('div').forEach(x=>{x.style.color='#141414'})}}}
 },img)});
+if(want('planer'))await shot('planer','/planner');
+if(want('check'))await shot('check','/?view=check');
 if(want('tagebuch'))await shot('tagebuch','/diary');
 if(want('recap'))await shot('recap','/recap/2026-11');
 if(want('style'))await shot('style','/style');
