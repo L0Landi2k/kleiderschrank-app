@@ -290,6 +290,9 @@ export function StudioScreen() {
     (!backBase ||
       Object.values(selected).some((g) => showsFromBehind(g) && !hasFit(g, backBase.key, 'back') && (!fitError(g, 'back') || isFitQueued(fitQueue, g.id, 'back'))));
   const shownSide = backWaiting ? 'front' : side;
+  // Abgebrochen (keine Verbindung): Der Umschalter zeigt, was wirklich zu sehen ist. „Erneut“ oder „Hinten“ versucht es noch einmal.
+  const backStalled = backWaiting && !!backBase && !!fitQueue.stopped;
+  const switchSide = backStalled ? 'front' : side;
   const shownBase = shownSide === 'back' ? (backBase ?? frontBase) : frontBase;
   const wearable = shownSide === 'back' ? Object.fromEntries(Object.entries(selected).filter(([, g]) => showsFromBehind(g))) : selected;
   const display = wornWhileFitting(garmentsOf(garments, shownIds), wearable, (g) => hasFit(g, shownBase.key, shownSide));
@@ -366,6 +369,7 @@ export function StudioScreen() {
   const failed = unfitted.find((g) => fitError(g, side) && !isFitQueued(fitQueue, g.id, side));
   // Angehaltene Warteschlange (keine Verbindung, Kontingent): Der Vermerk am Teil allein heißt nicht, dass etwas läuft.
   const fitting = unfitted.find((g) => isFitQueued(fitQueue, g.id, side) || (!fitQueue.stopped && fitPending(g, side)) || g.studioPending);
+  const resumeUnfitted = () => (side === 'back' ? enqueueFit(unfitted.map((g) => g.id), { front: true, side }) : resumeFits(unfitted.map((g) => g.id)));
   // Ein Teil ließ sich nicht sauber anpassen: lieber die fotorealistische Anprobe zeigen als eine kaputte Ebene.
   // Die Anprobe gibt es nur von vorn.
   const dressed = studioAvailable && side === 'front' && wornIds.length > 0 && (photoLook || !!failed);
@@ -554,10 +558,19 @@ export function StudioScreen() {
                 failed
                   ? () => retryFit(failed.id, side)
                   : fitQueue.stopped && !fitting
-                    ? () => (side === 'back' ? enqueueFit(unfitted.map((g) => g.id), { front: true, side }) : resumeFits(unfitted.map((g) => g.id)))
+                    ? resumeUnfitted
                     : undefined
               }
             />
+          ) : null}
+
+          {/* Vorschau und Foto klar unterscheiden: Das Foto trägt „KI-generiert“, die Ebenen „Vorschau“. */}
+          {fittedMode && !dressed && wornIds.length > 0 && unfitted.length === 0 && !toast ? (
+            <View style={styles.previewTag} pointerEvents="none" testID="studio-preview-tag">
+              <Txt variant="caption" style={{ color: colors.textMuted }}>
+                {t('Vorschau')}
+              </Txt>
+            </View>
           ) : null}
 
           {activeList.length > 1 || (activeList.length === 1 && !activeGarment) ? (
@@ -594,11 +607,16 @@ export function StudioScreen() {
 
           {fittedMode && backAvailable ? (
             <ViewSwitch
-              side={side}
-              loading={backWaiting && !fitQueue.stopped}
+              side={switchSide}
+              loading={backWaiting && !backStalled}
               style={styles.topRight}
               onChange={(next) => {
-                if (next === side) return;
+                if (next === switchSide) return;
+                if (next === side) {
+                  resumeUnfitted();
+                  tick('light');
+                  return;
+                }
                 setPhotoMenu(false);
                 setPhotoLook(false);
                 useStudio.getState().setView(next);
@@ -792,9 +810,10 @@ export function StudioScreen() {
           <ActionPill
             label={t('Speichern')}
             testID="studio-save"
+            icon="bookmark-outline"
+            stacked
             disabled={wornIds.length === 0}
             onPress={save}
-            style={styles.action}
           />
           <ActionPill
             label={dressed ? t('Vorschau') : t('Echt anziehen')}
@@ -925,6 +944,7 @@ function ActionPill({
   label,
   icon,
   primary,
+  stacked,
   disabled,
   onPress,
   testID,
@@ -933,6 +953,8 @@ function ActionPill({
   label: string;
   icon?: IconName;
   primary?: boolean;
+  /** Schmaler Nebenknopf: Symbol mit kleiner Beschriftung darunter, ohne Rand. */
+  stacked?: boolean;
   disabled?: boolean;
   onPress: () => void;
   testID: string;
@@ -951,11 +973,12 @@ function ActionPill({
         styles.actionPill,
         primary ? styles.actionPrimary : styles.actionSecondary,
         disabled && styles.actionDisabled,
+        stacked && styles.actionStacked,
         pressed && (primary ? { opacity: 0.85 } : { backgroundColor: colors.surface }),
         style,
       ]}>
-      {icon ? <Ionicons name={icon} size={16} color={fg} /> : null}
-      <Txt variant="button" numberOfLines={2} style={[styles.actionText, { color: fg }]}>
+      {icon ? <Ionicons name={icon} size={stacked ? 20 : 16} color={fg} /> : null}
+      <Txt variant="button" numberOfLines={stacked ? 1 : 2} style={[styles.actionText, stacked && styles.actionStackedText, { color: fg }]}>
         {label}
       </Txt>
     </Pressable>
@@ -1015,6 +1038,15 @@ const styles = StyleSheet.create({
   chevron: { position: 'absolute', top: '50%', marginTop: -20, width: 40, height: 40, marginHorizontal: 2 },
   topLeft: { position: 'absolute', top: spacing.md, left: spacing.md },
   aiBadge: { position: 'absolute', top: spacing.md + sizes.controlSmall + spacing.xs, left: spacing.md },
+  previewTag: {
+    position: 'absolute',
+    left: spacing.md,
+    bottom: spacing.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.overlayLight,
+  },
   topRight: { position: 'absolute', top: spacing.md, right: spacing.md },
   secondRight: { position: 'absolute', top: spacing.md + sizes.controlSmall, right: spacing.md },
   pill: {
@@ -1094,8 +1126,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
   },
-  action: { flex: 1 },
-  actionWide: { flex: 1.45 },
+  action: { flex: 1.2 },
+  actionWide: { flex: 1 },
   actionPill: {
     minHeight: sizes.icon,
     flexDirection: 'row',
@@ -1109,6 +1141,8 @@ const styles = StyleSheet.create({
   },
   actionPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
   actionSecondary: { backgroundColor: colors.bg, borderColor: colors.borderStrong },
+  actionStacked: { flexDirection: 'column', gap: 0, minWidth: 56, paddingHorizontal: spacing.xs, paddingVertical: 0, borderColor: 'transparent', backgroundColor: 'transparent' },
+  actionStackedText: { fontSize: 11, lineHeight: 14 },
   actionDisabled: { backgroundColor: colors.surface, borderColor: colors.surface },
   // Zwei Zeilen erlaubt: Übersetzungen (z. B. Französisch, Polnisch) sind oft länger als das Deutsche.
   actionText: { fontSize: 13, lineHeight: 16, textAlign: 'center', flexShrink: 1 },
