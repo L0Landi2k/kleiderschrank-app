@@ -462,6 +462,8 @@ export interface TripDay {
   source: TripWeatherSource;
   /** Von Hand gewählt („Anderes Outfit“, anderer Anlass): Neu mischen und Anpassen lassen den Tag stehen. */
   locked?: boolean;
+  /** Teile, die die Nutzerin für diesen Tag selbst gewählt hat: bleiben bei jeder Neuberechnung im Outfit. */
+  pins?: string[];
   /**
    * Ortswechsel an diesem Tag (z. B. München → Salzburg): Wetter je Ort für die Anzeige. `weather`
    * ist dann die vorsichtige Mischung aus beiden (kühlere Temperatur, Regen, wenn es irgendwo regnet).
@@ -526,4 +528,12 @@ export interface Trip {
   reserveIds?: string[];
   /** Abgelehnte „Für alle Fälle“-Vorschläge (Art, z. B. `rain`), damit sie nicht wiederkommen. */
   reserveSkipped?: string[];
+  /** Mütze, Schal, Sonnenbrille …: vom Wetter nahegelegt, farblich zu den Outfits gewählt (ohne festen Tag). */
+  accessoryIds?: string[];
+  /** Von der Nutzerin zusätzlich eingepackte Teile: bleiben immer im Koffer. */
+  extraIds?: string[];
+  /** Für diese Reise ausgetauschte oder herausgenommene Teile (Wäsche, verliehen): werden nicht mehr vorgeschlagen. */
+  excludedIds?: string[];
+  /** Abgelehnte Automatik ohne festen Tag: `layer` (Extra-Schicht) oder eine Accessoire-Art (`scarf` …). */
+  slotsSkipped?: string[];
 }

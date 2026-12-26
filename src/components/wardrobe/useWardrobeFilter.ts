@@ -74,8 +74,8 @@ export function presentColors(garments: Garment[]): ColorName[] {
   return COLOR_NAMES.filter((n) => set.has(n));
 }
 
-export function useWardrobeFilter() {
-  const [filter, setFilter] = useState<WardrobeFilter>(INITIAL);
+export function useWardrobeFilter(start?: Partial<WardrobeFilter>) {
+  const [filter, setFilter] = useState<WardrobeFilter>({ ...INITIAL, ...start });
   const update = (patch: Partial<WardrobeFilter>) => setFilter((f) => ({ ...f, ...patch }));
   const activeCount = (filter.color ? 1 : 0) + (filter.occasion ? 1 : 0) + (filter.favorites ? 1 : 0);
   const reset = () => setFilter((f) => ({ ...INITIAL, sort: f.sort }));

@@ -1,5 +1,6 @@
 import { matchesAnyTerm } from './occasions';
 import type { Category, Garment, Occasion, TripExtra } from './types';
+import type { AccessoryKind } from './tripAccessories';
 import { t } from '../i18n';
 
 /**
@@ -341,6 +342,8 @@ export interface ChecklistInput {
   /** Die Kapsel enthält schon eine regenfeste Jacke bzw. Sportschuhe. */
   hasRainJacket: boolean;
   hasSportShoes: boolean;
+  /** Accessoires, die schon als Teil im Koffer liegen (oder abgelehnt sind) und nicht auf die Liste gehören. */
+  covered?: ReadonlySet<AccessoryKind>;
 }
 
 /**
@@ -359,9 +362,17 @@ export function checklistExtras(input: ChecklistInput): TripExtra[] {
     add('x_underwear', t('Unterwäsche und Socken ({n}×)', { n }), 'basics', n * 0.25);
     add('x_sleep', t('Schlafsachen'), 'basics', 1);
   }
-  if (input.wet) add('x_umbrella', t('Regenschirm'), 'basics', 0.6);
-  if (input.hot || has('beach')) add('x_sunglasses', t('Sonnenbrille'), 'basics', 0.2);
-  if (input.cold) add('x_warm', t('Mütze, Schal und Handschuhe'), 'basics', 1);
+  const missing = (k: AccessoryKind) => !input.covered?.has(k);
+  if (input.wet && missing('umbrella')) add('x_umbrella', t('Regenschirm'), 'basics', 0.6);
+  if ((input.hot || has('beach')) && missing('sunglasses')) add('x_sunglasses', t('Sonnenbrille'), 'basics', 0.2);
+  if (input.cold) {
+    if (missing('beanie') && missing('scarf') && missing('gloves')) add('x_warm', t('Mütze, Schal und Handschuhe'), 'basics', 1);
+    else {
+      if (missing('beanie')) add('x_beanie', t('Mütze'), 'basics', 0.3);
+      if (missing('scarf')) add('x_scarf', t('Schal'), 'basics', 0.4);
+      if (missing('gloves')) add('x_gloves', t('Handschuhe'), 'basics', 0.3);
+    }
+  }
 
   // Bade-Garderobe
   if (has('beach') || has('wellness')) {

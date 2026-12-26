@@ -1114,7 +1114,8 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
 }
 
 const DISPLAY_ORDER: Category[] = ['outerwear', 'tops', 'dresses', 'bottoms', 'shoes', 'bags', 'jewelry', 'accessories'];
-function sortForDisplay(items: Garment[]): Garment[] {
+/** Reihenfolge der Teile in der Anzeige (Jacke, Oberteil … Accessoire). */
+export function sortForDisplay(items: Garment[]): Garment[] {
   return [...items].sort((a, b) => DISPLAY_ORDER.indexOf(a.category) - DISPLAY_ORDER.indexOf(b.category));
 }
 
