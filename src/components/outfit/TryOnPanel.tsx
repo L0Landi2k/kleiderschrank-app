@@ -241,9 +241,14 @@ export function TryOnPanel({
             onPress={() => start(true)}
             style={({ pressed }) => [styles.regenLabel, pressed && { opacity: 0.7 }]}>
             <Ionicons name="refresh" size={15} color={colors.text} />
-            <Txt variant="caption" style={{ color: colors.text, flexShrink: 1 }}>
-              {t('Neu erzeugen (1 Anprobe)')}
-            </Txt>
+            <View style={{ flexShrink: 1 }}>
+              <Txt variant="caption" numberOfLines={1} style={{ color: colors.text, fontWeight: '600' }}>
+                {t('Neu erzeugen')}
+              </Txt>
+              <Txt variant="caption" numberOfLines={1}>
+                {t('kostet 1 Anprobe')}
+              </Txt>
+            </View>
           </Pressable>
         ) : null}
         {shownUri ? <AiBadge kind="try-on" style={styles.aiBadgeStudio} testID={`${testID}-ai`} /> : null}

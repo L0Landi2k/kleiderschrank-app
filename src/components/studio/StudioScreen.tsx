@@ -57,16 +57,17 @@ import {
 } from './layout';
 import { ConnectionNotice, useConnectionNotice } from '@/components/network/ConnectionNotice';
 import { TryOnPanel, useTryOnPending } from '@/components/outfit/TryOnPanel';
-import { stylingPlan } from '@/domain/styling';
+import { isSkirt, stylingPlan } from '@/domain/styling';
 
 import { FittedCanvas } from './FittedCanvas';
 import { LookDone } from './LookDone';
 import { MannequinCanvas } from './MannequinCanvas';
 import { pickBackPhoto, pickMannequinPhoto, removeMannequinPhoto, type PhotoSource } from './mannequinPhoto';
+import { ModelPicker, type ModelAction } from './ModelPicker';
 import { ScenePicker } from './ScenePicker';
 import { StageRail } from './StageRail';
 import { useStudio } from './studioStore';
-import { FloorShadow, StageBackdrop } from './StudioStage';
+import { FloorShadow, shadeOf, StageBackdrop } from './StudioStage';
 
 /** So viele Teile links und rechts des getragenen werden vorab geladen und angepasst. */
 const NEIGHBOR_PREFIT = 3;
@@ -97,6 +98,8 @@ function garmentsOf(garments: Garment[], selection: Partial<Record<Category, str
 
 /** Lage des Körpers, bis das freigestellte Modell da ist. */
 const STANDARD_BOX = [0.28, 0.06, 0.72, 0.945] as const;
+/** Darunter reicht die Höhe nicht für Modell und beide Reihen. */
+const TIGHT_HEIGHT = 700;
 const GHOST = { width: 84, height: 112 } as const;
 
 export function StudioScreen() {
@@ -156,10 +159,13 @@ export function StudioScreen() {
   /** Zusammengelegtes Outfit aus den Ebenen (für das Abschluss-Bild). */
   const [lookUri, setLookUri] = useState<string>();
   const [scenePicking, setScenePicking] = useState(false);
+  /** Kleinstes Handy: Teile-Reihe erst beim Tipp auf einen Platz, damit das Modell groß bleibt. */
+  const [trayOpen, setTrayOpen] = useState(false);
   const [moreMenu, setMoreMenu] = useState(false);
   const [done, setDone] = useState(false);
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  const tight = windowHeight < TIGHT_HEIGHT;
   const focused = useIsFocused();
   useSettings((s) => s.geminiKey);
   const studioAvailable = isStudioAvailable();
@@ -369,7 +375,7 @@ export function StudioScreen() {
   const anchors = usePhoto
     ? anchorsForContain(profile.anchors ?? DEFAULT_ANCHORS, profile.mannequinAspect ?? canvasAspect, canvasAspect)
     : DEFAULT_ANCHORS;
-  const headroom = insets.top + sizes.icon + spacing.xl;
+  const headroom = insets.top + studioSizes.header + spacing.lg;
   const footroom = studioSizes.sheetOverlap + spacing.xl;
   // Kulisse: gewählte oder passende. Ohne freigestelltes Modell bleibt der ruhige graue Grund.
   const sceneChoice = profile.studioScene ?? DEFAULT_SCENE;
@@ -541,6 +547,38 @@ export function StudioScreen() {
     measureZones();
   };
 
+  const modelActions: ModelAction[] = [
+    { icon: 'images-outline', label: t('Foto auswählen'), testID: 'studio-photo-library', onPress: () => void choosePhoto('library') },
+    ...(Platform.OS !== 'web' ? [{ icon: 'camera-outline' as const, label: t('Foto aufnehmen'), testID: 'studio-photo-camera', onPress: () => void choosePhoto('camera') }] : []),
+    ...(profile.avatarUri && fittedMode
+      ? [
+          {
+            icon: 'sync-outline' as const,
+            label: t('Foto von hinten ergänzen'),
+            testID: 'studio-photo-back',
+            onPress: () => {
+              setPhotoMenu(false);
+              setBackAsk('replace');
+            },
+          },
+        ]
+      : []),
+    ...(usePhoto
+      ? [
+          {
+            icon: 'close-outline' as const,
+            label: t('Foto entfernen'),
+            testID: 'studio-photo-remove',
+            onPress: () => {
+              setPhotoMenu(false);
+              removeMannequinPhoto();
+              useStudio.setState({ placements: {} });
+            },
+          },
+        ]
+      : []),
+  ];
+
   return (
     <View ref={rootRef} style={styles.root} collapsable={false}>
       {focused ? <StatusBar style={dark ? 'light' : 'dark'} /> : null}
@@ -564,6 +602,7 @@ export function StudioScreen() {
                 neighbors={neighbors}
                 tuck={shownTuck}
                 model={cut}
+                shade={onStage ? shadeOf(spec) : undefined}
                 onLook={setLookUri}
               />
             ) : (
@@ -583,29 +622,26 @@ export function StudioScreen() {
         {photoOnStage ? (
           <Image source={{ uri: photoOnStage }} style={[styles.frame, frame]} contentFit="fill" transition={200} pointerEvents="none" testID="studio-tryon-photo" accessibilityLabel={t('Outfit angezogen')} />
         ) : null}
+        {photoOnStage && shadeOf(spec) ? (
+          <Image source={{ uri: photoOnStage }} tintColor={shadeOf(spec)!.color} style={[styles.frame, frame, { opacity: shadeOf(spec)!.opacity }]} contentFit="fill" pointerEvents="none" />
+        ) : null}
         {photoPlain ? (
           <Image source={{ uri: photoPlain }} style={[StyleSheet.absoluteFill, styles.plainPhoto]} contentFit="contain" transition={200} pointerEvents="none" testID="studio-tryon-photo" accessibilityLabel={t('Outfit angezogen')} />
         ) : null}
 
         {/* Alles unterhalb liegt zwischen Kopfzeile und Blatt. */}
         <View style={[styles.controls, { top: insets.top, bottom: studioSizes.sheetOverlap, left: controlsInset, right: controlsInset }]} pointerEvents="box-none">
-          {dressed ? <TryOnPanel garments={wornGarments} styling={styling} testID="studio-tryon" overlay autoStart onPhoto={setPhotoUri} style={{ top: sizes.icon + spacing.lg + (backAvailable ? sizes.icon : 0) }} /> : null}
+          {dressed ? <TryOnPanel garments={wornGarments} styling={styling} testID="studio-tryon" overlay autoStart onPhoto={setPhotoUri} style={{ top: studioSizes.header + spacing.lg + (backAvailable ? sizes.icon : 0) }} /> : null}
 
           <View style={styles.header} pointerEvents="box-none">
             <Txt variant="headline" style={[styles.headline, dark && { color: stage.onDark }]} numberOfLines={1}>
               {t('Studio')}
             </Txt>
-            <GlassIcon icon="arrow-undo-outline" label={t('Rückgängig')} testID="studio-undo" disabled={!canUndo} onPress={() => useStudio.getState().undo()} />
-            <GlassIcon icon="shuffle-outline" label={t('Zufall: leere Plätze füllen')} testID="studio-shuffle" onPress={shuffle} />
-            <GlassIcon
-              icon="ellipsis-horizontal"
-              label={t('Mehr')}
-              testID="studio-more"
-              onPress={() => {
-                setPhotoMenu(false);
-                setMoreMenu((v) => !v);
-              }}
-            />
+            <View style={styles.headerBar}>
+              <HeaderButton icon="arrow-undo-outline" caption={t('Rückgängig')} label={t('Rückgängig')} testID="studio-undo" disabled={!canUndo} onPress={() => useStudio.getState().undo()} />
+              <HeaderButton icon="shuffle-outline" caption={t('Mischen')} label={t('Zufall: leere Plätze füllen')} testID="studio-shuffle" onPress={shuffle} />
+              <HeaderButton icon="ellipsis-horizontal" caption={t('Optionen')} label={t('Optionen')} testID="studio-more" onPress={() => setMoreMenu((v) => !v)} />
+            </View>
           </View>
           {fittedMode && backAvailable ? (
             <ViewSwitch
@@ -655,14 +691,10 @@ export function StudioScreen() {
                   }
                 : undefined
             }
-            tuck={side === 'front' && onMannequin.tops && onMannequin.bottoms ? tuck : undefined}
-            onTuck={(value) => {
-              useStudio.getState().setTuck({ value, top: onMannequin.tops!.id });
-              tick('light');
-            }}
             modelOpen={photoMenu}
             onModel={() => {
               setMoreMenu(false);
+              setScenePicking(false);
               setPhotoMenu((v) => !v);
             }}
           />
@@ -711,38 +743,6 @@ export function StudioScreen() {
               />
             </View>
           ) : null}
-          {photoMenu ? (
-            <View style={[styles.menu, styles.menuRail]} testID="studio-photo-menu">
-              <MenuRow icon="images-outline" label={t('Foto auswählen')} testID="studio-photo-library" onPress={() => void choosePhoto('library')} />
-              {Platform.OS !== 'web' ? (
-                <MenuRow icon="camera-outline" label={t('Foto aufnehmen')} testID="studio-photo-camera" onPress={() => void choosePhoto('camera')} />
-              ) : null}
-              {profile.avatarUri && fittedMode ? (
-                <MenuRow
-                  icon="sync-outline"
-                  label={t('Foto von hinten ergänzen')}
-                  testID="studio-photo-back"
-                  onPress={() => {
-                    setPhotoMenu(false);
-                    setBackAsk('replace');
-                  }}
-                />
-              ) : null}
-              {usePhoto ? (
-                <MenuRow
-                  icon="close-outline"
-                  label={t('Foto entfernen')}
-                  testID="studio-photo-remove"
-                  onPress={() => {
-                    setPhotoMenu(false);
-                    removeMannequinPhoto();
-                    useStudio.setState({ placements: {} });
-                  }}
-                />
-              ) : null}
-            </View>
-          ) : null}
-
           {toast ? (
             <View style={styles.toast} pointerEvents="none" testID="studio-toast" accessibilityLiveRegion="polite">
               <Txt variant="small" center style={{ color: colors.onAccent }}>
@@ -807,7 +807,9 @@ export function StudioScreen() {
           {offline && unfitted.length && !dressed ? null : (
                <ConnectionNotice style={styles.netNotice} testID="studio-connection" />
           )}
-          {scenePicking && onStage ? (
+          {photoMenu ? (
+            <ModelPicker personal={usePhoto || !!profile.avatarUri} actions={modelActions} onDone={() => setPhotoMenu(false)} />
+          ) : scenePicking && onStage ? (
             <ScenePicker choice={sceneChoice} auto={auto} onPick={(choice) => { useWardrobe.getState().setProfile({ studioScene: choice }); tick('select'); }} onDone={() => setScenePicking(false)} />
           ) : (
           <>
@@ -854,8 +856,24 @@ export function StudioScreen() {
           garments={activeList}
           worn={onMannequin}
           compact={windowHeight < 740}
+          open={!tight || trayOpen}
+          tuck={
+            side === 'front' && tuck && onMannequin.tops && onMannequin.bottoms
+              ? {
+                  value: tuck,
+                  skirt: isSkirt(onMannequin.bottoms),
+                  onChange: (value) => {
+                    useStudio.getState().setTuck({ value, top: onMannequin.tops!.id });
+                    tick('light');
+                  },
+                }
+              : undefined
+          }
           loading={!!activeGarment && (dressed ? photoPending : !!fitting && unfitted.some((g) => g.id === activeGarment.id))}
-          onSelectCategory={(c) => useStudio.getState().setActive(c)}
+          onSelectCategory={(c) => {
+            setTrayOpen((v) => !(v && c === active));
+            useStudio.getState().setActive(c);
+          }}
           onPick={pick}
           onTakeOff={() => useStudio.getState().remove(active)}
           onDragStart={(garment, x, y) => {
@@ -885,7 +903,7 @@ export function StudioScreen() {
           />
           <ActionPill
             label={dressed ? t('Vorschau') : t('Echt anziehen')}
-            icon={dressed ? 'layers-outline' : 'sparkles-outline'}
+            icon={windowWidth < 380 ? undefined : dressed ? 'layers-outline' : 'sparkles-outline'}
             testID="studio-tryon-toggle"
             disabled={wornIds.length === 0 || !studioAvailable || (!!failed && side === 'front')}
             onPress={() => {
@@ -937,8 +955,9 @@ export function StudioScreen() {
   );
 }
 
-/** Kopfzeilen-Knopf über der Kulisse. */
-function GlassIcon({ icon, label, onPress, disabled, testID }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; testID: string }) {
+/** Knopf in der Kopfzeile: Symbol mit Beschriftung, wie in der Leiste am Rand. */
+function HeaderButton({ icon, caption, label, onPress, disabled, testID }: { icon: IconName; caption: string; label: string; onPress: () => void; disabled?: boolean; testID: string }) {
+  const fg = disabled ? colors.textFaint : colors.text;
   return (
     <Pressable
       testID={testID}
@@ -947,8 +966,11 @@ function GlassIcon({ icon, label, onPress, disabled, testID }: { icon: IconName;
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.glassIcon, pressed && { opacity: 0.7 }]}>
-      <Ionicons name={icon} size={20} color={disabled ? colors.textFaint : colors.text} />
+      style={({ pressed }) => [styles.headerButton, pressed && { opacity: 0.7 }]}>
+      <Ionicons name={icon} size={19} color={fg} />
+      <Txt variant="caption" numberOfLines={1} adjustsFontSizeToFit style={[styles.captionText, { color: fg }]}>
+        {caption}
+      </Txt>
     </Pressable>
   );
 }
@@ -1015,7 +1037,7 @@ function ActionPill({
   label: string;
   icon?: IconName;
   primary?: boolean;
-  /** Runder Nebenknopf nur mit Symbol. */
+  /** Schmaler Nebenknopf: Symbol mit kleiner Beschriftung. */
   round?: boolean;
   disabled?: boolean;
   onPress: () => void;
@@ -1040,7 +1062,11 @@ function ActionPill({
         style,
       ]}>
       {icon ? <Ionicons name={icon} size={round ? 21 : 18} color={fg} /> : null}
-      {round ? null : (
+      {round ? (
+        <Txt variant="caption" numberOfLines={1} adjustsFontSizeToFit style={[styles.captionText, { color: fg }]}>
+          {t('Merken')}
+        </Txt>
+      ) : (
         <Txt variant="button" numberOfLines={2} style={[styles.actionText, { color: fg }]}>
           {label}
         </Txt>
@@ -1071,7 +1097,9 @@ const styles = StyleSheet.create({
   controls: { position: 'absolute' },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.xl, paddingRight: spacing.lg, paddingTop: spacing.sm },
   headline: { flex: 1, fontSize: 27, lineHeight: 34 },
-  glassIcon: { width: sizes.icon, height: sizes.icon, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: stage.glass, ...shadow.sm },
+headerBar: { flexDirection: 'row', height: studioSizes.header, paddingHorizontal: spacing.xs, borderRadius: studioSizes.header / 2, backgroundColor: stage.glass, ...shadow.sm },
+  headerButton: { minWidth: 58, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  captionText: { fontSize: 11, lineHeight: 14, fontWeight: '500', textAlign: 'center' },
   netNotice: { marginHorizontal: spacing.lg },
   fitStatus: {
     alignSelf: 'flex-start',
@@ -1107,8 +1135,7 @@ const styles = StyleSheet.create({
     ...shadow.md,
   },
   menu: { position: 'absolute', minWidth: 220, paddingVertical: spacing.xs, backgroundColor: colors.bg, borderRadius: radius.lg, ...shadow.md },
-  menuTop: { top: sizes.icon + spacing.lg, right: spacing.lg },
-  menuRail: { top: '40%', right: spacing.md + studioSizes.rail + spacing.sm },
+  menuTop: { top: studioSizes.header + spacing.lg, right: spacing.lg },
   toast: {
     position: 'absolute',
     bottom: spacing.md,
@@ -1143,7 +1170,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
   actionPrimary: { backgroundColor: colors.accent },
   actionSecondary: { backgroundColor: tones.tryOn.bg },
-  actionIcon: { width: sizes.control, paddingHorizontal: 0, backgroundColor: colors.surface },
+  actionIcon: { width: 60, flexDirection: 'column', gap: 0, paddingHorizontal: spacing.xxs, borderRadius: radius.lg, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   viewSwitch: { flexDirection: 'row', padding: spacing.xxs, backgroundColor: colors.bg, borderRadius: radius.pill, ...shadow.sm },
   viewOption: { minHeight: 32, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: radius.pill },

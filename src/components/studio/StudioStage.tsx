@@ -34,6 +34,11 @@ export function StageBackdrop({ scene, layout }: { scene: SceneId; layout: Stage
   );
 }
 
+/** Abdunklung der Figur je Kulisse (nichts bei Tageslicht). */
+export function shadeOf(spec: SceneSpec): { color: string; opacity: number } | undefined {
+  return spec.shade ? { color: spec.dark ? stage.shadeDark : stage.shadeWarm, opacity: spec.shade } : undefined;
+}
+
 /** Weicher Schatten unter den Füßen, sonst schwebt das Modell. */
 export function FloorShadow({ layout, spec }: { layout: StageLayout; spec: SceneSpec }) {
   const width = layout.body * 0.44;

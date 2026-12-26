@@ -16,7 +16,7 @@ import type { ModelCut } from '@/services/studio/stage';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, iconSize, MAX_CONTENT_WIDTH, radius, sizes, spacing, stage } from '@/theme';
 
-import { FloorShadow, StageBackdrop } from './StudioStage';
+import { FloorShadow, shadeOf, StageBackdrop } from './StudioStage';
 
 /** Abschluss nach dem Speichern: der fertige Look groß in seiner Kulisse, mit Teilen und „Heute tragen“. */
 export function LookDone({
@@ -47,6 +47,7 @@ export function LookDone({
   const spec = SCENES[scene];
   const layout = stageLayout({ width, height, headroom: insets.top + sizes.icon + spacing.xl * 2, footroom: panel + spacing.xl }, spec, model.box, aspect);
   const { title } = scoreOutfit(garments, 'casual', prefs);
+  const shade = shadeOf(spec);
   const inset = Math.max(0, (width - MAX_CONTENT_WIDTH) / 2);
   const dots = [...new Set(garments.map((g) => g.colors[0]?.name).filter((c) => !!c))].slice(0, 5);
 
@@ -57,6 +58,7 @@ export function LookDone({
           <StageBackdrop scene={scene} layout={layout} />
           <FloorShadow layout={layout} spec={spec} />
           <Image source={{ uri: image }} style={[styles.abs, layout.model]} contentFit="fill" accessibilityLabel={t('Dein fertiger Look')} />
+          {shade ? <Image source={{ uri: image }} tintColor={shade.color} style={[styles.abs, layout.model, { opacity: shade.opacity }]} contentFit="fill" /> : null}
           <LinearGradient colors={[stage.fade[0], stage.fade[1]]} locations={[0, 0.62]} style={[styles.fade, { height: panel + spacing.xxl * 2 }]} pointerEvents="none" />
         </View>
         <View style={[styles.top, { top: insets.top + spacing.sm, left: inset + spacing.lg, right: inset + spacing.lg }]}>

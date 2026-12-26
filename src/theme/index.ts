@@ -54,6 +54,9 @@ export const tones = {
 
 /** Flächen über Bildern (Studio-Bühne): fast deckend, damit Schrift vor jeder Kulisse lesbar bleibt. */
 export const stage = {
+  /** Abdunklung der Figur: kühl am Abend, warm im Spiegel. */
+  shadeDark: '#0E1220',
+  shadeWarm: '#4B4637',
   glass: 'rgba(255,255,255,0.86)',
   glassSoft: 'rgba(20,20,20,0.07)',
   /** Schatten unter den Füßen. */
@@ -104,6 +107,8 @@ export const studioSizes = {
   tile: { width: 68, height: 86 },
   tileCompact: { width: 58, height: 70 },
   rail: 62,
+  header: 52,
+  tuck: 104,
   scene: { width: 84, height: 104 },
 } as const;
 

@@ -26,6 +26,8 @@ export interface SceneSpec {
   shift: number;
   /** Deckkraft des Schattens unter den Füßen. */
   shadow: number;
+  /** So stark wird die Figur abgedunkelt, damit ihr Licht zum Raum passt (0 = gar nicht). */
+  shade?: number;
   /** Dunkler Raum: helle Schrift darüber. */
   dark?: boolean;
 }
@@ -33,8 +35,8 @@ export interface SceneSpec {
 export const SCENES: Record<SceneId, SceneSpec> = {
   morning: { aspect: 1080 / 1920, floor: [0.4486, 0.7926], width: 0.988, body: 1, shift: 0, shadow: 0.34 },
   closet: { aspect: 1080 / 1920, floor: [0.5, 0.869], width: 0.874, body: 1, shift: 0, shadow: 0.36 },
-  evening: { aspect: 1080 / 1920, floor: [0.5, 0.8586], width: 0.874, body: 1, shift: 0, shadow: 0.55, dark: true },
-  mirror: { aspect: 1210 / 1920, floor: [0.5546, 0.8329], width: 1.059, body: 0.862, shift: 0.035, shadow: 0.28 },
+  evening: { aspect: 1080 / 1920, floor: [0.5, 0.8586], width: 0.874, body: 1, shift: 0, shadow: 0.6, shade: 0.18, dark: true },
+  mirror: { aspect: 1210 / 1920, floor: [0.5546, 0.8329], width: 1.059, body: 0.862, shift: 0.035, shadow: 0.28, shade: 0.1 },
   // Ruhige Wand ohne Bild (Verlauf).
   wall: { aspect: 9 / 16, floor: [0.5, 0.85], width: 0.9, body: 1, shift: 0, shadow: 0.3 },
 };

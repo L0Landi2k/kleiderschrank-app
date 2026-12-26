@@ -209,7 +209,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Studio-Bühne: Modell und Outfit stehen freigestellt vor einer Kulisse (`src/domain/studioScene.ts`: Morgenlicht = Start, Ankleide, Abend, Spiegel,
   Ruhige Wand, „Passend“ nach Look und Uhrzeit, nie der Spiegel; `profile.studioScene`; Bilder `assets/studio/stage/`, Modelle `assets/studio/cut-*.webp`,
   Körperrahmen in `src/services/studio/stage.ts`). Neues Basisbild = auch neue `cut-*`-Datei. `StudioStage` (Kulisse, Schatten), `StageRail` (Kulisse,
-  Shirt drüber/drin, Modell), `ScenePicker`, `CategoryTray` (Plätze + Teile), `LookDone` (Abschluss-Bild nach dem Speichern). Alles auf dem Gerät, ohne KI.
+  Modell), `ScenePicker`, `ModelPicker`, `CategoryTray` (Plätze + Teile, beim Oberteil „Über der Hose | In der Hose“; unter 700 pt Höhe zugeklappt), `LookDone` (Abschluss-Bild nach dem Speichern). Alles auf dem Gerät, ohne KI.
   Abdeckungen in Ebenen tragen Deckkraft 254 (`COVER_ALPHA` in `fitMask.ts`, Stoff immer 255) und werden in `studioCut.ts` zu Löchern: Ebenen nie skalieren
   oder verlustbehaftet speichern. Ältere Ebenen ohne `marked` stellt `canMark`/`enqueueFit` kostenlos neu frei. Persönliches Modell und Anprobe-Foto löst
   `personMatte.ts` vom Grund; klappt das nicht, bleibt der graue Studiogrund ohne Kulissenwahl. `FittedCanvas` zeigt das zusammengelegte Bild und blendet beim Wischen den fertigen Look mit dem Nachbarteil ein (nie die Basiskleidung).

@@ -41,6 +41,8 @@ interface Props {
   tuck?: Tuck | null;
   /** Freigestelltes Modell: Der Studiohintergrund bleibt weg, dahinter liegt die Kulisse. */
   model?: ModelCut | null;
+  /** Figur abdunkeln, damit ihr Licht zur Kulisse passt. */
+  shade?: { color: string; opacity: number };
   /** Meldet das fertig zusammengelegte Outfit (fürs Abschluss-Bild). */
   onLook?: (uri: string | undefined) => void;
 }
@@ -51,7 +53,7 @@ interface Props {
  * daher wirkt jede Kombination wie angezogen – ohne Wartezeit und ohne Kosten.
  * Wischen wechselt das Teil unter dem Finger, Tippen wählt die Kategorie.
  */
-export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onSwipe, neighbors, tuck, model, onLook }: Props) {
+export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onSwipe, neighbors, tuck, model, shade, onLook }: Props) {
   const active = useStudio((s) => s.active);
   const dragX = useSharedValue(0);
   const bottomsLayer = garments.bottoms ? layerOf(garments.bottoms) : undefined;
@@ -185,10 +187,12 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
                 <Image source={{ uri: over.prev }} style={StyleSheet.absoluteFill} contentFit="fill" />
               </Animated.View>
             ) : null}
+            {shade ? <Image source={{ uri: lookUri }} tintColor={shade.color} style={[StyleSheet.absoluteFill, { opacity: shade.opacity }]} contentFit="fill" /> : null}
           </Animated.View>
         ) : null}
         <View style={[StyleSheet.absoluteFill, covered && styles.hidden]} pointerEvents="none">
         <Image source={model?.source ?? base.source} style={StyleSheet.absoluteFill} contentFit="fill" transition={60} accessibilityLabel={t('Studio-Modell')} />
+        {model && shade && stack.length === 0 ? <Image source={model.source} tintColor={shade.color} style={[StyleSheet.absoluteFill, { opacity: shade.opacity }]} contentFit="fill" /> : null}
         {order.map((category) => {
           const g = garments[category];
           const layer = g ? layerOf(g) : undefined;

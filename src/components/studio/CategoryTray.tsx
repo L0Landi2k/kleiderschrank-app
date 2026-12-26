@@ -6,6 +6,7 @@ import { GestureDetector, ScrollView, usePanGesture } from 'react-native-gesture
 import { GarmentImage } from '@/components/GarmentImage';
 import { Txt } from '@/components/ui';
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
+import type { Tuck } from '@/domain/styling';
 import type { Category, Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import { colors, iconSize, radius, spacing, stroke, studioSizes, tones } from '@/theme';
@@ -26,6 +27,10 @@ interface Props extends TrayDragHandlers {
   loading?: boolean;
   /** Kleine Handys: niedrigere Kacheln, damit das Modell Platz behält. */
   compact?: boolean;
+  /** Kleinstes Handy: Teile-Reihe zugeklappt, bis ein Platz angetippt wird. */
+  open?: boolean;
+  /** Oberteil über oder in der Hose; fehlt, wenn es nichts zu stecken gibt. */
+  tuck?: { value: Tuck; skirt: boolean; onChange: (value: Tuck) => void };
   onSelectCategory: (category: Category) => void;
   onPick: (garment: Garment) => void;
   onTakeOff: () => void;
@@ -45,7 +50,7 @@ const SLOTS: readonly { category: Category; label: string }[] = [
 const SLOT_STEP = studioSizes.slot + spacing.sm * 2;
 
 /** Plätze mit dem, was das Modell trägt, darunter die Teile des gewählten Platzes. */
-export function CategoryTray({ active, garments, worn, loading, compact = false, onSelectCategory, onPick, onTakeOff, ...drag }: Props) {
+export function CategoryTray({ active, garments, worn, loading, compact = false, open = true, tuck, onSelectCategory, onPick, onTakeOff, ...drag }: Props) {
   const slotsRef = useRef<ComponentRef<typeof PlainScrollView>>(null);
   const trayRef = useRef<ComponentRef<typeof PlainScrollView>>(null);
   const tile = compact ? studioSizes.tileCompact : studioSizes.tile;
@@ -89,7 +94,8 @@ export function CategoryTray({ active, garments, worn, loading, compact = false,
           );
         })}
       </PlainScrollView>
-      <View style={{ height: tile.height }}>
+      {open ? <View style={[styles.trayRow, { height: tile.height }]}>
+        {active === 'tops' && tuck ? <TuckTile {...tuck} /> : null}
         {garments.length === 0 ? (
           <View style={styles.trayEmpty}>
             <Txt variant="caption" center>
@@ -108,7 +114,7 @@ export function CategoryTray({ active, garments, worn, loading, compact = false,
                 onPress={onTakeOff}
                 style={({ pressed }) => [styles.off, tile, pressed && { opacity: 0.6 }]}>
                 <Ionicons name="close" size={iconSize.sm} color={colors.textMuted} />
-                <Txt variant="caption" center numberOfLines={2} adjustsFontSizeToFit style={styles.offText}>
+                <Txt variant="caption" center numberOfLines={1} adjustsFontSizeToFit style={[styles.offText, compact && styles.offCompact]}>
                   {t('Ausziehen')}
                 </Txt>
               </Pressable>
@@ -118,7 +124,29 @@ export function CategoryTray({ active, garments, worn, loading, compact = false,
             ))}
           </ScrollView>
         )}
-      </View>
+      </View> : null}
+    </View>
+  );
+}
+
+/** Oberteil über oder in der Hose: steht fest neben den Oberteilen, dort sucht man es. */
+function TuckTile({ value, skirt, onChange }: { value: Tuck; skirt: boolean; onChange: (value: Tuck) => void }) {
+  const options = [
+    { id: 'out' as const, label: skirt ? t('Über dem Rock') : t('Über der Hose') },
+    { id: 'in' as const, label: skirt ? t('Im Rock') : t('In der Hose') },
+  ];
+  return (
+    <View style={styles.tuck} accessibilityRole="radiogroup" accessibilityLabel={t('Oberteil tragen')} testID="studio-tuck-toggle">
+      {options.map(({ id, label }) => {
+        const on = id === value;
+        return (
+          <Pressable key={id} testID={`studio-tuck-${id}`} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={() => (on ? undefined : onChange(id))} style={[styles.tuckOption, on && styles.tuckOn]}>
+            <Txt variant="caption" center numberOfLines={2} adjustsFontSizeToFit style={[styles.tuckText, on && { color: colors.onAccent }]}>
+              {label}
+            </Txt>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -190,9 +218,15 @@ const styles = StyleSheet.create({
   slotOn: { borderWidth: stroke.thick, borderStyle: 'solid', borderColor: tones.tryOn.ink, backgroundColor: tones.tryOn.bg },
   slotLabel: { fontSize: 11 },
   slotLabelOn: { color: tones.tryOn.ink, fontWeight: '600' },
+  trayRow: { flexDirection: 'row' },
+  tuck: { width: studioSizes.tuck, marginLeft: spacing.lg, padding: 3, borderRadius: radius.lg, backgroundColor: tones.tryOn.bg },
+  tuckOption: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderRadius: radius.lg - 3 },
+  tuckOn: { backgroundColor: tones.tryOn.ink },
+  tuckText: { lineHeight: 15, fontWeight: '500', color: tones.tryOn.ink },
   trayContent: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   trayEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
-  off: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, borderRadius: radius.lg, borderWidth: stroke.thin, borderStyle: 'dashed', borderColor: colors.borderStrong },
+  off: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xxs, borderRadius: radius.lg, borderWidth: stroke.thin, borderStyle: 'dashed', borderColor: colors.borderStrong },
+  offCompact: { fontSize: 10 },
   offText: { fontSize: 11, lineHeight: 13 },
   item: { borderWidth: stroke.thick, borderColor: 'transparent', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.canvas },
   itemSelected: { borderColor: tones.tryOn.ink, backgroundColor: tones.tryOn.bg },
