@@ -9,15 +9,22 @@ import { ChipGroup, Field, Segmented, TextField } from '@/components/wardrobe/fi
 import { FORMALITY_LABEL } from '@/components/wardrobe/GarmentForm';
 import { KeyboardScroll } from '@/components/wardrobe/KeyboardScroll';
 import { BAG_SIZE_LABEL, OCCASION_INFO } from '@/domain/catalog';
-import { EXCLUDE_PRESETS, OCCASION_ICONS, PREFER_PRESETS, isExcluded, matchesOccasion, normalizeTerm, resolveOccasion } from '@/domain/occasions';
-import { BAG_SIZES, OCCASIONS, type BagSize, type CustomOccasion, type CustomOccasionId, type Occasion } from '@/domain/types';
+import { forWardrobe } from '@/domain/gender';
+import { guessOccasion, looksOneOff, nameFromText, OCCASION_NAME_MAX, OCCASION_TEXT_MAX, shiftFormality } from '@/domain/occasionRead';
+import { EXCLUDE_PRESETS, OCCASION_ICONS, PREFER_PRESETS, isDarkShoe, isExcluded, isMuted, matchesOccasion, normalizeTerm, ONCE_DAYS, resolveOccasion } from '@/domain/occasions';
+import { suggestOutfits } from '@/domain/outfitEngine';
+import { wearableNow } from '@/domain/seasonSwap';
+import { BAG_SIZES, OCCASIONS, type BagSize, type CustomOccasion, type CustomOccasionId, type Garment, type Occasion } from '@/domain/types';
 import { t as tr, tp } from '@/i18n';
+import { readOccasion } from '@/services/ai/readOccasion';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
+import { OutfitCollage } from './OutfitCollage';
+
 type Draft = Omit<CustomOccasion, 'id' | 'createdAt'>;
 
-const EMPTY: Draft = { label: '', hint: '', icon: OCCASION_ICONS[0], formality: [2, 3], formal: false, includes: ['casual'], excludeTerms: [], preferTerms: [], bagSizes: [] };
+const EMPTY: Draft = { label: '', hint: '', icon: OCCASION_ICONS[0], formality: [2, 3], formal: false, includes: ['casual'], excludeTerms: [], preferTerms: [], bagSizes: [], muted: false };
 
 const FORMALITY_OPTIONS = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }));
 const INCLUDE_OPTIONS = OCCASIONS.map((o) => ({ value: o, label: OCCASION_INFO[o].label }));
@@ -93,13 +100,22 @@ function TermField({
   );
 }
 
-/** Eigenen Anlass anlegen oder bearbeiten – mit denselben Angaben, die eingebaute Anlässe haben. */
-export function OccasionEditor({ id }: { id: string | undefined }) {
+/** Höchstens drei Beispiel-Looks aus dem eigenen Schrank. */
+const EXAMPLES = 3;
+
+/** Eigenen Anlass anlegen oder bearbeiten: beschreiben, Beispiele ansehen, speichern. Die Regler liegen unter „Feineinstellung“ – mit denselben Angaben, die eingebaute Anlässe haben. */
+export function OccasionEditor({ id, fromToday }: { id: string | undefined; /** Von „Heute“ geöffnet: nach dem Speichern dort gleich auswählen. */ fromToday?: boolean }) {
   const router = useRouter();
   const hydrated = useWardrobe((s) => s.hydrated);
   const existing = useWardrobe((s) => s.customOccasions.find((o) => o.id === id));
   const garments = useActiveGarments();
+  const prefs = useWardrobe((s) => s.prefs);
+  const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const isNew = !id || id === 'new';
+  const [busy, setBusy] = useState(false);
+  /** Neuer Anlass: Beispiele erst nach der Beschreibung. */
+  const [read, setRead] = useState<'ai' | 'words' | 'none' | null>(null);
+  const [fine, setFine] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   // Bestehenden Anlass übernehmen, sobald der Speicher geladen ist.
   const value: Draft = draft ?? (existing ? { ...EMPTY, ...existing } : EMPTY);
@@ -121,20 +137,59 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
   const [lo, hi] = [Math.min(...value.formality), Math.max(...value.formality)];
   const preview = resolveOccasion('custom_preview', [{ ...value, id: 'custom_preview', createdAt: 0, formality: [lo, hi] }]);
   const tagged = garments.filter((g) => (existing ? g.occasions.includes(existing.id) : false) || matchesOccasion(g, preview));
-  const fitting = tagged.filter((g) => !isExcluded(g, preview));
-  const excludedCount = tagged.length - fitting.length;
-  const canSave = value.label.trim().length > 0;
+  const fitting = tagged.filter((g) => !isExcluded(g, preview) && (!preview.muted || isMuted(g)));
+  const text = value.hint?.trim() ?? '';
+  const canSave = !busy && (value.label.trim().length > 0 || text.length > 0);
+  const showResult = !isNew || read !== null;
+
+  // Beispiele rechnet die Engine auf dem Gerät, dieselben Regeln wie auf „Heute“.
+  const pool = wearableNow(forWardrobe(garments, wardrobeType));
+  const byId = new Map(pool.map((g) => [g.id, g]));
+  const examples = showResult
+    ? suggestOutfits(pool, prefs, { occasion: preview, count: EXAMPLES, bagMode: wardrobeType === 'men' ? 'optional' : 'preferred' }).map((s) => ({
+        key: s.key,
+        items: s.garmentIds.map((g) => byId.get(g)).filter((g): g is Garment => !!g),
+      }))
+    : [];
+  // Ehrlich sein, wenn der Schrank den Anlass nicht hergibt.
+  const off = (items: Garment[]) => {
+    const core = items.filter((g) => ['tops', 'bottoms', 'dresses', 'shoes'].includes(g.category));
+    const mean = core.reduce((a, g) => a + g.formality, 0) / (core.length || 1);
+    return mean < lo - 0.75 || mean > hi + 0.75 || (!!preview.muted && core.some((g) => !isMuted(g)));
+  };
+  const poorFit = showResult && (examples.length === 0 || examples.every((e) => off(e.items)));
+  const noDarkShoes = !!preview.muted && examples.length > 0 && !examples.some((e) => e.items.some(isDarkShoe));
+  const looser = shiftFormality([lo, hi], -1);
+  const smarter = shiftFormality([lo, hi], 1);
+  const facts = [
+    lo === hi ? FORMALITY_LABEL[lo] : tr('{from} bis {to}', { from: FORMALITY_LABEL[lo], to: FORMALITY_LABEL[hi] }),
+    value.muted ? tr('gedeckte Farben') : '',
+    value.excludeTerms.length ? tr('ohne {terms}', { terms: value.excludeTerms.slice(0, 3).join(', ') }) : '',
+  ].filter(Boolean);
+
+  const describe = async () => {
+    if (!text || busy) return;
+    setBusy(true);
+    const result = await readOccasion(text);
+    setBusy(false);
+    setRead(result.source);
+    // Beim Bearbeiten bleibt der gewählte Name, nur die Regeln ändern sich.
+    setDraft({ ...value, ...result.rules, label: isNew ? result.rules.label : value.label, once: isNew ? looksOneOff(text) : value.once, hint: value.hint });
+  };
 
   const save = () => {
     if (!canSave) return;
-    useWardrobe.getState().saveOccasion({
+    const saved = useWardrobe.getState().saveOccasion({
       ...value,
       id: existing?.id,
-      label: value.label.trim(),
+      // Ohne „Outfits zeigen“ gespeichert: Die Wortliste versteht den Text trotzdem.
+      ...(isNew && read === null && !fine ? { ...guessOccasion(text).rules, once: looksOneOff(text) } : {}),
+      label: value.label.trim() || nameFromText(text),
       hint: value.hint?.trim() || undefined,
-      formality: [lo, hi],
+      ...(isNew && read === null && !fine ? {} : { formality: [lo, hi] as [number, number] }),
     });
-    back();
+    if (fromToday) router.dismissTo({ pathname: '/(tabs)/today', params: { occasion: saved.id } });
+    else back();
   };
 
   const remove = async () => {
@@ -165,109 +220,187 @@ export function OccasionEditor({ id }: { id: string | undefined }) {
           <View style={styles.footer}>
             <View style={styles.footerRow}>
               <Txt variant="caption" style={{ flex: 1 }} testID="occasion-preview">
-                {tp(fitting.length, '1 Teil passt', '{count} Teile passen')}
-                {excludedCount ? ` · ${tr('{excludedCount} ausgeschlossen', { excludedCount })}` : ''}
+                {showResult || fine ? tp(fitting.length, '1 Teil kommt infrage', '{count} Teile kommen infrage') : ''}
               </Txt>
               <Button testID="occasion-save" label={tr('Speichern')} onPress={save} disabled={!canSave} style={styles.save} />
             </View>
           </View>
         }>
-        <Field label={tr('Name')}>
+        <Field label={tr('Was hast du vor?')}>
           <TextField
-            testID="occasion-name"
-            accessibilityLabel={tr('Name des Anlasses')}
-            value={value.label}
-            onChangeText={(label) => set({ label })}
-            placeholder={tr('z. B. Brunch mit der Familie')}
-            returnKeyType="done"
-            maxLength={28}
-          />
-        </Field>
-
-        <Field label={tr('Beschreibung')} hint={tr('optional')}>
-          <TextField
-            testID="occasion-hint"
-            accessibilityLabel={tr('Beschreibung')}
+            testID="occasion-text"
+            accessibilityLabel={tr('Was hast du vor?')}
             value={value.hint ?? ''}
             onChangeText={(hint) => set({ hint })}
-            placeholder={tr('z. B. Locker, aber gepflegt')}
-            returnKeyType="done"
-            maxLength={40}
+            placeholder={tr('z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif')}
+            multiline
+            maxLength={OCCASION_TEXT_MAX}
+          />
+          <Button
+            testID="occasion-describe"
+            variant={showResult ? 'secondary' : 'primary'}
+            icon="sparkles-outline"
+            label={showResult ? tr('Neu vorschlagen') : tr('Outfits zeigen')}
+            loading={busy}
+            disabled={!text}
+            onPress={() => void describe()}
           />
         </Field>
 
-        <Field label={tr('Symbol')}>
-          <View style={styles.icons}>
-            {OCCASION_ICONS.map((icon) => {
-              const active = value.icon === icon;
-              return (
-                <Pressable
-                  key={icon}
-                  testID={`occasion-icon-${icon}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={tr('Symbol {name}', { name: icon.replace('-outline', '') })}
-                  accessibilityState={{ selected: active }}
-                  onPress={() => set({ icon })}
-                  style={[styles.icon, active && styles.iconActive]}>
-                  <Ionicons name={icon as IconName} size={20} color={active ? colors.onAccent : colors.text} />
-                </Pressable>
-              );
-            })}
-          </View>
-        </Field>
+        {showResult ? (
+          <>
+            <Field label={tr('Name')}>
+              <TextField
+                testID="occasion-name"
+                accessibilityLabel={tr('Name des Anlasses')}
+                value={value.label}
+                onChangeText={(label) => set({ label })}
+                placeholder={tr('z. B. Brunch mit der Familie')}
+                returnKeyType="done"
+                maxLength={OCCASION_NAME_MAX}
+              />
+            </Field>
 
-        <Field label={tr('Wie schick?')} hint={lo === hi ? FORMALITY_LABEL[lo] : tr('{from} bis {to}', { from: FORMALITY_LABEL[lo], to: FORMALITY_LABEL[hi] })}>
-          <Txt variant="caption">{tr('Mindestens')}</Txt>
-          <Segmented testIDPrefix="occasion-formality-min" options={FORMALITY_OPTIONS} value={lo} onChange={(n) => set({ formality: [n, Math.max(n, hi)] })} />
-          <Txt variant="caption">{tr('Höchstens')}</Txt>
-          <Segmented testIDPrefix="occasion-formality-max" options={FORMALITY_OPTIONS} value={hi} onChange={(n) => set({ formality: [Math.min(lo, n), n] })} />
-          <View style={styles.scale}>
-            <Txt variant="caption">{tr('lässig')}</Txt>
-            <Txt variant="caption">{tr('formell')}</Txt>
-          </View>
-        </Field>
+            <Field label={tr('So würde ich dich anziehen')}>
+              <Txt variant="small" testID="occasion-facts">
+                {facts.join(' · ')}
+              </Txt>
+              {examples.length ? (
+                <View style={styles.examples} testID="occasion-examples">
+                  {examples.map((e) => (
+                    <OutfitCollage key={e.key} garments={e.items} aspect={0.68} style={styles.example} />
+                  ))}
+                </View>
+              ) : null}
+              {read === 'none' ? (
+                <Txt variant="small" testID="occasion-unknown">
+                  {tr('Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.')}
+                </Txt>
+              ) : noDarkShoes ? (
+                <Txt variant="small" testID="occasion-dark-shoes">
+                  {tr('Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.')}
+                </Txt>
+              ) : poorFit ? (
+                <Txt variant="small" testID="occasion-poor-fit">
+                  {tr('Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.')}
+                </Txt>
+              ) : null}
+              <View style={styles.shift}>
+                <Button testID="occasion-looser" variant="secondary" small label={tr('Lockerer')} disabled={!looser} onPress={() => looser && set({ formality: looser })} style={styles.flex} />
+                <Button testID="occasion-smarter" variant="secondary" small label={tr('Schicker')} disabled={!smarter} onPress={() => smarter && set({ formality: smarter })} style={styles.flex} />
+              </View>
+            </Field>
 
-        <Field label={tr('Passt wie')} hint={tr('Teile dieser Anlässe passen automatisch')}>
-          <ChipGroup<Occasion> testIDPrefix="occasion-include" options={INCLUDE_OPTIONS} selected={value.includes} onToggle={(o) => set({ includes: toggle(value.includes, o) })} />
-        </Field>
+            <Field label={tr('Wie oft brauchst du das?')}>
+              <Segmented
+                testIDPrefix="occasion-once"
+                options={[
+                  { value: 'once', label: tr('Nur dieses Mal') },
+                  { value: 'keep', label: tr('Behalten') },
+                ]}
+                value={value.once ? 'once' : 'keep'}
+                onChange={(v) => set({ once: v === 'once' })}
+              />
+              {value.once ? <Txt variant="caption">{tr('Verschwindet nach dem Tragen, spätestens nach {days} Tagen.', { days: ONCE_DAYS })}</Txt> : null}
+            </Field>
+          </>
+        ) : null}
 
-        <TermField
-          label={tr('Nicht dabei')}
-          hint={tr('wird nie vorgeschlagen')}
-          value={value.excludeTerms}
-          presets={EXCLUDE_PRESETS}
-          placeholder={tr('Eigener Ausschluss, z. B. Cap')}
-          testIDPrefix="occasion-exclude"
-          onChange={(excludeTerms) => set({ excludeTerms })}
-        />
+        <Pressable
+          testID="occasion-fine"
+          accessibilityRole="button"
+          accessibilityState={{ expanded: fine }}
+          onPress={() => setFine(!fine)}
+          style={({ pressed }) => [styles.fine, pressed && { opacity: 0.6 }]}>
+          <Txt variant="label" style={styles.flex}>
+            {tr('Feineinstellung')}
+          </Txt>
+          <Ionicons name={fine ? 'chevron-up' : 'chevron-down'} size={18} color={colors.text} />
+        </Pressable>
 
-        <TermField
-          label={tr('Am liebsten')}
-          hint={tr('wird bevorzugt')}
-          value={value.preferTerms}
-          presets={PREFER_PRESETS}
-          placeholder={tr('Eigener Wunsch, z. B. Leinen')}
-          testIDPrefix="occasion-prefer"
-          onChange={(preferTerms) => set({ preferTerms })}
-        />
+        {fine ? (
+          <>
+            <Field label={tr('Symbol')}>
+              <View style={styles.icons}>
+                {OCCASION_ICONS.map((icon) => {
+                  const active = value.icon === icon;
+                  return (
+                    <Pressable
+                      key={icon}
+                      testID={`occasion-icon-${icon}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={tr('Symbol {name}', { name: icon.replace('-outline', '') })}
+                      accessibilityState={{ selected: active }}
+                      onPress={() => set({ icon })}
+                      style={[styles.icon, active && styles.iconActive]}>
+                      <Ionicons name={icon as IconName} size={20} color={active ? colors.onAccent : colors.text} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </Field>
 
-        <Field label={tr('Tasche')} hint={value.bagSizes?.length ? tr('nur diese Größen') : tr('jede Größe')}>
-          <ChipGroup<BagSize>
-            testIDPrefix="occasion-bag"
-            options={BAG_OPTIONS}
-            selected={value.bagSizes ?? []}
-            onToggle={(b) => set({ bagSizes: toggle(value.bagSizes ?? [], b) })}
-          />
-        </Field>
+            <Field label={tr('Wie schick?')} hint={lo === hi ? FORMALITY_LABEL[lo] : tr('{from} bis {to}', { from: FORMALITY_LABEL[lo], to: FORMALITY_LABEL[hi] })}>
+              <Txt variant="caption">{tr('Mindestens')}</Txt>
+              <Segmented testIDPrefix="occasion-formality-min" options={FORMALITY_OPTIONS} value={lo} onChange={(n) => set({ formality: [n, Math.max(n, hi)] })} />
+              <Txt variant="caption">{tr('Höchstens')}</Txt>
+              <Segmented testIDPrefix="occasion-formality-max" options={FORMALITY_OPTIONS} value={hi} onChange={(n) => set({ formality: [Math.min(lo, n), n] })} />
+              <View style={styles.scale}>
+                <Txt variant="caption">{tr('lässig')}</Txt>
+                <Txt variant="caption">{tr('formell')}</Txt>
+              </View>
+            </Field>
 
-        <Divider />
-        <ToggleRow
-          testID="occasion-formal"
-          label={tr('Strenge Farbregeln')}
-          hint={tr('Wie bei Business und Festlich, z. B. kein Braun zu Schwarz')}
-          value={!!value.formal}
-          onChange={(formal) => set({ formal })}
-        />
+            <Field label={tr('Passt wie')} hint={tr('Teile dieser Anlässe passen automatisch')}>
+              <ChipGroup<Occasion> testIDPrefix="occasion-include" options={INCLUDE_OPTIONS} selected={value.includes} onToggle={(o) => set({ includes: toggle(value.includes, o) })} />
+            </Field>
+
+            <TermField
+              label={tr('Nicht dabei')}
+              hint={tr('wird nie vorgeschlagen')}
+              value={value.excludeTerms}
+              presets={EXCLUDE_PRESETS}
+              placeholder={tr('Eigener Ausschluss, z. B. Cap')}
+              testIDPrefix="occasion-exclude"
+              onChange={(excludeTerms) => set({ excludeTerms })}
+            />
+
+            <TermField
+              label={tr('Am liebsten')}
+              hint={tr('wird bevorzugt')}
+              value={value.preferTerms}
+              presets={PREFER_PRESETS}
+              placeholder={tr('Eigener Wunsch, z. B. Leinen')}
+              testIDPrefix="occasion-prefer"
+              onChange={(preferTerms) => set({ preferTerms })}
+            />
+
+            <Field label={tr('Tasche')} hint={value.bagSizes?.length ? tr('nur diese Größen') : tr('jede Größe')}>
+              <ChipGroup<BagSize>
+                testIDPrefix="occasion-bag"
+                options={BAG_OPTIONS}
+                selected={value.bagSizes ?? []}
+                onToggle={(b) => set({ bagSizes: toggle(value.bagSizes ?? [], b) })}
+              />
+            </Field>
+
+            <Divider />
+            <ToggleRow
+              testID="occasion-muted"
+              label={tr('Gedeckte Farben')}
+              hint={tr('Nur Schwarz, Grau, Navy und Weiß, nichts Buntes')}
+              value={!!value.muted}
+              onChange={(muted) => set({ muted })}
+            />
+            <ToggleRow
+              testID="occasion-formal"
+              label={tr('Strenge Farbregeln')}
+              hint={tr('Wie bei Business und Festlich, z. B. kein Braun zu Schwarz')}
+              value={!!value.formal}
+              onChange={(formal) => set({ formal })}
+            />
+          </>
+        ) : null}
 
         {existing ? <Button testID="occasion-delete" variant="danger" label={tr('Anlass löschen')} icon="trash-outline" onPress={remove} /> : null}
       </KeyboardScroll>
@@ -280,6 +413,11 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44 },
   content: { padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  examples: { flexDirection: 'row', gap: spacing.sm },
+  example: { flex: 1, borderRadius: radius.lg, overflow: 'hidden' },
+  shift: { flexDirection: 'row', gap: spacing.sm },
+  flex: { flex: 1 },
+  fine: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   icons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   icon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   iconActive: { backgroundColor: colors.accent },

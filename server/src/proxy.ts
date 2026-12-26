@@ -1,4 +1,5 @@
 import { FIT_CHECK_MAX_TOKENS, FIT_CHECK_MODEL } from '../../src/domain/fitCheck';
+import { OCCASION_READ_MAX_BODY_BYTES, OCCASION_READ_MAX_TOKENS, OCCASION_READ_MODEL } from '../../src/domain/occasionRead';
 import { STYLE_CHAT_MAX_TOKENS, STYLE_CHAT_MODEL } from '../../src/domain/styleChat';
 import { TRIP_READ_MAX_TOKENS, TRIP_READ_MODEL } from '../../src/domain/tripShare';
 import { USAGE_KINDS, claudeCostUsd, imageCost, type ClaudeUsage, type GeminiUsage, type UsageKind } from '../../src/domain/costs';
@@ -27,7 +28,7 @@ function kindOf(request: Request): { kind: UsageKind; ref: string | null } {
 }
 
 /** Arten, die die App über Claude bzw. die Bildmodelle abruft (Neupreis und Bestellmails laufen nur im Server). */
-const CLAUDE_KINDS: readonly UsageKind[] = ['garment-analysis', 'studio-check', 'shop-check', 'body-anchors', 'style-chat', 'photo-detect', 'fit-check', 'trip-read'];
+const CLAUDE_KINDS: readonly UsageKind[] = ['garment-analysis', 'studio-check', 'shop-check', 'body-anchors', 'style-chat', 'photo-detect', 'fit-check', 'trip-read', 'occasion-read'];
 const GEMINI_KINDS: readonly UsageKind[] = ['shop-photo', 'try-on', 'avatar', 'avatar-back', 'garment-fit', 'garment-extract'];
 
 /** Kostenschutz zuerst (Bremse, Deckel), dann das Kontingent; scheitert das Kontingent, Reservierung zurück. */
@@ -75,7 +76,7 @@ export async function proxyClaude(request: Request, env: Env, user: User, ctx: E
   const { kind, ref } = kindOf(request);
   if (!CLAUDE_KINDS.includes(kind)) throw new HttpError(400, 'invalid_request_error', 'Art passt nicht zum Modell.');
   const chat = kind === 'style-chat';
-  const { raw, body } = await readJson<{ model?: string; stream?: boolean; max_tokens?: number }>(request, chat ? STYLE_CHAT_MAX_BODY_BYTES : MAX_BODY_BYTES);
+  const { raw, body } = await readJson<{ model?: string; stream?: boolean; max_tokens?: number }>(request, chat ? STYLE_CHAT_MAX_BODY_BYTES : kind === 'occasion-read' ? OCCASION_READ_MAX_BODY_BYTES : MAX_BODY_BYTES);
   if (!body || typeof body !== 'object' || !body.model || !CLAUDE_MODELS.has(body.model)) {
     throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
   }
@@ -91,6 +92,10 @@ export async function proxyClaude(request: Request, env: Env, user: User, ctx: E
   }
   // Buchung lesen: festes kleines Modell, kurze Antwort (ca. 0,3 ct je Screenshot).
   if (kind === 'trip-read' && (body.model !== TRIP_READ_MODEL || (body.max_tokens ?? 0) > TRIP_READ_MAX_TOKENS)) {
+    throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
+  }
+  // Eigenen Anlass verstehen: festes kleines Modell, nur ein kurzer Text (ca. 0,3 ct).
+  if (kind === 'occasion-read' && (body.model !== OCCASION_READ_MODEL || (body.max_tokens ?? 0) > OCCASION_READ_MAX_TOKENS)) {
     throw new HttpError(400, 'invalid_request_error', 'Anfrage nicht erlaubt.');
   }
   const { spend, release } = await begin(request, env, user, kind, ref, estimate, ctx);
