@@ -13,10 +13,13 @@ import { Badge, ColorDot, Txt } from './ui';
 /** Produktkarte im Stil eines Mode-Onlineshops. */
 export const ProductCard = memo(function ProductCard({
   garment,
+  inLaundry,
   onPress,
   onToggleFavorite,
 }: {
   garment: Garment;
+  /** Gerade in der Wäsche (`laundry.ts`): kleiner Tropfen auf dem Bild. */
+  inLaundry?: boolean;
   onPress?: () => void;
   onToggleFavorite?: () => void;
 }) {
@@ -24,12 +27,17 @@ export const ProductCard = memo(function ProductCard({
     <Pressable
       testID={`garment-card-${garment.id}`}
       accessibilityRole="button"
-      accessibilityLabel={garment.needsReview ? t('{name}, neu, noch nicht geprüft', { name: garment.name }) : garment.name}
+      accessibilityLabel={garment.needsReview ? t('{name}, neu, noch nicht geprüft', { name: garment.name }) : inLaundry ? t('{name}, in der Wäsche', { name: garment.name }) : garment.name}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
       <View>
         <GarmentImage garment={garment} style={styles.image} />
         {garment.needsReview ? <Badge testID={`garment-new-${garment.id}`} label={t('Neu')} tone="highlight" style={styles.badge} /> : null}
+        {inLaundry ? (
+          <View testID={`garment-laundry-${garment.id}`} style={styles.laundry}>
+            <Ionicons name="water-outline" size={15} color={colors.textMuted} />
+          </View>
+        ) : null}
         {onToggleFavorite ? (
           <Pressable
             accessibilityRole="button"
@@ -70,6 +78,17 @@ const styles = StyleSheet.create({
   card: { flex: 1 },
   image: { borderRadius: radius.xs },
   badge: { position: 'absolute', left: spacing.sm, top: spacing.sm },
+  laundry: {
+    position: 'absolute',
+    left: spacing.sm,
+    bottom: spacing.sm,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.bg,
+  },
   heart: {
     position: 'absolute',
     right: spacing.sm,

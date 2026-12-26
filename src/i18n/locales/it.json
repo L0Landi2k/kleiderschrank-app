@@ -3394,5 +3394,27 @@
  "{name} ist eingepackt und eingeplant.": "{name} è in valigia e in programma.",
  "{name} ist eingepackt.": "{name} è in valigia.",
  "Mütze": "Berretto",
- "Schal": "Sciarpa"
+ "Schal": "Sciarpa",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} capo è in lavatrice",
+  "other": "{count} capi sono in lavatrice"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Forse ancora in lavatrice: {names}",
+ "Ab morgen in der Wäsche: {names}": "In lavatrice da domani: {names}",
+ "Gerade in der Wäsche?": "È in lavatrice?",
+ "„{name}“ ist in der Wäsche": "“{name}” è in lavatrice",
+ "In der Wäsche. Wieder da ab {date}.": "In lavatrice. Di nuovo disponibile da {date}.",
+ "Ist wieder sauber": "È di nuovo pulito",
+ "In die Wäsche": "Metti in lavatrice",
+ "Ladenhüter, Wäsche und Aussortiertes": "Capi dimenticati, bucato e scartati",
+ "Wäsche": "Bucato",
+ "Alles sauber": "Tutto pulito",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "I capi che segni come indossati e che vanno lavati aspettano qui qualche giorno prima di essere proposti di nuovo.",
+ "Alles wieder sauber": "Tutto di nuovo pulito",
+ "Wieder da ab {date}": "Di nuovo disponibile da {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "Per questo tempo camicie, t-shirt e vestiti riposano dopo l'uso, pantaloni e maglieria solo dopo più volte.",
+ "Ich wasche etwa alle": "Faccio il bucato circa ogni",
+ "{days} Tage": "{days} giorni",
+ "{name} ({count}× getragen)": "{name} (indossato {count}×)",
+ "{name}, in der Wäsche": "{name}, in lavatrice"
 }

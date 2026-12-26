@@ -3664,5 +3664,29 @@
  "{name} ist eingepackt und eingeplant.": "Spakowano i zaplanowano: {name}.",
  "{name} ist eingepackt.": "Spakowano: {name}.",
  "Mütze": "Czapka",
- "Schal": "Szalik"
+ "Schal": "Szalik",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} rzecz jest w praniu",
+  "few": "{count} rzeczy są w praniu",
+  "many": "{count} rzeczy jest w praniu",
+  "other": "{count} rzeczy jest w praniu"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Może jeszcze w praniu: {names}",
+ "Ab morgen in der Wäsche: {names}": "Od jutra w praniu: {names}",
+ "Gerade in der Wäsche?": "Teraz w praniu?",
+ "„{name}“ ist in der Wäsche": "„{name}” jest w praniu",
+ "In der Wäsche. Wieder da ab {date}.": "W praniu. Wróci: {date}.",
+ "Ist wieder sauber": "Już czyste",
+ "In die Wäsche": "Do prania",
+ "Ladenhüter, Wäsche und Aussortiertes": "Nienoszone, pranie i odłożone",
+ "Wäsche": "Pranie",
+ "Alles sauber": "Wszystko czyste",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Rzeczy oznaczone jako noszone, które wymagają prania, czekają tu kilka dni, zanim znów pojawią się w propozycjach.",
+ "Alles wieder sauber": "Wszystko znów czyste",
+ "Wieder da ab {date}": "Wróci: {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "Tyle przerwy mają koszule, T-shirty i sukienki po noszeniu, spodnie i dzianiny dopiero po kilku razach.",
+ "Ich wasche etwa alle": "Piorę mniej więcej co",
+ "{days} Tage": "{days} dni",
+ "{name} ({count}× getragen)": "{name} (noszone {count}×)",
+ "{name}, in der Wäsche": "{name}, w praniu"
 }

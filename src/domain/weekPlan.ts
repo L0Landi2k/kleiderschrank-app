@@ -1,6 +1,7 @@
 import { outfitKey, suggestOutfits, type SuggestOptions } from './outfitEngine';
+import { laundryOn } from './laundry';
 import type { OccasionRule } from './occasions';
-import type { Category, CustomOccasion, Garment, OccasionId, StylePrefs } from './types';
+import type { Category, CustomOccasion, Garment, OccasionId, StylePrefs, WearEntry } from './types';
 
 /**
  * Woche vorausplanen: je Tag ein Outfit aus dem eigenen Schrank, mit Wetter und Anlass des Tages.
@@ -22,6 +23,9 @@ export interface WeekPlanOptions {
   bagMode?: SuggestOptions['bagMode'];
   lastSuggested?: SuggestOptions['lastSuggested'];
   seed?: number;
+  /** Getragenes (Trage-Log): Was in der Wäsche ist, wird nicht verplant. */
+  laundryDays?: number;
+  worn?: readonly Pick<WearEntry, 'date' | 'garmentIds'>[];
 }
 
 /** Gewicht einer Wiederholung je Kategorie: ein zweites Mal dasselbe Oberteil fällt mehr auf als dieselbe Jeans. */
@@ -61,6 +65,7 @@ function pickDay(
     excludeKeys: [...(opts.excludeKeys ?? [])],
     seed: opts.seed,
     count: 20,
+    unavailableIds: new Set(laundryOn(garments, opts.worn ?? [], day.date, opts.laundryDays).keys()),
   });
   if (!list.length) return undefined;
   // Liste ist nach Bewertung sortiert: das erste mit minimaler Überschneidung nehmen.
@@ -92,7 +97,9 @@ export function planWeek(garments: Garment[], prefs: StylePrefs, days: readonly 
   }
   days.forEach((d, i) => {
     if (d.keep?.length) return;
-    const ids = pickDay(garments, prefs, d, used, byId, { ...opts, excludeKeys: usedKeys, seed: (opts.seed ?? 1) * 31 + i });
+    // Die schon verplanten Tage der Woche zählen wie getragen.
+    const worn = [...(opts.worn ?? []), ...Object.entries(result).map(([date, garmentIds]) => ({ date, garmentIds }))];
+    const ids = pickDay(garments, prefs, d, used, byId, { ...opts, worn, excludeKeys: usedKeys, seed: (opts.seed ?? 1) * 31 + i });
     if (!ids) return;
     result[d.date] = ids;
     for (const id of mainIds(ids, byId)) used.add(id);

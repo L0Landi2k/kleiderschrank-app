@@ -249,6 +249,10 @@ export interface Garment {
   wearCount: number;
   /** ISO-Datum (YYYY-MM-DD) des letzten Tragens. */
   lastWornAt?: string;
+  /** „Ist wieder sauber“ (YYYY-MM-DD): Alles, was bis zu diesem Tag getragen wurde, zählt nicht mehr für die Wäsche. */
+  cleanAt?: string;
+  /** „In die Wäsche“ selbst gemeldet (YYYY-MM-DD). Siehe `laundry.ts`. */
+  laundryAt?: string;
   /** true, wenn das Teil aus dem Demo-Kleiderschrank stammt. */
   demo?: boolean;
   /**
@@ -416,6 +420,8 @@ export interface Profile {
   tourSeen?: boolean;
   /** Antworten des Stil-Quiz (beim Wiederholen werden die alten Startwerte ersetzt). */
   styleQuiz?: StyleQuizAnswers;
+  /** Waschrhythmus in Tagen: so lange pausiert Getragenes in Vorschlägen (Standard `LAUNDRY_DAYS`). */
+  laundryDays?: number;
   /** Hinweis auf das Stil-Quiz unter „Heute“ weggeklickt. */
   styleQuizDismissed?: boolean;
   /** Zuletzt beantwortete Saisonwechsel-Nachfrage (Kennung wie „2026-winter“). */

@@ -1,6 +1,7 @@
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { newId } from '@/domain/id';
+import { laundryOn, packablePool, wornOrPlanned } from '@/domain/laundry';
 import { outfitKey } from '@/domain/outfitEngine';
 import { planFor } from '@/domain/planning';
 import { activeGarments } from '@/domain/rotation';
@@ -43,6 +44,8 @@ function context(
   trip?: Trip,
   /** Gerade gewähltes Teil: darf auch von außerhalb des Schrank-Typs kommen. */
   chosen?: string,
+  /** Abreisetag, solange es die Reise noch nicht gibt. */
+  start: string | undefined = trip?.start,
 ): {
   pool: Garment[];
   prefs: StylePrefs;
@@ -54,9 +57,13 @@ function context(
   const suggested = forWardrobe(active, type);
   // Selbst Gewähltes gehört dazu, auch wenn die App es von sich aus nicht vorschlagen würde.
   const own = new Set([...(trip ? tripPieces(trip) : []), ...(chosen ? [chosen] : [])]);
+  // Was am Abreisetag noch in der Wäsche ist, schlägt die App nicht vor; schon Eingepacktes und Gewähltes bleibt.
+  const clean = start
+    ? packablePool(suggested, laundryOn(suggested, wornOrPlanned(s.wearLog, s.planned, isoDate()), start, s.profile.laundryDays), own)
+    : suggested;
   const known = new Set(suggested.map((g) => g.id));
   return {
-    pool: [...suggested, ...active.filter((g) => own.has(g.id) && !known.has(g.id))],
+    pool: [...clean, ...active.filter((g) => own.has(g.id) && !known.has(g.id))],
     prefs: s.prefs,
     // Wie auf „Heute“: Damen und Individuell mit Tasche, Herren nur, wenn sie zum Anlass passt.
     opts: {
@@ -136,7 +143,7 @@ export async function createTrip(input: {
     kinds: input.kinds?.length ? input.kinds : undefined,
     ...(stops ? { stops } : {}),
   };
-  const { pool, prefs, opts } = context();
+  const { pool, prefs, opts } = context(undefined, undefined, input.start);
   const trip = fillTrip(base, pool, prefs, opts);
   useTrips.getState().saveTrip(trip);
   return trip;
@@ -329,7 +336,7 @@ export function adoptTripPlans(trip: Trip): number {
 
 /** Vorschläge „Für alle Fälle“ für eine Reise (aus dem Schrank, passend zum Schrank-Typ). */
 export function tripReserve(trip: Trip): ReserveSuggestion[] {
-  const { pool, prefs } = context();
+  const { pool, prefs } = context(undefined, undefined, trip.start);
   return reserveSuggestions(trip, pool, isoDate(), prefs);
 }
 

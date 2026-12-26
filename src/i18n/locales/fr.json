@@ -3394,5 +3394,27 @@
  "{name} ist eingepackt und eingeplant.": "{name} est dans la valise et prévu.",
  "{name} ist eingepackt.": "{name} est dans la valise.",
  "Mütze": "Bonnet",
- "Schal": "Écharpe"
+ "Schal": "Écharpe",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} pièce est au lavage",
+  "other": "{count} pièces sont au lavage"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Peut-être encore au lavage : {names}",
+ "Ab morgen in der Wäsche: {names}": "Au lavage dès demain : {names}",
+ "Gerade in der Wäsche?": "Au lavage en ce moment ?",
+ "„{name}“ ist in der Wäsche": "« {name} » est au lavage",
+ "In der Wäsche. Wieder da ab {date}.": "Au lavage. De retour à partir du {date}.",
+ "Ist wieder sauber": "De nouveau propre",
+ "In die Wäsche": "Mettre au lavage",
+ "Ladenhüter, Wäsche und Aussortiertes": "Pièces oubliées, au lavage et retirées",
+ "Wäsche": "Lavage",
+ "Alles sauber": "Tout est propre",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Les pièces que tu marques comme portées et qui doivent être lavées attendent ici quelques jours avant d'être proposées à nouveau.",
+ "Alles wieder sauber": "Tout est de nouveau propre",
+ "Wieder da ab {date}": "De retour à partir du {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "Chemises, t-shirts et robes font une pause de cette durée après avoir été portés, pantalons et mailles seulement après plusieurs fois.",
+ "Ich wasche etwa alle": "Je fais une lessive environ tous les",
+ "{days} Tage": "{days} jours",
+ "{name} ({count}× getragen)": "{name} (portée {count}×)",
+ "{name}, in der Wäsche": "{name}, au lavage"
 }

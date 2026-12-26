@@ -3394,5 +3394,27 @@
  "{name} ist eingepackt und eingeplant.": "{name} is ingepakt en ingepland.",
  "{name} ist eingepackt.": "{name} is ingepakt.",
  "Mütze": "Muts",
- "Schal": "Sjaal"
+ "Schal": "Sjaal",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} item zit in de was",
+  "other": "{count} items zitten in de was"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Misschien nog in de was: {names}",
+ "Ab morgen in der Wäsche: {names}": "Vanaf morgen in de was: {names}",
+ "Gerade in der Wäsche?": "Nu in de was?",
+ "„{name}“ ist in der Wäsche": "“{name}” zit in de was",
+ "In der Wäsche. Wieder da ab {date}.": "In de was. Weer beschikbaar vanaf {date}.",
+ "Ist wieder sauber": "Is weer schoon",
+ "In die Wäsche": "In de was doen",
+ "Ladenhüter, Wäsche und Aussortiertes": "Kastslapers, was en opgeruimde items",
+ "Wäsche": "Was",
+ "Alles sauber": "Alles schoon",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Items die je als gedragen markeert en die gewassen worden, wachten hier een paar dagen voordat ze weer worden voorgesteld.",
+ "Alles wieder sauber": "Alles weer schoon",
+ "Wieder da ab {date}": "Weer beschikbaar vanaf {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "Zo lang pauzeren overhemden, shirts en jurken na het dragen, broeken en breigoed pas na meerdere keren.",
+ "Ich wasche etwa alle": "Ik was ongeveer elke",
+ "{days} Tage": "{days} dagen",
+ "{name} ({count}× getragen)": "{name} ({count}× gedragen)",
+ "{name}, in der Wäsche": "{name}, in de was"
 }

@@ -15,14 +15,14 @@ export type Tuck = 'in' | 'out';
 type StyleFields = Pick<Garment, 'category' | 'subcategory' | 'name' | 'formality' | 'material' | 'fit'> & Partial<Pick<Garment, 'tuck'>>;
 
 // Deutsch plus die gängigen Wörter der anderen App-Sprachen (Art und Name stehen in der App-Sprache).
-const KNIT = /pullover|pulli|strick|sweat|hoodie|kapuzen|cardigan|jacke|weste|sweater|jumper|knit|pull\b|maglion|jersey de punto|trui|sweter|kazak|suéter|camisola/i;
+export const KNIT = /pullover|pulli|strick|sweat|hoodie|kapuzen|cardigan|jacke|weste|sweater|jumper|knit|pull\b|maglion|jersey de punto|trui|sweter|kazak|suéter|camisola/i;
 const CROPPED = /crop|bauchfrei|kurz geschnitten|cropped/i;
 const STRAIGHT_HEM = /overshirt|hemdjacke|bowling|resort|hawaii|cuban|kubakragen|camp collar|reverskragen|shacket|kurzarm.?hemd|short.?sleeve shirt/i;
 const SHIRT = /hemd|bluse|shirt|oxford|button|camicia|camisa|chemise|overhemd|koszula|gömlek/i;
 const TEE = /t-?shirt|tee\b|top\b|tanktop|träger|polo|longsleeve|body\b/i;
 const SHORTS = /shorts|bermuda|kurze hose|pantaloncini|pantalones cortos|korte broek|szorty|şort|calções|calcoes/i;
 const SPORTY = /jogg|sweatpant|track|trainingshose|leggings|radler|cargo/i;
-const BLAZER = /blazer|sakko|anzugjacke|suit jacket|veste de costume|chaqueta de traje|giacca|colbert|marynarka|ceket/i;
+export const BLAZER = /blazer|sakko|anzugjacke|suit jacket|veste de costume|chaqueta de traje|giacca|colbert|marynarka|ceket/i;
 const LINEN = /leinen|linen|lin\b|lino|linnen|len\b|keten|linho/i;
 
 const text = (g: Pick<Garment, 'subcategory' | 'name'>) => `${g.subcategory} ${g.name}`;

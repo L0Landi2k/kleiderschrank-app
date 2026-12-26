@@ -3394,5 +3394,27 @@
  "{name} ist eingepackt und eingeplant.": "{name} está en la maleta y en el plan.",
  "{name} ist eingepackt.": "{name} está en la maleta.",
  "Mütze": "Gorro",
- "Schal": "Bufanda"
+ "Schal": "Bufanda",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} prenda está en la colada",
+  "other": "{count} prendas están en la colada"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Quizá siga en la colada: {names}",
+ "Ab morgen in der Wäsche: {names}": "En la colada desde mañana: {names}",
+ "Gerade in der Wäsche?": "¿Está en la colada?",
+ "„{name}“ ist in der Wäsche": "«{name}» está en la colada",
+ "In der Wäsche. Wieder da ab {date}.": "En la colada. Disponible desde el {date}.",
+ "Ist wieder sauber": "Ya está limpia",
+ "In die Wäsche": "Echar a la colada",
+ "Ladenhüter, Wäsche und Aussortiertes": "Prendas olvidadas, colada y descartadas",
+ "Wäsche": "Colada",
+ "Alles sauber": "Todo limpio",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Las prendas que marcas como usadas y hay que lavar esperan aquí unos días antes de volver a proponerse.",
+ "Alles wieder sauber": "Todo limpio otra vez",
+ "Wieder da ab {date}": "Disponible desde el {date}",
+ "So lange pausieren Hemden, Shirts und Kleider nach dem Tragen, Hosen und Strick erst nach mehrmals.": "Ese tiempo descansan camisas, camisetas y vestidos tras usarlos; pantalones y punto, solo tras varios usos.",
+ "Ich wasche etwa alle": "Hago la colada cada",
+ "{days} Tage": "{days} días",
+ "{name} ({count}× getragen)": "{name} (usada {count}×)",
+ "{name}, in der Wäsche": "{name}, en la colada"
 }
