@@ -670,7 +670,7 @@ export function StudioScreen() {
           {/* Vorschau und Foto klar unterscheiden: Das Foto trägt „KI-generiert“, die Ebenen „Vorschau“. */}
           {fittedMode && !dressed ? (
             <View style={styles.tags} pointerEvents="box-none">
-              {wornIds.length > 0 && unfitted.length === 0 && !toast ? (
+              {wornIds.length > 0 && unfitted.length === 0 && !toast && !showHint ? (
                 <View style={styles.previewTag} testID="studio-preview-tag">
                   <Txt variant="caption">{t('Vorschau')}</Txt>
                 </View>
