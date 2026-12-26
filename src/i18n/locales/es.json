@@ -3519,13 +3519,10 @@
  "{name} trägt dieses Outfit.": "{name} lleva este outfit.",
  "Lieber anders": "Mejor distinto",
  "Tippe auf das Outfit, das dir am besten gefällt.": "Toca el outfit que más te guste.",
- "Magst du einen Tipp geben? Tippe oben auf ein Teil.": "¿Quieres dar un consejo? Toca una prenda arriba.",
- "Magst du einen Tipp geben?": "¿Quieres dar un consejo?",
  "Dein Tipp: {part}": "Tu consejo: {part}",
  "Kurze Nachricht an {name}": "Mensaje corto para {name}",
  "Kurze Nachricht an {name} …": "Mensaje corto para {name} …",
  "Bitte formuliere das freundlicher.": "Dilo con más amabilidad, por favor.",
- "Tipp dazugeben": "Añadir consejo",
  "Nachricht schicken": "Enviar mensaje",
  "Bisher in {group}": "Hasta ahora en {group}",
  "Freunde fragen": "Preguntar a amigos",
@@ -3652,10 +3649,6 @@
  "Gruppe ändern": "Editar grupo",
  "Gib der Gruppe einen Namen": "Ponle nombre al grupo",
  "Wähle, wer dabei ist": "Elige quién participa",
- "Gruppe mit einer Person anlegen ‖ Gruppe mit {count} Personen anlegen": {
-  "one": "Crear grupo con una persona",
-  "other": "Crear grupo con {count} personas"
- },
  "Name der Gruppe": "Nombre del grupo",
  "Zum Beispiel Mädelsabend": "Por ejemplo Noche de chicas",
  "Wer ist dabei?": "¿Quién participa?",
@@ -3781,5 +3774,12 @@
  "Verbinde dich mit mir in Tuckly, dann können wir uns Outfits schicken: {url}": "Conecta conmigo en Tuckly y nos enviamos outfits: {url}",
  "Dieses Outfit lässt sich so nicht schicken.": "Este outfit no se puede enviar así.",
  "Ein Teil davon ist nicht mehr in deinem Schrank.": "Una de las prendas ya no está en tu armario.",
- "Fragen und Antworten von Freunden": "Preguntas y respuestas de tus amigos"
+ "Fragen und Antworten von Freunden": "Preguntas y respuestas de tus amigos",
+ "Lieber anders ist verschickt": "«Mejor distinto» enviado",
+ "Magst du sagen, wie? Tippe oben auf ein Teil.": "¿Quieres decir cómo? Toca una prenda arriba.",
+ "Magst du sagen, wie?": "¿Quieres decir cómo?",
+ "Tipp senden": "Enviar consejo",
+ "Sie sehen, dass du es heute trägst": "Verán que lo llevas hoy",
+ "Gruppe anlegen": "Crear grupo",
+ "Wer ist dabei? {count} gewählt": "¿Quién participa? Elegidas: {count}"
 }

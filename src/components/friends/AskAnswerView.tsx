@@ -30,7 +30,6 @@ export function AskAnswerView({ ask }: { ask: Ask }) {
   const insets = useSafeAreaInsets();
   const { groups } = useFriends();
   const { gate, sheet } = useNameGate();
-  const hintSeen = useFriendsStore((s) => s.heartHintSeen);
   const [more, setMore] = useState<MoreTarget | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -78,7 +77,6 @@ export function AskAnswerView({ ask }: { ask: Ask }) {
     });
 
   const heart = () => {
-    useFriendsStore.setState({ heartHintSeen: true });
     if (mine?.kind !== 'heart') submit({ kind: 'heart' });
   };
   const lastTap = useRef(0);
@@ -150,13 +148,6 @@ export function AskAnswerView({ ask }: { ask: Ask }) {
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pop, popStyle]}>
               <Ionicons name="heart" size={132} color={colors.love} />
             </Animated.View>
-            {!mine && !over && !hintSeen ? (
-              <View pointerEvents="none" style={styles.hint}>
-                <Txt variant="small" style={{ color: colors.onAccent, fontWeight: '600' }}>
-                  {t('Doppelt tippen für ein Herz')}
-                </Txt>
-              </View>
-            ) : null}
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.options}>
@@ -191,9 +182,9 @@ export function AskAnswerView({ ask }: { ask: Ask }) {
               <View style={styles.sent}>
                 <Ionicons name={mine.kind === 'heart' ? 'heart' : 'checkmark-circle'} size={24} color={mine.kind === 'heart' ? colors.love : colors.like} />
                 <Txt variant="headline" style={{ flex: 1 }} numberOfLines={2} testID="ask-sent">
-                  {error ? t('Nicht verschickt') : mine.kind === 'pick' ? t('{letter} ist dein Favorit', { letter: OPTION_LETTERS[mine.option] }) : t('Ist verschickt')}
+                  {error ? t('Nicht verschickt') : mine.kind === 'pick' ? t('{letter} ist dein Favorit', { letter: OPTION_LETTERS[mine.option] }) : mine.kind === 'change' ? t('Lieber anders ist verschickt') : t('Ist verschickt')}
                 </Txt>
-                {over ? null : <TextLink testID="ask-undo" label={t('Rückgängig')} disabled={busy} onPress={() => void undo()} />}
+                {over ? null : <Button testID="ask-undo" small variant="secondary" label={t('Rückgängig')} disabled={busy} onPress={() => void undo()} />}
               </View>
             ) : (
               <Txt variant="headline" testID="ask-question">
@@ -216,7 +207,7 @@ export function AskAnswerView({ ask }: { ask: Ask }) {
             {tipping ? (
               <>
                 <Txt variant="small" muted>
-                  {part === undefined ? (ask.view === 'collage' ? t('Magst du einen Tipp geben? Tippe oben auf ein Teil.') : t('Magst du einen Tipp geben?')) : t('Dein Tipp: {part}', { part: PART_LABEL[ask.options[0].parts[part].category] })}
+                  {part === undefined ? (ask.view === 'collage' ? t('Magst du sagen, wie? Tippe oben auf ein Teil.') : t('Magst du sagen, wie?')) : t('Dein Tipp: {part}', { part: PART_LABEL[ask.options[0].parts[part].category] })}
                 </Txt>
                 {ask.view === 'collage' ? null : (
                   <View style={styles.chips}>
@@ -251,7 +242,7 @@ export function AskAnswerView({ ask }: { ask: Ask }) {
                     {t('Bitte formuliere das freundlicher.')}
                   </Txt>
                 ) : null}
-                <Button testID="ask-finish" label={changed || messageChanged ? (changed ? t('Tipp dazugeben') : t('Nachricht schicken')) : t('Fertig')} disabled={rude} loading={busy && !pending} onPress={() => void finish()} />
+                <Button testID="ask-finish" label={changed || messageChanged ? (changed ? t('Tipp senden') : t('Nachricht schicken')) : t('Fertig')} disabled={rude} loading={busy && !pending} onPress={() => void finish()} />
               </>
             ) : null}
             {over ? <Button testID="ask-finish" label={t('Fertig')} onPress={close} /> : null}
@@ -293,7 +284,6 @@ const styles = StyleSheet.create({
   topPerson: { backgroundColor: colors.bg },
   stage: { flex: 1, minHeight: 200 },
   pop: { alignItems: 'center', justifyContent: 'center' },
-  hint: { position: 'absolute', bottom: spacing.lg, alignSelf: 'center', backgroundColor: tones.tryOn.ink, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   options: { flexGrow: 1, gap: spacing.md, padding: spacing.lg, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   optionRow: { flex: 1, minHeight: 190, flexDirection: 'row', gap: spacing.md },
   option: { flex: 1, borderRadius: radius.xl, borderWidth: stroke.thick, borderColor: 'transparent', overflow: 'hidden' },

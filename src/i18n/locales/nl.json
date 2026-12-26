@@ -3519,13 +3519,10 @@
  "{name} trägt dieses Outfit.": "{name} draagt deze outfit.",
  "Lieber anders": "Liever anders",
  "Tippe auf das Outfit, das dir am besten gefällt.": "Tik op de outfit die je het mooist vindt.",
- "Magst du einen Tipp geben? Tippe oben auf ein Teil.": "Wil je een tip geven? Tik hierboven op een item.",
- "Magst du einen Tipp geben?": "Wil je een tip geven?",
  "Dein Tipp: {part}": "Jouw tip: {part}",
  "Kurze Nachricht an {name}": "Kort bericht aan {name}",
  "Kurze Nachricht an {name} …": "Kort bericht aan {name} …",
  "Bitte formuliere das freundlicher.": "Zeg het graag wat vriendelijker.",
- "Tipp dazugeben": "Tip toevoegen",
  "Nachricht schicken": "Bericht sturen",
  "Bisher in {group}": "Tot nu toe in {group}",
  "Freunde fragen": "Vrienden vragen",
@@ -3652,10 +3649,6 @@
  "Gruppe ändern": "Groep wijzigen",
  "Gib der Gruppe einen Namen": "Geef de groep een naam",
  "Wähle, wer dabei ist": "Kies wie erbij hoort",
- "Gruppe mit einer Person anlegen ‖ Gruppe mit {count} Personen anlegen": {
-  "one": "Groep met één persoon maken",
-  "other": "Groep met {count} personen maken"
- },
  "Name der Gruppe": "Naam van de groep",
  "Zum Beispiel Mädelsabend": "Bijvoorbeeld Meidenavond",
  "Wer ist dabei?": "Wie doet mee?",
@@ -3781,5 +3774,12 @@
  "Verbinde dich mit mir in Tuckly, dann können wir uns Outfits schicken: {url}": "Verbind met mij in Tuckly, dan kunnen we elkaar outfits sturen: {url}",
  "Dieses Outfit lässt sich so nicht schicken.": "Deze outfit kan zo niet worden verstuurd.",
  "Ein Teil davon ist nicht mehr in deinem Schrank.": "Een van de items zit niet meer in je kledingkast.",
- "Fragen und Antworten von Freunden": "Vragen en antwoorden van vrienden"
+ "Fragen und Antworten von Freunden": "Vragen en antwoorden van vrienden",
+ "Lieber anders ist verschickt": "‘Liever anders’ is verstuurd",
+ "Magst du sagen, wie? Tippe oben auf ein Teil.": "Wil je zeggen hoe? Tik hierboven op een item.",
+ "Magst du sagen, wie?": "Wil je zeggen hoe?",
+ "Tipp senden": "Tip sturen",
+ "Sie sehen, dass du es heute trägst": "Ze zien dat je het vandaag draagt",
+ "Gruppe anlegen": "Groep maken",
+ "Wer ist dabei? {count} gewählt": "Wie doet mee? {count} gekozen"
 }

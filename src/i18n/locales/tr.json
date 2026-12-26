@@ -3519,13 +3519,10 @@
  "{name} trägt dieses Outfit.": "{name} bu kombini giyiyor.",
  "Lieber anders": "Farklı olsun",
  "Tippe auf das Outfit, das dir am besten gefällt.": "En beğendiğin kombine dokun.",
- "Magst du einen Tipp geben? Tippe oben auf ein Teil.": "Öneri vermek ister misin? Yukarıda bir parçaya dokun.",
- "Magst du einen Tipp geben?": "Öneri vermek ister misin?",
  "Dein Tipp: {part}": "Önerin: {part}",
  "Kurze Nachricht an {name}": "{name} için kısa mesaj",
  "Kurze Nachricht an {name} …": "{name} için kısa mesaj …",
  "Bitte formuliere das freundlicher.": "Lütfen bunu daha nazik yaz.",
- "Tipp dazugeben": "Öneriyi ekle",
  "Nachricht schicken": "Mesajı gönder",
  "Bisher in {group}": "{group} grubunda şu ana kadar",
  "Freunde fragen": "Arkadaşlara sor",
@@ -3652,10 +3649,6 @@
  "Gruppe ändern": "Grubu düzenle",
  "Gib der Gruppe einen Namen": "Gruba bir ad ver",
  "Wähle, wer dabei ist": "Kimlerin olacağını seç",
- "Gruppe mit einer Person anlegen ‖ Gruppe mit {count} Personen anlegen": {
-  "one": "Bir kişiyle grup oluştur",
-  "other": "{count} kişiyle grup oluştur"
- },
  "Name der Gruppe": "Grubun adı",
  "Zum Beispiel Mädelsabend": "Örneğin Kızlar gecesi",
  "Wer ist dabei?": "Kimler var?",
@@ -3781,5 +3774,12 @@
  "Verbinde dich mit mir in Tuckly, dann können wir uns Outfits schicken: {url}": "Tuckly'de benimle bağlan, birbirimize kombin gönderelim: {url}",
  "Dieses Outfit lässt sich so nicht schicken.": "Bu kombin bu haliyle gönderilemez.",
  "Ein Teil davon ist nicht mehr in deinem Schrank.": "Parçalardan biri artık gardırobunda değil.",
- "Fragen und Antworten von Freunden": "Arkadaşlardan sorular ve yanıtlar"
+ "Fragen und Antworten von Freunden": "Arkadaşlardan sorular ve yanıtlar",
+ "Lieber anders ist verschickt": "“Farklı olsun” gönderildi",
+ "Magst du sagen, wie? Tippe oben auf ein Teil.": "Nasıl olduğunu söyler misin? Yukarıda bir parçaya dokun.",
+ "Magst du sagen, wie?": "Nasıl olduğunu söyler misin?",
+ "Tipp senden": "Öneriyi gönder",
+ "Sie sehen, dass du es heute trägst": "Bugün giydiğini görürler",
+ "Gruppe anlegen": "Grup oluştur",
+ "Wer ist dabei? {count} gewählt": "Kimler var? {count} seçildi"
 }

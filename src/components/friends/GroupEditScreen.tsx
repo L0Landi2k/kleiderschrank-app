@@ -7,7 +7,7 @@ import { TextField } from '@/components/wardrobe/fields';
 import { KeyboardScroll } from '@/components/wardrobe/KeyboardScroll';
 import { cleanGroupName, FRIENDS, QUICK_GROUPS } from '@/domain/friends';
 import { hasOffensiveWords } from '@/domain/wordFilter';
-import { t, tp } from '@/i18n';
+import { t } from '@/i18n';
 import { createGroup, errorText, updateGroup, useFreshFriends } from '@/services/friends';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
@@ -66,7 +66,7 @@ export function GroupEditScreen() {
               testID="friends-group-save"
               disabled={!clean || rude || !picked.length}
               loading={busy}
-              label={group ? t('Speichern') : !clean ? t('Gib der Gruppe einen Namen') : !picked.length ? t('Wähle, wer dabei ist') : tp(picked.length, 'Gruppe mit einer Person anlegen', 'Gruppe mit {count} Personen anlegen')}
+              label={group ? t('Speichern') : !clean ? t('Gib der Gruppe einen Namen') : !picked.length ? t('Wähle, wer dabei ist') : t('Gruppe anlegen')}
               onPress={save}
             />
           </View>
@@ -83,7 +83,7 @@ export function GroupEditScreen() {
           )}
           {rude ? <Txt variant="small" style={{ color: colors.dislike }}>{t('Bitte formuliere das freundlicher.')}</Txt> : null}
         </Card>
-        <Group title={t('Wer ist dabei?')}>
+        <Group title={picked.length ? t('Wer ist dabei? {count} gewählt', { count: picked.length }) : t('Wer ist dabei?')}>
           {people.map((p, i) => {
             const on = members.includes(p.userId);
             return (

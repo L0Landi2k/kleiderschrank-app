@@ -99,7 +99,7 @@ export function AskResultView({ ask, sent }: { ask: Ask; sent?: string }) {
 
   return (
     <Screen background={colors.canvas} edges={['top', 'left', 'right', 'bottom']}>
-      <FriendsBar title={t('Dein Outfit')} testID="ask" right={<View style={styles.barLink}><TextLink testID="ask-withdraw" label={t('Zurückziehen')} color={colors.textMuted} onPress={() => void withdraw()} /></View>} />
+      <FriendsBar title={t('Dein Outfit')} testID="ask" right={<View style={styles.barLink}><Button testID="ask-withdraw" small variant="secondary" label={t('Zurückziehen')} onPress={() => void withdraw()} /></View>} />
       <KeyboardScroll
         testID="ask-result"
         contentContainerStyle={pageContent}
@@ -108,7 +108,7 @@ export function AskResultView({ ask, sent }: { ask: Ask; sent?: string }) {
             {error ? <Notice tone="error" icon="alert-circle-outline" text={error} style={styles.flush} /> : null}
             {sum.total && complete ? (
               <>
-                {fromFriends && !worn ? <ToggleRow testID="ask-tell" label={t('Freunden Bescheid sagen')} value={tell} onChange={(v) => useFriendsStore.setState({ tellFriends: v })} /> : null}
+                {fromFriends && !worn ? <ToggleRow testID="ask-tell" label={t('Freunden Bescheid sagen')} hint={t('Sie sehen, dass du es heute trägst')} value={tell} onChange={(v) => useFriendsStore.setState({ tellFriends: v })} /> : null}
                 <Button
                   testID="ask-wear"
                   label={worn ? t('Getragen') : multi ? t('Outfit {letter} heute tragen', { letter: OPTION_LETTERS[best] }) : t('Heute tragen')}

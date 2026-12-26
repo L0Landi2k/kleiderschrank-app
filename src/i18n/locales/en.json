@@ -3519,13 +3519,10 @@
  "{name} trägt dieses Outfit.": "{name} is wearing this outfit.",
  "Lieber anders": "I'd change it",
  "Tippe auf das Outfit, das dir am besten gefällt.": "Tap the outfit you like best.",
- "Magst du einen Tipp geben? Tippe oben auf ein Teil.": "Want to give a tip? Tap an item above.",
- "Magst du einen Tipp geben?": "Want to give a tip?",
  "Dein Tipp: {part}": "Your tip: {part}",
  "Kurze Nachricht an {name}": "Short message to {name}",
  "Kurze Nachricht an {name} …": "Short message to {name} …",
  "Bitte formuliere das freundlicher.": "Please put that more kindly.",
- "Tipp dazugeben": "Add tip",
  "Nachricht schicken": "Send message",
  "Bisher in {group}": "So far in {group}",
  "Freunde fragen": "Ask friends",
@@ -3652,10 +3649,6 @@
  "Gruppe ändern": "Edit group",
  "Gib der Gruppe einen Namen": "Give the group a name",
  "Wähle, wer dabei ist": "Choose who's in",
- "Gruppe mit einer Person anlegen ‖ Gruppe mit {count} Personen anlegen": {
-  "one": "Create group with one person",
-  "other": "Create group with {count} people"
- },
  "Name der Gruppe": "Group name",
  "Zum Beispiel Mädelsabend": "For example Girls' night",
  "Wer ist dabei?": "Who's in?",
@@ -3781,5 +3774,12 @@
  "Verbinde dich mit mir in Tuckly, dann können wir uns Outfits schicken: {url}": "Connect with me on Tuckly so we can send each other outfits: {url}",
  "Dieses Outfit lässt sich so nicht schicken.": "This outfit can't be sent like this.",
  "Ein Teil davon ist nicht mehr in deinem Schrank.": "One of the items is no longer in your wardrobe.",
- "Fragen und Antworten von Freunden": "Friends' questions and replies"
+ "Fragen und Antworten von Freunden": "Friends' questions and replies",
+ "Lieber anders ist verschickt": "“I'd change it” is sent",
+ "Magst du sagen, wie? Tippe oben auf ein Teil.": "Want to say how? Tap an item above.",
+ "Magst du sagen, wie?": "Want to say how?",
+ "Tipp senden": "Send tip",
+ "Sie sehen, dass du es heute trägst": "They'll see that you're wearing it today",
+ "Gruppe anlegen": "Create group",
+ "Wer ist dabei? {count} gewählt": "Who's in? {count} selected"
 }

@@ -3795,13 +3795,10 @@
  "{name} trägt dieses Outfit.": "{name} nosi tę stylizację.",
  "Lieber anders": "Lepiej inaczej",
  "Tippe auf das Outfit, das dir am besten gefällt.": "Stuknij stylizację, która podoba Ci się najbardziej.",
- "Magst du einen Tipp geben? Tippe oben auf ein Teil.": "Chcesz coś podpowiedzieć? Stuknij element powyżej.",
- "Magst du einen Tipp geben?": "Chcesz coś podpowiedzieć?",
  "Dein Tipp: {part}": "Twoja wskazówka: {part}",
  "Kurze Nachricht an {name}": "Krótka wiadomość do: {name}",
  "Kurze Nachricht an {name} …": "Krótka wiadomość do: {name} …",
  "Bitte formuliere das freundlicher.": "Napisz to, proszę, milej.",
- "Tipp dazugeben": "Dodaj wskazówkę",
  "Nachricht schicken": "Wyślij wiadomość",
  "Bisher in {group}": "Dotąd w {group}",
  "Freunde fragen": "Zapytaj znajomych",
@@ -3938,12 +3935,6 @@
  "Gruppe ändern": "Edytuj grupę",
  "Gib der Gruppe einen Namen": "Nazwij grupę",
  "Wähle, wer dabei ist": "Wybierz, kto dołącza",
- "Gruppe mit einer Person anlegen ‖ Gruppe mit {count} Personen anlegen": {
-  "one": "Utwórz grupę z jedną osobą",
-  "few": "Utwórz grupę z {count} osobami",
-  "many": "Utwórz grupę z {count} osobami",
-  "other": "Utwórz grupę z {count} osobami"
- },
  "Name der Gruppe": "Nazwa grupy",
  "Zum Beispiel Mädelsabend": "Na przykład Babski wieczór",
  "Wer ist dabei?": "Kto dołącza?",
@@ -4079,5 +4070,12 @@
  "Verbinde dich mit mir in Tuckly, dann können wir uns Outfits schicken: {url}": "Połącz się ze mną w Tuckly, będziemy wysyłać sobie stylizacje: {url}",
  "Dieses Outfit lässt sich so nicht schicken.": "Tej stylizacji nie da się tak wysłać.",
  "Ein Teil davon ist nicht mehr in deinem Schrank.": "Jednego z elementów nie ma już w Twojej szafie.",
- "Fragen und Antworten von Freunden": "Pytania i odpowiedzi od znajomych"
+ "Fragen und Antworten von Freunden": "Pytania i odpowiedzi od znajomych",
+ "Lieber anders ist verschickt": "Wysłano „Lepiej inaczej”",
+ "Magst du sagen, wie? Tippe oben auf ein Teil.": "Chcesz podpowiedzieć jak? Stuknij element powyżej.",
+ "Magst du sagen, wie?": "Chcesz podpowiedzieć jak?",
+ "Tipp senden": "Wyślij wskazówkę",
+ "Sie sehen, dass du es heute trägst": "Zobaczą, że dziś ją nosisz",
+ "Gruppe anlegen": "Utwórz grupę",
+ "Wer ist dabei? {count} gewählt": "Kto dołącza? Wybrano: {count}"
 }

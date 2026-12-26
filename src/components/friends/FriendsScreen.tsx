@@ -98,7 +98,7 @@ function Welcome({ onInvite }: { onInvite: () => void }) {
       </Txt>
       <Button testID="friends-first-ask" icon="paper-plane-outline" label={t('Outfit per Link schicken')} onPress={() => openAskFriends()} style={styles.wide} />
       <Button testID="friends-first-invite" variant="outline" icon="person-add-outline" label={t('Freunde einladen')} onPress={onInvite} style={styles.wide} />
-      <TextLink testID="friends-have-code" label={t('Ich habe einen Einladungscode')} onPress={() => router.push('/friends/join' as never)} />
+      <Button testID="friends-have-code" variant="ghost" icon="keypad-outline" label={t('Ich habe einen Einladungscode')} onPress={() => router.push('/friends/join' as never)} />
     </View>
   );
 }

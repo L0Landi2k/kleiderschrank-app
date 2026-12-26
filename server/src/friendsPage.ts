@@ -23,13 +23,14 @@ const COOKIE = 'tkf';
 const HEADERS: Record<string, string> = {
   'content-type': 'text/html; charset=utf-8',
   'cache-control': 'no-store',
-  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'referrer-policy': 'no-referrer',
   'x-content-type-options': 'nosniff',
   'x-robots-tag': 'noindex, nofollow',
 };
 
 const STYLE = `
+@font-face{font-family:"DM Serif Display";src:url(/fonts/DMSerifDisplay-Regular.ttf) format("truetype");font-display:swap}
 :root{--bg:#F6F5F2;--card:#fff;--soft:#F1EFEA;--text:#141414;--muted:#6B6A66;--border:#DDDAD3;--love:#B4473F;--lovebg:#F8E6E2;--ok:#2F6B4A;--okbg:#E5EEE6;--tone:#F4EDDF}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}

@@ -27,8 +27,6 @@ export interface FriendsState {
   /** Eigene offene Einladungen (der Server kennt nur den Hash des Codes). */
   invites: { code: string; url: string; expiresAt: number }[];
   outbox: OutboxAsk[];
-  /** „Doppelt tippen für ein Herz“ schon erklärt. */
-  heartHintSeen: boolean;
   /** „Mitteilung bei Antwort?“ beantwortet. */
   pushAsked: boolean;
   /** „Heute tragen“ sagt den Freunden Bescheid. */
@@ -37,7 +35,7 @@ export interface FriendsState {
   loading: boolean;
 }
 
-const EMPTY = { overview: EMPTY_OVERVIEW, invites: [] as FriendsState['invites'], outbox: [] as OutboxAsk[], heartHintSeen: false, pushAsked: false, tellFriends: true };
+const EMPTY = { overview: EMPTY_OVERVIEW, invites: [] as FriendsState['invites'], outbox: [] as OutboxAsk[], pushAsked: false, tellFriends: true };
 
 export const useFriendsStore = create<FriendsState & { reset: () => void }>()(
   persist(
@@ -50,7 +48,7 @@ export const useFriendsStore = create<FriendsState & { reset: () => void }>()(
     {
       name: 'friends-v1',
       storage: createJSONStorage(() => kvStorage),
-      partialize: ({ overview, invites, outbox, heartHintSeen, pushAsked, tellFriends }) => ({ overview, invites, outbox, heartHintSeen, pushAsked, tellFriends }),
+      partialize: ({ overview, invites, outbox, pushAsked, tellFriends }) => ({ overview, invites, outbox, pushAsked, tellFriends }),
       onRehydrateStorage: () => () => useFriendsStore.setState({ hydrated: true }),
     },
   ),

@@ -3519,13 +3519,10 @@
  "{name} trägt dieses Outfit.": "{name} está a usar este look.",
  "Lieber anders": "Melhor de outra forma",
  "Tippe auf das Outfit, das dir am besten gefällt.": "Toca no look de que mais gostas.",
- "Magst du einen Tipp geben? Tippe oben auf ein Teil.": "Queres dar uma dica? Toca numa peça acima.",
- "Magst du einen Tipp geben?": "Queres dar uma dica?",
  "Dein Tipp: {part}": "A tua dica: {part}",
  "Kurze Nachricht an {name}": "Mensagem curta para {name}",
  "Kurze Nachricht an {name} …": "Mensagem curta para {name} …",
  "Bitte formuliere das freundlicher.": "Escreve isso de forma mais simpática, por favor.",
- "Tipp dazugeben": "Juntar dica",
  "Nachricht schicken": "Enviar mensagem",
  "Bisher in {group}": "Até agora em {group}",
  "Freunde fragen": "Perguntar a amigos",
@@ -3652,10 +3649,6 @@
  "Gruppe ändern": "Editar grupo",
  "Gib der Gruppe einen Namen": "Dá um nome ao grupo",
  "Wähle, wer dabei ist": "Escolhe quem participa",
- "Gruppe mit einer Person anlegen ‖ Gruppe mit {count} Personen anlegen": {
-  "one": "Criar grupo com uma pessoa",
-  "other": "Criar grupo com {count} pessoas"
- },
  "Name der Gruppe": "Nome do grupo",
  "Zum Beispiel Mädelsabend": "Por exemplo Noite de amigas",
  "Wer ist dabei?": "Quem participa?",
@@ -3781,5 +3774,12 @@
  "Verbinde dich mit mir in Tuckly, dann können wir uns Outfits schicken: {url}": "Liga-te a mim no Tuckly para enviarmos looks um ao outro: {url}",
  "Dieses Outfit lässt sich so nicht schicken.": "Este look não pode ser enviado assim.",
  "Ein Teil davon ist nicht mehr in deinem Schrank.": "Uma das peças já não está no teu guarda-roupa.",
- "Fragen und Antworten von Freunden": "Perguntas e respostas de amigos"
+ "Fragen und Antworten von Freunden": "Perguntas e respostas de amigos",
+ "Lieber anders ist verschickt": "“Melhor de outra forma” enviado",
+ "Magst du sagen, wie? Tippe oben auf ein Teil.": "Queres dizer como? Toca numa peça acima.",
+ "Magst du sagen, wie?": "Queres dizer como?",
+ "Tipp senden": "Enviar dica",
+ "Sie sehen, dass du es heute trägst": "Vão ver que o usas hoje",
+ "Gruppe anlegen": "Criar grupo",
+ "Wer ist dabei? {count} gewählt": "Quem participa? Escolhidos: {count}"
 }

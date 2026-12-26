@@ -186,9 +186,7 @@ export function AskCreateScreen() {
             </Txt>
           ) : null}
           {others.length && looks.length < FRIENDS.maxOptions ? (
-            <View style={styles.center}>
-              <TextLink testID="ask-add-look" label={looks.length === 1 ? t('Zweites Outfit zur Wahl stellen') : t('Noch ein Outfit dazu')} onPress={() => setPicking(true)} />
-            </View>
+            <Button testID="ask-add-look" small variant="secondary" icon="add" label={looks.length === 1 ? t('Zweites Outfit zur Wahl stellen') : t('Noch ein Outfit dazu')} onPress={() => setPicking(true)} />
           ) : null}
         </Card>
 

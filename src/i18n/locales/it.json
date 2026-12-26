@@ -3519,13 +3519,10 @@
  "{name} trägt dieses Outfit.": "{name} indossa questo outfit.",
  "Lieber anders": "Meglio diverso",
  "Tippe auf das Outfit, das dir am besten gefällt.": "Tocca l'outfit che ti piace di più.",
- "Magst du einen Tipp geben? Tippe oben auf ein Teil.": "Vuoi dare un consiglio? Tocca un capo qui sopra.",
- "Magst du einen Tipp geben?": "Vuoi dare un consiglio?",
  "Dein Tipp: {part}": "Il tuo consiglio: {part}",
  "Kurze Nachricht an {name}": "Breve messaggio per {name}",
  "Kurze Nachricht an {name} …": "Breve messaggio per {name} …",
  "Bitte formuliere das freundlicher.": "Scrivilo in modo più gentile, per favore.",
- "Tipp dazugeben": "Aggiungi consiglio",
  "Nachricht schicken": "Invia messaggio",
  "Bisher in {group}": "Finora in {group}",
  "Freunde fragen": "Chiedi agli amici",
@@ -3652,10 +3649,6 @@
  "Gruppe ändern": "Modifica gruppo",
  "Gib der Gruppe einen Namen": "Dai un nome al gruppo",
  "Wähle, wer dabei ist": "Scegli chi partecipa",
- "Gruppe mit einer Person anlegen ‖ Gruppe mit {count} Personen anlegen": {
-  "one": "Crea gruppo con una persona",
-  "other": "Crea gruppo con {count} persone"
- },
  "Name der Gruppe": "Nome del gruppo",
  "Zum Beispiel Mädelsabend": "Per esempio Serata tra amiche",
  "Wer ist dabei?": "Chi partecipa?",
@@ -3781,5 +3774,12 @@
  "Verbinde dich mit mir in Tuckly, dann können wir uns Outfits schicken: {url}": "Collegati con me su Tuckly, così ci inviamo gli outfit: {url}",
  "Dieses Outfit lässt sich so nicht schicken.": "Questo outfit non si può inviare così.",
  "Ein Teil davon ist nicht mehr in deinem Schrank.": "Uno dei capi non è più nel tuo armadio.",
- "Fragen und Antworten von Freunden": "Domande e risposte degli amici"
+ "Fragen und Antworten von Freunden": "Domande e risposte degli amici",
+ "Lieber anders ist verschickt": "“Meglio diverso” inviato",
+ "Magst du sagen, wie? Tippe oben auf ein Teil.": "Vuoi dire come? Tocca un capo qui sopra.",
+ "Magst du sagen, wie?": "Vuoi dire come?",
+ "Tipp senden": "Invia consiglio",
+ "Sie sehen, dass du es heute trägst": "Vedranno che lo indossi oggi",
+ "Gruppe anlegen": "Crea gruppo",
+ "Wer ist dabei? {count} gewählt": "Chi partecipa? Scelti: {count}"
 }

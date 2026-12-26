@@ -3519,13 +3519,10 @@
  "{name} trägt dieses Outfit.": "{name} porte cette tenue.",
  "Lieber anders": "Plutôt autrement",
  "Tippe auf das Outfit, das dir am besten gefällt.": "Touche la tenue que tu préfères.",
- "Magst du einen Tipp geben? Tippe oben auf ein Teil.": "Envie de donner un conseil ? Touche une pièce au-dessus.",
- "Magst du einen Tipp geben?": "Envie de donner un conseil ?",
  "Dein Tipp: {part}": "Ton conseil : {part}",
  "Kurze Nachricht an {name}": "Petit message pour {name}",
  "Kurze Nachricht an {name} …": "Petit message pour {name} …",
  "Bitte formuliere das freundlicher.": "Merci de le dire plus gentiment.",
- "Tipp dazugeben": "Ajouter le conseil",
  "Nachricht schicken": "Envoyer le message",
  "Bisher in {group}": "Pour l'instant dans {group}",
  "Freunde fragen": "Demander aux amis",
@@ -3652,10 +3649,6 @@
  "Gruppe ändern": "Modifier le groupe",
  "Gib der Gruppe einen Namen": "Donne un nom au groupe",
  "Wähle, wer dabei ist": "Choisis qui en fait partie",
- "Gruppe mit einer Person anlegen ‖ Gruppe mit {count} Personen anlegen": {
-  "one": "Créer un groupe avec une personne",
-  "other": "Créer un groupe avec {count} personnes"
- },
  "Name der Gruppe": "Nom du groupe",
  "Zum Beispiel Mädelsabend": "Par exemple Soirée entre copines",
  "Wer ist dabei?": "Qui en fait partie ?",
@@ -3781,5 +3774,12 @@
  "Verbinde dich mit mir in Tuckly, dann können wir uns Outfits schicken: {url}": "Connecte-toi avec moi sur Tuckly, on pourra s'envoyer des tenues : {url}",
  "Dieses Outfit lässt sich so nicht schicken.": "Cette tenue ne peut pas être envoyée ainsi.",
  "Ein Teil davon ist nicht mehr in deinem Schrank.": "Une des pièces n'est plus dans ton dressing.",
- "Fragen und Antworten von Freunden": "Questions et réponses de tes amis"
+ "Fragen und Antworten von Freunden": "Questions et réponses de tes amis",
+ "Lieber anders ist verschickt": "« Plutôt autrement » est envoyé",
+ "Magst du sagen, wie? Tippe oben auf ein Teil.": "Tu veux dire comment ? Touche une pièce au-dessus.",
+ "Magst du sagen, wie?": "Tu veux dire comment ?",
+ "Tipp senden": "Envoyer le conseil",
+ "Sie sehen, dass du es heute trägst": "Ils verront que tu la portes aujourd'hui",
+ "Gruppe anlegen": "Créer le groupe",
+ "Wer ist dabei? {count} gewählt": "Qui en fait partie ? Choisis : {count}"
 }
