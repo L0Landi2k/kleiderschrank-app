@@ -63,7 +63,7 @@ interface WardrobeState extends WardrobeData {
   saveOutfit: (outfit: Omit<Outfit, 'id' | 'createdAt'> & { id?: string }) => Outfit;
   removeOutfit: (id: string) => void;
 
-  /** „Heute getragen“: schreibt das Trage-Log und zählt die Teile hoch. */
+  /** „Heute tragen“: schreibt das Trage-Log und zählt die Teile hoch. */
   /** `temp`: gefühlte Temperatur; ohne Angabe für heute aus dem Wetter am Wohnort (für das Wetter-Lernen). */
   logWear: (entry: { garmentIds: string[]; outfitId?: string; occasion?: OccasionId; date?: string; temp?: number }) => void;
   removeWear: (id: string) => void;

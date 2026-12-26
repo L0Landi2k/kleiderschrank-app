@@ -17,7 +17,7 @@ const TONES = {
 
 /**
  * Outfit-Karte für einen Tag: Etikett, Anlass als Titel, Teile als Miniaturen, darunter optional
- * Hauptaktion („Heute getragen“) und eine leise Nebenaktion („Doch etwas anderes“ / „Plan entfernen“).
+ * Hauptaktion („Heute tragen“) und eine leise Nebenaktion („Doch etwas anderes“ / „Plan entfernen“).
  * Im Tagebuch mit neutralem Ton auch für eingetragene Outfits.
  */
 export function PlannedCard({

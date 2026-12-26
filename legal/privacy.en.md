@@ -291,7 +291,7 @@ your country from the device settings and women/men; we do not store this reques
 shop learns nothing about you before you tap. When you tap an offer, we count the click as a daily total without any link to your account and
 open the shop in your browser through a partner link. The link only says which basic the offer belonged to, nothing about you. From then on the
 shop and its affiliate network process data under their own responsibility (e.g. IP address, cookies to attribute the purchase); their privacy
-notices apply. The network only tells us that a commission was earned and how much, not who bought. "See it on me" uses the shop try-on with
+notices apply. The network only tells us that a commission was earned and how much, not who bought. "Try on for real" uses the shop try-on with
 the product image. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in funding the app).
 
 ## 4. Recipients and international transfers

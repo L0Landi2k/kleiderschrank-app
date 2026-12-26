@@ -93,7 +93,7 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
   return (
     <GestureDetector gesture={gestures} touchAction="pan-y" userSelect="none">
       <View collapsable={false} style={[styles.canvas, { width: W, height: H }]} testID="studio-canvas">
-        <Image source={base.source} style={StyleSheet.absoluteFill} contentFit="fill" transition={150} accessibilityLabel={t('Studio-Modell')} />
+        <Image source={base.source} style={StyleSheet.absoluteFill} contentFit="fill" transition={60} accessibilityLabel={t('Studio-Modell')} />
         {order.map((category) => {
           const g = garments[category];
           const layer = g ? layerOf(g) : undefined;
