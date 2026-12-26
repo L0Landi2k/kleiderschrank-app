@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -8,6 +8,7 @@ import type { Tuck } from '@/domain/styling';
 import type { Category, FittedLayer, Garment } from '@/domain/types';
 import { t } from '@/i18n';
 import type { StudioBase } from '@/services/studio/fit';
+import { useOutfitCut, type ModelCut, type StageLayer } from '@/services/studio/stage';
 import { colors } from '@/theme';
 
 import { fittedTarget, layerOrderFor, PEEK_OFFSET, tuckedOrder, tuckLine, tuckSpan, type FittedBox } from './layout';
@@ -34,6 +35,10 @@ interface Props {
   neighbors?: { prev?: Garment; next?: Garment };
   /** Oberteil reingesteckt: Hose liegt über dem Oberteil, das am Bund endet (siehe `domain/styling.ts`). */
   tuck?: Tuck | null;
+  /** Freigestelltes Modell: Der Studiohintergrund bleibt weg, dahinter liegt die Kulisse. */
+  model?: ModelCut | null;
+  /** Meldet das fertig zusammengelegte Outfit (fürs Abschluss-Bild). */
+  onLook?: (uri: string | undefined) => void;
 }
 
 /**
@@ -42,7 +47,7 @@ interface Props {
  * daher wirkt jede Kombination wie angezogen – ohne Wartezeit und ohne Kosten.
  * Wischen wechselt das Teil unter dem Finger, Tippen wählt die Kategorie.
  */
-export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onSwipe, neighbors, tuck }: Props) {
+export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onSwipe, neighbors, tuck, model, onLook }: Props) {
   const active = useStudio((s) => s.active);
   const dragX = useSharedValue(0);
   const bottomsLayer = garments.bottoms ? layerOf(garments.bottoms) : undefined;
@@ -56,6 +61,37 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
     if (layer) visible.push({ category, box: layer.box });
   }
 
+  // Vor einer Kulisse: Sobald das Outfit steht, ersetzt es ein zusammengelegtes Bild ohne die hellen Abdeckungen der
+  // Ebenen. Beim Wischen kommen die Ebenen wieder hervor, nach einem Tipp bleibt der bisherige Look bis zum neuen stehen.
+  const stack: StageLayer[] = [];
+  for (const category of order) {
+    const g = garments[category];
+    const layer = g ? layerOf(g) : undefined;
+    if (!layer) continue;
+    const clip = category === 'tops' && tuckedAt != null && bottomsLayer ? { line: tuckedAt, span: tuckSpan(bottomsLayer.box, bottomsLayer.waistSpan) } : undefined;
+    stack.push({ layer, clip });
+  }
+  const look = useOutfitCut(base, model, stack);
+  const [held, setHeld] = useState<{ uri: string; base: string }>();
+  if (look && held?.uri !== look) setHeld({ uri: look, base: base.key });
+  if (held && (stack.length === 0 || held.base !== base.key)) setHeld(undefined);
+  const [dragging, setDragging] = useState(false);
+  const swiped = useStudio((s) => s.swap.dir !== 0);
+  const settled = !dragging && !!model && stack.length > 0;
+  const lookUri = settled ? (look ?? (look === undefined && !swiped ? held?.uri : undefined)) : undefined;
+  // Ist schon ein Look zu sehen, blendet der nächste direkt über; sonst erst umschalten, wenn das Bild geladen ist.
+  const [loaded, setLoaded] = useState(false);
+  if (loaded && !lookUri) setLoaded(false);
+  const covered = !!lookUri && loaded;
+  useEffect(() => {
+    onLook?.(look ?? undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [look]);
+  const release = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (release.current) clearTimeout(release.current);
+  }, []);
+
   const targetAt = (x: number, y: number): Category =>
     fittedTarget(x / Math.max(1, W), y / Math.max(1, H), visible, garments, useStudio.getState().active);
 
@@ -63,6 +99,8 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
     runOnJS: true,
     minDistance: 8,
     onActivate: (e) => {
+      if (release.current) clearTimeout(release.current);
+      setDragging(true);
       const target = targetAt(e.x - e.translationX, e.y - e.translationY);
       if (target !== useStudio.getState().active) useStudio.getState().setActive(target);
     },
@@ -78,6 +116,7 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
       const next = tx < 0 ? neighbors?.next : (neighbors?.prev ?? neighbors?.next);
       if (swapped && next && layerOf(next)) dragX.set(0);
       else dragX.set(withSpring(0, { damping: 18, stiffness: 220 }));
+      release.current = setTimeout(() => setDragging(false), swapped ? 240 : 320);
     },
   });
 
@@ -92,8 +131,21 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
 
   return (
     <GestureDetector gesture={gestures} touchAction="pan-y" userSelect="none">
-      <View collapsable={false} style={[styles.canvas, { width: W, height: H }]} testID="studio-canvas">
-        <Image source={base.source} style={StyleSheet.absoluteFill} contentFit="fill" transition={60} accessibilityLabel={t('Studio-Modell')} />
+      <View collapsable={false} style={[styles.canvas, !!model && styles.clear, { width: W, height: H }]} testID="studio-canvas">
+        {lookUri ? (
+          <Image
+            key="look"
+            source={{ uri: lookUri }}
+            style={StyleSheet.absoluteFill}
+            contentFit="fill"
+            transition={covered ? 180 : 0}
+            onLoad={() => setLoaded(true)}
+            testID="studio-look"
+            accessibilityLabel={t('Outfit am Studio-Modell')}
+          />
+        ) : null}
+        <View style={[StyleSheet.absoluteFill, covered && styles.hidden]} pointerEvents="none">
+        <Image source={model?.source ?? base.source} style={StyleSheet.absoluteFill} contentFit="fill" transition={60} accessibilityLabel={t('Studio-Modell')} />
         {order.map((category) => {
           const g = garments[category];
           const layer = g ? layerOf(g) : undefined;
@@ -109,7 +161,7 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
           const content = (
             <>
               {g && layer ? (
-                <SlotLayers garment={g} layer={layer} category={category} W={W} H={H} dragX={isActive ? dragX : undefined} />
+                <SlotLayers garment={g} layer={layer} category={category} W={W} H={H} dragX={isActive ? dragX : undefined} plain={!model} />
               ) : null}
               {peeks}
             </>
@@ -127,6 +179,7 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
             </View>
           );
         })}
+        </View>
       </View>
     </GestureDetector>
   );
@@ -144,6 +197,8 @@ interface LayerProps {
   W: number;
   H: number;
   dragX?: SharedValue<number>;
+  /** Grauer Studiohintergrund: Der Saum neben Jacken gehört dazu (vor einer Kulisse wäre er ein heller Rand). */
+  plain: boolean;
 }
 
 /** Gerade per Wisch gewechselt: Die neue Ebene gleitet herein (sonst blendet sie über). */
@@ -182,6 +237,7 @@ function LayerView({
   W,
   H,
   dragX,
+  plain,
   leaving = false,
 }: LayerProps & { /** Bisheriges Teil unter der neuen Ebene. */ leaving?: boolean }) {
   const [from] = useState(() => {
@@ -201,7 +257,7 @@ function LayerView({
   // Jacken: Saum neben dem Umriss liegt unter der Jacke und wandert beim Wischen mit (siehe `outerwearHalo`).
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
-      {layer.halo ? <Image source={{ uri: layer.halo.uri }} style={boxStyle(layer.halo.box, W, H)} contentFit="fill" /> : null}
+      {plain && layer.halo ? <Image source={{ uri: layer.halo.uri }} style={boxStyle(layer.halo.box, W, H)} contentFit="fill" /> : null}
       <View style={boxStyle(layer.box, W, H)} testID={leaving ? undefined : `fitted-${category}`}>
         <Image source={{ uri: layer.uri }} style={styles.fill} contentFit="fill" accessibilityLabel={garment.name} />
       </View>
@@ -228,5 +284,7 @@ function PeekLayer({ layer, side, W, H, dragX }: { layer: FittedLayer; side: 1 |
 
 const styles = StyleSheet.create({
   canvas: { backgroundColor: colors.tile, overflow: 'hidden' },
+  clear: { backgroundColor: 'transparent', overflow: 'visible' },
+  hidden: { opacity: 0 },
   fill: { width: '100%', height: '100%' },
 });

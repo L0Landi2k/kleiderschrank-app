@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView as PlainScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, ScrollView, usePanGesture } from 'react-native-gesture-handler';
@@ -5,11 +6,9 @@ import { GestureDetector, ScrollView, usePanGesture } from 'react-native-gesture
 import { GarmentImage } from '@/components/GarmentImage';
 import { Txt } from '@/components/ui';
 import { CATEGORY_LABEL_SHORT } from '@/domain/catalog';
-import { CATEGORIES, type Category, type Garment } from '@/domain/types';
+import type { Category, Garment } from '@/domain/types';
 import { t } from '@/i18n';
-import { colors, radius, spacing } from '@/theme';
-
-export const TRAY_TILE = { width: 60, height: 80 } as const;
+import { colors, iconSize, radius, spacing, stroke, studioSizes, tones } from '@/theme';
 
 export interface TrayDragHandlers {
   onDragStart: (garment: Garment, absX: number, absY: number) => void;
@@ -21,79 +20,101 @@ interface Props extends TrayDragHandlers {
   active: Category;
   /** Teile der aktiven Kategorie. */
   garments: Garment[];
-  counts: Record<Category, number>;
-  selectedId?: string;
+  /** Was gerade am Modell ist, je Platz. */
+  worn: Partial<Record<Category, Garment>>;
   /** Das gewählte Teil wird gerade angezogen (Ladering auf der Kachel). */
   loading?: boolean;
-  /** IDs der Kategorien, die gerade auf dem Mannequin liegen (Punkt am Reiter). */
-  filled: Partial<Record<Category, string>>;
+  /** Kleine Handys: niedrigere Kacheln, damit das Modell Platz behält. */
+  compact?: boolean;
   onSelectCategory: (category: Category) => void;
   onPick: (garment: Garment) => void;
+  onTakeOff: () => void;
 }
 
-/** Kategorie-Reiter und die Leiste mit den Teilen der aktiven Kategorie. */
-export function CategoryTray({ active, garments, counts, selectedId, loading, filled, onSelectCategory, onPick, ...drag }: Props) {
-  const tabsRef = useRef<ComponentRef<typeof PlainScrollView>>(null);
-  const tabX = useRef<Partial<Record<Category, number>>>({});
+/** Plätze am Körper in der Reihenfolge, in der man sich anschaut: außen nach innen, dann nach unten. */
+const SLOTS: readonly { category: Category; label: string }[] = [
+  { category: 'outerwear', label: t('Jacke') },
+  { category: 'tops', label: t('Oberteil') },
+  { category: 'bottoms', label: t('Hose/Rock') },
+  { category: 'dresses', label: t('Kleid') },
+  { category: 'shoes', label: t('Schuhe') },
+  { category: 'bags', label: t('Tasche') },
+  { category: 'jewelry', label: t('Schmuck') },
+  { category: 'accessories', label: t('Accessoire') },
+];
+const SLOT_STEP = studioSizes.slot + spacing.xl;
 
-  // Aktiven Reiter sichtbar halten (z. B. nach Tippen auf ein Teil auf dem Mannequin).
+/** Plätze mit dem, was das Modell trägt, darunter die Teile des gewählten Platzes. */
+export function CategoryTray({ active, garments, worn, loading, compact = false, onSelectCategory, onPick, onTakeOff, ...drag }: Props) {
+  const slotsRef = useRef<ComponentRef<typeof PlainScrollView>>(null);
+  const trayRef = useRef<ComponentRef<typeof PlainScrollView>>(null);
+  const tile = compact ? studioSizes.tileCompact : studioSizes.tile;
+  const selected = worn[active];
+
+  // Gewählten Platz sichtbar halten (z. B. nach Tippen auf ein Teil am Modell).
   useEffect(() => {
-    const x = tabX.current[active];
-    if (x != null) tabsRef.current?.scrollTo({ x: Math.max(0, x - 48), animated: true });
+    const at = SLOTS.findIndex((s) => s.category === active);
+    slotsRef.current?.scrollTo({ x: Math.max(0, (at - 1.5) * SLOT_STEP), animated: true });
   }, [active]);
+
+  // Beim Wischen am Modell wandert die Leiste mit.
+  const index = selected ? garments.findIndex((g) => g.id === selected.id) : -1;
+  useEffect(() => {
+    if (index < 0) return;
+    trayRef.current?.scrollTo({ x: Math.max(0, (index - 1) * (tile.width + spacing.sm)), animated: true });
+  }, [index, active, tile.width]);
 
   return (
     <View style={styles.root}>
-      <PlainScrollView
-        ref={tabsRef}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabs}
-        style={styles.tabsScroll}>
-        {CATEGORIES.map((category) => {
-          const selected = category === active;
+      <PlainScrollView ref={slotsRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slots} style={styles.scroll}>
+        {SLOTS.map(({ category, label }) => {
+          const g = worn[category];
+          const on = category === active;
           return (
             <Pressable
               key={category}
               testID={`studio-tab-${category}`}
               accessibilityRole="tab"
-              accessibilityLabel={t('{label}, {count} Teile', { label: CATEGORY_LABEL_SHORT[category], count: counts[category] })}
-              accessibilityState={{ selected }}
+              accessibilityLabel={g ? t('{label}: {name}', { label, name: g.name }) : t('{label}: noch frei', { label })}
+              accessibilityState={{ selected: on }}
               onPress={() => onSelectCategory(category)}
-              onLayout={(e) => {
-                tabX.current[category] = e.nativeEvent.layout.x;
-              }}
-              style={[styles.tab, selected && styles.tabSelected]}>
-              <Txt variant="label" style={{ color: selected ? colors.text : colors.textMuted }}>
-                {CATEGORY_LABEL_SHORT[category]}
+              style={({ pressed }) => [styles.slot, pressed && { opacity: 0.7 }]}>
+              <View style={[styles.slotBox, !g && styles.slotEmpty, on && styles.slotOn]}>
+                {g ? <GarmentImage garment={g} background="transparent" aspect={null} padding={6} style={styles.fill} /> : <Ionicons name="add" size={iconSize.md} color={on ? tones.tryOn.ink : colors.textMuted} />}
+              </View>
+              <Txt variant="caption" numberOfLines={1} style={[styles.slotLabel, on && styles.slotLabelOn]}>
+                {label}
               </Txt>
-              {/* Wie im Schrank: Anzahl daneben; Camel-Punkt = liegt gerade auf dem Mannequin. */}
-              <Txt variant="caption" style={[styles.count, selected && { color: colors.text }]}>
-                {counts[category]}
-              </Txt>
-              {filled[category] ? <View style={styles.dot} /> : null}
             </Pressable>
           );
         })}
       </PlainScrollView>
-      <View style={styles.tray}>
+      <View style={{ height: tile.height }}>
         {garments.length === 0 ? (
           <View style={styles.trayEmpty}>
-            <Txt variant="caption">
+            <Txt variant="caption" center>
               {active === 'jewelry'
                 ? t('Noch kein Schmuck im Kleiderschrank.')
                 : t('Noch keine {category} im Kleiderschrank.', { category: CATEGORY_LABEL_SHORT[active] })}
             </Txt>
           </View>
         ) : (
-          <ScrollView
-            key={active}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.trayContent}
-            testID="studio-tray">
+          <ScrollView key={active} ref={trayRef as never} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.trayContent} testID="studio-tray">
+            {selected ? (
+              <Pressable
+                testID="studio-remove"
+                accessibilityRole="button"
+                accessibilityLabel={t('{name} ausziehen', { name: selected.name })}
+                onPress={onTakeOff}
+                style={({ pressed }) => [styles.off, tile, pressed && { opacity: 0.6 }]}>
+                <Ionicons name="close" size={iconSize.sm} color={colors.textMuted} />
+                <Txt variant="caption" center numberOfLines={2} adjustsFontSizeToFit style={styles.offText}>
+                  {t('Ausziehen')}
+                </Txt>
+              </Pressable>
+            ) : null}
             {garments.map((garment) => (
-              <TrayItem key={garment.id} garment={garment} selected={garment.id === selectedId} loading={loading && garment.id === selectedId} onPick={onPick} {...drag} />
+              <TrayItem key={garment.id} garment={garment} tile={tile} selected={garment.id === selected?.id} loading={loading && garment.id === selected?.id} onPick={onPick} {...drag} />
             ))}
           </ScrollView>
         )}
@@ -104,13 +125,14 @@ export function CategoryTray({ active, garments, counts, selectedId, loading, fi
 
 function TrayItem({
   garment,
+  tile,
   selected,
   loading,
   onPick,
   onDragStart,
   onDragMove,
   onDragEnd,
-}: { garment: Garment; selected: boolean; loading?: boolean; onPick: (garment: Garment) => void } & TrayDragHandlers) {
+}: { garment: Garment; tile: { width: number; height: number }; selected: boolean; loading?: boolean; onPick: (garment: Garment) => void } & TrayDragHandlers) {
   // Lange drücken, dann ziehen: Das Teil folgt dem Finger auf das Mannequin.
   const drag = usePanGesture({
     runOnJS: true,
@@ -130,12 +152,16 @@ function TrayItem({
         accessibilityHint={t('Tippen zum Anziehen, lange drücken und ziehen zum Ablegen auf dem Mannequin')}
         accessibilityState={{ selected, busy: !!loading }}
         onPress={() => onPick(garment)}
-        style={({ pressed }) => [styles.item, selected && styles.itemSelected, pressed && { opacity: 0.7 }]}>
-        <View pointerEvents="none" style={styles.itemImage}>
-          <GarmentImage garment={garment} aspect={null} padding={6} style={styles.itemImage} />
+        style={({ pressed }) => [styles.item, tile, selected && styles.itemSelected, pressed && { opacity: 0.7 }]}>
+        <View pointerEvents="none" style={styles.fill}>
+          <GarmentImage garment={garment} background="transparent" aspect={null} padding={6} style={styles.fill} />
           {loading ? (
             <View style={styles.itemLoading} testID={`tray-loading-${garment.id}`}>
-              <ActivityIndicator size="small" color={colors.text} />
+              <ActivityIndicator size="small" color={tones.tryOn.ink} />
+            </View>
+          ) : selected ? (
+            <View style={styles.check}>
+              <Ionicons name="checkmark" size={13} color={colors.onAccent} />
             </View>
           ) : null}
         </View>
@@ -145,26 +171,32 @@ function TrayItem({
 }
 
 const styles = StyleSheet.create({
-  root: {},
-  // Reiter wie `CategoryTabs` im Schrank: gleiche Abstände, Haarlinie darunter.
-  tabsScroll: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  tabs: { paddingHorizontal: spacing.lg, gap: spacing.xl, alignItems: 'stretch' },
-  tab: {
-    minHeight: 44,
-    flexDirection: 'row',
+  root: { gap: spacing.md },
+  scroll: { flexGrow: 0 },
+  slots: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  slot: { width: studioSizes.slot + spacing.lg, alignItems: 'center', gap: spacing.xs },
+  slotBox: {
+    width: studioSizes.slot,
+    height: studioSizes.slot,
     alignItems: 'center',
-    gap: 5,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    justifyContent: 'center',
+    borderRadius: studioSizes.slotRadius,
+    borderWidth: stroke.thick,
+    borderColor: 'transparent',
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
   },
-  tabSelected: { borderBottomColor: colors.text },
-  count: { fontSize: 11, lineHeight: 14, color: colors.textFaint },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.highlight },
-  tray: { height: TRAY_TILE.height + spacing.md * 2 },
-  trayContent: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm },
+  slotEmpty: { backgroundColor: 'transparent', borderWidth: stroke.thin, borderStyle: 'dashed', borderColor: colors.borderStrong },
+  slotOn: { borderWidth: stroke.thick, borderStyle: 'solid', borderColor: tones.tryOn.ink, backgroundColor: tones.tryOn.bg },
+  slotLabel: { fontSize: 11 },
+  slotLabelOn: { color: tones.tryOn.ink, fontWeight: '600' },
+  trayContent: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   trayEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
-  item: { width: TRAY_TILE.width, height: TRAY_TILE.height, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.xs, overflow: 'hidden' },
-  itemSelected: { borderColor: colors.text },
+  off: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, borderRadius: radius.lg, borderWidth: stroke.thin, borderStyle: 'dashed', borderColor: colors.borderStrong },
+  offText: { fontSize: 11, lineHeight: 13 },
+  item: { borderWidth: stroke.thick, borderColor: 'transparent', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.canvas },
+  itemSelected: { borderColor: tones.tryOn.ink, backgroundColor: tones.tryOn.bg },
   itemLoading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.overlayLight },
-  itemImage: { width: '100%', height: '100%' },
+  check: { position: 'absolute', right: spacing.xs, top: spacing.xs, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: tones.tryOn.ink },
+  fill: { width: '100%', height: '100%' },
 });

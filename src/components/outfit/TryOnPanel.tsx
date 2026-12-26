@@ -71,6 +71,7 @@ export function TryOnPanel({
   autoStart = false,
   autoDelayMs,
   styling,
+  onPhoto,
 }: {
   garments: Garment[];
   /** Anlass und Wahl im Studio: bestimmen die Tragweise (Hemd rein/raus …), siehe `domain/styling.ts`. */
@@ -86,6 +87,8 @@ export function TryOnPanel({
   autoStart?: boolean;
   /** Studio: automatisch anziehen, wenn die Kombination so lange stehen bleibt (ms). */
   autoDelayMs?: number;
+  /** Studio: Das Foto zeigt die Bühne selbst (vor der Kulisse); hier nur Fortschritt und Knöpfe. */
+  onPhoto?: (uri: string | undefined) => void;
 }) {
   useSettings((s) => s.geminiKey);
   // Kostenlose Stufe: sagen, wie viele Anproben der Kostprobe noch da sind (statt aufs gesperrte Studio zu zeigen).
@@ -106,6 +109,11 @@ export function TryOnPanel({
   const [lastUri, setLastUri] = useState<string>();
   if (overlay && result && result.uri !== lastUri) setLastUri(result.uri);
   const error = useTryOn((s) => s.errors[key]);
+  const shownUri = result?.uri ?? (error ? undefined : lastUri);
+  useEffect(() => {
+    onPhoto?.(overlay ? shownUri : undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overlay, shownUri]);
   const available = isStudioAvailable();
   const plan = tryOnStyling(garments, styling);
   // Sofort-Vorschau aus den Studio-Ebenen (kostenlos), bis die echte Anprobe da ist.
@@ -184,10 +192,9 @@ export function TryOnPanel({
 
   if (overlay) {
     // Schlägt das neue Foto fehl, zeigt das Studio wieder die Ebenen (die passen immer zur Auswahl).
-    const shownUri = result?.uri ?? (error ? undefined : lastUri);
     return (
       <View testID={testID} style={[styles.autoBox, style]} pointerEvents="box-none">
-        {shownUri ? (
+        {shownUri && !onPhoto ? (
           <View style={styles.autoImage} pointerEvents="none" testID={`${testID}-photo`}>
             <Image source={{ uri: shownUri }} style={styles.image} contentFit="contain" transition={200} accessibilityLabel={t('Outfit angezogen')} />
           </View>

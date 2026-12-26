@@ -21,7 +21,15 @@ export interface FitMaskResult {
   box: [number, number, number, number] | null;
   /** Anteil des Teils an der Körperfläche (Plausibilität). */
   coverage: number;
+  /** Pixel, die nur den schmaler gewordenen Körper mit Hintergrund abdecken (kein Stoff), siehe `COVER_ALPHA`. */
+  added: Uint8Array;
 }
+
+/**
+ * Deckkraft, an der `studioCut.ts` eine Abdeckung erkennt: Vor dem grauen Studiohintergrund deckt sie wie bisher voll,
+ * vor einer Kulisse wird sie zum Loch. Stoff hat immer 255.
+ */
+export const COVER_ALPHA = 254;
 
 /** Senkrechter Bereich je Kategorie, relativ zur Körperhöhe (0 = Scheitel, 1 = Fußsohle). */
 const REGION: Record<Category, [number, number]> = {
@@ -444,11 +452,13 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
   // Sonst schaut beim Übereinanderlegen ein Rand der Basiskleidung heraus.
   // (Nackte Zehen neben Schuhen deckt refineLayer ab.)
   const ring = morph(mask, w, h, 8 * scale, true);
+  const added = new Uint8Array(w * h);
   for (let i = 0; i < mask.length; i++) {
     if (!mask[i] && ring[i] && person[i] && dressedBg[i] <= PERSON_THRESHOLD) {
       // Schuhe: nur wo im Basisbild Haut war, nicht der Fußschatten auf dem Boden (sonst helle Flecken neben der Sohle).
       if (category === 'shoes' && Math.max(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]) - Math.min(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]) < 20) continue;
       mask[i] = 1;
+      added[i] = 1;
     }
   }
 
@@ -479,6 +489,7 @@ export function fitMask(base: Rgba, dressed: Rgba, w: number, h: number, categor
     reliable: reliable && count > 0,
     box: count ? [bx0, by0, bx1 + 1, by1 + 1] : null,
     coverage: personCount ? count / personCount : 0,
+    added,
   };
 }
 
@@ -595,7 +606,7 @@ const luma = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 
  *    halbdurchsichtige Fläche mitgenommen und fällt so auch auf andere Ebenen.
  * Kostet nichts: Rechnet nur mit den gespeicherten Bildern.
  */
-export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray | Uint8Array, w: number, h: number, category: Category): RefinedLayer {
+export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray | Uint8Array, w: number, h: number, category: Category, added?: Uint8Array): RefinedLayer {
   const n = w * h;
   const scale = Math.max(1, Math.round(w / 768));
   const m = new Uint8Array(n);
@@ -918,6 +929,44 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
     rgba[i * 4 + 2] = 0;
   }
 
+  // Abdeckungen merken (nicht helle Sohlen, die zufällig wie der Hintergrund aussehen: die gehören zur Maske der KI).
+  let holes: Uint8Array = new Uint8Array(n);
+  if (added) {
+    // Hebt sich das Teil klar vom Hintergrund ab, ist auch innerhalb der KI-Maske alles Hintergrundfarbene ein Loch
+    // (z. B. zwischen Arm und Körper).
+    let far = 0;
+    let all = 0;
+    for (let i = 0; i < n; i += 5) {
+      if (!m[i] || cover[i]) continue;
+      all++;
+      if (distD[i] > PERSON_THRESHOLD * 1.5) far++;
+    }
+    const distinct = category !== 'shoes' && far > all * 0.85;
+    const cand = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (m[i] && distD[i] <= PERSON_THRESHOLD && (added[i] || (distinct && distB[i] > PERSON_THRESHOLD))) cand[i] = 1;
+    // Nur, was am echten Hintergrund hängt: Neben einem weißen Shirt in der offenen Jacke ist kein Durchblick.
+    const queue: number[] = [];
+    const visit = (j: number) => {
+      if (j < 0 || j >= n || !cand[j] || holes[j]) return;
+      holes[j] = 1;
+      queue.push(j);
+    };
+    const around = (i: number) => {
+      const x = i % w;
+      if (x > 0) visit(i - 1);
+      if (x < w - 1) visit(i + 1);
+      visit(i - w);
+      visit(i + w);
+    };
+    const edge = new Uint8Array(n);
+    for (let y = 0; y < h; y++) edge[y * w] = edge[y * w + w - 1] = 1;
+    const outside = reachable(backdrop, edge, w, h);
+    for (let i = 0; i < n; i++) if (outside[i]) around(i);
+    while (queue.length) around(queue.pop()!);
+    // Einzelne Pixel sind Bildrauschen an der Kante.
+    holes = open(holes, w, h, scale);
+  }
+
   // Freigelegter Boden: Schuhe sind oft schmaler als die nackten Füße des Basisbilds. Wo das KI-Bild neben
   // dem Schuh grauen Boden zeigt (farblos, hell), das Basisbild aber Haut (farbig), deckt die Ebene den Fuß ab.
   if (category === 'shoes') {
@@ -934,6 +983,7 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
       if (luma(Db[k * 3], Db[k * 3 + 1], Db[k * 3 + 2]) < 110) continue;
       alpha[k] = 1;
       revealed[k] = 1;
+      holes[k] = 1;
       fillBackdrop(k, rgba);
     }
     // Den Rand der Zehen mitnehmen: sonst bleibt eine feine hautfarbene Linie um die freigelegte Fläche.
@@ -949,6 +999,7 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
       }
       for (const k of add) {
         revealed[k] = 1;
+        holes[k] = 1;
         alpha[k] = 1;
         fillBackdrop(k, rgba);
       }
@@ -1040,7 +1091,8 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
-      const a = Math.round(alpha[i] * 255);
+      let a = Math.round(alpha[i] * 255);
+      if (a >= COVER_ALPHA) a = holes[i] ? COVER_ALPHA : 255;
       rgba[i * 4 + 3] = a;
       if (!a) continue;
       if (x < bx0) bx0 = x;
@@ -1056,6 +1108,27 @@ export function refineLayer(base: Rgba, dressed: Rgba, mask: Uint8ClampedArray |
 export interface HaloLayer {
   rgba: Uint8ClampedArray;
   box: [number, number, number, number];
+}
+
+/** Alles in `m`, was mit einem Pixel aus `seed` zusammenhängt. */
+function reachable(m: Uint8Array, seed: Uint8Array, w: number, h: number): Uint8Array {
+  const out = new Uint8Array(m.length);
+  const queue: number[] = [];
+  const add = (i: number) => {
+    if (i < 0 || i >= w * h || !m[i] || out[i]) return;
+    out[i] = 1;
+    queue.push(i);
+  };
+  for (let i = 0; i < m.length; i++) if (seed[i]) add(i);
+  while (queue.length) {
+    const i = queue.pop()!;
+    const x = i % w;
+    if (x > 0) add(i - 1);
+    if (x < w - 1) add(i + 1);
+    add(i - w);
+    add(i + w);
+  }
+  return out;
 }
 
 /** Breite des Saums neben der Jacke (Anteil der Bildbreite) und wie tief er reicht (Anteil der Jackenhöhe). */
