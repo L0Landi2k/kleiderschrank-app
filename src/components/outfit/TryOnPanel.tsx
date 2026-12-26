@@ -44,6 +44,17 @@ export function useTryOnShown(garments: Garment[], styling?: StylingOptions): bo
   return cached || isStudioAvailable();
 }
 
+/** true, solange für genau dieses Outfit noch kein Foto da ist und keines gescheitert ist (Ladezeichen im Studio). */
+export function useTryOnPending(garments: Garment[], styling?: StylingOptions): boolean {
+  const bodyUri = useWardrobe((s) => s.profile.mannequinUri);
+  const key = tryOnKey(
+    garments.map((g) => g.id),
+    bodyUri,
+    tryOnStyleKey(garments, tryOnStyling(garments, styling)),
+  );
+  return useTryOn((s) => !!s.running[key] || (!s.results[key] && !s.errors[key]));
+}
+
 /** Hinweis, wenn die Anprobe nicht eingerichtet ist (einmal klein unter der ersten Karte). */
 export const TRY_ON_SETUP_HINT = t('Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen');
 
@@ -203,15 +214,18 @@ export function TryOnPanel({
           </Pressable>
         ) : null}
         {result && !running ? (
-          <IconButton
+          // Beschriftet, weil jedes neue Bild vom Kontingent abgeht.
+          <Pressable
             testID={`${testID}-regenerate`}
-            icon="refresh"
-            size={18}
-            label={t('Anprobe neu erzeugen')}
-            floating
-            style={styles.regen}
+            accessibilityRole="button"
+            accessibilityLabel={t('Neu erzeugen (1 Anprobe)')}
             onPress={() => start(true)}
-          />
+            style={({ pressed }) => [styles.regenLabel, pressed && { opacity: 0.7 }]}>
+            <Ionicons name="refresh" size={15} color={colors.text} />
+            <Txt variant="caption" style={{ color: colors.text }}>
+              {t('Neu erzeugen (1 Anprobe)')}
+            </Txt>
+          </Pressable>
         ) : null}
         {shownUri ? <AiBadge kind="try-on" style={styles.aiBadgeStudio} testID={`${testID}-ai`} /> : null}
         {shareButton}
@@ -354,6 +368,18 @@ const styles = StyleSheet.create({
   cta: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   ctaMuted: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   regen: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
+  regenLabel: {
+    position: 'absolute',
+    right: spacing.sm,
+    bottom: spacing.sm,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    backgroundColor: colors.overlayLight,
+  },
   share: { position: 'absolute', left: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
   aiBadge: { position: 'absolute', left: spacing.sm, top: spacing.sm },
   // Studio: unter dem Knopf „Eigenes Foto“, sonst verdeckt er die Kennzeichnung.

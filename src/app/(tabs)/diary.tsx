@@ -252,7 +252,7 @@ export default function DiaryScreen() {
         ) : selectedEntries.length === 0 ? (
           <Hint>
             {selected === today
-              ? t('Heute noch nichts eingetragen. Tippe unter „Heute“ bei einem Vorschlag auf „Heute getragen“.')
+              ? t('Heute noch nichts eingetragen. Tippe unter „Heute“ bei einem Vorschlag auf „Heute tragen“.')
               : selected > today
                 ? combos.length
                   ? t('Dieser Tag liegt noch vor dir.')

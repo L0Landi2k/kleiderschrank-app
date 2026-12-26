@@ -51,8 +51,8 @@ import {
   shuffleFill,
   wornWhileFitting,
 } from './layout';
-import { ConnectionNotice } from '@/components/network/ConnectionNotice';
-import { TryOnPanel } from '@/components/outfit/TryOnPanel';
+import { ConnectionNotice, useConnectionNotice } from '@/components/network/ConnectionNotice';
+import { TryOnPanel, useTryOnPending } from '@/components/outfit/TryOnPanel';
 import { stylingPlan } from '@/domain/styling';
 
 import { FittedCanvas } from './FittedCanvas';
@@ -293,6 +293,9 @@ export function StudioScreen() {
   const shownBase = shownSide === 'back' ? (backBase ?? frontBase) : frontBase;
   const wearable = shownSide === 'back' ? Object.fromEntries(Object.entries(selected).filter(([, g]) => showsFromBehind(g))) : selected;
   const display = wornWhileFitting(garmentsOf(garments, shownIds), wearable, (g) => hasFit(g, shownBase.key, shownSide));
+  const offline = useConnectionNotice() === 'offline';
+  // Hooks gehören vor die frühen Rückgaben: Läuft für diese Auswahl gerade eine Anprobe?
+  const photoPending = useTryOnPending(Object.values(selected), { tuck: tuckChoice && tuckChoice.top === selected.tops?.id ? tuckChoice.value : undefined });
   const displayKey = CATEGORIES.map((c) => display[c]?.id ?? '').join('|');
   useEffect(() => {
     if (!hydrated || !fittedMode) return;
@@ -504,12 +507,12 @@ export function StudioScreen() {
             </>
           }
         />
-        <ConnectionNotice style={styles.netNotice} testID="studio-connection" />
+        {/* Der Stand der Anpassung (Abbruch, „Erneut“) steht schon auf der Fläche: nicht zweimal dasselbe melden. */}
+        {offline && unfitted.length && !dressed ? null : <ConnectionNotice style={styles.netNotice} testID="studio-connection" />}
 
         <View ref={areaRef} style={styles.area} onLayout={onAreaLayout} collapsable={false}>
           {canvas.width > 0 && fittedMode ? (
             <FittedCanvas
-              key={shownSide}
               width={canvas.width}
               height={canvas.height}
               base={shownBase}
@@ -590,16 +593,15 @@ export function StudioScreen() {
           {profile.avatarUri && !photoMenu && !dressed ? <AiBadge kind="model" style={styles.aiBadge} testID="studio-ai" /> : null}
 
           {fittedMode && backAvailable ? (
-            <Pill
-              icon="sync-outline"
-              label={side === 'back' ? t('Vorderseite') : t('Rückseite')}
-              testID="studio-view-toggle"
-              selected={side === 'back'}
+            <ViewSwitch
+              side={side}
+              loading={backWaiting && !fitQueue.stopped}
               style={styles.topRight}
-              onPress={() => {
+              onChange={(next) => {
+                if (next === side) return;
                 setPhotoMenu(false);
                 setPhotoLook(false);
-                useStudio.getState().setView(side === 'back' ? 'front' : 'back');
+                useStudio.getState().setView(next);
                 tick('light');
               }}
             />
@@ -766,6 +768,7 @@ export function StudioScreen() {
           garments={activeList}
           counts={counts}
           selectedId={activeGarment?.id}
+          loading={!!activeGarment && (dressed ? photoPending : !!fitting && unfitted.some((g) => g.id === activeGarment.id))}
           filled={filled}
           onSelectCategory={(c) => useStudio.getState().setActive(c)}
           onPick={pick}
@@ -794,16 +797,20 @@ export function StudioScreen() {
             style={styles.action}
           />
           <ActionPill
-            label={dressed ? t('Ebenen') : t('Anprobe')}
+            label={dressed ? t('Vorschau') : t('Echt anziehen')}
             icon={dressed ? 'layers-outline' : 'sparkles-outline'}
             testID="studio-tryon-toggle"
-            disabled={wornIds.length === 0 || !studioAvailable || !!failed || side === 'back'}
-            onPress={() => setPhotoLook((v) => !v)}
+            disabled={wornIds.length === 0 || !studioAvailable || (!!failed && side === 'front')}
+            onPress={() => {
+              // Die Anprobe gibt es nur von vorn: aus der Rückansicht erst umdrehen.
+              if (side === 'back') useStudio.getState().setView('front');
+              setPhotoLook((v) => side === 'back' || !v);
+            }}
             style={styles.action}
           />
           <ActionPill
             primary
-            label={t('Heute getragen')}
+            label={t('Heute tragen')}
             testID="studio-worn"
             disabled={wornIds.length === 0}
             onPress={worn}
@@ -836,6 +843,35 @@ function FitStatus({ text, busy, onRetry }: { text: string; busy: boolean; onRet
           </Txt>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/** Umschalter „Vorn | Hinten“: zeigt den Zustand; Ladezeichen auf „Hinten“, solange die Rückansicht entsteht. */
+function ViewSwitch({ side, loading, onChange, style }: { side: 'front' | 'back'; loading: boolean; onChange: (side: 'front' | 'back') => void; style?: object }) {
+  return (
+    <View style={[styles.viewSwitch, style]} accessibilityRole="radiogroup" testID="studio-view-toggle">
+      {(['front', 'back'] as const).map((value) => {
+        const selected = value === side;
+        const label = value === 'front' ? t('Vorn') : t('Hinten');
+        const busy = value === 'back' && loading;
+        return (
+          <Pressable
+            key={value}
+            testID={`studio-view-${value}`}
+            accessibilityRole="radio"
+            accessibilityLabel={label}
+            accessibilityState={{ checked: selected, busy }}
+            hitSlop={{ top: 8, bottom: 8 }}
+            onPress={() => onChange(value)}
+            style={[styles.viewOption, selected && styles.viewOptionSelected]}>
+            {busy ? <ActivityIndicator size="small" color={selected ? colors.onAccent : colors.text} style={styles.viewSpinner} /> : null}
+            <Txt variant="small" style={{ color: selected ? colors.onAccent : colors.text, fontWeight: '600' }}>
+              {label}
+            </Txt>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -991,6 +1027,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     ...shadow.sm,
   },
+  viewSwitch: { flexDirection: 'row', padding: spacing.xxs, backgroundColor: colors.bg, borderRadius: radius.pill, ...shadow.sm },
+  viewOption: { minHeight: 32, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: radius.pill },
+  viewOptionSelected: { backgroundColor: colors.accent },
+  viewSpinner: { transform: [{ scale: 0.75 }] },
   pillSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
   menu: {
     position: 'absolute',

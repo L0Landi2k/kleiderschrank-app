@@ -175,7 +175,7 @@ export function StyleScreen() {
         ) : null}
 
         <Block title={t('Woraus Tuckly lernt')} testID="style-sources">
-          <Line icon="checkmark-circle-outline" text={t('„Heute getragen“, auch im Studio und im Tagebuch (zählt am meisten)')} />
+          <Line icon="checkmark-circle-outline" text={t('„Heute tragen“, auch im Studio und im Tagebuch (zählt am meisten)')} />
           <Line icon="thumbs-up-outline" text={t('Daumen hoch oder runter, mit Grund')} />
           <Line icon="bookmark-outline" text={t('Gespeicherte Outfits')} />
           <Line icon="information-circle-outline" text={t('„Weniger davon“ unter „Warum dieser Vorschlag?“')} />
