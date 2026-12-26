@@ -197,7 +197,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (`Garment.tuck` aus der Erkennung), Sakko zu nur förmlich, Leinenhemd locker gekrempelt; nie etwas erfinden (kein Gürtel, keine Schuhe, die nicht angezogen sind).
   Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.
   Studio-Rückansicht nur, wenn ein getragenes Teil ein Rückseitenfoto (`Garment.back`) hat; persönliches Modell von hinten gern mit Foto von hinten.
-  Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (gesteckt = eigenes Bild). Studio: Oberteil-Ebene endet an der Bundlinie
+  Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (rein und raus je eigenes Bild). „Drüber“ beschreibt die
+  Reihenfolge der Lagen statt einer Verneinung, Hemden sind zugeknöpft (`buttonUp`). Das vorige Foto nur umzubearbeiten verschlechtert Gesicht und Stoff nach wenigen Tauschen: immer neu erzeugen. Studio: Oberteil-Ebene endet an der Bundlinie
   (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Oberteil (bleibt beim Hosentausch).
 - Umziehen im Studio: Das Modell behält das bisherige Teil an, bis die neue Ebene da ist (`wornWhileFitting`, `studioStore.shown`), die Anprobe behält
   das letzte Foto (`TryOnPanel` `lastUri`) und startet nach einem Tausch erst nach 1,2 s. Netz- und Dienstfehler (`isTemporary`) werden wiederholt und
