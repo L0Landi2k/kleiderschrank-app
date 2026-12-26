@@ -12,6 +12,7 @@ import { formatTotal, wardrobeValue } from '@/domain/resale';
 import { activeGarments, addDays, archivedGarments, staleGarments } from '@/domain/rotation';
 import { GAPS_MIN_GARMENTS, wardrobeGaps } from '@/domain/wardrobeGaps';
 import { t, tp } from '@/i18n';
+import { useTrackSeen } from '@/services/metrics';
 import { useFeature } from '@/store/account';
 import { useReminders } from '@/store/reminders';
 import { useWardrobe } from '@/store/wardrobe';
@@ -29,6 +30,7 @@ export function useCheckCount(): number {
 
 /** Schrank → Check: pflegen, Wäsche, was fehlt, Zahlen, Aussortiertes. Alles auf dem Gerät gerechnet. */
 export function CheckView({ onAdd }: { onAdd: () => void }) {
+  useTrackSeen('check_open');
   const router = useRouter();
   const garments = useWardrobe((s) => s.garments);
   const wearLog = useWardrobe((s) => s.wearLog);
