@@ -20,7 +20,7 @@ import { tryOnsLeft, useAccount, useFeature } from '@/store/account';
 import { TryOnPackHint } from '@/components/account/ExtrasSection';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors, sizes, spacing } from '@/theme';
+import { colors, iconSize, opacity, radius, shadow, sizes, spacing } from '@/theme';
 
 import { TryOnProgress } from './TryOnProgress';
 
@@ -55,6 +55,18 @@ export function useTryOnPending(garments: Garment[], styling?: StylingOptions): 
   return useTryOn((s) => !!s.running[key] || (!s.results[key] && !s.errors[key]));
 }
 
+/** true, solange es nichts Angezogenes zu zeigen gibt (kein Foto, keine Ebenen, nichts läuft): dann reicht ein Knopf auf der Collage. */
+export function useTryOnIdle(garments: Garment[], styling?: StylingOptions): boolean {
+  const bodyUri = useWardrobe((s) => s.profile.mannequinUri);
+  const key = tryOnKey(
+    garments.map((g) => g.id),
+    bodyUri,
+    tryOnStyleKey(garments, tryOnStyling(garments, styling)),
+  );
+  const busy = useTryOn((s) => !!s.results[key] || !!s.running[key] || !!s.errors[key]);
+  return !usePreviewReady(garments) && !busy;
+}
+
 /** Hinweis, wenn die Anprobe nicht eingerichtet ist (einmal klein unter der ersten Karte). */
 export const TRY_ON_SETUP_HINT = t('Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen');
 
@@ -71,6 +83,7 @@ export function TryOnPanel({
   autoStart = false,
   autoDelayMs,
   styling,
+  idle = false,
 }: {
   garments: Garment[];
   /** Anlass und Wahl im Studio: bestimmen die Tragweise (Hemd rein/raus …), siehe `domain/styling.ts`. */
@@ -82,6 +95,8 @@ export function TryOnPanel({
    * Fortschritt. Gestartet wird über „Anziehen“ im Studio, nie automatisch.
    */
   overlay?: boolean;
+  /** Heute: noch nichts zu zeigen (`useTryOnIdle`), statt der Kachel nur der Knopf „Anprobieren“. */
+  idle?: boolean;
   /** Heute: „Look des Tages“ sofort anprobieren, ohne Tippen. */
   autoStart?: boolean;
   /** Studio: automatisch anziehen, wenn die Kombination so lange stehen bleibt (ms). */
@@ -233,6 +248,22 @@ export function TryOnPanel({
     );
   }
 
+  if (idle) {
+    if (!available) return null;
+    return (
+      <Pressable
+        testID={`${testID}-generate`}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('Anprobe erzeugen: Outfit angezogen zeigen')}${tasterLeft != null ? `. ${tp(tasterLeft, 'Noch 1 Anprobe zum Ausprobieren', 'Noch {count} Anproben zum Ausprobieren')}` : ''}`}
+        onPress={() => start()}
+        style={({ pressed }) => [styles.idle, pressed && { opacity: opacity.pressed }]}>
+        <Ionicons name="body-outline" size={iconSize.sm} color={colors.text} />
+        <Txt variant="button">{t('Anprobieren')}</Txt>
+        {tasterLeft != null ? <Txt variant="caption">{t('noch {count}', { count: tasterLeft })}</Txt> : null}
+      </Pressable>
+    );
+  }
+
   return (
     <View testID={testID} style={[styles.box, style]}>
       {result ? (
@@ -332,6 +363,19 @@ export function TryOnPanel({
 }
 
 const styles = StyleSheet.create({
+  idle: {
+    position: 'absolute',
+    left: spacing.md,
+    bottom: spacing.md,
+    minHeight: sizes.icon,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bg,
+    ...shadow.md,
+  },
   autoBox: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   autoImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg },
   pill: {

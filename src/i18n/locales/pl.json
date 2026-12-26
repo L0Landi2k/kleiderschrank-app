@@ -10,7 +10,6 @@
   ", Anreise": ", przyjazd",
   ", Outfit geplant": ", zaplanowana stylizacja",
   ", Regen wahrscheinlich": ", prawdopodobnie deszcz",
-  ", dann passen die Vorschläge zum Wetter": ", a propozycje dopasują się do pogody",
   ", {count} Einträge": ", wpisy: {count}",
   "0 €": "0 €",
   "1 Extra ‖ {count} Extras": {
@@ -1248,7 +1247,6 @@
   "Hinten": "Tył",
   "Hinweis ausblenden": "Ukryj wskazówkę",
   "Hinweis schließen": "Zamknij komunikat",
-  "Hinweis zum Wetter ausblenden": "Ukryj wskazówkę o pogodzie",
   "Hinweise": "Wskazówki",
   "Hinweise auf Teile, die schon lange ungetragen im Schrank hängen": "Przypomnienia o rzeczach, które od dawna wiszą nienoszone w szafie",
   "Hinweise: {notes}": "Uwagi: {notes}",
@@ -1907,7 +1905,6 @@
   "Pink": "Różowy",
   "Pitch": "Pitch",
   "Plan entfernen": "Usuń plan",
-  "Plan für morgen entfernen": "Usuń plan na jutro",
   "Planen": "Zaplanuj",
   "Platz für {maxItems} Teile": "Miejsce na {maxItems} rzeczy",
   "Plus zurückholen": "Odzyskaj Plus",
@@ -1965,7 +1962,6 @@
   "Reklamation senden": "Wyślij reklamację",
   "Reklamation wird geprüft": "Reklamacja jest rozpatrywana",
   "Reklamiert, wartet auf Verkäufer": "Reklamacja zgłoszona, czeka na sprzedającego",
-  "Rekord: {longest}": "Rekord: {longest}",
   "Restaurant": "Restauracja",
   "Richtwert, noch nicht gemessen": "Wartość szacunkowa, jeszcze niezmierzona",
   "Rollkragenpullover": "Golf",
@@ -2345,7 +2341,6 @@
   "Vorschau": "Podgląd",
   "Vorschau: Outfit am Studio-Modell": "Podgląd: stylizacja na modelu w Studio",
   "Vorschlag verwerfen": "Odrzuć sugestię",
-  "Vorschläge": "Propozycje",
   "Vorschläge aus Damen- und Unisex-Teilen": "Propozycje z rzeczy damskich i unisex",
   "Vorschläge aus Herren- und Unisex-Teilen": "Propozycje z rzeczy męskich i unisex",
   "Vorschläge für jeden Anlass": "Propozycje na każdą okazję",
@@ -2760,12 +2755,6 @@
     "many": "{count} rzeczy w szafie.",
     "other": "{count} rzeczy w szafie."
   },
-  "{count} Teil wartet schon lange auf seinen Einsatz. ‖ {count} Teile warten schon lange auf ihren Einsatz.": {
-    "one": "{count} rzecz od dawna czeka na swoją kolej.",
-    "few": "{count} rzeczy od dawna czekają na swoją kolej.",
-    "many": "{count} rzeczy od dawna czeka na swoją kolej.",
-    "other": "{count} rzeczy od dawna czeka na swoją kolej."
-  },
   "{count} Teil ‖ {count} Teile": {
     "one": "{count} rzecz",
     "few": "{count} rzeczy",
@@ -2784,12 +2773,6 @@
   "{count} Teile werden nacheinander an Google geschickt. Kosten ca. {price} von deinem Google-Guthaben.": "Rzeczy ({count}) zostaną po kolei wysłane do Google. Koszt: ok. {price} z twojego salda Google.",
   "{count} Teile werden nacheinander umgewandelt. Das zählt zu den Shop-Fotos deines Abos.": "Rzeczy ({count}) zostaną przekształcone po kolei. Wlicza się to do limitu zdjęć ze sklepu w twojej subskrypcji.",
   "{count} Verkäufe": "Sprzedaże: {count}",
-  "{count} Vorschlag ‖ {count} Vorschläge": {
-    "one": "{count} propozycja",
-    "few": "{count} propozycje",
-    "many": "{count} propozycji",
-    "other": "{count} propozycji"
-  },
   "{count} beendet": "Zakończone: {count}",
   "{count} eigenen Teil ‖ {count} eigenen Teilen": {
     "one": "{count} własną rzecz",
@@ -2914,7 +2897,6 @@
   "{title} öffnen": "Otwórz {title}",
   "{title}. Quiz starten": "{title}. Rozpocznij quiz",
   "{title}. Rückblick ansehen": "{title}. Zobacz podsumowanie",
-  "{title}. {message}": "{title}. {message}",
   "{title}. {sub}. Koffer öffnen": "{title}. {sub}. Otwórz walizkę",
   "{title}: Teil nicht mehr im Schrank": "{title}: rzeczy nie ma już w szafie",
   "{title}: {percent} Prozent, {votes}": "{title}: {percent} procent, {votes}",
@@ -3807,5 +3789,9 @@
   "Deine Farben: {colors}": "Twoje kolory: {colors}",
   "Stil ansehen": "Zobacz styl",
   "Quiz auffrischen": "Powtórz quiz",
-  "Stil-Quiz starten, 1 Minute": "Zacznij quiz stylu, 1 minuta"
+  "Stil-Quiz starten, 1 Minute": "Zacznij quiz stylu, 1 minuta",
+  "Für morgen": "Na jutro",
+  "Stylistin fragen": "Zapytaj stylistkę",
+  "Serie starten": "Zacznij serię",
+  "noch {count}": "zostało {count}"
 }

@@ -65,7 +65,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (`src/domain/newPrice.ts`, `src/services/pricing`); Schlüssel = Marke + Art + Damen/Herren, auf dem Server für alle
   zwischengespeichert (`server/src/prices.ts`). Keine Abfrage beim Nutzer.
 - Gewohnheit (`src/domain/habit.ts`): Trage-Serie, Wochenübersicht, „Schrank in Zahlen“ und Nachtragen werden nur aus Trage-Log und
-  Bestand gerechnet (kein eigener Speicher). Anzeige: `HabitCard` auf „Heute“, Serie im Planer, Zahlen im Schrank → Check und `/numbers`.
+  Bestand gerechnet (kein eigener Speicher). Anzeige: Feld im Kopf von „Heute“ (`TodayHead`), Serie im Planer, Zahlen im Schrank → Check und `/numbers`.
 - Monatsrückblick (`src/domain/monthRecap.ts`, `src/components/recap/`, Route `/recap/JJJJ-MM`): nur aus Trage-Log und Bestand gerechnet;
   Stufen leer/dünn/voll, keine Geldbeträge im teilbaren Teil. Hinweis in der ersten Monatswoche (`recapSeen` im Schrank-Store).
 - Koffer packen (`src/domain/trip.ts`, `src/services/trip`, Store `src/store/trips.ts` = eigener Schlüssel `trips-v1`, Routen `/trip`):
@@ -84,7 +84,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   `trip_inbox` (Migration 0018, nur Ort + Daten, 30 Tage) → Karte auf `/trip` (`MailTripCards`).
 - Einstieg: Einwilligung → Willkommen mit Schranktyp (`EmptyWardrobe`) → kurze Tour über die fünf Reiter (`src/domain/tour.ts`, `src/components/tour/AppTour.tsx`
   im Reiter-Layout; einmal, `profile.tourSeen`, erneut über Profil → „Kurze Tour ansehen“). Hooks nie hinter einen frühen Rücksprung setzen.
-- „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit sichtbar bleibt; solange der Hinweis auf den Wetter-Ort steht, wartet das Stil-Quiz.
+- „Heute“: Kopf-Karte `TodayHead` (Tag, Wetter bzw. „Ort festlegen“, Serie oder abends „Heute | Morgen“, Stylistin), Anlässe, dann höchstens eine Karte
+  (Reise > Rückblick > einmalige Angebote bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit ohne Scrollen sichtbar bleibt. Outfit-Karte: Collage in
+  voller Breite mit Knopf „Anprobieren“, solange es nichts Angezogenes gibt (`useTryOnIdle`), sonst geteilt; Prozent-Marke öffnet „Warum dieser Vorschlag?“.
 - Stil-Lernen (`StylePrefs`, `applyFeedback` in `outfitEngine.ts`): Signale = Daumen, Getragen (jeder Weg über `logWear`, mit Temperatur),
   gespeicherte Outfits, „Weniger davon“ (`lessOf`), Stil-Quiz (`src/domain/styleProfile.ts`, ersetzt beim Wiederholen seine Startwerte).
   Gelernt: Teil, Farbpaar, Einzelfarbe, Stil-Tag, je Anlass Teil + Formalität, je Teil Wohlfühl-Temperatur; Halbwertszeit 120 Tage.

@@ -10,7 +10,6 @@
   ", Anreise": ", varış",
   ", Outfit geplant": ", kombin planlandı",
   ", Regen wahrscheinlich": ", yağmur bekleniyor",
-  ", dann passen die Vorschläge zum Wetter": ", öneriler hava durumuna uysun",
   ", {count} Einträge": ", {count} kayıt",
   "0 €": "0 €",
   "1 Extra ‖ {count} Extras": {
@@ -1156,7 +1155,6 @@
   "Hinten": "Arka",
   "Hinweis ausblenden": "İpucunu gizle",
   "Hinweis schließen": "Bildirimi kapat",
-  "Hinweis zum Wetter ausblenden": "Hava durumu ipucunu gizle",
   "Hinweise": "İpuçları",
   "Hinweise auf Teile, die schon lange ungetragen im Schrank hängen": "Gardıropta uzun süredir giyilmeyen parçalarla ilgili hatırlatmalar",
   "Hinweise: {notes}": "Notlar: {notes}",
@@ -1787,7 +1785,6 @@
   "Pink": "Pembe",
   "Pitch": "Pitch",
   "Plan entfernen": "Planı kaldır",
-  "Plan für morgen entfernen": "Yarınki planı kaldır",
   "Planen": "Planla",
   "Platz für {maxItems} Teile": "{maxItems} parçalık yer",
   "Plus zurückholen": "Plus'ı geri al",
@@ -1845,7 +1842,6 @@
   "Reklamation senden": "Sorun bildirimini gönder",
   "Reklamation wird geprüft": "Sorun bildirimi inceleniyor",
   "Reklamiert, wartet auf Verkäufer": "Sorun bildirildi, satıcı bekleniyor",
-  "Rekord: {longest}": "Rekor: {longest}",
   "Restaurant": "Restoran",
   "Richtwert, noch nicht gemessen": "Tahmini değer, henüz ölçülmedi",
   "Rollkragenpullover": "Balıkçı yaka kazak",
@@ -2219,7 +2215,6 @@
   "Vorschau": "Önizleme",
   "Vorschau: Outfit am Studio-Modell": "Önizleme: Stüdyo modelinde kombin",
   "Vorschlag verwerfen": "Öneriyi reddet",
-  "Vorschläge": "Öneriler",
   "Vorschläge aus Damen- und Unisex-Teilen": "Kadın ve unisex parçalardan öneriler",
   "Vorschläge aus Herren- und Unisex-Teilen": "Erkek ve unisex parçalardan öneriler",
   "Vorschläge für jeden Anlass": "Her ortam için öneriler",
@@ -2588,10 +2583,6 @@
     "one": "Gardıropta {count} parça var.",
     "other": "Gardıropta {count} parça var."
   },
-  "{count} Teil wartet schon lange auf seinen Einsatz. ‖ {count} Teile warten schon lange auf ihren Einsatz.": {
-    "one": "{count} parça uzun süredir giyilmeyi bekliyor.",
-    "other": "{count} parça uzun süredir giyilmeyi bekliyor."
-  },
   "{count} Teil ‖ {count} Teile": {
     "one": "{count} parça",
     "other": "{count} parça"
@@ -2606,10 +2597,6 @@
   "{count} Teile werden nacheinander an Google geschickt. Kosten ca. {price} von deinem Google-Guthaben.": "{count} parça sırayla Google'a gönderilecek. Google bakiyenden yaklaşık {price} harcanır.",
   "{count} Teile werden nacheinander umgewandelt. Das zählt zu den Shop-Fotos deines Abos.": "{count} parça sırayla dönüştürülecek. Bu, aboneliğindeki Mağaza Fotoğrafı hakkından düşülür.",
   "{count} Verkäufe": "{count} satış",
-  "{count} Vorschlag ‖ {count} Vorschläge": {
-    "one": "{count} öneri",
-    "other": "{count} öneri"
-  },
   "{count} beendet": "{count} sona erdi",
   "{count} eigenen Teil ‖ {count} eigenen Teilen": {
     "one": "kendi {count} parçan",
@@ -2724,7 +2711,6 @@
   "{title} öffnen": "{title} aç",
   "{title}. Quiz starten": "{title}. Testi başlat",
   "{title}. Rückblick ansehen": "{title}. Özeti gör",
-  "{title}. {message}": "{title}. {message}",
   "{title}. {sub}. Koffer öffnen": "{title}. {sub}. Bavulu aç",
   "{title}: Teil nicht mehr im Schrank": "{title}: parça artık gardıropta değil",
   "{title}: {percent} Prozent, {votes}": "{title}: yüzde {percent}, {votes}",
@@ -3526,5 +3512,9 @@
   "Deine Farben: {colors}": "Renklerin: {colors}",
   "Stil ansehen": "Tarza bak",
   "Quiz auffrischen": "Testi yenile",
-  "Stil-Quiz starten, 1 Minute": "Tarz testini başlat, 1 dakika"
+  "Stil-Quiz starten, 1 Minute": "Tarz testini başlat, 1 dakika",
+  "Für morgen": "Yarın için",
+  "Stylistin fragen": "Stiliste sor",
+  "Serie starten": "Seri başlat",
+  "noch {count}": "{count} kaldı"
 }

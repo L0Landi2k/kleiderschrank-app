@@ -10,7 +10,6 @@
   ", Anreise": ", chegada",
   ", Outfit geplant": ", look programado",
   ", Regen wahrscheinlich": ", possibilidade de chuva",
-  ", dann passen die Vorschläge zum Wetter": ", assim as sugestões combinam com o clima",
   ", {count} Einträge": ", {count} entradas",
   "0 €": "0 €",
   "1 Extra ‖ {count} Extras": {
@@ -1156,7 +1155,6 @@
   "Hinten": "Costas",
   "Hinweis ausblenden": "Ocultar dica",
   "Hinweis schließen": "Fechar aviso",
-  "Hinweis zum Wetter ausblenden": "Ocultar dica do clima",
   "Hinweise": "Dicas",
   "Hinweise auf Teile, die schon lange ungetragen im Schrank hängen": "Avisos sobre peças que estão há muito tempo sem uso no guarda-roupa",
   "Hinweise: {notes}": "Observações: {notes}",
@@ -1787,7 +1785,6 @@
   "Pink": "Rosa-choque",
   "Pitch": "Pitch",
   "Plan entfernen": "Remover plano",
-  "Plan für morgen entfernen": "Remover agendamento de amanhã",
   "Planen": "Agendar",
   "Platz für {maxItems} Teile": "Espaço para {maxItems} peças",
   "Plus zurückholen": "Recuperar o Plus",
@@ -1845,7 +1842,6 @@
   "Reklamation senden": "Enviar reclamação",
   "Reklamation wird geprüft": "Reclamação em análise",
   "Reklamiert, wartet auf Verkäufer": "Reclamação aberta, aguardando vendedor",
-  "Rekord: {longest}": "Recorde: {longest}",
   "Restaurant": "Restaurante",
   "Richtwert, noch nicht gemessen": "Estimativa, ainda não medida",
   "Rollkragenpullover": "Suéter de gola alta",
@@ -2219,7 +2215,6 @@
   "Vorschau": "Prévia",
   "Vorschau: Outfit am Studio-Modell": "Pré-visualização: look no modelo do Estúdio",
   "Vorschlag verwerfen": "Descartar sugestão",
-  "Vorschläge": "Sugestões",
   "Vorschläge aus Damen- und Unisex-Teilen": "Sugestões com peças femininas e unissex",
   "Vorschläge aus Herren- und Unisex-Teilen": "Sugestões com peças masculinas e unissex",
   "Vorschläge für jeden Anlass": "Sugestões para cada ocasião",
@@ -2588,10 +2583,6 @@
     "one": "{count} peça no guarda-roupa.",
     "other": "{count} peças no guarda-roupa."
   },
-  "{count} Teil wartet schon lange auf seinen Einsatz. ‖ {count} Teile warten schon lange auf ihren Einsatz.": {
-    "one": "{count} peça espera há muito tempo para ser usada.",
-    "other": "{count} peças esperam há muito tempo para ser usadas."
-  },
   "{count} Teil ‖ {count} Teile": {
     "one": "{count} peça",
     "other": "{count} peças"
@@ -2606,10 +2597,6 @@
   "{count} Teile werden nacheinander an Google geschickt. Kosten ca. {price} von deinem Google-Guthaben.": "{count} peças serão enviadas ao Google, uma a uma. Custo aprox. de {price} do seu crédito Google.",
   "{count} Teile werden nacheinander umgewandelt. Das zählt zu den Shop-Fotos deines Abos.": "{count} peças serão convertidas uma a uma. Isso conta para as fotos da loja da sua assinatura.",
   "{count} Verkäufe": "{count} vendas",
-  "{count} Vorschlag ‖ {count} Vorschläge": {
-    "one": "{count} sugestão",
-    "other": "{count} sugestões"
-  },
   "{count} beendet": "Encerradas: {count}",
   "{count} eigenen Teil ‖ {count} eigenen Teilen": {
     "one": "{count} peça sua",
@@ -2724,7 +2711,6 @@
   "{title} öffnen": "Abrir {title}",
   "{title}. Quiz starten": "{title}. Iniciar quiz",
   "{title}. Rückblick ansehen": "{title}. Ver resumo",
-  "{title}. {message}": "{title}. {message}",
   "{title}. {sub}. Koffer öffnen": "{title}. {sub}. Abrir mala",
   "{title}: Teil nicht mehr im Schrank": "{title}: peça já não está no guarda-roupa",
   "{title}: {percent} Prozent, {votes}": "{title}: {percent} por cento, {votes}",
@@ -3526,5 +3512,9 @@
   "Deine Farben: {colors}": "Suas cores: {colors}",
   "Stil ansehen": "Ver estilo",
   "Quiz auffrischen": "Refazer quiz",
-  "Stil-Quiz starten, 1 Minute": "Começar quiz de estilo, 1 minuto"
+  "Stil-Quiz starten, 1 Minute": "Começar quiz de estilo, 1 minuto",
+  "Für morgen": "Para amanhã",
+  "Stylistin fragen": "Perguntar à stylist",
+  "Serie starten": "Começar sequência",
+  "noch {count}": "restam {count}"
 }

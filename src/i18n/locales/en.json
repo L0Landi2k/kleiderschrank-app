@@ -10,7 +10,6 @@
   ", Anreise": ", arrival",
   ", Outfit geplant": ", outfit planned",
   ", Regen wahrscheinlich": ", rain likely",
-  ", dann passen die Vorschläge zum Wetter": " so suggestions match the weather",
   ", {count} Einträge": ", {count} entries",
   "0 €": "€0",
   "1 Extra ‖ {count} Extras": {
@@ -1156,7 +1155,6 @@
   "Hinten": "Back",
   "Hinweis ausblenden": "Hide tip",
   "Hinweis schließen": "Close notice",
-  "Hinweis zum Wetter ausblenden": "Hide weather tip",
   "Hinweise": "Tips",
   "Hinweise auf Teile, die schon lange ungetragen im Schrank hängen": "Reminders about items that have gone unworn in your wardrobe for a long time",
   "Hinweise: {notes}": "Notes: {notes}",
@@ -1787,7 +1785,6 @@
   "Pink": "Pink",
   "Pitch": "Pitch",
   "Plan entfernen": "Remove plan",
-  "Plan für morgen entfernen": "Remove plan for tomorrow",
   "Planen": "Plan",
   "Platz für {maxItems} Teile": "Room for {maxItems} items",
   "Plus zurückholen": "Get Plus back",
@@ -1845,7 +1842,6 @@
   "Reklamation senden": "Send claim",
   "Reklamation wird geprüft": "Claim under review",
   "Reklamiert, wartet auf Verkäufer": "Claim filed, awaiting seller",
-  "Rekord: {longest}": "Best: {longest}",
   "Restaurant": "Restaurant",
   "Richtwert, noch nicht gemessen": "Estimate, not yet measured",
   "Rollkragenpullover": "Polo neck jumper",
@@ -2219,7 +2215,6 @@
   "Vorschau": "Preview",
   "Vorschau: Outfit am Studio-Modell": "Preview: outfit on the Studio model",
   "Vorschlag verwerfen": "Dismiss suggestion",
-  "Vorschläge": "Suggestions",
   "Vorschläge aus Damen- und Unisex-Teilen": "Suggestions from women's and unisex items",
   "Vorschläge aus Herren- und Unisex-Teilen": "Suggestions from men's and unisex items",
   "Vorschläge für jeden Anlass": "Suggestions for every occasion",
@@ -2588,10 +2583,6 @@
     "one": "{count} item in your wardrobe.",
     "other": "{count} items in your wardrobe."
   },
-  "{count} Teil wartet schon lange auf seinen Einsatz. ‖ {count} Teile warten schon lange auf ihren Einsatz.": {
-    "one": "{count} item has been waiting a long time to be worn.",
-    "other": "{count} items have been waiting a long time to be worn."
-  },
   "{count} Teil ‖ {count} Teile": {
     "one": "{count} item",
     "other": "{count} items"
@@ -2606,10 +2597,6 @@
   "{count} Teile werden nacheinander an Google geschickt. Kosten ca. {price} von deinem Google-Guthaben.": "{count} items will be sent to Google one by one. This costs approx. {price} of your Google credit.",
   "{count} Teile werden nacheinander umgewandelt. Das zählt zu den Shop-Fotos deines Abos.": "{count} items will be converted one by one. This counts towards your subscription's Shop photos.",
   "{count} Verkäufe": "{count} sales",
-  "{count} Vorschlag ‖ {count} Vorschläge": {
-    "one": "{count} suggestion",
-    "other": "{count} suggestions"
-  },
   "{count} beendet": "{count} ended",
   "{count} eigenen Teil ‖ {count} eigenen Teilen": {
     "one": "{count} item of your own",
@@ -2724,7 +2711,6 @@
   "{title} öffnen": "Open {title}",
   "{title}. Quiz starten": "{title}. Start quiz",
   "{title}. Rückblick ansehen": "{title}. View recap",
-  "{title}. {message}": "{title}. {message}",
   "{title}. {sub}. Koffer öffnen": "{title}. {sub}. Open suitcase",
   "{title}: Teil nicht mehr im Schrank": "{title}: item no longer in wardrobe",
   "{title}: {percent} Prozent, {votes}": "{title}: {percent} percent, {votes}",
@@ -3526,5 +3512,9 @@
   "Deine Farben: {colors}": "Your colors: {colors}",
   "Stil ansehen": "View style",
   "Quiz auffrischen": "Redo quiz",
-  "Stil-Quiz starten, 1 Minute": "Start style quiz, 1 minute"
+  "Stil-Quiz starten, 1 Minute": "Start style quiz, 1 minute",
+  "Für morgen": "For tomorrow",
+  "Stylistin fragen": "Ask your stylist",
+  "Serie starten": "Start a streak",
+  "noch {count}": "{count} left"
 }

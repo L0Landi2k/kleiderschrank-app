@@ -10,11 +10,9 @@ import { useYearlyOfferDue, YearlyOfferCard } from '@/components/account/OfferCa
 import { useTaster } from '@/components/account/useTaster';
 import { TASTER_SUGGESTIONS } from '@/domain/tasters';
 import { SignedOutNotice } from '@/components/backup/SignedOutNotice';
-import { ChatEntry } from '@/components/chat/ChatEntry';
 import { CalendarLine, CalendarOffer, useCalendarOfferDue, useCalendarToday } from '@/components/outfit/CalendarHint';
-import { DaySwitch, type DayView } from '@/components/outfit/DaySwitch';
+import { type DayView } from '@/components/outfit/DaySwitch';
 import { defaultOccasion, formatLongDate, parseIsoDate } from '@/components/outfit/dates';
-import { HabitCard } from '@/components/outfit/HabitCard';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
 import { ReminderOffer, useReminderOfferDue } from '@/components/outfit/ReminderOffer';
 import { RecapTeaser, useRecapOffer } from '@/components/recap/RecapTeaser';
@@ -23,9 +21,9 @@ import { SuggestionCard } from '@/components/outfit/SuggestionCard';
 import { StyleQuizTeaser, useStyleQuizDue } from '@/components/style/StyleQuizTeaser';
 import { openPollCreator } from '@/components/poll/PollCreateScreen';
 import { OutfitShareSheet } from '@/components/share/OutfitShareSheet';
-import { WeatherRow } from '@/components/outfit/WeatherRow';
+import { TodayHead } from '@/components/outfit/TodayHead';
 import { TripTeaser, useTeaserTrip } from '@/components/trip/TripTeaser';
-import { Button, Chip, EmptyState, Header, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
+import { Button, Chip, EmptyState, Notice, Screen, TextLink, type IconName } from '@/components/ui';
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { wearStreak } from '@/domain/habit';
@@ -111,8 +109,6 @@ export default function TodayScreen() {
   // Wetter: nur mit festgelegtem Ort; Abruf höchstens alle drei Stunden, nie blockierend.
   const city = useWeather((s) => s.city);
   const weatherStatus = useWeather((s) => s.status);
-  const setupDismissed = useWeather((s) => s.setupDismissed);
-  const dismissSetup = useWeather((s) => s.dismissSetup);
   const homeWeather = useDayWeather(today, view);
   // Unterwegs: Wetter und Vorschläge für den Reiseort (aus der Reise-Vorhersage), sonst für zu Hause.
   const teaserTrip = useTeaserTrip();
@@ -122,9 +118,8 @@ export default function TodayScreen() {
   const todayWeather = liveWeather ? (tripDay?.weather ?? homeWeather) : undefined;
   const weatherCity = travelling ? travelling.city : city;
   // Kalender: höchstens eine schmale Zeile unter den Anlässen. Das einmalige Angebot wartet, solange das
-  // Erinnerungs-Angebot oder der Hinweis „Ort festlegen“ steht, und nimmt dann den Platz der Serie ein.
-  const weatherPrompt = liveWeather && !weatherCity && !setupDismissed;
-  const calendarOfferDue = useCalendarOfferDue(reminderDue || weatherPrompt);
+  // Erinnerungs-Angebot steht.
+  const calendarOfferDue = useCalendarOfferDue(reminderDue);
   const advice = todayWeather ? weatherAdvice(todayWeather) : undefined;
   const feltTemp = todayWeather ? feltTemperature(todayWeather) : undefined;
   const cityKey = city ? `${city.lat},${city.lon}` : '';
@@ -314,15 +309,36 @@ export default function TodayScreen() {
     </ScrollView>
   );
 
+  const ready = hydrated && !missing;
+  const head = (
+    <TodayHead
+      title={planning ? t('Morgen') : t('Heute')}
+      date={formatLongDate(parseIsoDate(target))}
+      weather={
+        liveWeather
+          ? { city: weatherCity, day: todayWeather, status: travelling ? 'idle' : weatherStatus, onOpen: () => router.push((travelling ? `/trip/${travelling.id}` : '/weather') as never) }
+          : undefined
+      }
+      streak={ready ? wearStreak(wearLog, today) : undefined}
+      daySwitch={ready && (evening || planning) ? { value: view, onChange: switchView } : undefined}
+      chat={ready && chatIncluded}
+    />
+  );
+
   let content;
   if (!hydrated) {
     content = (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.text} />
-      </View>
+      <>
+        {head}
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.text} />
+        </View>
+      </>
     );
   } else if (missing) {
     content = (
+      <>
+      {head}
       <EmptyState
         icon="shirt-outline"
         title={t('Noch keine Outfits möglich')}
@@ -336,27 +352,27 @@ export default function TodayScreen() {
           />
         }
       />
+      </>
     );
   } else {
     content = (
       <ScrollView ref={scrollRef} contentContainerStyle={styles.list} testID="suggestion-list">
-        {/* Statusband: Wetter und Serie in derselben ruhigen Fläche, eng gestapelt. */}
+        {head}
+        {occasionChips}
+        {calendarOfferDue ? (
+          <CalendarOffer style={styles.calendar} />
+        ) : (
+          <CalendarLine pick={calendarPick} current={occasion} onApply={chooseOccasion} style={styles.calendar} />
+        )}
+        {rule.custom ? (
+          <View style={styles.editLink}>
+            <TextLink testID="occasion-edit" label={t('Anlass bearbeiten')} color={colors.textMuted} onPress={() => router.push(`/occasion/${rule.id}` as never)} />
+          </View>
+        ) : null}
+        {/* Höchstens eine Karte vor dem ersten Vorschlag: Reise vor Rückblick vor einmaligen Angeboten und dem Stil-Quiz;
+            ein abgemeldetes Handy (Konto umgezogen) geht allem vor. Wetter, Serie und Stylistin stehen im Kopf. */}
         <View style={styles.status}>
           <ConnectionNotice testID="today-connection" />
-          {liveWeather ? (
-            <WeatherRow
-              city={weatherCity}
-              day={todayWeather}
-              status={travelling ? 'idle' : weatherStatus}
-              dismissed={setupDismissed}
-              onOpen={() => router.push((travelling ? `/trip/${travelling.id}` : '/weather') as never)}
-              onDismiss={dismissSetup}
-            />
-          ) : null}
-          {/* Neben dem Wetter genau eine Karte, damit der erste Vorschlag oben bleibt: Reise vor Rückblick vor Serie
-              (bei neuen Nutzerinnen steht statt der Serie der Hinweis aufs Stil-Quiz).
-              Das einmalige Erinnerungs-Angebot nimmt den Platz der Serie ein, bis es beantwortet ist;
-              ein abgemeldetes Handy (Konto umgezogen) geht allem vor. */}
           {planning ? null : signedOut ? (
             <SignedOutNotice flat />
           ) : partnerNews && household?.partner ? (
@@ -370,15 +386,9 @@ export default function TodayScreen() {
           ) : reminderDue ? (
             <ReminderOffer show />
           ) : calendarOfferDue ? null : quizDue ? (
-            // Eine Frage nach der anderen: Solange der Hinweis auf den Wetter-Ort steht, wartet das Stil-Quiz.
-            weatherPrompt && !travelling ? null : (
-              <StyleQuizTeaser />
-            )
-          ) : (
-            <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/planner' as never)} />
-          )}
+            <StyleQuizTeaser />
+          ) : null}
         </View>
-        {planning || !chatIncluded ? null : <ChatEntry style={styles.chatEntry} />}
         {planning && tomorrowPlan ? (
           <PlannedCard
             testID="planned-tomorrow"
@@ -407,16 +417,6 @@ export default function TodayScreen() {
             style={styles.planned}
           />
         ) : null}
-        <View style={styles.intro}>
-          <Txt variant="label">{visible.length ? tp(visible.length, '{count} Vorschlag', '{count} Vorschläge') : t('Vorschläge')}</Txt>
-          {rule.custom ? (
-            <TextLink testID="occasion-edit" label={t('Anlass bearbeiten')} onPress={() => router.push(`/occasion/${rule.id}` as never)} />
-          ) : (
-            <Txt variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {rule.hint}
-            </Txt>
-          )}
-        </View>
         {anchor ? (
           <Notice
             tone="info"
@@ -424,14 +424,6 @@ export default function TodayScreen() {
             text={t('Outfits mit: {name}', { name: anchor.name })}
             style={styles.notice}
             action={<TextLink testID="anchor-clear" label={t('Alle zeigen')} onPress={clearAnchor} />}
-          />
-        ) : stale.length && !teaserTrip && !recapMonth ? (
-          <Notice
-            tone="info"
-            icon="time-outline"
-            text={tp(stale.length, '{count} Teil wartet schon lange auf seinen Einsatz.', '{count} Teile warten schon lange auf ihren Einsatz.')}
-            style={styles.notice}
-            action={<TextLink testID="open-shelf" label={t('Ansehen')} onPress={() => router.push('/shelf' as never)} />}
           />
         ) : null}
         {visible.length === 0 ? (
@@ -449,6 +441,8 @@ export default function TodayScreen() {
             <SuggestionCard
               key={s.key}
               index={i}
+              total={visible.length}
+              onNew={i === 0 && moreSuggestions ? reshuffle : undefined}
               suggestion={s}
               garments={s.garmentIds.map((id) => byId.get(id)!)}
               liked={liked.includes(s.key)}
@@ -506,27 +500,6 @@ export default function TodayScreen() {
 
   return (
     <Screen>
-      <Header
-        title={planning ? t('Morgen') : t('Heute')}
-        subtitle={formatLongDate(parseIsoDate(target))}
-        right={
-          hydrated && !missing ? (
-            evening || planning ? (
-              <DaySwitch value={view} onChange={switchView} />
-            ) : moreSuggestions ? (
-              <Button testID="reshuffle-top" label={t('Neu')} icon="shuffle" variant="secondary" small onPress={reshuffle} />
-            ) : undefined
-          ) : undefined
-        }
-      />
-      {occasionChips}
-      {hydrated && !missing ? (
-        calendarOfferDue ? (
-          <CalendarOffer style={styles.calendar} />
-        ) : (
-          <CalendarLine pick={calendarPick} current={occasion} onApply={chooseOccasion} style={styles.calendar} />
-        )
-      ) : null}
       {content}
       <OutfitShareSheet
         visible={!!shareFor}
@@ -548,24 +521,15 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   chipsScroll: { flexGrow: 0, flexShrink: 0 },
-  chips: { paddingHorizontal: spacing.lg, paddingTop: spacing.xxs, paddingBottom: spacing.md, gap: spacing.sm },
+  chips: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm },
   calendar: { paddingHorizontal: spacing.lg, marginTop: -spacing.sm, marginBottom: spacing.xs },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingBottom: spacing.xxl * 2 },
-  intro: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-  },
+  editLink: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, alignItems: 'flex-start' },
   footer: { paddingHorizontal: spacing.lg },
   laundryLink: { alignItems: 'center', paddingTop: spacing.md },
-  status: { paddingHorizontal: spacing.lg, gap: spacing.sm },
-  planned: { marginHorizontal: spacing.lg, marginTop: spacing.lg },
-  chatEntry: { marginHorizontal: spacing.lg, marginTop: spacing.md },
-  weekLink: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, alignItems: 'flex-start' },
+  status: { paddingHorizontal: spacing.lg, gap: spacing.sm, marginBottom: spacing.md },
+  planned: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
+  weekLink: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, alignItems: 'flex-start' },
   notice: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
 });

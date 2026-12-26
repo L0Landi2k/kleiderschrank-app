@@ -10,7 +10,6 @@
   ", Anreise": ", heenreis",
   ", Outfit geplant": ", outfit gepland",
   ", Regen wahrscheinlich": ", kans op regen",
-  ", dann passen die Vorschläge zum Wetter": ", dan passen de suggesties bij het weer",
   ", {count} Einträge": ", {count} registraties",
   "0 €": "€ 0",
   "1 Extra ‖ {count} Extras": {
@@ -1156,7 +1155,6 @@
   "Hinten": "Achter",
   "Hinweis ausblenden": "Tip verbergen",
   "Hinweis schließen": "Melding sluiten",
-  "Hinweis zum Wetter ausblenden": "Weertip verbergen",
   "Hinweise": "Tips",
   "Hinweise auf Teile, die schon lange ungetragen im Schrank hängen": "Meldingen over items die al lang ongedragen in je kast hangen",
   "Hinweise: {notes}": "Opmerkingen: {notes}",
@@ -1787,7 +1785,6 @@
   "Pink": "Roze",
   "Pitch": "Pitch",
   "Plan entfernen": "Plan verwijderen",
-  "Plan für morgen entfernen": "Plan voor morgen verwijderen",
   "Planen": "Plannen",
   "Platz für {maxItems} Teile": "Ruimte voor {maxItems} items",
   "Plus zurückholen": "Plus terughalen",
@@ -1845,7 +1842,6 @@
   "Reklamation senden": "Klacht versturen",
   "Reklamation wird geprüft": "Klacht wordt beoordeeld",
   "Reklamiert, wartet auf Verkäufer": "Klacht ingediend, wacht op verkoper",
-  "Rekord: {longest}": "Record: {longest}",
   "Restaurant": "Restaurant",
   "Richtwert, noch nicht gemessen": "Richtwaarde, nog niet gemeten",
   "Rollkragenpullover": "Coltrui",
@@ -2219,7 +2215,6 @@
   "Vorschau": "Voorbeeld",
   "Vorschau: Outfit am Studio-Modell": "Voorbeeld: outfit op het Studiomodel",
   "Vorschlag verwerfen": "Suggestie negeren",
-  "Vorschläge": "Suggesties",
   "Vorschläge aus Damen- und Unisex-Teilen": "Suggesties uit dames- en unisexitems",
   "Vorschläge aus Herren- und Unisex-Teilen": "Suggesties uit heren- en unisexitems",
   "Vorschläge für jeden Anlass": "Suggesties voor elke gelegenheid",
@@ -2588,10 +2583,6 @@
     "one": "{count} item in je kledingkast.",
     "other": "{count} items in je kledingkast."
   },
-  "{count} Teil wartet schon lange auf seinen Einsatz. ‖ {count} Teile warten schon lange auf ihren Einsatz.": {
-    "one": "{count} item wacht al lang om gedragen te worden.",
-    "other": "{count} items wachten al lang om gedragen te worden."
-  },
   "{count} Teil ‖ {count} Teile": {
     "one": "{count} item",
     "other": "{count} items"
@@ -2606,10 +2597,6 @@
   "{count} Teile werden nacheinander an Google geschickt. Kosten ca. {price} von deinem Google-Guthaben.": "{count} items worden een voor een naar Google gestuurd. Kosten ca. {price} van je Google-tegoed.",
   "{count} Teile werden nacheinander umgewandelt. Das zählt zu den Shop-Fotos deines Abos.": "{count} items worden een voor een omgezet. Dit telt mee voor de shopfoto's van je abonnement.",
   "{count} Verkäufe": "{count} verkopen",
-  "{count} Vorschlag ‖ {count} Vorschläge": {
-    "one": "{count} suggestie",
-    "other": "{count} suggesties"
-  },
   "{count} beendet": "{count} afgelopen",
   "{count} eigenen Teil ‖ {count} eigenen Teilen": {
     "one": "{count} eigen item",
@@ -2724,7 +2711,6 @@
   "{title} öffnen": "{title} openen",
   "{title}. Quiz starten": "{title}. Quiz starten",
   "{title}. Rückblick ansehen": "{title}. Overzicht bekijken",
-  "{title}. {message}": "{title}. {message}",
   "{title}. {sub}. Koffer öffnen": "{title}. {sub}. Koffer openen",
   "{title}: Teil nicht mehr im Schrank": "{title}: item niet meer in kast",
   "{title}: {percent} Prozent, {votes}": "{title}: {percent} procent, {votes}",
@@ -3526,5 +3512,9 @@
   "Deine Farben: {colors}": "Jouw kleuren: {colors}",
   "Stil ansehen": "Stijl bekijken",
   "Quiz auffrischen": "Quiz opnieuw",
-  "Stil-Quiz starten, 1 Minute": "Stijlquiz starten, 1 minuut"
+  "Stil-Quiz starten, 1 Minute": "Stijlquiz starten, 1 minuut",
+  "Für morgen": "Voor morgen",
+  "Stylistin fragen": "Vraag je stylist",
+  "Serie starten": "Reeks starten",
+  "noch {count}": "nog {count}"
 }

@@ -21,13 +21,10 @@ interface WeatherState {
   fetchedAt: number;
   /** Für welchen Ort `days` gilt (Koordinaten als Schlüssel). */
   fetchedFor?: string;
-  /** Die Einladung „Ort festlegen“ auf „Heute“ wurde weggeklickt. */
-  setupDismissed: boolean;
   /** Stand des letzten Abrufs (nicht gespeichert). */
   status: 'idle' | 'loading' | 'error';
 
   setCity: (city: WeatherCity | undefined) => void;
-  dismissSetup: () => void;
   /** Lädt die Vorhersage, wenn nötig. Fehler bleiben stumm (dann eben ohne Wetter). */
   refreshWeather: (options?: { force?: boolean }) => Promise<void>;
 }
@@ -46,15 +43,12 @@ export const useWeather = create<WeatherState>()(
       days: [],
       fetchedAt: 0,
       fetchedFor: undefined,
-      setupDismissed: false,
       status: 'idle',
 
       setCity: (city) => {
         set({ city, days: [], fetchedAt: 0, fetchedFor: undefined, status: 'idle' });
         if (city) void get().refreshWeather({ force: true });
       },
-
-      dismissSetup: () => set({ setupDismissed: true }),
 
       refreshWeather: async (options) => {
         const { city, fetchedAt, fetchedFor } = get();
@@ -86,7 +80,7 @@ export const useWeather = create<WeatherState>()(
       name: 'weather-v1',
       version: 1,
       storage: createJSONStorage(() => kvStorage),
-      partialize: ({ city, days, fetchedAt, fetchedFor, setupDismissed }) => ({ city, days, fetchedAt, fetchedFor, setupDismissed }),
+      partialize: ({ city, days, fetchedAt, fetchedFor }) => ({ city, days, fetchedAt, fetchedFor }),
     },
   ),
 );

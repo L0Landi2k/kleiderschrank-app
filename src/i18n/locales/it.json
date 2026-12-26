@@ -10,7 +10,6 @@
   ", Anreise": ", arrivo",
   ", Outfit geplant": ", outfit pianificato",
   ", Regen wahrscheinlich": ", probabile pioggia",
-  ", dann passen die Vorschläge zum Wetter": ", così i suggerimenti si adattano al meteo",
   ", {count} Einträge": ", {count} voci",
   "0 €": "0 €",
   "1 Extra ‖ {count} Extras": {
@@ -1156,7 +1155,6 @@
   "Hinten": "Dietro",
   "Hinweis ausblenden": "Nascondi suggerimento",
   "Hinweis schließen": "Chiudi avviso",
-  "Hinweis zum Wetter ausblenden": "Nascondi suggerimento sul meteo",
   "Hinweise": "Avvisi",
   "Hinweise auf Teile, die schon lange ungetragen im Schrank hängen": "Avvisi sui capi che restano da tempo nell'armadio senza essere indossati",
   "Hinweise: {notes}": "Note: {notes}",
@@ -1787,7 +1785,6 @@
   "Pink": "Rosa",
   "Pitch": "Pitch",
   "Plan entfernen": "Rimuovi piano",
-  "Plan für morgen entfernen": "Annulla piano per domani",
   "Planen": "Pianifica",
   "Platz für {maxItems} Teile": "Spazio per {maxItems} capi",
   "Plus zurückholen": "Riprendi Plus",
@@ -1845,7 +1842,6 @@
   "Reklamation senden": "Invia reclamo",
   "Reklamation wird geprüft": "Reclamo in verifica",
   "Reklamiert, wartet auf Verkäufer": "Reclamo aperto, in attesa del venditore",
-  "Rekord: {longest}": "Record: {longest}",
   "Restaurant": "Ristorante",
   "Richtwert, noch nicht gemessen": "Stima, non ancora misurata",
   "Rollkragenpullover": "Dolcevita",
@@ -2219,7 +2215,6 @@
   "Vorschau": "Anteprima",
   "Vorschau: Outfit am Studio-Modell": "Anteprima: outfit sulla modella dello Studio",
   "Vorschlag verwerfen": "Ignora suggerimento",
-  "Vorschläge": "Suggerimenti",
   "Vorschläge aus Damen- und Unisex-Teilen": "Proposte da capi donna e unisex",
   "Vorschläge aus Herren- und Unisex-Teilen": "Proposte da capi uomo e unisex",
   "Vorschläge für jeden Anlass": "Proposte per ogni occasione",
@@ -2588,10 +2583,6 @@
     "one": "{count} capo nell'armadio.",
     "other": "{count} capi nell'armadio."
   },
-  "{count} Teil wartet schon lange auf seinen Einsatz. ‖ {count} Teile warten schon lange auf ihren Einsatz.": {
-    "one": "{count} capo aspetta da tempo di essere indossato.",
-    "other": "{count} capi aspettano da tempo di essere indossati."
-  },
   "{count} Teil ‖ {count} Teile": {
     "one": "{count} capo",
     "other": "{count} capi"
@@ -2606,10 +2597,6 @@
   "{count} Teile werden nacheinander an Google geschickt. Kosten ca. {price} von deinem Google-Guthaben.": "{count} capi verranno inviati a Google uno alla volta. Costo: ca. {price} dal tuo credito Google.",
   "{count} Teile werden nacheinander umgewandelt. Das zählt zu den Shop-Fotos deines Abos.": "{count} capi verranno convertiti uno alla volta. Conta per le Foto dello shop del tuo abbonamento.",
   "{count} Verkäufe": "{count} vendite",
-  "{count} Vorschlag ‖ {count} Vorschläge": {
-    "one": "{count} suggerimento",
-    "other": "{count} suggerimenti"
-  },
   "{count} beendet": "Conclusi: {count}",
   "{count} eigenen Teil ‖ {count} eigenen Teilen": {
     "one": "{count} capo tuo",
@@ -2724,7 +2711,6 @@
   "{title} öffnen": "Apri {title}",
   "{title}. Quiz starten": "{title}. Inizia il quiz",
   "{title}. Rückblick ansehen": "{title}. Vedi riepilogo",
-  "{title}. {message}": "{title}. {message}",
   "{title}. {sub}. Koffer öffnen": "{title}. {sub}. Apri la valigia",
   "{title}: Teil nicht mehr im Schrank": "{title}: capo non più nell'armadio",
   "{title}: {percent} Prozent, {votes}": "{title}: {percent} percento, {votes}",
@@ -3526,5 +3512,9 @@
   "Deine Farben: {colors}": "I tuoi colori: {colors}",
   "Stil ansehen": "Vedi stile",
   "Quiz auffrischen": "Rifai il quiz",
-  "Stil-Quiz starten, 1 Minute": "Inizia il quiz di stile, 1 minuto"
+  "Stil-Quiz starten, 1 Minute": "Inizia il quiz di stile, 1 minuto",
+  "Für morgen": "Per domani",
+  "Stylistin fragen": "Chiedi alla stylist",
+  "Serie starten": "Inizia una serie",
+  "noch {count}": "ancora {count}"
 }

@@ -2,18 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Badge, Button, Chip, IconButton, Txt } from '@/components/ui';
+import { Button, Chip, IconButton, Txt } from '@/components/ui';
 import { wearsPerWash } from '@/domain/laundry';
 import { lessTargets, type LessTarget } from '@/domain/outfitEngine';
 import type { DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
 import { t } from '@/i18n';
 import { dailyLookIncluded, useFeature } from '@/store/account';
 import { useOccasions } from '@/store/wardrobe';
-import { colors, radius, sizes, spacing } from '@/theme';
+import { colors, iconSize, opacity, radius, spacing, tones } from '@/theme';
 
 import { OutfitCollage } from './OutfitCollage';
-import { PieceStrip } from './PieceStrip';
-import { TRY_ON_SETUP_HINT, TryOnPanel, useTryOnShown } from './TryOnPanel';
+import { TRY_ON_SETUP_HINT, TryOnPanel, useTryOnIdle, useTryOnShown } from './TryOnPanel';
 
 export const DISLIKE_REASONS: { reason: DislikeReason; label: string }[] = [
   { reason: 'colors', label: t('Farben passen nicht') },
@@ -27,6 +26,8 @@ export function SuggestionCard({
   suggestion,
   garments,
   index,
+  total,
+  onNew,
   liked,
   worn,
   saved,
@@ -54,6 +55,10 @@ export function SuggestionCard({
   /** Aufgelöste Teile in Anzeigereihenfolge. */
   garments: Garment[];
   index: number;
+  /** Wie viele Vorschläge es gibt („2 von 6“). */
+  total: number;
+  /** Erste Karte: neue Vorschläge holen, ohne bis ans Ende zu scrollen. */
+  onNew?: () => void;
   liked: boolean;
   worn: boolean;
   saved: boolean;
@@ -93,7 +98,11 @@ export function SuggestionCard({
   const { width } = useWindowDimensions();
   // Ohne Anprobe (kein Schlüssel, kein fertiges Bild) bekommt die Collage die volle Breite.
   const tryOn = useTryOnShown(garments);
-  const splitAspect = width > 600 ? 1.6 : tryOn ? 1.15 : 1.3;
+  const styling = { occasionRange: occasions.find((o) => o.id === suggestion.occasion)?.formality };
+  const idle = useTryOnIdle(garments, styling);
+  // Geteilt nur, wenn rechts wirklich etwas Angezogenes steht; sonst gehört die ganze Breite den Teilen.
+  const split = tryOn && !idle;
+  const splitAspect = width > 600 ? 1.6 : 1.15;
   // Höchstens zwei Begründungen, ruhig als ein Absatz.
   const washable = garments.filter((g) => Number.isFinite(wearsPerWash(g)) && !laundry.includes(g.id));
   const inLaundry = garments.filter((g) => laundry.includes(g.id));
@@ -111,30 +120,20 @@ export function SuggestionCard({
           garments={garments}
           onPressGarment={onPressGarment}
           aspect={null}
-          layoutAspect={tryOn ? splitAspect / 2 : splitAspect}
+          layoutAspect={split ? splitAspect / 2 : splitAspect}
           style={styles.half}
           testID={`collage-${index}`}
         />
         {tryOn ? (
           <TryOnPanel
             garments={garments}
-            styling={{ occasionRange: occasions.find((o) => o.id === suggestion.occasion)?.formality }}
+            styling={styling}
+            idle={idle}
             testID={`tryon-${index}`}
             style={styles.half}
             autoStart={index === 0 && dailyLookIncluded()}
           />
         ) : null}
-        {/* Merken wie im Shop: Lesezeichen schwebt oben rechts über dem Bild. */}
-        <IconButton
-          testID={`save-${index}`}
-          icon={saved ? 'bookmark' : 'bookmark-outline'}
-          size={20}
-          label={saved ? t('Gespeichertes Outfit entfernen') : t('Outfit speichern')}
-          active={saved}
-          floating
-          onPress={onSave}
-          style={styles.save}
-        />
         {onShare ? (
           <IconButton
             testID={`share-${index}`}
@@ -153,33 +152,28 @@ export function SuggestionCard({
           <Txt variant="headline" style={{ flex: 1 }} numberOfLines={1}>
             {suggestion.title}
           </Txt>
-          <Badge tone="highlight" icon="sparkles" label={t('{score} % Match', { score: suggestion.score })} />
-        </View>
-        {reasons ? (
-          onToggleWhy ? (
-            // Begründungen antippen = „Warum dieser Vorschlag?“ aufklappen.
-            <Pressable
-              testID={`why-${index}`}
-              accessibilityRole="button"
-              accessibilityLabel={t('Warum dieser Vorschlag?')}
-              accessibilityState={{ expanded: !!whyOpen }}
-              hitSlop={12}
-              onPress={onToggleWhy}
-              style={({ pressed }) => [styles.reasonsRow, pressed && { opacity: 0.6 }]}>
-              <Txt variant="small" muted numberOfLines={2} style={{ flex: 1 }}>
-                {reasons}
-              </Txt>
-              <Ionicons name={whyOpen ? 'chevron-up' : 'information-circle-outline'} size={16} color={colors.textMuted} />
-            </Pressable>
-          ) : (
-            <Txt variant="small" muted numberOfLines={2} style={styles.reasons}>
-              {reasons}
+          <Pressable
+            testID={`why-${index}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('{score} % Match', { score: suggestion.score })}. ${t('Warum dieser Vorschlag?')}`}
+            accessibilityState={{ expanded: !!whyOpen }}
+            disabled={!onToggleWhy}
+            hitSlop={12}
+            onPress={onToggleWhy}
+            style={({ pressed }) => [styles.match, pressed && { opacity: opacity.pressed }]}>
+            <Txt variant="small" style={styles.matchText}>
+              {t('{score} % Match', { score: suggestion.score })}
             </Txt>
-          )
-        ) : null}
+            {onToggleWhy ? <Ionicons name={whyOpen ? 'chevron-up' : 'information-circle-outline'} size={iconSize.sm} color={tones.today.ink} /> : null}
+          </Pressable>
+        </View>
+        <View style={styles.reasonsRow}>
+          <Txt variant="small" muted numberOfLines={2} style={{ flex: 1 }}>
+            {reasons}
+          </Txt>
+          {total > 1 ? <Txt variant="caption">{t('{step} von {total}', { step: index + 1, total })}</Txt> : null}
+        </View>
         {whyOpen && onLess ? <WhyPanel suggestion={suggestion} garments={garments} index={index} onLess={onLess} /> : null}
-
-        <PieceStrip garments={garments} onPressGarment={onPressGarment} testIDFor={(g) => `piece-${index}-${g.id}`} style={styles.pieces} />
 
         <View style={styles.actions}>
           {mode === 'plan' ? (
@@ -222,16 +216,22 @@ export function SuggestionCard({
             filled
             onPress={onToggleDislike}
           />
-          {mode === 'plan' ? null : <IconButton
-            testID={`plan-${index}`}
-            icon={planned ? 'calendar' : 'calendar-outline'}
+          <IconButton
+            testID={`save-${index}`}
+            icon={saved ? 'bookmark' : 'bookmark-outline'}
             size={20}
-            label={planned ? t('Plan für morgen entfernen') : t('Für morgen planen')}
-            active={planned}
+            label={saved ? t('Gespeichertes Outfit entfernen') : t('Outfit speichern')}
+            active={saved}
             filled
-            onPress={onPlan}
-          />}
-          {studioIncluded ? <IconButton testID={`studio-${index}`} icon="body-outline" size={20} label={t('Im Studio')} filled onPress={onStudio} /> : null}
+            onPress={onSave}
+          />
+        </View>
+        <View style={styles.actions}>
+          {mode === 'plan' ? null : (
+            <Button testID={`plan-${index}`} small variant="secondary" icon={planned ? 'checkmark' : 'calendar-outline'} label={t('Für morgen')} onPress={onPlan} style={styles.half2} />
+          )}
+          {studioIncluded ? <Button testID={`studio-${index}`} small variant="secondary" icon="body-outline" label={t('Im Studio')} onPress={onStudio} style={styles.half2} /> : null}
+          {onNew ? <IconButton testID="reshuffle-top" icon="shuffle" size={20} label={t('Neue Vorschläge')} filled onPress={onNew} /> : null}
         </View>
 
         {planned && mode !== 'plan' ? (
@@ -315,20 +315,20 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xxl + spacing.sm,
     backgroundColor: colors.bg,
   },
-  split: { flexDirection: 'row', gap: 3, borderRadius: radius.md, overflow: 'hidden' },
+  split: { flexDirection: 'row', gap: 3, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.tile },
   half: { flex: 1, width: 'auto', height: '100%' },
-  save: { position: 'absolute', top: spacing.sm, right: spacing.sm },
-  share: { position: 'absolute', top: spacing.sm + sizes.icon + spacing.xs, right: spacing.sm },
+  half2: { flex: 1, minWidth: 0, paddingHorizontal: spacing.sm },
+  match: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: tones.today.bg },
+  matchText: { fontWeight: '600', color: tones.today.ink },
+  share: { position: 'absolute', top: spacing.sm, right: spacing.sm },
   body: { paddingTop: spacing.md, gap: spacing.md },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  reasons: { marginTop: -spacing.sm },
   reasonsRow: { marginTop: -spacing.sm, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, minHeight: 24 },
   whyBox: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong },
   whyLabel: { marginTop: spacing.xs },
   whyList: { gap: spacing.xs },
   whyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   whyIcon: { marginTop: 2 },
-  pieces: { marginTop: spacing.xxs },
   // Hauptaktion füllt die Zeile, die vier Icon-Knöpfe sind gleich groß.
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   worn: { flex: 1, minWidth: 0, paddingHorizontal: spacing.sm, marginRight: spacing.xs },
