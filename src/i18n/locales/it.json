@@ -3453,5 +3453,9 @@
   "{count} von {total} in der Wäsche": "{count} di {total} in lavatrice",
   "Pausiert erst, wenn alle in der Wäsche sind": "In pausa solo quando sono tutti in lavatrice",
   "optional, je Stück": "facoltativo, al pezzo",
-  "{count} Stück einpacken": "mettine in valigia {count}"
+  "{count} Stück einpacken": "mettine in valigia {count}",
+  "Du hast mehrere davon?": "Ne hai più di uno?",
+  "Wie viele hast du davon?": "Quanti ne hai?",
+  "Alle wieder sauber": "Tutti puliti",
+  "Geschätzter Wert je Stück": "Valore stimato al pezzo"
 }

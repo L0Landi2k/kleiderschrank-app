@@ -3453,5 +3453,9 @@
   "{count} von {total} in der Wäsche": "{total} adetten {count} tanesi çamaşırda",
   "Pausiert erst, wenn alle in der Wäsche sind": "Yalnızca hepsi çamaşırdayken ara verilir",
   "optional, je Stück": "isteğe bağlı, adet başına",
-  "{count} Stück einpacken": "{count} adet al"
+  "{count} Stück einpacken": "{count} adet al",
+  "Du hast mehrere davon?": "Bundan birkaç tane mi var?",
+  "Wie viele hast du davon?": "Bundan kaç tane var?",
+  "Alle wieder sauber": "Hepsi temiz",
+  "Geschätzter Wert je Stück": "Adet başına tahmini değer"
 }

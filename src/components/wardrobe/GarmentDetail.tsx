@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AiBadge } from '@/components/consent/AiBadge';
@@ -65,6 +65,9 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const [editing, setEditing] = useState<GarmentFields | null>(null);
   const [face, setFace] = useState<Face>('front');
   const occasions = useOccasions();
+  // Sprung vom Wäsche-Hinweis zum Zähler „Anzahl“.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const detailsY = useRef(0);
   const staleDays = useReminders((s) => s.staleDays);
   const laundryDays = useWardrobe((s) => s.profile.laundryDays);
   const wearLog = useWardrobe((s) => s.wearLog);
@@ -180,7 +183,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           style={styles.iconBtn}
         />,
       )}
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.content}>
         {garment.storedAt && !archived ? (
           <View testID="stored-notice" style={styles.reviewNotice}>
             <Notice
@@ -207,8 +210,18 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
                   ? t('Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.', { count: quantity, date: formatDay(laundry.backOn) })
                   : t('In der Wäsche. Wieder da ab {date}.', { date: formatDay(laundry.backOn) })
               }
-              action={<TextLink testID="laundry-clean" label={t('Ist wieder sauber')} onPress={() => useWardrobe.getState().markClean([garment.id])} />}
+              action={<TextLink testID="laundry-clean" label={quantity > 1 ? t('Alle wieder sauber') : t('Ist wieder sauber')} onPress={() => useWardrobe.getState().markClean([garment.id])} />}
             />
+            {quantity < 2 && washable ? (
+              <View style={styles.moreCopies}>
+                <TextLink
+                  testID="laundry-more-copies"
+                  label={t('Du hast mehrere davon?')}
+                  color={colors.textMuted}
+                  onPress={() => scroll.current?.scrollTo({ y: Math.max(0, detailsY.current - spacing.lg), animated: true })}
+                />
+              </View>
+            ) : null}
           </View>
         ) : null}
         {garment.needsReview ? (
@@ -382,46 +395,50 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
           )}
         </View>
 
-        <Section title={t('Details')}>
-          <View style={styles.specs}>
-            <Spec label={t('Farbe')}>
-              <View style={styles.colorValue}>
-                {garment.colors.map((c, i) => (
-                  <View key={`${c.name}-${i}`} style={styles.colorItem}>
-                    <ColorDot hex={c.hex} size={12} />
-                    <Txt variant="small">{COLOR_INFO[c.name]?.label ?? c.name}</Txt>
-                  </View>
-                ))}
-              </View>
-            </Spec>
-            {archived ? null : (
-              <Spec
-                label={t('Anzahl')}
-                hint={
-                  quantity < 2 || !washable
-                    ? undefined
-                    : washing
-                      ? t('{count} von {total} in der Wäsche', { count: washing, total: quantity })
-                      : t('Pausiert erst, wenn alle in der Wäsche sind')
-                }>
-                <Stepper
-                  testID="garment-quantity"
-                  label={t('Anzahl')}
-                  value={quantity}
-                  max={MAX_QUANTITY}
-                  onChange={(n) => useWardrobe.getState().updateGarment(garment.id, { quantity: n > 1 ? n : undefined })}
-                />
+        <View onLayout={(e) => (detailsY.current = e.nativeEvent.layout.y)}>
+          <Section title={t('Details')}>
+            <View style={styles.specs}>
+              <Spec label={t('Farbe')}>
+                <View style={styles.colorValue}>
+                  {garment.colors.map((c, i) => (
+                    <View key={`${c.name}-${i}`} style={styles.colorItem}>
+                      <ColorDot hex={c.hex} size={12} />
+                      <Txt variant="small">{COLOR_INFO[c.name]?.label ?? c.name}</Txt>
+                    </View>
+                  ))}
+                </View>
               </Spec>
-            )}
-            <Spec label={t('Muster')} value={PATTERN_LABEL[garment.pattern]} />
-            <Spec label={t('Passform')} value={FIT_LABEL[garment.fit]} />
-            {garment.material ? <Spec label={t('Material')} value={garment.material} /> : null}
-            {garment.size ? <Spec label={t('Größe')} value={garment.size} /> : null}
-            {garment.category === 'bags' ? <Spec label={t('Taschengröße')} value={BAG_SIZE_LABEL[bagSizeOf(garment)]} /> : null}
-            {seasons ? <Spec label={t('Saison')} value={seasons} /> : null}
-            <Spec label={t('Formalität')} value={t('{formality} von 5 · {label}', { formality: garment.formality, label: FORMALITY_LABEL[garment.formality] ?? '' })} />
-          </View>
-        </Section>
+              {archived ? null : (
+                <Spec
+                  label={t('Anzahl')}
+                  hint={
+                    !washable
+                      ? undefined
+                      : quantity < 2
+                        ? t('Wie viele hast du davon?')
+                        : washing
+                          ? t('{count} von {total} in der Wäsche', { count: washing, total: quantity })
+                          : t('Pausiert erst, wenn alle in der Wäsche sind')
+                  }>
+                  <Stepper
+                    testID="garment-quantity"
+                    label={t('Anzahl')}
+                    value={quantity}
+                    max={MAX_QUANTITY}
+                    onChange={(n) => useWardrobe.getState().updateGarment(garment.id, { quantity: n > 1 ? n : undefined })}
+                  />
+                </Spec>
+              )}
+              <Spec label={t('Muster')} value={PATTERN_LABEL[garment.pattern]} />
+              <Spec label={t('Passform')} value={FIT_LABEL[garment.fit]} />
+              {garment.material ? <Spec label={t('Material')} value={garment.material} /> : null}
+              {garment.size ? <Spec label={t('Größe')} value={garment.size} /> : null}
+              {garment.category === 'bags' ? <Spec label={t('Taschengröße')} value={BAG_SIZE_LABEL[bagSizeOf(garment)]} /> : null}
+              {seasons ? <Spec label={t('Saison')} value={seasons} /> : null}
+              <Spec label={t('Formalität')} value={t('{formality} von 5 · {label}', { formality: garment.formality, label: FORMALITY_LABEL[garment.formality] ?? '' })} />
+            </View>
+          </Section>
+        </View>
 
         {fitting.length || garment.styleTags.length ? (
           <Section title={t('Anlässe und Stil')}>
@@ -564,6 +581,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44 },
   content: { paddingBottom: spacing.xxl * 2, gap: spacing.xl },
   reviewNotice: { paddingTop: spacing.xs },
+  moreCopies: { alignItems: 'flex-end', paddingRight: GUTTER + spacing.md, paddingTop: spacing.sm },
   imageWrap: { width: '100%', maxWidth: 520, alignSelf: 'center' },
   aiBadge: { position: 'absolute', left: spacing.sm, bottom: spacing.sm },
   backSide: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },

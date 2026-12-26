@@ -3727,5 +3727,9 @@
   "{count} von {total} in der Wäsche": "{count} z {total} w praniu",
   "Pausiert erst, wenn alle in der Wäsche sind": "Pauza dopiero, gdy wszystkie są w praniu",
   "optional, je Stück": "opcjonalnie, za sztukę",
-  "{count} Stück einpacken": "spakuj {count} szt."
+  "{count} Stück einpacken": "spakuj {count} szt.",
+  "Du hast mehrere davon?": "Masz takich kilka?",
+  "Wie viele hast du davon?": "Ile takich masz?",
+  "Alle wieder sauber": "Wszystkie czyste",
+  "Geschätzter Wert je Stück": "Szacowana wartość za sztukę"
 }

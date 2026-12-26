@@ -3453,5 +3453,9 @@
   "{count} von {total} in der Wäsche": "{count} de {total} a lavar",
   "Pausiert erst, wenn alle in der Wäsche sind": "Só faz pausa quando todas estiverem a lavar",
   "optional, je Stück": "opcional, por unidade",
-  "{count} Stück einpacken": "levar {count} unid."
+  "{count} Stück einpacken": "levar {count} unid.",
+  "Du hast mehrere davon?": "Tens várias iguais?",
+  "Wie viele hast du davon?": "Quantas tens?",
+  "Alle wieder sauber": "Todas limpas",
+  "Geschätzter Wert je Stück": "Valor estimado por unidade"
 }

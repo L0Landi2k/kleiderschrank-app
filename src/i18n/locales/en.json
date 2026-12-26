@@ -3453,5 +3453,9 @@
   "{count} von {total} in der Wäsche": "{count} of {total} in the laundry",
   "Pausiert erst, wenn alle in der Wäsche sind": "Only paused once all are in the laundry",
   "optional, je Stück": "optional, per item",
-  "{count} Stück einpacken": "pack {count}"
+  "{count} Stück einpacken": "pack {count}",
+  "Du hast mehrere davon?": "Do you own several of these?",
+  "Wie viele hast du davon?": "How many do you own?",
+  "Alle wieder sauber": "All clean again",
+  "Geschätzter Wert je Stück": "Estimated value per item"
 }
