@@ -49,6 +49,7 @@ import {
   selectionFromIds,
   selectionIds,
   shuffleFill,
+  wornWhileFitting,
 } from './layout';
 import { ConnectionNotice } from '@/components/network/ConnectionNotice';
 import { TryOnPanel } from '@/components/outfit/TryOnPanel';
@@ -72,6 +73,16 @@ function neighborsOf<T extends { id: string }>(list: T[], at: number, reach: num
       const g = list[(((at + dir * d) % list.length) + list.length) % list.length];
       if (g && g.id !== list[at]?.id && !out.includes(g)) out.push(g);
     }
+  }
+  return out;
+}
+
+/** Ausgewählte Teile je Kategorie (gelöschte und verschobene fallen weg). */
+function garmentsOf(garments: Garment[], selection: Partial<Record<Category, string>>): Partial<Record<Category, Garment>> {
+  const out: Partial<Record<Category, Garment>> = {};
+  for (const category of CATEGORIES) {
+    const g = selection[category] ? garments.find((x) => x.id === selection[category]) : undefined;
+    if (g && g.category === category) out[category] = g;
   }
   return out;
 }
@@ -270,6 +281,25 @@ export function StudioScreen() {
   // Alle Hooks vor den frühen Rückgaben (sonst Absturz, wenn der Schrank erst später geladen oder befüllt wird).
   const tuckChoice = useStudio((s) => s.tuck);
 
+  // Teil getauscht, Ebene fehlt noch: Das Modell behält das bisherige Teil an, bis das neue fertig ist.
+  const shownIds = useStudio((s) => s.shown);
+  const selected = garmentsOf(garments, selection);
+  // Rückansicht: Solange die Rückseiten noch angepasst werden, bleibt die Vorderansicht stehen.
+  const backWaiting =
+    side === 'back' &&
+    (!backBase ||
+      Object.values(selected).some((g) => showsFromBehind(g) && !hasFit(g, backBase.key, 'back') && (!fitError(g, 'back') || isFitQueued(fitQueue, g.id, 'back'))));
+  const shownSide = backWaiting ? 'front' : side;
+  const shownBase = shownSide === 'back' ? (backBase ?? frontBase) : frontBase;
+  const wearable = shownSide === 'back' ? Object.fromEntries(Object.entries(selected).filter(([, g]) => showsFromBehind(g))) : selected;
+  const display = wornWhileFitting(garmentsOf(garments, shownIds), wearable, (g) => hasFit(g, shownBase.key, shownSide));
+  const displayKey = CATEGORIES.map((c) => display[c]?.id ?? '').join('|');
+  useEffect(() => {
+    if (!hydrated || !fittedMode) return;
+    useStudio.getState().setShown(Object.fromEntries(Object.entries(display).map(([c, g]) => [c, g.id])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, fittedMode, displayKey]);
+
   if (!hydrated) {
     return (
       <Screen>
@@ -296,11 +326,7 @@ export function StudioScreen() {
 
   const byCategory = (category: Category) => garments.filter((g) => g.category === category);
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c, byCategory(c).length])) as Record<Category, number>;
-  const onMannequin: Partial<Record<Category, Garment>> = {};
-  for (const category of CATEGORIES) {
-    const g = selection[category] ? garments.find((x) => x.id === selection[category]) : undefined;
-    if (g && g.category === category) onMannequin[category] = g;
-  }
+  const onMannequin = selected;
   const filled = Object.fromEntries(Object.entries(onMannequin).map(([c, g]) => [c, g.id])) as Partial<Record<Category, string>>;
   const wornIds = selectionIds(filled);
   const activeList = byCategory(active);
@@ -308,7 +334,7 @@ export function StudioScreen() {
   const activeIndex = activeGarment ? activeList.findIndex((g) => g.id === activeGarment.id) : -1;
 
   const usePhoto = !!profile.mannequinUri;
-  const canvasAspect = fittedMode ? (base ?? frontBase).aspect : canvasAspectFor(usePhoto ? profile.mannequinAspect : undefined);
+  const canvasAspect = fittedMode ? shownBase.aspect : canvasAspectFor(usePhoto ? profile.mannequinAspect : undefined);
   // Das Foto liegt vollständig in der Canvas (nichts abgeschnitten), die Körperpunkte werden mit eingepasst.
   const anchors = usePhoto
     ? anchorsForContain(profile.anchors ?? DEFAULT_ANCHORS, profile.mannequinAspect ?? canvasAspect, canvasAspect)
@@ -324,18 +350,19 @@ export function StudioScreen() {
   const neighbors = { next: neighbor(1), prev: activeList.length > 2 ? neighbor(-1) : undefined };
 
   const wornGarments = Object.values(onMannequin);
-  // Tragweise: Hemd rein oder raus nach Förmlichkeit; eigene Wahl gilt für genau diese Kombination.
-  const tuckOverride =
-    tuckChoice && tuckChoice.top === onMannequin.tops?.id && tuckChoice.bottom === onMannequin.bottoms?.id ? tuckChoice.value : undefined;
-  const styling = { tuck: tuckOverride };
+  // Tragweise: Hemd rein oder raus nach Förmlichkeit; eigene Wahl gilt für das Oberteil, auch wenn die Hose wechselt.
+  const tuckOf = (top?: Garment) => (tuckChoice && tuckChoice.top === top?.id ? tuckChoice.value : undefined);
+  const styling = { tuck: tuckOf(onMannequin.tops) };
   const tuck = stylingPlan(wornGarments, styling).tuck;
+  const shownTuck = stylingPlan(Object.values(display), { tuck: tuckOf(display.tops) }).tuck;
   // Von hinten: Schmuck bleibt weg.
   const onCanvas: Partial<Record<Category, Garment>> =
     side === 'back' ? Object.fromEntries(Object.entries(onMannequin).filter(([, g]) => showsFromBehind(g))) : onMannequin;
   // Getragene Teile, deren Ebene noch fehlt (wird gerade angepasst oder ist fehlgeschlagen).
   const unfitted = fittedMode && base ? Object.values(onCanvas).filter((g) => !hasFit(g, base.key, side)) : [];
   const failed = unfitted.find((g) => fitError(g, side) && !isFitQueued(fitQueue, g.id, side));
-  const fitting = unfitted.find((g) => isFitQueued(fitQueue, g.id, side) || fitPending(g, side) || g.studioPending);
+  // Angehaltene Warteschlange (keine Verbindung, Kontingent): Der Vermerk am Teil allein heißt nicht, dass etwas läuft.
+  const fitting = unfitted.find((g) => isFitQueued(fitQueue, g.id, side) || (!fitQueue.stopped && fitPending(g, side)) || g.studioPending);
   // Ein Teil ließ sich nicht sauber anpassen: lieber die fotorealistische Anprobe zeigen als eine kaputte Ebene.
   // Die Anprobe gibt es nur von vorn.
   const dressed = studioAvailable && side === 'front' && wornIds.length > 0 && (photoLook || !!failed);
@@ -480,22 +507,18 @@ export function StudioScreen() {
         <ConnectionNotice style={styles.netNotice} testID="studio-connection" />
 
         <View ref={areaRef} style={styles.area} onLayout={onAreaLayout} collapsable={false}>
-          {canvas.width > 0 && fittedMode && base ? (
+          {canvas.width > 0 && fittedMode ? (
             <FittedCanvas
-              key={side}
+              key={shownSide}
               width={canvas.width}
               height={canvas.height}
-              base={base}
-              garments={onCanvas}
-              layerOf={(g) => (hasFit(g, base.key, side) ? layerFor(g, side) : undefined)}
+              base={shownBase}
+              garments={display}
+              layerOf={(g) => (hasFit(g, shownBase.key, shownSide) ? layerFor(g, shownSide) : undefined)}
               onSwipe={swapActive}
               neighbors={neighbors}
-              tuck={tuck}
+              tuck={shownTuck}
             />
-          ) : fittedMode ? (
-            <View style={styles.center}>
-              <ActivityIndicator color={colors.text} />
-            </View>
           ) : canvas.width > 0 ? (
             <MannequinCanvas
               width={canvas.width}
@@ -564,7 +587,7 @@ export function StudioScreen() {
             style={styles.topLeft}
             onPress={() => setPhotoMenu((v) => !v)}
           />
-          {profile.avatarUri && !photoMenu ? <AiBadge kind="model" style={styles.aiBadge} testID="studio-ai" /> : null}
+          {profile.avatarUri && !photoMenu && !dressed ? <AiBadge kind="model" style={styles.aiBadge} testID="studio-ai" /> : null}
 
           {fittedMode && backAvailable ? (
             <Pill
@@ -589,7 +612,7 @@ export function StudioScreen() {
               testID="studio-tuck-toggle"
               style={fittedMode && backAvailable ? styles.secondRight : styles.topRight}
               onPress={() => {
-                useStudio.getState().setTuck({ value: tuck === 'in' ? 'out' : 'in', top: onMannequin.tops!.id, bottom: onMannequin.bottoms!.id });
+                useStudio.getState().setTuck({ value: tuck === 'in' ? 'out' : 'in', top: onMannequin.tops!.id });
                 tick('light');
               }}
             />

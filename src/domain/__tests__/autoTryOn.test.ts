@@ -12,6 +12,11 @@ describe('autoTryOnDelay', () => {
   it('im Studio getippt: sofort', () => {
     expect(autoTryOnDelay({ autoStart: true, previewReady: true, focused: true, requested: true })).toBe(0);
   });
+  it('im Studio getauscht: kurz warten, damit Durchwischen kein Foto je Teil kostet', () => {
+    const delay = autoTryOnDelay({ autoStart: true, previewReady: true, focused: true, requested: true, swapped: true });
+    expect(delay).toBeGreaterThanOrEqual(1000);
+    expect(delay).toBeLessThan(2000);
+  });
   it('anderer Reiter oder kein Auto-Start: nichts', () => {
     expect(autoTryOnDelay({ autoStart: true, previewReady: true, focused: false })).toBeNull();
     expect(autoTryOnDelay({ autoStart: false, previewReady: true, focused: true })).toBeNull();
