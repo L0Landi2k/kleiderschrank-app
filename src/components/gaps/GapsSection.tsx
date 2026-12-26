@@ -37,7 +37,6 @@ export function GapsSection() {
   return (
     <View style={styles.section} testID="wardrobe-gaps">
       <View style={styles.head}>
-        <Txt variant="headline">{t('Was dir fehlt')}</Txt>
         <Txt variant="small" muted>
           {gaps.length ? t('Diese Basics würden mit deinem Schrank die meisten neuen Kombinationen ergeben:') : t('Gerade gibt es keinen weiteren Vorschlag für dich.')}
         </Txt>

@@ -97,9 +97,6 @@
     "one": "1 besteld item wacht",
     "other": "{count} bestelde items wachten"
   },
-  "2 Monaten ohne Tragen": "2 maanden niet gedragen",
-  "3 Monaten ohne Tragen": "3 maanden niet gedragen",
-  "6 Monaten ohne Tragen": "6 maanden niet gedragen",
   "Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.": "Vanaf 3 items (top, broek of rok, schoenen) krijg je je eerste outfits.",
   "Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.": "Vanaf nu herhaalt er bijna niets meer, elke ochtend brengt nieuwe combinaties.",
   "Ab und zu Neuigkeiten, neue Funktionen und Angebote, zum Beispiel wenn du nach einer Pause zurückkommst. Höchstens alle zwei Monate, jederzeit abbestellbar.": "Af en toe nieuws, nieuwe functies en aanbiedingen, bijvoorbeeld als je na een pauze terugkomt. Hooguit elke twee maanden, altijd af te melden.",
@@ -1516,7 +1513,6 @@
   "Monatlich": "Maandelijks",
   "Monatlich kündbar": "Maandelijks opzegbaar",
   "Monatsrückblick": "Maandoverzicht",
-  "Monatsrückblick ansehen": "Maandoverzicht bekijken",
   "Monatsrückblick {month} {year} öffnen": "Maandoverzicht {month} {year} openen",
   "Monochrom": "Monochroom",
   "Montag": "Maandag",
@@ -1655,7 +1651,6 @@
     "one": "Nog {count} foto nodig",
     "other": "Nog {count} foto's nodig"
   },
-  "Noch {pieces} bis „{title}“": "Nog {pieces} tot “{title}”",
   "Noch {toGoal} Tage bis {nextGoal} in Folge.": "Nog {toGoal} dagen tot {nextGoal} op rij.",
   "Normal": "Normaal",
   "Normal getragen": "Normaal gedragen",
@@ -1925,7 +1920,6 @@
   "Schrank pflegen": "Kastonderhoud",
   "Schrank und Studio funktionieren normal. Neue Anproben dauern gerade etwa {seconds} s länger, weil die Bilder über deine Verbindung hoch- und heruntergeladen werden. Im WLAN geht es schneller.": "Kast en Studio werken normaal. Nieuwe pasbeurten duren nu zo'n {seconds} s langer, omdat de afbeeldingen via je verbinding worden geüpload en gedownload. Via wifi gaat het sneller.",
   "Schrank wiederherstellen": "Kledingkast herstellen",
-  "Schrank-Aufbau": "Kast opbouwen",
   "Schrank-Aufbau: {count} von {total} Teilen": "Kast opbouwen: {count} van {total} items",
   "Schranktyp": "Kasttype",
   "Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.": "Kasttype nog niet gekozen: Dames, Heren of Aangepast.",
@@ -2411,7 +2405,6 @@
     "other": "Laagjeslook: {name} past over {count} tops, voor koele avonden of in het vliegtuig."
   },
   "Zwischenstand": "Tussenstand",
-  "Zwischenstand ansehen": "Tussenstand bekijken",
   "Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.": "Telt alleen welke functies worden gebruikt, zodat we Tuckly kunnen verbeteren. Geen foto's, geen inhoud, geen advertentietrackers.",
   "ab {day} {date}.": "vanaf {day} {date}",
   "abends nur {min}°": "'s avonds maar {min}°",
@@ -3406,7 +3399,6 @@
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Wat je mist en de volgorde van de aanbiedingen hangen niet af van de commissie. Prijzen in de winkel kunnen gewijzigd zijn.",
   "Planer": "Planner",
   "Trag im Planer ein, was du anhast. So siehst du hier bald, was du wie oft trägst.": "Noteer in de Planner wat je aanhebt. Zo zie je hier snel wat je hoe vaak draagt.",
-  "Ideen für deinen Schrank": "Ideeën voor je kast",
   "Dir fehlt gerade nichts": "Je mist nu niets",
   "Ab {count} Teilen siehst du hier, welche Basics die meisten neuen Outfits ergeben.": "Vanaf {count} items zie je hier welke basics de meeste nieuwe outfits opleveren.",
   "{title}. {message} Planer öffnen.": "{title}. {message} Planner openen.",
@@ -3421,7 +3413,6 @@
   "{done} von {total} eingepackt": "{done} van {total} ingepakt",
   "Ziel und Tage eingeben, Outfits und Packliste kommen von Tuckly": "Vul bestemming en dagen in, Tuckly maakt de outfits en paklijst",
   "Reise anlegen": "Reis toevoegen",
-  "Ein Tipp am Tag. Danach siehst du, was du wirklich trägst.": "Eén tik per dag. Daarna zie je wat je echt draagt.",
   "Heute eintragen": "Vandaag invullen",
   "Im {month} ein Outfit getragen ‖ Im {month} {count} Outfits getragen": {
     "one": "Eén outfit gedragen in {month}",
@@ -3480,9 +3471,6 @@
     "one": "Eén outfit opgeslagen",
     "other": "{count} outfits opgeslagen"
   },
-  "Vorschlagen nach": "Voorstellen na",
-  "{months} Monaten": "{months} maanden",
-  "So lange darf ein Teil ungetragen hängen, bevor es hier erscheint und öfter vorgeschlagen wird.": "Zo lang mag een item ongedragen hangen voordat het hier verschijnt en vaker wordt voorgesteld.",
   "Läuft {days} Tage. Später findest du sie im Schrank unter „Outfits“.": "Loopt {days} dagen. Later vind je hem in de Kast onder ‘Outfits’.",
   "Steht im Planer und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.": "Staat in de Planner en 's ochtends onder ‘Vandaag’. Wijzigingen hier worden automatisch in de agenda bijgewerkt.",
   "Dann stehen sie im Planer und morgens unter „Heute“.": "Dan staan ze in de Planner en 's ochtends onder ‘Vandaag’.",
@@ -3523,5 +3511,15 @@
   "Hast du mehrere?": "Heb je er meer?",
   "Wie viele hast du davon?": "Hoeveel heb je ervan?",
   "Alle wieder sauber": "Alles weer schoon",
-  "Geschätzter Wert je Stück": "Geschatte waarde per stuk"
+  "Geschätzter Wert je Stück": "Geschatte waarde per stuk",
+  "Rückblick {month}": "Terugblik {month}",
+  "Deine Woche": "Jouw week",
+  "Einmal tippen am Tag. Danach siehst du, was du wirklich trägst.": "Eén tik per dag. Daarna zie je wat je echt draagt.",
+  "Outfit löschen?": "Outfit verwijderen?",
+  "„{name}“ verschwindet aus deinen Outfits. Die Teile bleiben im Schrank.": "‘{name}’ verdwijnt uit je outfits. De items blijven in je kast.",
+  "Ziel: {title}": "Doel: {title}",
+  "Teile erscheinen nach": "Items verschijnen na",
+  "{days} Tagen": "{days} dagen",
+  "{days} Tagen ohne Tragen": "{days} dagen niet gedragen",
+  "So lange darf ein Teil ungetragen hängen, bevor es unter „Schrank pflegen“ erscheint und öfter vorgeschlagen wird.": "Zo lang mag een item ongedragen hangen voordat het in deze check verschijnt en vaker wordt voorgesteld."
 }

@@ -16,7 +16,7 @@ export function GapsScreen() {
   const any = wardrobeGaps(garments, type).length > 0;
   return (
     <Screen>
-      <TripTopBar title={t('Ideen für deinen Schrank')} fallback="/?view=check" />
+      <TripTopBar title={t('Was dir fehlt')} fallback="/?view=check" />
       <ScrollView contentContainerStyle={styles.content} testID="gaps-scroll">
         {any ? (
           <GapsSection />

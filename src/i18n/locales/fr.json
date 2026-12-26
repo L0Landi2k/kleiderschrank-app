@@ -97,9 +97,6 @@
     "one": "1 pièce commandée en attente",
     "other": "{count} pièces commandées en attente"
   },
-  "2 Monaten ohne Tragen": "2 mois sans être portées",
-  "3 Monaten ohne Tragen": "3 mois sans être portées",
-  "6 Monaten ohne Tragen": "6 mois sans être portées",
   "Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.": "Dès 3 pièces (haut, pantalon ou jupe, chaussures), tu obtiens tes premières tenues.",
   "Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.": "À partir de là, presque rien ne se répète : chaque matin apporte de nouvelles combinaisons.",
   "Ab und zu Neuigkeiten, neue Funktionen und Angebote, zum Beispiel wenn du nach einer Pause zurückkommst. Höchstens alle zwei Monate, jederzeit abbestellbar.": "De temps en temps des nouveautés, de nouvelles fonctions et des offres, par exemple quand tu reviens après une pause. Au plus tous les deux mois, désinscription à tout moment.",
@@ -1516,7 +1513,6 @@
   "Monatlich": "Mensuel",
   "Monatlich kündbar": "Résiliable chaque mois",
   "Monatsrückblick": "Bilan du mois",
-  "Monatsrückblick ansehen": "Voir le bilan du mois",
   "Monatsrückblick {month} {year} öffnen": "Ouvrir le bilan du mois ({month} {year})",
   "Monochrom": "Monochrome",
   "Montag": "Lundi",
@@ -1655,7 +1651,6 @@
     "one": "Il manque {count} photo",
     "other": "Il manque {count} photos"
   },
-  "Noch {pieces} bis „{title}“": "Plus que {pieces} avant « {title} »",
   "Noch {toGoal} Tage bis {nextGoal} in Folge.": "Encore {toGoal} jours avant {nextGoal} d'affilée.",
   "Normal": "Taille normalement",
   "Normal getragen": "Porté normal",
@@ -1925,7 +1920,6 @@
   "Schrank pflegen": "Entretien du dressing",
   "Schrank und Studio funktionieren normal. Neue Anproben dauern gerade etwa {seconds} s länger, weil die Bilder über deine Verbindung hoch- und heruntergeladen werden. Im WLAN geht es schneller.": "Ton dressing et le Studio fonctionnent normalement. Les nouveaux essayages prennent actuellement environ {seconds} s de plus, car les images sont envoyées et téléchargées via ta connexion. C'est plus rapide en Wi-Fi.",
   "Schrank wiederherstellen": "Restaurer le dressing",
-  "Schrank-Aufbau": "Création du dressing",
   "Schrank-Aufbau: {count} von {total} Teilen": "Création du dressing : {count} sur {total} pièces",
   "Schranktyp": "Type de dressing",
   "Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.": "Type de dressing pas encore choisi : Femme, Homme ou Personnalisé.",
@@ -2411,7 +2405,6 @@
     "other": "Superposition : {name} va sur {count} hauts, pour les soirées fraîches ou l'avion."
   },
   "Zwischenstand": "Bilan d'étape",
-  "Zwischenstand ansehen": "Voir le bilan provisoire",
   "Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.": "Compte uniquement les fonctions utilisées pour que nous puissions améliorer Tuckly. Sans photos, sans contenu, sans traceurs publicitaires.",
   "ab {day} {date}.": "dès {day} {date}",
   "abends nur {min}°": "seulement {min}° le soir",
@@ -3406,7 +3399,6 @@
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Ce qui te manque et l'ordre des offres ne dépendent pas de la commission. Les prix peuvent avoir changé dans la boutique.",
   "Planer": "Agenda",
   "Trag im Planer ein, was du anhast. So siehst du hier bald, was du wie oft trägst.": "Note dans l'Agenda ce que tu portes. Tu verras bientôt ici ce que tu portes, et à quelle fréquence.",
-  "Ideen für deinen Schrank": "Des idées pour ton dressing",
   "Dir fehlt gerade nichts": "Il ne te manque rien pour le moment",
   "Ab {count} Teilen siehst du hier, welche Basics die meisten neuen Outfits ergeben.": "À partir de {count} pièces, tu verras ici quels basiques créent le plus de nouvelles tenues.",
   "{title}. {message} Planer öffnen.": "{title}. {message} Ouvrir l'Agenda.",
@@ -3421,7 +3413,6 @@
   "{done} von {total} eingepackt": "{done} sur {total} dans la valise",
   "Ziel und Tage eingeben, Outfits und Packliste kommen von Tuckly": "Indique la destination et les jours, Tuckly s'occupe des tenues et de la liste",
   "Reise anlegen": "Créer un voyage",
-  "Ein Tipp am Tag. Danach siehst du, was du wirklich trägst.": "Un geste par jour. Tu vois ensuite ce que tu portes vraiment.",
   "Heute eintragen": "Noter aujourd'hui",
   "Im {month} ein Outfit getragen ‖ Im {month} {count} Outfits getragen": {
     "one": "{month} : une tenue portée",
@@ -3480,9 +3471,6 @@
     "one": "Une tenue enregistrée",
     "other": "{count} tenues enregistrées"
   },
-  "Vorschlagen nach": "Proposer après",
-  "{months} Monaten": "{months} mois",
-  "So lange darf ein Teil ungetragen hängen, bevor es hier erscheint und öfter vorgeschlagen wird.": "Durée pendant laquelle une pièce peut rester non portée avant d'apparaître ici et d'être proposée plus souvent.",
   "Läuft {days} Tage. Später findest du sie im Schrank unter „Outfits“.": "Dure {days} jours. Tu le retrouveras ensuite dans le Dressing, sous « Tenues ».",
   "Steht im Planer und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.": "Apparaît dans l'Agenda et chaque matin sous « Aujourd'hui ». Les modifications faites ici sont reportées automatiquement dans le calendrier.",
   "Dann stehen sie im Planer und morgens unter „Heute“.": "Elles apparaîtront alors dans l'Agenda et chaque matin sous « Aujourd'hui ».",
@@ -3523,5 +3511,15 @@
   "Hast du mehrere?": "Tu en as plusieurs ?",
   "Wie viele hast du davon?": "Combien en as-tu ?",
   "Alle wieder sauber": "Tous propres",
-  "Geschätzter Wert je Stück": "Valeur estimée par pièce"
+  "Geschätzter Wert je Stück": "Valeur estimée par pièce",
+  "Rückblick {month}": "Bilan {month}",
+  "Deine Woche": "Ta semaine",
+  "Einmal tippen am Tag. Danach siehst du, was du wirklich trägst.": "Un geste par jour. Tu vois ensuite ce que tu portes vraiment.",
+  "Outfit löschen?": "Supprimer la tenue ?",
+  "„{name}“ verschwindet aus deinen Outfits. Die Teile bleiben im Schrank.": "« {name} » disparaîtra de tes tenues. Les pièces restent dans ton dressing.",
+  "Ziel: {title}": "Objectif : {title}",
+  "Teile erscheinen nach": "Affichage après",
+  "{days} Tagen": "{days} jours",
+  "{days} Tagen ohne Tragen": "{days} jours sans être portée",
+  "So lange darf ein Teil ungetragen hängen, bevor es unter „Schrank pflegen“ erscheint und öfter vorgeschlagen wird.": "Durée pendant laquelle une pièce peut rester non portée avant d'apparaître dans ce tri et d'être proposée plus souvent."
 }

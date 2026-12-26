@@ -82,7 +82,7 @@ export function CareScreen() {
               testID="care-later"
               small
               variant="ghost"
-              label={t('Später')}
+              label={t('Überspringen')}
               onPress={() => {
                 setLast(null);
                 advance();
@@ -168,7 +168,8 @@ export function CareScreen() {
             />
           </View>
         ) : null}
-        <StaleDaysRow divider />
+        {/* Die Einstellung stört beim Durchgehen; sie steht am Ende. */}
+        {garment ? null : <StaleDaysRow divider />}
       </ScrollView>
     </Screen>
   );

@@ -97,9 +97,6 @@
     "one": "1 ordered item waiting",
     "other": "{count} ordered items waiting"
   },
-  "2 Monaten ohne Tragen": "2 months unworn",
-  "3 Monaten ohne Tragen": "3 months unworn",
-  "6 Monaten ohne Tragen": "6 months unworn",
   "Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.": "Add 3 items (a top, trousers or skirt, shoes) to get your first outfits.",
   "Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.": "From here on, hardly anything repeats – every morning brings new combinations.",
   "Ab und zu Neuigkeiten, neue Funktionen und Angebote, zum Beispiel wenn du nach einer Pause zurückkommst. Höchstens alle zwei Monate, jederzeit abbestellbar.": "News, new features and offers now and then, for example when you come back after a break. At most every two months, unsubscribe any time.",
@@ -1516,7 +1513,6 @@
   "Monatlich": "Monthly",
   "Monatlich kündbar": "Cancel monthly",
   "Monatsrückblick": "Monthly recap",
-  "Monatsrückblick ansehen": "View monthly recap",
   "Monatsrückblick {month} {year} öffnen": "Open monthly recap for {month} {year}",
   "Monochrom": "Monochrome",
   "Montag": "Monday",
@@ -1655,7 +1651,6 @@
     "one": "{count} more photo needed",
     "other": "{count} more photos needed"
   },
-  "Noch {pieces} bis „{title}“": "{pieces} to go until “{title}”",
   "Noch {toGoal} Tage bis {nextGoal} in Folge.": "{toGoal} more days to reach {nextGoal} in a row.",
   "Normal": "True to size",
   "Normal getragen": "Worn regular",
@@ -1925,7 +1920,6 @@
   "Schrank pflegen": "Wardrobe care",
   "Schrank und Studio funktionieren normal. Neue Anproben dauern gerade etwa {seconds} s länger, weil die Bilder über deine Verbindung hoch- und heruntergeladen werden. Im WLAN geht es schneller.": "Your wardrobe and the Studio work as normal. New try-ons are currently taking about {seconds} s longer because the images are uploaded and downloaded over your connection. It's faster on Wi-Fi.",
   "Schrank wiederherstellen": "Restore wardrobe",
-  "Schrank-Aufbau": "Wardrobe setup",
   "Schrank-Aufbau: {count} von {total} Teilen": "Wardrobe setup: {count} of {total} items",
   "Schranktyp": "Wardrobe type",
   "Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.": "Wardrobe type not chosen yet: Women, Men or Custom.",
@@ -2411,7 +2405,6 @@
     "other": "Layering: {name} goes over {count} tops, for cool evenings or the plane."
   },
   "Zwischenstand": "So far",
-  "Zwischenstand ansehen": "View progress so far",
   "Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.": "Only counts which features are used so we can improve Tuckly. No photos, no content, no ad trackers.",
   "ab {day} {date}.": "from {day} {date}",
   "abends nur {min}°": "only {min}° in the evening",
@@ -3406,7 +3399,6 @@
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "What you're missing and the order of the offers don't depend on the commission. Prices in the shop may have changed.",
   "Planer": "Planner",
   "Trag im Planer ein, was du anhast. So siehst du hier bald, was du wie oft trägst.": "Log what you're wearing in the Planner. Soon you'll see here how often you wear what.",
-  "Ideen für deinen Schrank": "Ideas for your wardrobe",
   "Dir fehlt gerade nichts": "You're not missing anything right now",
   "Ab {count} Teilen siehst du hier, welche Basics die meisten neuen Outfits ergeben.": "From {count} items on, you'll see here which basics create the most new outfits.",
   "{title}. {message} Planer öffnen.": "{title}. {message} Open Planner.",
@@ -3421,7 +3413,6 @@
   "{done} von {total} eingepackt": "{done} of {total} packed",
   "Ziel und Tage eingeben, Outfits und Packliste kommen von Tuckly": "Enter destination and days, Tuckly does the outfits and packing list",
   "Reise anlegen": "Add trip",
-  "Ein Tipp am Tag. Danach siehst du, was du wirklich trägst.": "One tap a day. Then you'll see what you really wear.",
   "Heute eintragen": "Log today",
   "Im {month} ein Outfit getragen ‖ Im {month} {count} Outfits getragen": {
     "one": "One outfit worn in {month}",
@@ -3480,9 +3471,6 @@
     "one": "One outfit saved",
     "other": "{count} outfits saved"
   },
-  "Vorschlagen nach": "Suggest after",
-  "{months} Monaten": "{months} months",
-  "So lange darf ein Teil ungetragen hängen, bevor es hier erscheint und öfter vorgeschlagen wird.": "How long an item can go unworn before it shows up here and is suggested more often.",
   "Läuft {days} Tage. Später findest du sie im Schrank unter „Outfits“.": "Runs for {days} days. You'll find it later in your Wardrobe under “Outfits”.",
   "Steht im Planer und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.": "Shown in the Planner and under “Today” each morning. Changes here update the calendar automatically.",
   "Dann stehen sie im Planer und morgens unter „Heute“.": "Then they'll appear in the Planner and under “Today” each morning.",
@@ -3523,5 +3511,15 @@
   "Hast du mehrere?": "Own several?",
   "Wie viele hast du davon?": "How many do you own?",
   "Alle wieder sauber": "All clean again",
-  "Geschätzter Wert je Stück": "Estimated value per item"
+  "Geschätzter Wert je Stück": "Estimated value per item",
+  "Rückblick {month}": "Recap {month}",
+  "Deine Woche": "Your week",
+  "Einmal tippen am Tag. Danach siehst du, was du wirklich trägst.": "One tap a day. Then you'll see what you really wear.",
+  "Outfit löschen?": "Delete outfit?",
+  "„{name}“ verschwindet aus deinen Outfits. Die Teile bleiben im Schrank.": "“{name}” will be removed from your outfits. The items stay in your wardrobe.",
+  "Ziel: {title}": "Goal: {title}",
+  "Teile erscheinen nach": "Items appear after",
+  "{days} Tagen": "{days} days",
+  "{days} Tagen ohne Tragen": "{days} days unworn",
+  "So lange darf ein Teil ungetragen hängen, bevor es unter „Schrank pflegen“ erscheint und öfter vorgeschlagen wird.": "How long an item can go unworn before it shows up in this check and is suggested more often."
 }

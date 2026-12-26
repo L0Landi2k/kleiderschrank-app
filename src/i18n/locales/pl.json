@@ -139,9 +139,6 @@
     "many": "{count} zamówionych rzeczy czeka",
     "other": "{count} zamówionych rzeczy czeka"
   },
-  "2 Monaten ohne Tragen": "2 miesiącach bez noszenia",
-  "3 Monaten ohne Tragen": "3 miesiącach bez noszenia",
-  "6 Monaten ohne Tragen": "6 miesiącach bez noszenia",
   "Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.": "Dodaj 3 rzeczy (górę, spodnie lub spódnicę, buty), a dostaniesz pierwsze stylizacje.",
   "Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.": "Od teraz prawie nic się nie powtarza – każdy poranek przynosi nowe połączenia.",
   "Ab und zu Neuigkeiten, neue Funktionen und Angebote, zum Beispiel wenn du nach einer Pause zurückkommst. Höchstens alle zwei Monate, jederzeit abbestellbar.": "Od czasu do czasu nowości, nowe funkcje i oferty, na przykład gdy wracasz po przerwie. Najwyżej co dwa miesiące, wypisać się można zawsze.",
@@ -1618,7 +1615,6 @@
   "Monatlich": "Miesięcznie",
   "Monatlich kündbar": "Anulujesz co miesiąc",
   "Monatsrückblick": "Podsumowanie miesiąca",
-  "Monatsrückblick ansehen": "Zobacz podsumowanie miesiąca",
   "Monatsrückblick {month} {year} öffnen": "Otwórz podsumowanie miesiąca: {month} {year}",
   "Monochrom": "Monochromatycznie",
   "Montag": "Poniedziałek",
@@ -1763,7 +1759,6 @@
     "many": "Dodaj jeszcze {count} zdjęć",
     "other": "Dodaj jeszcze {count} zdjęcia"
   },
-  "Noch {pieces} bis „{title}“": "Jeszcze {pieces} do „{title}”",
   "Noch {toGoal} Tage bis {nextGoal} in Folge.": "Jeszcze {toGoal} dni do {nextGoal} z rzędu.",
   "Normal": "Rozmiarówka zgodna",
   "Normal getragen": "Noszone normalnie",
@@ -2045,7 +2040,6 @@
   "Schrank pflegen": "Porządki w szafie",
   "Schrank und Studio funktionieren normal. Neue Anproben dauern gerade etwa {seconds} s länger, weil die Bilder über deine Verbindung hoch- und heruntergeladen werden. Im WLAN geht es schneller.": "Szafa i Studio działają normalnie. Nowe przymiarki trwają teraz ok. {seconds} s dłużej, bo zdjęcia są wysyłane i pobierane przez twoje połączenie. Przez Wi-Fi będzie szybciej.",
   "Schrank wiederherstellen": "Przywróć szafę",
-  "Schrank-Aufbau": "Tworzenie szafy",
   "Schrank-Aufbau: {count} von {total} Teilen": "Tworzenie szafy: {count} z {total} rzeczy",
   "Schranktyp": "Typ szafy",
   "Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.": "Nie wybrano jeszcze typu szafy: damska, męska lub własna.",
@@ -2539,7 +2533,6 @@
     "other": "Na cebulkę: {name} pasuje na {count} topów, na chłodne wieczory lub do samolotu."
   },
   "Zwischenstand": "Stan bieżący",
-  "Zwischenstand ansehen": "Zobacz bieżące podsumowanie",
   "Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.": "Zlicza tylko, z których funkcji korzystasz, abyśmy mogli ulepszać Tuckly. Bez zdjęć, bez treści, bez trackerów reklamowych.",
   "ab {day} {date}.": "od {day} {date}",
   "abends nur {min}°": "wieczorem tylko {min}°",
@@ -3678,7 +3671,6 @@
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "To, czego Ci brakuje, i kolejność ofert nie zależą od prowizji. Ceny w sklepie mogły się zmienić.",
   "Planer": "Planer",
   "Trag im Planer ein, was du anhast. So siehst du hier bald, was du wie oft trägst.": "Zapisuj w Planerze, co masz na sobie. Wkrótce zobaczysz tu, jak często co nosisz.",
-  "Ideen für deinen Schrank": "Pomysły do Twojej szafy",
   "Dir fehlt gerade nichts": "Teraz niczego Ci nie brakuje",
   "Ab {count} Teilen siehst du hier, welche Basics die meisten neuen Outfits ergeben.": "Od {count} rzeczy zobaczysz tu, które podstawowe ubrania dadzą najwięcej nowych stylizacji.",
   "{title}. {message} Planer öffnen.": "{title}. {message} Otwórz Planer.",
@@ -3693,7 +3685,6 @@
   "{done} von {total} eingepackt": "Spakowano {done} z {total}",
   "Ziel und Tage eingeben, Outfits und Packliste kommen von Tuckly": "Podaj cel i dni, a stylizacje i listę rzeczy przygotuje Tuckly",
   "Reise anlegen": "Dodaj podróż",
-  "Ein Tipp am Tag. Danach siehst du, was du wirklich trägst.": "Jedno dotknięcie dziennie. Potem zobaczysz, co naprawdę nosisz.",
   "Heute eintragen": "Zapisz dzisiejszy dzień",
   "Im {month} ein Outfit getragen ‖ Im {month} {count} Outfits getragen": {
     "one": "{month}: {count} stylizacja",
@@ -3759,9 +3750,6 @@
     "few": "{count} zapisane stylizacje",
     "many": "{count} zapisanych stylizacji"
   },
-  "Vorschlagen nach": "Proponuj po",
-  "{months} Monaten": "{months} mies.",
-  "So lange darf ein Teil ungetragen hängen, bevor es hier erscheint und öfter vorgeschlagen wird.": "Tyle rzecz może wisieć nienoszona, zanim pojawi się tutaj i będzie częściej proponowana.",
   "Läuft {days} Tage. Später findest du sie im Schrank unter „Outfits“.": "Trwa {days} dni. Później znajdziesz je w Szafie w sekcji „Stylizacje”.",
   "Steht im Planer und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.": "Widoczne w Planerze i rano w zakładce „Dziś”. Zmiany wprowadzone tutaj kalendarz uwzględni automatycznie.",
   "Dann stehen sie im Planer und morgens unter „Heute“.": "Wtedy pojawią się w Planerze i rano w zakładce „Dziś”.",
@@ -3804,5 +3792,15 @@
   "Hast du mehrere?": "Masz kilka?",
   "Wie viele hast du davon?": "Ile takich masz?",
   "Alle wieder sauber": "Wszystkie czyste",
-  "Geschätzter Wert je Stück": "Szacowana wartość za sztukę"
+  "Geschätzter Wert je Stück": "Szacowana wartość za sztukę",
+  "Rückblick {month}": "Przegląd: {month}",
+  "Deine Woche": "Twój tydzień",
+  "Einmal tippen am Tag. Danach siehst du, was du wirklich trägst.": "Jedno dotknięcie dziennie. Potem zobaczysz, co naprawdę nosisz.",
+  "Outfit löschen?": "Usunąć stylizację?",
+  "„{name}“ verschwindet aus deinen Outfits. Die Teile bleiben im Schrank.": "„{name}” zniknie z Twoich stylizacji. Rzeczy zostaną w szafie.",
+  "Ziel: {title}": "Cel: {title}",
+  "Teile erscheinen nach": "Pokazuj po",
+  "{days} Tagen": "{days} dniach",
+  "{days} Tagen ohne Tragen": "{days} dniach bez noszenia",
+  "So lange darf ein Teil ungetragen hängen, bevor es unter „Schrank pflegen“ erscheint und öfter vorgeschlagen wird.": "Tyle rzecz może wisieć nienoszona, zanim pojawi się w tym przeglądzie i będzie częściej proponowana."
 }

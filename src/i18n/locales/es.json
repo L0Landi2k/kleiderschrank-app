@@ -97,9 +97,6 @@
     "one": "1 prenda pedida en espera",
     "other": "{count} prendas pedidas en espera"
   },
-  "2 Monaten ohne Tragen": "2 meses sin usar",
-  "3 Monaten ohne Tragen": "3 meses sin usar",
-  "6 Monaten ohne Tragen": "6 meses sin usar",
   "Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.": "Con 3 prendas (una parte de arriba, pantalón o falda y zapatos) recibes tus primeros outfits.",
   "Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.": "A partir de aquí casi nada se repite: cada mañana trae combinaciones nuevas.",
   "Ab und zu Neuigkeiten, neue Funktionen und Angebote, zum Beispiel wenn du nach einer Pause zurückkommst. Höchstens alle zwei Monate, jederzeit abbestellbar.": "De vez en cuando novedades, funciones nuevas y ofertas, por ejemplo cuando vuelves tras una pausa. Como mucho cada dos meses, baja en cualquier momento.",
@@ -1516,7 +1513,6 @@
   "Monatlich": "Mensual",
   "Monatlich kündbar": "Cancelable cada mes",
   "Monatsrückblick": "Resumen del mes",
-  "Monatsrückblick ansehen": "Ver resumen del mes",
   "Monatsrückblick {month} {year} öffnen": "Abrir resumen del mes de {month} {year}",
   "Monochrom": "Monocromo",
   "Montag": "Lunes",
@@ -1655,7 +1651,6 @@
     "one": "Falta {count} foto",
     "other": "Faltan {count} fotos"
   },
-  "Noch {pieces} bis „{title}“": "Faltan {pieces} para “{title}”",
   "Noch {toGoal} Tage bis {nextGoal} in Folge.": "Faltan {toGoal} días para llegar a {nextGoal} seguidos.",
   "Normal": "Talla normal",
   "Normal getragen": "Uso normal",
@@ -1925,7 +1920,6 @@
   "Schrank pflegen": "Cuidado del armario",
   "Schrank und Studio funktionieren normal. Neue Anproben dauern gerade etwa {seconds} s länger, weil die Bilder über deine Verbindung hoch- und heruntergeladen werden. Im WLAN geht es schneller.": "Tu armario y el Estudio funcionan con normalidad. Las nuevas pruebas en el Probador tardan ahora unos {seconds} s más, porque las imágenes se suben y descargan a través de tu conexión. Con wifi va más rápido.",
   "Schrank wiederherstellen": "Restaurar armario",
-  "Schrank-Aufbau": "Creación del armario",
   "Schrank-Aufbau: {count} von {total} Teilen": "Creación del armario: {count} de {total} prendas",
   "Schranktyp": "Tipo de armario",
   "Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.": "Aún no has elegido el tipo de armario: Mujer, Hombre o Personalizado.",
@@ -2411,7 +2405,6 @@
     "other": "Por capas: {name} va sobre {count} partes de arriba, para noches frescas o el avión."
   },
   "Zwischenstand": "Hasta ahora",
-  "Zwischenstand ansehen": "Ver progreso",
   "Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.": "Solo cuenta qué funciones se usan para que podamos mejorar Tuckly. Sin fotos, sin contenido, sin rastreadores publicitarios.",
   "ab {day} {date}.": "desde {day} {date}",
   "abends nur {min}°": "solo {min}° por la noche",
@@ -3406,7 +3399,6 @@
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Lo que te falta y el orden de las ofertas no dependen de la comisión. Los precios pueden haber cambiado en la tienda.",
   "Planer": "Agenda",
   "Trag im Planer ein, was du anhast. So siehst du hier bald, was du wie oft trägst.": "Anota en la Agenda lo que llevas puesto. Pronto verás aquí cuánto usas cada prenda.",
-  "Ideen für deinen Schrank": "Ideas para tu armario",
   "Dir fehlt gerade nichts": "Ahora mismo no te falta nada",
   "Ab {count} Teilen siehst du hier, welche Basics die meisten neuen Outfits ergeben.": "A partir de {count} prendas verás aquí qué básicos dan más outfits nuevos.",
   "{title}. {message} Planer öffnen.": "{title}. {message} Abrir la Agenda.",
@@ -3421,7 +3413,6 @@
   "{done} von {total} eingepackt": "{done} de {total} en la maleta",
   "Ziel und Tage eingeben, Outfits und Packliste kommen von Tuckly": "Indica destino y días, Tuckly pone los outfits y la lista de equipaje",
   "Reise anlegen": "Crear viaje",
-  "Ein Tipp am Tag. Danach siehst du, was du wirklich trägst.": "Un toque al día. Así verás qué llevas de verdad.",
   "Heute eintragen": "Anotar hoy",
   "Im {month} ein Outfit getragen ‖ Im {month} {count} Outfits getragen": {
     "one": "Un outfit llevado en {month}",
@@ -3480,9 +3471,6 @@
     "one": "Un outfit guardado",
     "other": "{count} outfits guardados"
   },
-  "Vorschlagen nach": "Proponer tras",
-  "{months} Monaten": "{months} meses",
-  "So lange darf ein Teil ungetragen hängen, bevor es hier erscheint und öfter vorgeschlagen wird.": "El tiempo que una prenda puede estar sin usarse antes de aparecer aquí y proponerse más a menudo.",
   "Läuft {days} Tage. Später findest du sie im Schrank unter „Outfits“.": "Dura {days} días. Luego la encontrarás en el Armario, en «Outfits».",
   "Steht im Planer und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.": "Aparece en la Agenda y cada mañana en «Hoy». Los cambios que hagas aquí se pasan al calendario automáticamente.",
   "Dann stehen sie im Planer und morgens unter „Heute“.": "Así aparecerán en la Agenda y cada mañana en «Hoy».",
@@ -3523,5 +3511,15 @@
   "Hast du mehrere?": "¿Tienes varias?",
   "Wie viele hast du davon?": "¿Cuántas tienes?",
   "Alle wieder sauber": "Todas limpias",
-  "Geschätzter Wert je Stück": "Valor estimado por unidad"
+  "Geschätzter Wert je Stück": "Valor estimado por unidad",
+  "Rückblick {month}": "Resumen de {month}",
+  "Deine Woche": "Tu semana",
+  "Einmal tippen am Tag. Danach siehst du, was du wirklich trägst.": "Un toque al día. Así verás qué llevas de verdad.",
+  "Outfit löschen?": "¿Eliminar outfit?",
+  "„{name}“ verschwindet aus deinen Outfits. Die Teile bleiben im Schrank.": "«{name}» desaparecerá de tus outfits. Las prendas se quedan en el armario.",
+  "Ziel: {title}": "Objetivo: {title}",
+  "Teile erscheinen nach": "Aparecen tras",
+  "{days} Tagen": "{days} días",
+  "{days} Tagen ohne Tragen": "{days} días sin usarse",
+  "So lange darf ein Teil ungetragen hängen, bevor es unter „Schrank pflegen“ erscheint und öfter vorgeschlagen wird.": "El tiempo que una prenda puede estar sin usarse antes de aparecer en esta revisión y proponerse más a menudo."
 }

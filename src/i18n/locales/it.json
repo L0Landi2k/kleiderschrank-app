@@ -97,9 +97,6 @@
     "one": "1 capo ordinato in attesa",
     "other": "{count} capi ordinati in attesa"
   },
-  "2 Monaten ohne Tragen": "2 mesi senza indossarli",
-  "3 Monaten ohne Tragen": "3 mesi senza indossarli",
-  "6 Monaten ohne Tragen": "6 mesi senza indossarli",
   "Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.": "Con 3 capi (top, pantaloni o gonna, scarpe) ricevi i tuoi primi outfit.",
   "Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.": "Da qui quasi nulla si ripete: ogni mattina porta nuovi abbinamenti.",
   "Ab und zu Neuigkeiten, neue Funktionen und Angebote, zum Beispiel wenn du nach einer Pause zurückkommst. Höchstens alle zwei Monate, jederzeit abbestellbar.": "Ogni tanto novità, nuove funzioni e offerte, per esempio quando torni dopo una pausa. Al massimo ogni due mesi, disiscrizione in qualsiasi momento.",
@@ -1516,7 +1513,6 @@
   "Monatlich": "Mensile",
   "Monatlich kündbar": "Disdetta mensile",
   "Monatsrückblick": "Riepilogo del mese",
-  "Monatsrückblick ansehen": "Vedi il riepilogo del mese",
   "Monatsrückblick {month} {year} öffnen": "Apri il riepilogo del mese di {month} {year}",
   "Monochrom": "Monocromatico",
   "Montag": "Lunedì",
@@ -1655,7 +1651,6 @@
     "one": "Serve ancora {count} foto",
     "other": "Servono ancora {count} foto"
   },
-  "Noch {pieces} bis „{title}“": "Ancora {pieces} per “{title}”",
   "Noch {toGoal} Tage bis {nextGoal} in Folge.": "Ancora {toGoal} giorni per arrivare a {nextGoal} di fila.",
   "Normal": "Normale",
   "Normal getragen": "Indossato normale",
@@ -1925,7 +1920,6 @@
   "Schrank pflegen": "Cura dell'armadio",
   "Schrank und Studio funktionieren normal. Neue Anproben dauern gerade etwa {seconds} s länger, weil die Bilder über deine Verbindung hoch- und heruntergeladen werden. Im WLAN geht es schneller.": "Armadio e Studio funzionano normalmente. Le nuove prove richiedono al momento circa {seconds} s in più, perché le immagini vengono caricate e scaricate tramite la tua connessione. Con il Wi-Fi è più veloce.",
   "Schrank wiederherstellen": "Ripristina armadio",
-  "Schrank-Aufbau": "Creazione dell'armadio",
   "Schrank-Aufbau: {count} von {total} Teilen": "Creazione dell'armadio: {count} di {total} capi",
   "Schranktyp": "Tipo di armadio",
   "Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.": "Tipo di armadio non ancora scelto: Donna, Uomo o Personalizzato.",
@@ -2411,7 +2405,6 @@
     "other": "A strati: {name} sta sopra {count} top, per le sere fresche o l'aereo."
   },
   "Zwischenstand": "Parziale",
-  "Zwischenstand ansehen": "Vedi i progressi",
   "Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.": "Conta solo quali funzioni vengono usate, così possiamo migliorare Tuckly. Niente foto, niente contenuti, nessun tracker pubblicitario.",
   "ab {day} {date}.": "da {day} {date}",
   "abends nur {min}°": "solo {min}° la sera",
@@ -3406,7 +3399,6 @@
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Cosa ti manca e l'ordine delle offerte non dipendono dalla commissione. I prezzi nel negozio potrebbero essere cambiati.",
   "Planer": "Agenda",
   "Trag im Planer ein, was du anhast. So siehst du hier bald, was du wie oft trägst.": "Segna nell'Agenda cosa indossi. Così presto vedrai qui quanto spesso indossi cosa.",
-  "Ideen für deinen Schrank": "Idee per il tuo armadio",
   "Dir fehlt gerade nichts": "Al momento non ti manca nulla",
   "Ab {count} Teilen siehst du hier, welche Basics die meisten neuen Outfits ergeben.": "Da {count} capi in poi vedrai qui quali basici creano più outfit nuovi.",
   "{title}. {message} Planer öffnen.": "{title}. {message} Apri l'Agenda.",
@@ -3421,7 +3413,6 @@
   "{done} von {total} eingepackt": "{done} di {total} in valigia",
   "Ziel und Tage eingeben, Outfits und Packliste kommen von Tuckly": "Inserisci meta e giorni, a outfit e lista pensa Tuckly",
   "Reise anlegen": "Crea viaggio",
-  "Ein Tipp am Tag. Danach siehst du, was du wirklich trägst.": "Un tocco al giorno. Poi vedi cosa indossi davvero.",
   "Heute eintragen": "Segna oggi",
   "Im {month} ein Outfit getragen ‖ Im {month} {count} Outfits getragen": {
     "one": "Un outfit indossato a {month}",
@@ -3480,9 +3471,6 @@
     "one": "Un outfit salvato",
     "other": "{count} outfit salvati"
   },
-  "Vorschlagen nach": "Proponi dopo",
-  "{months} Monaten": "{months} mesi",
-  "So lange darf ein Teil ungetragen hängen, bevor es hier erscheint und öfter vorgeschlagen wird.": "Per quanto un capo può restare fermo prima di comparire qui ed essere proposto più spesso.",
   "Läuft {days} Tage. Später findest du sie im Schrank unter „Outfits“.": "Dura {days} giorni. Poi lo trovi nell'Armadio sotto “Outfit”.",
   "Steht im Planer und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.": "Compare nell'Agenda e ogni mattina in “Oggi”. Le modifiche fatte qui si aggiornano in automatico nel calendario.",
   "Dann stehen sie im Planer und morgens unter „Heute“.": "Così compariranno nell'Agenda e ogni mattina in “Oggi”.",
@@ -3523,5 +3511,15 @@
   "Hast du mehrere?": "Ne hai di più?",
   "Wie viele hast du davon?": "Quanti ne hai?",
   "Alle wieder sauber": "Tutti puliti",
-  "Geschätzter Wert je Stück": "Valore stimato al pezzo"
+  "Geschätzter Wert je Stück": "Valore stimato al pezzo",
+  "Rückblick {month}": "Riepilogo di {month}",
+  "Deine Woche": "La tua settimana",
+  "Einmal tippen am Tag. Danach siehst du, was du wirklich trägst.": "Un tocco al giorno. Poi vedi cosa indossi davvero.",
+  "Outfit löschen?": "Eliminare l'outfit?",
+  "„{name}“ verschwindet aus deinen Outfits. Die Teile bleiben im Schrank.": "“{name}” sparirà dai tuoi outfit. I capi restano nell'armadio.",
+  "Ziel: {title}": "Obiettivo: {title}",
+  "Teile erscheinen nach": "Appaiono dopo",
+  "{days} Tagen": "{days} giorni",
+  "{days} Tagen ohne Tragen": "{days} giorni senza indossarlo",
+  "So lange darf ein Teil ungetragen hängen, bevor es unter „Schrank pflegen“ erscheint und öfter vorgeschlagen wird.": "Per quanto un capo può restare fermo prima di comparire in questo controllo ed essere proposto più spesso."
 }

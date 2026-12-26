@@ -163,9 +163,6 @@ function ShelfList({ tab }: { tab: Tab }) {
                   />
                 </View>
                 <View style={styles.actions}>
-                  {g.soldPrice == null ? (
-                    <Button testID={`shelf-sell-${g.id}`} small label={t('Verkaufen')} icon="pricetag-outline" onPress={() => open(g)} style={styles.action} />
-                  ) : null}
                   <Button
                     testID={`shelf-restore-${g.id}`}
                     small
@@ -174,6 +171,9 @@ function ShelfList({ tab }: { tab: Tab }) {
                     onPress={() => store().restoreGarment(g.id)}
                     style={styles.action}
                   />
+                  {g.soldPrice == null ? (
+                    <Button testID={`shelf-sell-${g.id}`} small variant="secondary" label={t('Verkaufshilfe')} onPress={() => open(g)} style={styles.action} />
+                  ) : null}
                 </View>
               </View>
             </View>

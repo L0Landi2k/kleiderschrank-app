@@ -105,8 +105,13 @@ function Timeline({ days, today }: { days: TimelineDay[]; today: string }) {
   return (
     <ToneCard testID="planner-timeline" style={styles.timeline}>
       <View style={styles.between}>
-        <Txt variant="title">{t('Getragen')}</Txt>
-        <Txt variant="title">{t('Geplant')}</Txt>
+        <Txt variant="title">{t('Deine Woche')}</Txt>
+        <View style={styles.legend}>
+          <Ionicons name="checkmark-circle" size={iconSize.sm} color={colors.text} />
+          <Txt variant="caption">{t('getragen')}</Txt>
+          <Ionicons name="time-outline" size={iconSize.sm} color={colors.textMuted} style={styles.legendGap} />
+          <Txt variant="caption">{t('geplant')}</Txt>
+        </View>
       </View>
       <View style={styles.days}>
         {days.map((d) => (
@@ -235,7 +240,7 @@ function StreakCard({ today }: { today: string }) {
   if (wearLog.length === 0) {
     return (
       <ToneCard testID="planner-streak-intro">
-        <ToneHead tone="today" icon="flame" title={t('Starte deine Serie')} text={t('Ein Tipp am Tag. Danach siehst du, was du wirklich trägst.')} />
+        <ToneHead tone="today" icon="flame" title={t('Starte deine Serie')} text={t('Einmal tippen am Tag. Danach siehst du, was du wirklich trägst.')} />
         <Button testID="planner-streak-start" variant="outline" label={t('Heute eintragen')} onPress={() => router.navigate('/(tabs)/today' as never)} style={styles.whiteButton} />
       </ToneCard>
     );
@@ -274,6 +279,8 @@ function StreakCard({ today }: { today: string }) {
 const SLOT_HEIGHT = 92;
 
 const styles = StyleSheet.create({
+  legend: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  legendGap: { marginLeft: spacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   flush: { marginHorizontal: 0 },

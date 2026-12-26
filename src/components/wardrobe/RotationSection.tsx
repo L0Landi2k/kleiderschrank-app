@@ -7,11 +7,11 @@ import { ExpandRow } from '@/components/ExpandRow';
 import { Button, Notice, TextLink, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import { paidFor } from '@/domain/quantity';
-import { formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
+import { formatRange, formatTotal, soldTotal, wardrobeValue } from '@/domain/resale';
 import { VALUE_TOTAL_MIN_ITEMS } from '@/domain/tasters';
 import { NUDGE_KINDS, nudgeLabel } from '@/domain/nudges';
 import { activeGarments, archivedGarments, staleGarments } from '@/domain/rotation';
-import { locale, t, tp } from '@/i18n';
+import { t, tp } from '@/i18n';
 import { calendarAvailable, calendarPermission, requestCalendar } from '@/services/calendar';
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
 import { PlusRow } from '@/components/account/PlusRow';
@@ -41,12 +41,11 @@ export function ValueSection() {
   const valueIncluded = useFeature('value');
   if (!valueIncluded && active.length >= VALUE_TOTAL_MIN_ITEMS && value.mid > 0) {
     // Kostprobe ohne KI-Kosten: die Gesamtsumme aus der Erkennung. Werte je Teil und Verkaufen gibt es mit Plus.
-    const rounded = Math.max(10, Math.round(value.mid / 10) * 10);
     return (
       <>
         <View>
           <Txt variant="display" testID="wardrobe-value-total">
-            {t('rund {value}', { value: rounded.toLocaleString(locale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) })}
+            {formatTotal(value.mid)}
           </Txt>
           <Txt variant="caption">
             {tp(active.length, 'So viel ist dein Teil aus zweiter Hand ungefähr wert.', 'So viel sind deine {count} Teile aus zweiter Hand ungefähr wert.')}
@@ -76,7 +75,7 @@ export function ValueSection() {
     <>
       <View>
         <Txt variant="display" testID="wardrobe-value">
-          {formatRange(value)}
+          {formatTotal(value.mid)}
         </Txt>
         <Txt variant="caption">
           {tp(

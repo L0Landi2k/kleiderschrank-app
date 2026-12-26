@@ -10,6 +10,8 @@ import { t, tp } from '@/i18n';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, iconSize, opacity, radius, spacing, TILE_ASPECT } from '@/theme';
 
+import { confirmAction } from './confirm';
+
 /** Schrank → Outfits: gespeicherte Kombinationen, antippen öffnet sie im Studio. */
 export function OutfitsView() {
   const garments = useWardrobe((s) => s.garments);
@@ -17,6 +19,9 @@ export function OutfitsView() {
   const customOccasions = useWardrobe((s) => s.customOccasions);
   const removeOutfit = useWardrobe((s) => s.removeOutfit);
   const byId = new Map(garments.map((g) => [g.id, g]));
+  const remove = async (o: Outfit) => {
+    if (await confirmAction(t('Outfit löschen?'), t('„{name}“ verschwindet aus deinen Outfits. Die Teile bleiben im Schrank.', { name: o.name ?? t('Outfit') }), t('Löschen'))) removeOutfit(o.id);
+  };
   const open = (o: Outfit) => router.push({ pathname: '/(tabs)/studio', params: { garments: o.garmentIds.join(','), outfitId: o.id } } as never);
 
   return (
@@ -56,10 +61,10 @@ export function OutfitsView() {
                         {o.name ?? t('Outfit')}
                       </Txt>
                       <Txt variant="caption" numberOfLines={1}>
-                        {occasionLabel(o.occasion, customOccasions) || tp(items.length, '{count} Teil', '{count} Teile')}
+                        {[occasionLabel(o.occasion, customOccasions), tp(items.length, '{count} Teil', '{count} Teile')].filter(Boolean).join(', ')}
                       </Txt>
                     </View>
-                    <IconButton testID={`saved-outfit-delete-${o.id}`} icon="trash-outline" size={iconSize.sm} color={colors.textMuted} label={t('Outfit löschen')} onPress={() => removeOutfit(o.id)} />
+                    <IconButton testID={`saved-outfit-delete-${o.id}`} icon="trash-outline" size={iconSize.sm} color={colors.textMuted} label={t('Outfit löschen')} onPress={() => void remove(o)} />
                   </View>
                 </View>
               );

@@ -210,7 +210,7 @@ export function WardrobeScreen() {
             keyboardDismissMode="on-drag"
             initialNumToRender={8}
             windowSize={7}
-            ListHeaderComponent={unfiltered ? <SetupCard garments={garments} onAdd={add} /> : undefined}
+            ListHeaderComponent={unfiltered ? <SetupCard garments={garments} /> : undefined}
             ListFooterComponent={
               storedCount ? (
                 <View style={styles.storedRow} testID="stored-row">

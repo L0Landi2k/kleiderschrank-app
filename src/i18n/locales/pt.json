@@ -97,9 +97,6 @@
     "one": "1 peça comprada aguarda",
     "other": "{count} peças compradas aguardam"
   },
-  "2 Monaten ohne Tragen": "2 meses sem uso",
-  "3 Monaten ohne Tragen": "3 meses sem uso",
-  "6 Monaten ohne Tragen": "6 meses sem uso",
   "Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.": "Com 3 peças (parte de cima, calça ou saia, sapatos) você recebe seus primeiros looks.",
   "Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.": "A partir daqui quase nada se repete: cada manhã traz novas combinações.",
   "Ab und zu Neuigkeiten, neue Funktionen und Angebote, zum Beispiel wenn du nach einer Pause zurückkommst. Höchstens alle zwei Monate, jederzeit abbestellbar.": "De vez em quando novidades, funções novas e ofertas, por exemplo quando voltas depois de uma pausa. No máximo de dois em dois meses, cancelas quando quiseres.",
@@ -1516,7 +1513,6 @@
   "Monatlich": "Mensal",
   "Monatlich kündbar": "Cancelável todo mês",
   "Monatsrückblick": "Resumo do mês",
-  "Monatsrückblick ansehen": "Ver resumo do mês",
   "Monatsrückblick {month} {year} öffnen": "Abrir resumo de {month} de {year}",
   "Monochrom": "Monocromático",
   "Montag": "Segunda-feira",
@@ -1655,7 +1651,6 @@
     "one": "Falta {count} foto",
     "other": "Faltam {count} fotos"
   },
-  "Noch {pieces} bis „{title}“": "Faltam {pieces} para “{title}”",
   "Noch {toGoal} Tage bis {nextGoal} in Folge.": "Faltam {toGoal} dias para {nextGoal} seguidos.",
   "Normal": "Normal",
   "Normal getragen": "Usado normal",
@@ -1925,7 +1920,6 @@
   "Schrank pflegen": "Cuidar do guarda-roupa",
   "Schrank und Studio funktionieren normal. Neue Anproben dauern gerade etwa {seconds} s länger, weil die Bilder über deine Verbindung hoch- und heruntergeladen werden. Im WLAN geht es schneller.": "O guarda-roupa e o Estúdio funcionam normalmente. Novas provas levam agora cerca de {seconds} s a mais, porque as imagens são enviadas e recebidas pela sua conexão. Com Wi-Fi é mais rápido.",
   "Schrank wiederherstellen": "Restaurar guarda-roupa",
-  "Schrank-Aufbau": "Criação do guarda-roupa",
   "Schrank-Aufbau: {count} von {total} Teilen": "Criação do guarda-roupa: {count} de {total} peças",
   "Schranktyp": "Tipo de guarda-roupa",
   "Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.": "Tipo de guarda-roupa ainda não escolhido: Feminino, Masculino ou Personalizado.",
@@ -2411,7 +2405,6 @@
     "other": "Por camadas: {name} fica por cima de {count} peças de cima, para noites frescas ou o avião."
   },
   "Zwischenstand": "Parcial",
-  "Zwischenstand ansehen": "Ver progresso até agora",
   "Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.": "Conta apenas que funções são usadas, para podermos melhorar a Tuckly. Sem fotos, sem conteúdos, sem rastreadores de publicidade.",
   "ab {day} {date}.": "a partir de {day} {date}",
   "abends nur {min}°": "só {min}° à noite",
@@ -3406,7 +3399,6 @@
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "O que te falta e a ordem das ofertas não dependem da comissão. Os preços na loja podem ter mudado.",
   "Planer": "Agenda",
   "Trag im Planer ein, was du anhast. So siehst du hier bald, was du wie oft trägst.": "Anote na Agenda o que está vestindo. Em breve você verá aqui com que frequência usa cada peça.",
-  "Ideen für deinen Schrank": "Ideias para o seu guarda-roupa",
   "Dir fehlt gerade nichts": "No momento, não falta nada",
   "Ab {count} Teilen siehst du hier, welche Basics die meisten neuen Outfits ergeben.": "A partir de {count} peças, você vê aqui quais básicos rendem mais looks novos.",
   "{title}. {message} Planer öffnen.": "{title}. {message} Abrir a Agenda.",
@@ -3421,7 +3413,6 @@
   "{done} von {total} eingepackt": "{done} de {total} na mala",
   "Ziel und Tage eingeben, Outfits und Packliste kommen von Tuckly": "Informe destino e dias, o Tuckly cuida dos looks e da lista",
   "Reise anlegen": "Criar viagem",
-  "Ein Tipp am Tag. Danach siehst du, was du wirklich trägst.": "Um toque por dia. Depois você vê o que realmente usa.",
   "Heute eintragen": "Anotar hoje",
   "Im {month} ein Outfit getragen ‖ Im {month} {count} Outfits getragen": {
     "one": "Um look usado em {month}",
@@ -3480,9 +3471,6 @@
     "one": "Um look salvo",
     "other": "{count} looks salvos"
   },
-  "Vorschlagen nach": "Sugerir após",
-  "{months} Monaten": "{months} meses",
-  "So lange darf ein Teil ungetragen hängen, bevor es hier erscheint und öfter vorgeschlagen wird.": "Quanto tempo uma peça pode ficar sem uso antes de aparecer aqui e ser sugerida com mais frequência.",
   "Läuft {days} Tage. Später findest du sie im Schrank unter „Outfits“.": "Fica ativa por {days} dias. Depois, você a encontra no Guarda-roupa em “Looks”.",
   "Steht im Planer und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.": "Aparece na Agenda e de manhã em “Hoje”. As alterações feitas aqui vão para o calendário automaticamente.",
   "Dann stehen sie im Planer und morgens unter „Heute“.": "Assim eles aparecem na Agenda e de manhã em “Hoje”.",
@@ -3523,5 +3511,15 @@
   "Hast du mehrere?": "Tens várias?",
   "Wie viele hast du davon?": "Quantas tens?",
   "Alle wieder sauber": "Todas limpas",
-  "Geschätzter Wert je Stück": "Valor estimado por unidade"
+  "Geschätzter Wert je Stück": "Valor estimado por unidade",
+  "Rückblick {month}": "Resumo de {month}",
+  "Deine Woche": "Sua semana",
+  "Einmal tippen am Tag. Danach siehst du, was du wirklich trägst.": "Um toque por dia. Depois você vê o que realmente usa.",
+  "Outfit löschen?": "Excluir look?",
+  "„{name}“ verschwindet aus deinen Outfits. Die Teile bleiben im Schrank.": "“{name}” sai dos seus looks. As peças continuam no guarda-roupa.",
+  "Ziel: {title}": "Meta: {title}",
+  "Teile erscheinen nach": "Aparecem após",
+  "{days} Tagen": "{days} dias",
+  "{days} Tagen ohne Tragen": "{days} dias sem uso",
+  "So lange darf ein Teil ungetragen hängen, bevor es unter „Schrank pflegen“ erscheint und öfter vorgeschlagen wird.": "Quanto tempo uma peça pode ficar sem uso antes de aparecer nesta revisão e ser sugerida com mais frequência."
 }

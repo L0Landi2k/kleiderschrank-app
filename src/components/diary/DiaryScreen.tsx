@@ -143,7 +143,7 @@ export function DiaryScreen() {
           <View style={styles.recapLink}>
             <TextLink
               testID="month-recap"
-              label={monthPrefix === today.slice(0, 7) ? t('Zwischenstand ansehen') : t('Monatsrückblick ansehen')}
+              label={t('Rückblick {month}', { month: MONTHS_DE[month.m] })}
               accessibilityLabel={t('Monatsrückblick {month} {year} öffnen', { month: MONTHS_DE[month.m], year: month.y })}
               color={colors.highlight}
               onPress={() => router.push(`/recap/${monthPrefix}` as never)}
@@ -201,6 +201,13 @@ export function DiaryScreen() {
             );
           })}
         </View>
+
+        {[...plansByDate.keys()].some((d) => d.startsWith(monthPrefix) && !entriesByDate.has(d)) ? (
+          <View style={styles.legend}>
+            <View style={styles.legendMark} />
+            <Txt variant="caption">{t('geplant')}</Txt>
+          </View>
+        ) : null}
 
         {/* Einträge des gewählten Tages */}
         <SectionTitle>{formatLongDate(parseIsoDate(selected))}</SectionTitle>
@@ -383,6 +390,8 @@ const styles = StyleSheet.create({
   todayBar: { position: 'absolute', bottom: 5, width: 12, height: 2, borderRadius: 1, backgroundColor: colors.text },
   dot: { position: 'absolute', bottom: 5, width: 5, height: 5, borderRadius: 3, backgroundColor: tones.plan.mid },
   /** Geplant (noch nicht getragen): Ring statt gefülltem Punkt. */
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingTop: spacing.sm },
+  legendMark: { width: 7, height: 7, borderRadius: radius.pill, borderWidth: 1.5, borderColor: tones.plan.mid },
   planMarker: { position: 'absolute', bottom: 4, width: 7, height: 7, borderRadius: radius.pill, borderWidth: 1.5, borderColor: tones.plan.mid },
 
   // Tag

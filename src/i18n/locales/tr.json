@@ -97,9 +97,6 @@
     "one": "Sipariş ettiğin 1 parça bekliyor",
     "other": "Sipariş ettiğin {count} parça bekliyor"
   },
-  "2 Monaten ohne Tragen": "2 ay giyilmezse",
-  "3 Monaten ohne Tragen": "3 ay giyilmezse",
-  "6 Monaten ohne Tragen": "6 ay giyilmezse",
   "Ab 3 Teilen (Oberteil, Hose oder Rock, Schuhe) bekommst du deine ersten Outfits.": "3 parçadan itibaren (üst, pantolon veya etek, ayakkabı) ilk kombinlerini alırsın.",
   "Ab hier wiederholt sich kaum noch etwas, jeder Morgen bringt neue Kombinationen.": "Artık neredeyse hiçbir şey tekrarlanmaz, her sabah yeni kombinasyonlar getirir.",
   "Ab und zu Neuigkeiten, neue Funktionen und Angebote, zum Beispiel wenn du nach einer Pause zurückkommst. Höchstens alle zwei Monate, jederzeit abbestellbar.": "Ara sıra haberler, yeni özellikler ve teklifler; örneğin bir aradan sonra geri döndüğünde. En fazla iki ayda bir, istediğin zaman çıkabilirsin.",
@@ -1516,7 +1513,6 @@
   "Monatlich": "Aylık",
   "Monatlich kündbar": "Aylık iptal edilebilir",
   "Monatsrückblick": "Aylık Özet",
-  "Monatsrückblick ansehen": "Aylık özeti gör",
   "Monatsrückblick {month} {year} öffnen": "{month} {year} aylık özetini aç",
   "Monochrom": "Monokrom",
   "Montag": "Pazartesi",
@@ -1655,7 +1651,6 @@
     "one": "{count} fotoğraf daha gerekli",
     "other": "{count} fotoğraf daha gerekli"
   },
-  "Noch {pieces} bis „{title}“": "“{title}” için {pieces} kaldı",
   "Noch {toGoal} Tage bis {nextGoal} in Folge.": "Üst üste {nextGoal} güne {toGoal} gün kaldı.",
   "Normal": "Normal kalıp",
   "Normal getragen": "Normal giyildi",
@@ -1925,7 +1920,6 @@
   "Schrank pflegen": "Gardırop Bakımı",
   "Schrank und Studio funktionieren normal. Neue Anproben dauern gerade etwa {seconds} s länger, weil die Bilder über deine Verbindung hoch- und heruntergeladen werden. Im WLAN geht es schneller.": "Gardırop ve Stüdyo normal çalışıyor. Görseller bağlantın üzerinden yüklenip indirildiği için yeni provalar şu an yaklaşık {seconds} sn daha uzun sürüyor. Wi-Fi'da daha hızlı.",
   "Schrank wiederherstellen": "Gardırobu geri yükle",
-  "Schrank-Aufbau": "Gardırop Oluşturma",
   "Schrank-Aufbau: {count} von {total} Teilen": "Gardırop Oluşturma: {count}/{total} parça",
   "Schranktyp": "Gardırop türü",
   "Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.": "Gardırop türü henüz seçilmedi: Kadın, Erkek veya Özel.",
@@ -2411,7 +2405,6 @@
     "other": "Katmanlı görünüm: {name} {count} üstün üzerine gider, serin akşamlar ya da uçak için."
   },
   "Zwischenstand": "Şu ana kadar",
-  "Zwischenstand ansehen": "Şu ana kadarki durumu gör",
   "Zählt nur, welche Funktionen genutzt werden, damit wir Tuckly verbessern können. Ohne Fotos, ohne Inhalte, ohne Werbe-Tracker.": "Tuckly'yi geliştirebilmemiz için yalnızca hangi özelliklerin kullanıldığını sayar. Fotoğraf yok, içerik yok, reklam izleyici yok.",
   "ab {day} {date}.": "{day} {date} itibarıyla",
   "abends nur {min}°": "akşam sadece {min}°",
@@ -3406,7 +3399,6 @@
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Eksiklerin ve tekliflerin sırası komisyona bağlı değildir. Mağazadaki fiyatlar değişmiş olabilir.",
   "Planer": "Planlayıcı",
   "Trag im Planer ein, was du anhast. So siehst du hier bald, was du wie oft trägst.": "Ne giydiğini Planlayıcı'ya kaydet. Böylece yakında neyi ne sıklıkla giydiğini burada görürsün.",
-  "Ideen für deinen Schrank": "Dolabın için fikirler",
   "Dir fehlt gerade nichts": "Şu an eksiğin yok",
   "Ab {count} Teilen siehst du hier, welche Basics die meisten neuen Outfits ergeben.": "{count} parçadan itibaren hangi temel parçaların en çok yeni kombin sağladığını burada görürsün.",
   "{title}. {message} Planer öffnen.": "{title}. {message} Planlayıcı'yı aç.",
@@ -3421,7 +3413,6 @@
   "{done} von {total} eingepackt": "{done}/{total} bavulda",
   "Ziel und Tage eingeben, Outfits und Packliste kommen von Tuckly": "Yeri ve günleri gir, kombinler ve bavul listesi Tuckly'den",
   "Reise anlegen": "Seyahat ekle",
-  "Ein Tipp am Tag. Danach siehst du, was du wirklich trägst.": "Günde bir dokunuş. Sonra gerçekten ne giydiğini görürsün.",
   "Heute eintragen": "Bugünü kaydet",
   "Im {month} ein Outfit getragen ‖ Im {month} {count} Outfits getragen": {
     "one": "{month} ayında bir kombin giyildi",
@@ -3480,9 +3471,6 @@
     "one": "Bir kombin kayıtlı",
     "other": "{count} kombin kayıtlı"
   },
-  "Vorschlagen nach": "Şu süreden sonra öner",
-  "{months} Monaten": "{months} ay",
-  "So lange darf ein Teil ungetragen hängen, bevor es hier erscheint und öfter vorgeschlagen wird.": "Bir parçanın burada görünmeden ve daha sık önerilmeden önce giyilmeden kalabileceği süre.",
   "Läuft {days} Tage. Später findest du sie im Schrank unter „Outfits“.": "{days} gün sürer. Sonra Gardırop'ta “Kombin” altında bulabilirsin.",
   "Steht im Planer und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.": "Planlayıcı'da ve sabahları “Bugün” bölümünde görünür. Buradaki değişiklikler takvime otomatik aktarılır.",
   "Dann stehen sie im Planer und morgens unter „Heute“.": "Böylece Planlayıcı'da ve sabahları “Bugün” bölümünde görünürler.",
@@ -3523,5 +3511,15 @@
   "Hast du mehrere?": "Birkaç tane mi var?",
   "Wie viele hast du davon?": "Bundan kaç tane var?",
   "Alle wieder sauber": "Hepsi temiz",
-  "Geschätzter Wert je Stück": "Adet başına tahmini değer"
+  "Geschätzter Wert je Stück": "Adet başına tahmini değer",
+  "Rückblick {month}": "{month} özeti",
+  "Deine Woche": "Haftan",
+  "Einmal tippen am Tag. Danach siehst du, was du wirklich trägst.": "Günde bir dokunuş. Sonra gerçekten ne giydiğini görürsün.",
+  "Outfit löschen?": "Kombin silinsin mi?",
+  "„{name}“ verschwindet aus deinen Outfits. Die Teile bleiben im Schrank.": "“{name}” kombinlerinden kaldırılır. Parçalar gardıropta kalır.",
+  "Ziel: {title}": "Hedef: {title}",
+  "Teile erscheinen nach": "Görünme süresi",
+  "{days} Tagen": "{days} gün",
+  "{days} Tagen ohne Tragen": "{days} gün giyilmeden",
+  "So lange darf ein Teil ungetragen hängen, bevor es unter „Schrank pflegen“ erscheint und öfter vorgeschlagen wird.": "Bir parçanın bu kontrolde görünmeden ve daha sık önerilmeden önce giyilmeden kalabileceği süre."
 }

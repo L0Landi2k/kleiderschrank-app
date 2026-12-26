@@ -8,10 +8,10 @@ import { Badge, Button, Txt } from '@/components/ui';
 import { formatPrice, isoDate } from '@/domain/catalog';
 import { USAGE_DAYS, wardrobeInsights } from '@/domain/habit';
 import { laundryOn } from '@/domain/laundry';
-import { wardrobeValue } from '@/domain/resale';
+import { formatTotal, wardrobeValue } from '@/domain/resale';
 import { activeGarments, addDays, archivedGarments, staleGarments } from '@/domain/rotation';
 import { GAPS_MIN_GARMENTS, wardrobeGaps } from '@/domain/wardrobeGaps';
-import { locale, t, tp } from '@/i18n';
+import { t, tp } from '@/i18n';
 import { useFeature } from '@/store/account';
 import { useReminders } from '@/store/reminders';
 import { useWardrobe } from '@/store/wardrobe';
@@ -160,7 +160,7 @@ export function CheckView({ onAdd }: { onAdd: () => void }) {
               <Chevron />
             </View>
             <View style={styles.statRow}>
-              {valueIncluded && value.high > 0 ? <Stat wide value={t('rund {value}', { value: roundedEuro(value.mid) })} label={t('Schrankwert')} /> : <Stat value={insights.neverWorn} label={t('Nie getragen')} />}
+              {valueIncluded && value.high > 0 ? <Stat wide value={formatTotal(value.mid)} label={t('Schrankwert')} /> : <Stat value={insights.neverWorn} label={t('Nie getragen')} />}
               {insights.costPerWear != null ? <Stat value={formatPrice(insights.costPerWear)} label={t('Ø pro Tragen')} /> : <Stat value={insights.wears} label={t('Einsätze')} />}
               {favorite ? <Stat value={favorite.subcategory || favorite.name} label={t('am häufigsten')} /> : null}
             </View>
@@ -187,11 +187,6 @@ export function CheckView({ onAdd }: { onAdd: () => void }) {
       ) : null}
     </ScrollView>
   );
-}
-
-/** Auf zehn Euro gerundet: Die Schätzung soll nicht genauer aussehen, als sie ist. */
-function roundedEuro(value: number): string {
-  return Math.max(10, Math.round(value / 10) * 10).toLocaleString(locale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 }
 
 /** Breite der kleinen Bilder bei ein, zwei und drei Teilen. */
