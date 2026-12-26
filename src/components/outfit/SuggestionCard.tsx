@@ -149,7 +149,7 @@ export function SuggestionCard({
 
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <Txt variant="headline" style={{ flex: 1 }} numberOfLines={1}>
+          <Txt variant="headline" style={{ flex: 1 }} numberOfLines={2}>
             {suggestion.title}
           </Txt>
           <Pressable
