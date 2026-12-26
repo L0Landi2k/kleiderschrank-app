@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useIsFocused } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { FittedPreview, usePreviewReady } from '@/components/studio/FittedPreview';
@@ -20,7 +20,7 @@ import { tryOnsLeft, useAccount, useFeature } from '@/store/account';
 import { TryOnPackHint } from '@/components/account/ExtrasSection';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors, spacing } from '@/theme';
+import { colors, sizes, spacing } from '@/theme';
 
 import { TryOnProgress } from './TryOnProgress';
 
@@ -90,6 +90,10 @@ export function TryOnPanel({
   const result = useTryOn((s) => s.results[key]);
   const startedAt = useTryOn((s) => s.running[key]);
   const running = !!startedAt;
+  // Studio: Das letzte Foto bleibt stehen, bis das neue fertig ist (Teil getauscht, rein/raus), statt dass das
+  // Modell zwischendurch in Basiskleidung dasteht.
+  const [lastUri, setLastUri] = useState<string>();
+  if (overlay && result && result.uri !== lastUri) setLastUri(result.uri);
   const error = useTryOn((s) => s.errors[key]);
   const available = isStudioAvailable();
   const plan = tryOnStyling(garments, styling);
@@ -133,7 +137,7 @@ export function TryOnPanel({
   const today = isoDate();
   const dailyAuto = !!autoStart && autoDelayMs == null && !overlay;
   const autoOk = !dailyAuto || autoTryOnAllowed(autoLog, { today, key, trial });
-  const delay = autoTryOnDelay({ autoStart: !!autoStart && autoOk, autoDelayMs, previewReady: fitted, focused, requested: overlay, previewComing });
+  const delay = autoTryOnDelay({ autoStart: !!autoStart && autoOk, autoDelayMs, previewReady: fitted, focused, requested: overlay, swapped: !!lastUri, previewComing });
   useEffect(() => {
     if (delay == null || !available || result || running || error || garments.length === 0) return;
     const timer = setTimeout(() => {
@@ -168,15 +172,22 @@ export function TryOnPanel({
   }, [missingKey]);
 
   if (overlay) {
+    // Schlägt das neue Foto fehl, zeigt das Studio wieder die Ebenen (die passen immer zur Auswahl).
+    const shownUri = result?.uri ?? (error ? undefined : lastUri);
     return (
       <View testID={testID} style={[styles.autoBox, style]} pointerEvents="box-none">
-        {result ? (
-          <View style={styles.autoImage} pointerEvents="none">
-            <Image source={{ uri: result.uri }} style={styles.image} contentFit="contain" transition={200} accessibilityLabel={t('Outfit angezogen')} />
+        {shownUri ? (
+          <View style={styles.autoImage} pointerEvents="none" testID={`${testID}-photo`}>
+            <Image source={{ uri: shownUri }} style={styles.image} contentFit="contain" transition={200} accessibilityLabel={t('Outfit angezogen')} />
           </View>
         ) : null}
         {running || error || (!result && available) ? (
-          <View style={[styles.pill, running && styles.pillWide]} pointerEvents="none" testID={`${testID}-status`}>
+          <Pressable
+            style={[styles.pill, running && styles.pillWide, !!error && !running && styles.pillError]}
+            disabled={!error || running}
+            accessibilityRole={error && !running ? 'button' : undefined}
+            onPress={() => start()}
+            testID={`${testID}-status`}>
             {startedAt ? (
               <TryOnProgress startedAt={startedAt} light testID={`${testID}-progress`} />
             ) : (
@@ -184,7 +195,12 @@ export function TryOnPanel({
                 {error ? error : t('Wird angezogen…')}
               </Txt>
             )}
-          </View>
+            {error && !running ? (
+              <Txt variant="caption" style={{ color: colors.onAccent, fontWeight: '700', textDecorationLine: 'underline' }}>
+                {t('Erneut')}
+              </Txt>
+            ) : null}
+          </Pressable>
         ) : null}
         {result && !running ? (
           <IconButton
@@ -197,7 +213,7 @@ export function TryOnPanel({
             onPress={() => start(true)}
           />
         ) : null}
-        {result && !running ? <AiBadge kind="try-on" style={styles.aiBadge} testID={`${testID}-ai`} /> : null}
+        {shownUri ? <AiBadge kind="try-on" style={styles.aiBadgeStudio} testID={`${testID}-ai`} /> : null}
         {shareButton}
       </View>
     );
@@ -319,6 +335,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay,
   },
   pillWide: { width: '60%', paddingVertical: spacing.sm },
+  pillError: { minHeight: 44 },
   pillPreview: { width: '90%', paddingVertical: spacing.sm, paddingHorizontal: spacing.sm },
   pillButton: { minHeight: 44, backgroundColor: colors.accent, paddingHorizontal: spacing.md },
   previewTag: {
@@ -339,4 +356,6 @@ const styles = StyleSheet.create({
   regen: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
   share: { position: 'absolute', left: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
   aiBadge: { position: 'absolute', left: spacing.sm, top: spacing.sm },
+  // Studio: unter dem Knopf „Eigenes Foto“, sonst verdeckt er die Kennzeichnung.
+  aiBadgeStudio: { position: 'absolute', left: spacing.md, top: spacing.md + sizes.controlSmall + spacing.xs },
 });

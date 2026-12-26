@@ -113,9 +113,29 @@ export class StudioError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /** Verbindung abgebrochen oder Zeit abgelaufen: liegt nicht am Teil, später geht es meist. */
+    readonly connection?: 'lost' | 'timeout',
   ) {
     super(message);
     this.name = 'StudioError';
+  }
+}
+
+/** Vorübergehender Fehler (Netz, Bilddienst gestört): kein Mangel am Teil, also nie am Teil vermerken. */
+export function isTemporary(e: unknown): boolean {
+  return e instanceof StudioError && (!!e.connection || (e.status ?? 0) >= 500);
+}
+
+/** Aufruf bei kurzem Verbindungsabbruch oder gestörtem Dienst bis zu zweimal wiederholen (nicht nach Zeitablauf). */
+export async function withRetry<T>(call: () => Promise<T>, waits: readonly number[] = [1500, 5000]): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (e) {
+      const again = isTemporary(e) && (e as StudioError).connection !== 'timeout';
+      if (!again || attempt >= waits.length) throw e;
+      await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
+    }
   }
 }
 

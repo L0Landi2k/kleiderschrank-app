@@ -138,6 +138,13 @@ export function migrateWardrobe(persisted: unknown, version: number): unknown {
       g.fittedError && (g.category === 'accessories' || g.category === 'bags') && !g.fitted ? { ...g, fittedError: undefined } : g,
     );
   }
+  // v3: Verbindungsfehler wurden dauerhaft am Teil vermerkt (Studio zeigte dann nur noch Einzelfotos bzw. „Keine
+  // Verbindung zu Google“). Vermerke einmalig löschen; echte Fehler tauchen beim nächsten Gebrauch wieder auf.
+  if (version < 3 && state?.garments) {
+    state.garments = state.garments.map((g) =>
+      g.fittedError || g.fittedBackError ? { ...g, fittedError: undefined, fittedBackError: undefined } : g,
+    );
+  }
   return persisted;
 }
 
@@ -422,7 +429,7 @@ export const useWardrobe = create<WardrobeState>()(
     }),
     {
       name: 'wardrobe-v1',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => migrateWardrobe(persisted, version) as never,
       storage: createJSONStorage(() => kvStorage),
       partialize: (s) => wardrobeData(s),
