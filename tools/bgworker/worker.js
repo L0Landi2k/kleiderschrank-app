@@ -3,6 +3,8 @@
 // liefert ein eng beschnittenes, transparentes PNG plus dominante Farben.
 import * as ort from 'onnxruntime-web/wasm';
 import { fitMask, outerwearHalo, refineLayer } from '../../src/domain/fitMask.ts';
+import { personMatte } from '../../src/domain/personMatte.ts';
+import { composeCut } from '../../src/domain/studioCut.ts';
 
 const SIZE = 320;
 const MEAN = [0.485, 0.456, 0.406];
@@ -269,7 +271,7 @@ async function fitImage(msg) {
   const result = fitMask(base, dressed.data, w, h, msg.category, matte);
   if (!result.box) throw new Error('Das Teil wurde im Bild nicht gefunden');
   // Weiche Kante ohne Farbsaum und Schatten aus dem KI-Bild (siehe refineLayer).
-  const refined = refineLayer(base, dressed.data, result.alpha, w, h, msg.category);
+  const refined = refineLayer(base, dressed.data, result.alpha, w, h, msg.category, result.added);
   // Jacken/Sakkos: Saum aus dem KI-Bild neben dem Umriss (verdeckt breitere Oberteile und Schultern).
   let halo;
   if (msg.category === 'outerwear') {
@@ -301,6 +303,69 @@ async function fitImage(msg) {
   });
 }
 
+function pixels(img, w, h, rect) {
+  const c = canvas(w, h);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (rect) ctx.drawImage(img, rect[0], rect[1], rect[2], rect[3]);
+  else ctx.drawImage(img, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h).data;
+}
+
+function toPng(rgba, w, h) {
+  const c = canvas(w, h);
+  c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+  return c.toDataURL('image/png');
+}
+
+// Person vom Studiohintergrund lösen (persönliches Modell, Anprobe-Foto). `body` = freigestelltes Modell in derselben Pose.
+async function cutPerson(msg) {
+  const [img, bodyImg] = await withTimeout(Promise.all([loadImage(msg.image), msg.body ? loadImage(msg.body) : null]), 20000, 'Bilder laden');
+  const s = Math.min(1, (msg.maxHeight || 1376) / img.naturalHeight);
+  const w = Math.round(img.naturalWidth * s);
+  const h = Math.round(img.naturalHeight * s);
+  let body;
+  if (bodyImg) {
+    const b = pixels(bodyImg, w, h);
+    body = new Uint8Array(w * h);
+    for (let i = 0; i < body.length; i++) body[i] = b[i * 4 + 3] > 127 ? 1 : 0;
+  }
+  const r = personMatte(pixels(img, w, h), w, h, { body });
+  const [x0, y0, x1, y1] = r.box;
+  post({ type: 'image-result', id: msg.id, png: toPng(r.rgba, w, h), box: [x0 / w, y0 / h, x1 / w, y1 / h], reliable: r.reliable });
+}
+
+// Basisbild und freigestelltes Modell bleiben bis zum nächsten Modell im Speicher.
+let stageBase = null;
+
+// Angepasste Ebenen ohne Studiohintergrund auf das freigestellte Modell legen (siehe studioCut.ts).
+async function composeOutfit(msg) {
+  if (msg.base && msg.model) {
+    const [base, model] = await withTimeout(Promise.all([loadImage(msg.base), loadImage(msg.model)]), 20000, 'Bilder laden');
+    const w = base.naturalWidth;
+    const h = base.naturalHeight;
+    stageBase = { key: msg.key, w, h, base: pixels(base, w, h), model: pixels(model, w, h) };
+  }
+  if (!stageBase || stageBase.key !== msg.key) throw new Error('Basisbild fehlt');
+  const { w, h, base, model } = stageBase;
+  // Ganze Pixel: Die Markierung der Abdeckungen steckt in der Deckkraft und darf nicht verwischen.
+  const rect = (b) => [Math.round(b[0] * w), Math.round(b[1] * h), Math.round((b[2] - b[0]) * w), Math.round((b[3] - b[1]) * h)];
+  const layers = await withTimeout(
+    Promise.all(
+      msg.layers.map(async (l) => {
+        const [img, halo] = await Promise.all([loadImage(l.png), l.halo ? loadImage(l.halo.png) : null]);
+        return {
+          rgba: pixels(img, w, h, rect(l.box)),
+          halo: halo ? pixels(halo, w, h, rect(l.halo.box)) : undefined,
+          clip: l.clip ? { line: l.clip.line * h, span: [l.clip.span[0] * w, l.clip.span[1] * w] } : undefined,
+        };
+      }),
+    ),
+    20000,
+    'Ebenen laden',
+  );
+  post({ type: 'image-result', id: msg.id, png: toPng(composeCut(model, base, layers, w, h), w, h), reliable: true });
+}
+
 function onMessage(ev) {
   let msg = ev.data;
   if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch { return; } }
@@ -316,6 +381,10 @@ function onMessage(ev) {
     if (seenJobs.has(msg.id)) return;
     seenJobs.add(msg.id);
     fitImage(msg).catch((e) => post({ type: 'error', id: msg.id, message: String((e && e.message) || e) }));
+  } else if (msg.type === 'cut' || msg.type === 'compose') {
+    if (seenJobs.has(msg.id)) return;
+    seenJobs.add(msg.id);
+    (msg.type === 'cut' ? cutPerson : composeOutfit)(msg).catch((e) => post({ type: 'error', id: msg.id, message: String((e && e.message) || e) }));
   }
 }
 window.addEventListener('error', (e) => post({ type: 'log', message: 'error: ' + (e && e.message) }));

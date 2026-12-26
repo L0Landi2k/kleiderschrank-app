@@ -32,6 +32,8 @@ interface StudioState {
   tuck?: { value: Tuck; top: string };
   /** Zuletzt am Modell gezeigte Teile: bleiben an, bis ein neues Teil angepasst ist (`wornWhileFitting`). */
   shown: Selection;
+  /** Frühere Zusammenstellungen für „Rückgängig“ (neueste zuletzt). */
+  past: Selection[];
 
   put: (garment: Pick<Garment, 'id' | 'category'>, dir?: 1 | -1 | 0, fromX?: number) => void;
   remove: (category: Category) => void;
@@ -42,10 +44,15 @@ interface StudioState {
   setAdjust: (adjust: boolean) => void;
   load: (selection: Selection, placements?: Record<string, Placement>, outfitId?: string) => void;
   clear: () => void;
+  undo: () => void;
   setView: (view: 'front' | 'back') => void;
   setTuck: (tuck: StudioState['tuck']) => void;
   setShown: (shown: Selection) => void;
 }
+
+/** So viele Schritte lassen sich zurücknehmen. */
+const UNDO_STEPS = 20;
+const remember = (s: Pick<StudioState, 'past' | 'selection'>): Selection[] => [...s.past, s.selection].slice(-UNDO_STEPS);
 
 /** Zustand des Outfit-Studios. Bewusst nicht persistiert, überlebt aber Tab-Wechsel. */
 export const useStudio = create<StudioState>((set) => ({
@@ -57,9 +64,11 @@ export const useStudio = create<StudioState>((set) => ({
   swap: { category: 'tops', dir: 0, fromX: 0, seq: 0, at: 0 },
   view: 'front',
   shown: {},
+  past: [],
 
   put: (garment, dir = 0, fromX = 0) =>
     set((s) => ({
+      past: remember(s),
       selection: applySelection(s.selection, garment),
       active: garment.category,
       swap: { category: garment.category, dir, fromX, seq: s.swap.seq + 1, at: Date.now() },
@@ -68,10 +77,10 @@ export const useStudio = create<StudioState>((set) => ({
     set((s) => {
       const selection = { ...s.selection };
       delete selection[category];
-      return { selection };
+      return { selection, past: remember(s) };
     }),
   setActive: (active) => set({ active }),
-  setSelection: (selection) => set((s) => ({ selection, swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 } })),
+  setSelection: (selection) => set((s) => ({ selection, past: remember(s), swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 } })),
   setPlacement: (garmentId, placement) =>
     set((s) => ({ placements: { ...s.placements, [garmentId]: clampPlacement(placement) } })),
   resetPlacement: (garmentId) =>
@@ -88,9 +97,16 @@ export const useStudio = create<StudioState>((set) => ({
       outfitId,
       adjust: false,
       shown: {},
+      past: [],
       swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 },
     })),
-  clear: () => set({ selection: {}, shown: {}, placements: {}, outfitId: undefined, adjust: false }),
+  clear: () => set((s) => ({ past: remember(s), selection: {}, shown: {}, placements: {}, outfitId: undefined, adjust: false })),
+  undo: () =>
+    set((s) => {
+      const selection = s.past.at(-1);
+      if (!selection) return {};
+      return { selection, past: s.past.slice(0, -1), swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 } };
+    }),
   setView: (view) => set((s) => ({ view, swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 } })),
   setTuck: (tuck) => set({ tuck }),
   setShown: (shown) => set({ shown }),
