@@ -24,8 +24,8 @@ if(want('studio'))await shot('studio','/studio',async()=>{await p.evaluate((img)
   // Bedienelemente (Eigenes Foto, Pfeile) über das Bild klonen
   [...c.querySelectorAll('[role=button]')].forEach(b=>{const br=b.getBoundingClientRect();if(br.width<10)return;const k=b.cloneNode(true);Object.assign(k.style,{position:'fixed',left:br.left+'px',top:br.top+'px',width:br.width+'px',height:br.height+'px',zIndex:6,margin:0});document.body.appendChild(k)});
 
-  for(const el of document.querySelectorAll('div')){const t=el.textContent.trim();if(el.children.length===0&&['Speichern','Anprobe','Heute getragen'].includes(t)){let b=el;while(b&&b.getAttribute('role')!=='button')b=b.parentElement;if(!b)continue;b.style.opacity='1';b.querySelectorAll('*').forEach(x=>{x.style.opacity='1'});
-    if(t==='Heute getragen'){b.style.backgroundColor='#141414';b.querySelectorAll('div').forEach(x=>{x.style.color='#fff'})}else{b.style.backgroundColor='#F4F3F0';b.querySelectorAll('div').forEach(x=>{x.style.color='#141414'})}}}
+  for(const el of document.querySelectorAll('div')){const t=el.textContent.trim();if(el.children.length===0&&['Speichern','Echt anziehen','Heute tragen'].includes(t)){let b=el;while(b&&b.getAttribute('role')!=='button')b=b.parentElement;if(!b)continue;b.style.opacity='1';b.querySelectorAll('*').forEach(x=>{x.style.opacity='1'});
+    if(t==='Heute tragen'){b.style.backgroundColor='#141414';b.querySelectorAll('div').forEach(x=>{x.style.color='#fff'})}else{b.style.backgroundColor='#F4F3F0';b.querySelectorAll('div').forEach(x=>{x.style.color='#141414'})}}}
 },img)});
 if(want('tagebuch'))await shot('tagebuch','/diary');
 if(want('recap'))await shot('recap','/recap/2026-11');
