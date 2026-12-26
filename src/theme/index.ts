@@ -63,6 +63,24 @@ export const tones = {
 
 export type Tone = keyof typeof tones;
 
+/** Flächen über Bildern (Studio-Bühne): fast deckend, damit Schrift vor jeder Kulisse lesbar bleibt. */
+export const stage = {
+  /** Abdunklung der Figur: kühl am Abend, warm im Spiegel. */
+  shadeDark: '#0E1220',
+  shadeWarm: '#4B4637',
+  glass: 'rgba(255,255,255,0.86)',
+  glassSoft: 'rgba(20,20,20,0.07)',
+  /** Schatten unter den Füßen. */
+  floorShadow: '#2A211B',
+  /** Ruhige Wand ohne Bild: oben, unten, Boden. */
+  wall: ['#F5F2ED', '#E6E1D9', '#D6CFC4'],
+  /** Verlauf unter der Schrift auf dem Abschluss-Bild. */
+  fade: ['rgba(16,14,13,0)', 'rgba(16,14,13,0.78)'],
+  onDark: '#FFFFFF',
+  onDarkMuted: '#E6E1DB',
+  glassDark: 'rgba(255,255,255,0.2)',
+} as const;
+
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
 export const radius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
@@ -92,6 +110,21 @@ export const sizes = {
   previewTile: 140,
   /** Höhe von Fortschritts-/Ergebnisbalken. */
   bar: 8,
+} as const;
+
+/** Maße im Outfit-Studio: Blatt unter der Bühne, Plätze, Teile-Leiste, Knopfleiste am Rand. */
+export const studioSizes = {
+  sheetRadius: 28,
+  /** So weit liegt das Blatt über der Bühne. */
+  sheetOverlap: 30,
+  slot: 56,
+  slotRadius: 18,
+  tile: { width: 68, height: 86 },
+  tileCompact: { width: 58, height: 70 },
+  rail: 62,
+  header: 52,
+  tuck: 104,
+  scene: { width: 84, height: 104 },
 } as const;
 
 /** Icon-Größen (Ionicons). */

@@ -7,6 +7,7 @@ import type { TasterLog } from './tasters';
 
 import type { NewPriceCheck } from './newPrice';
 import type { ExtraGroup, TripKind, TripLuggage } from './packing';
+import type { SceneChoice } from './studioScene';
 import type { DayWeather, WeatherCity } from './weather';
 
 export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'shoes', 'bags', 'jewelry', 'accessories'] as const;
@@ -155,6 +156,8 @@ export interface FittedLayer {
   version: number;
   /** Ergebnis der Bild-KI (ganzes Bild): erlaubt neues Freistellen ohne erneuten KI-Aufruf. */
   source?: string;
+  /** Abdeckungen sind in der Ebene markiert (`COVER_ALPHA`) und fallen vor einer Kulisse weg. Fehlt bei älteren Ebenen. */
+  marked?: boolean;
   /** Maskenbild der KI (alles außer dem Teil grün) zu `source`. */
   matte?: string;
   /** Hosen/Röcke: Oberkante des Bunds, normiert (y im Basisbild). Dort endet ein reingestecktes Oberteil. */
@@ -426,6 +429,10 @@ export interface Profile {
   tourSeen?: boolean;
   /** Hinweis „Tagebuch liegt jetzt im Planer“ bestätigt. */
   navHintSeen?: boolean;
+  /** Kulisse im Studio (fehlt = Start-Kulisse, siehe `studioScene.ts`). */
+  studioScene?: SceneChoice;
+  /** Wisch-Hinweis im Studio gesehen. */
+  studioHintSeen?: boolean;
   /** Antworten des Stil-Quiz (beim Wiederholen werden die alten Startwerte ersetzt). */
   styleQuiz?: StyleQuizAnswers;
   /** Waschrhythmus in Tagen: so lange pausiert Getragenes in Vorschlägen (Standard `LAUNDRY_DAYS`). */

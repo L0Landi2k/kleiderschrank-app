@@ -149,3 +149,8 @@ export function stylingPrompt(plan: StylingPlan): string | null {
 export function stylingKey(plan: StylingPlan): string {
   return plan.tuck ? `tuck-${plan.tuck}` : '';
 }
+
+/** Rock statt Hose (für die Beschriftung „Über dem Rock“); die Art steht immer auf Deutsch am Teil. */
+export function isSkirt(g: Pick<Garment, 'subcategory'> | undefined): boolean {
+  return /rock\b|skirt/i.test(g?.subcategory ?? '');
+}

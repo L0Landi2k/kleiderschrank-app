@@ -35,6 +35,19 @@ let jobCounter = 0;
 const jobs = new Map<string, { resolve: (r: CutoutResult) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
 const fitJobs = new Map<string, { resolve: (r: FitResult) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
 
+/** Laufende Bild-Aufträge für die Studio-Bühne (Freistellen, Zusammenlegen). */
+const imageJobs = new Map<string, { resolve: (r: ImageResult) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+/** Basisbild, das der Worker gerade im Speicher hat (nach einem Neustart keins). */
+let stageKey: string | null = null;
+
+export interface ImageResult {
+  /** Transparentes PNG (Data-URI) in voller Bildgröße. */
+  png: string;
+  /** Lage der Person, normiert (nur beim Freistellen). */
+  box?: [number, number, number, number];
+  reliable: boolean;
+}
+
 export interface FitResult {
   /** Transparentes PNG (Data-URI), eng beschnitten. */
   png: string;
@@ -57,13 +70,15 @@ export function attachWorker(sender: Send | null): void {
   send = sender;
   ready = false;
   assetsPromise = null;
+  stageKey = null;
   if (!sender) {
-    for (const job of [...jobs.values(), ...fitJobs.values()]) {
+    for (const job of [...jobs.values(), ...fitJobs.values(), ...imageJobs.values()]) {
       clearTimeout(job.timer);
       job.reject(new Error(t('Freisteller wurde beendet')));
     }
     jobs.clear();
     fitJobs.clear();
+    imageJobs.clear();
   }
 }
 
@@ -80,6 +95,7 @@ export function handleWorkerMessage(raw: string): void {
     case 'ready':
       ready = true;
       if (!msg.hasAssets) assetsPromise = null;
+      stageKey = null;
       readyWaiters.forEach((w) => w());
       readyWaiters = [];
       break;
@@ -102,11 +118,20 @@ export function handleWorkerMessage(raw: string): void {
       job.resolve({ png: msg.png, box: msg.box, waist: typeof msg.waist === 'number' ? msg.waist : undefined, waistSpan: Array.isArray(msg.waistSpan) ? msg.waistSpan : undefined, halo: msg.halo && typeof msg.halo.png === 'string' ? msg.halo : undefined, coverage: msg.coverage ?? 0, reliable: msg.reliable !== false });
       break;
     }
+    case 'image-result': {
+      const job = imageJobs.get(msg.id);
+      if (!job) return;
+      imageJobs.delete(msg.id);
+      clearTimeout(job.timer);
+      job.resolve({ png: msg.png, box: Array.isArray(msg.box) ? msg.box : undefined, reliable: msg.reliable !== false });
+      break;
+    }
     case 'error': {
-      const job = jobs.get(msg.id) ?? fitJobs.get(msg.id);
+      const job = jobs.get(msg.id) ?? fitJobs.get(msg.id) ?? imageJobs.get(msg.id);
       if (!job) return;
       jobs.delete(msg.id);
       fitJobs.delete(msg.id);
+      imageJobs.delete(msg.id);
       clearTimeout(job.timer);
       job.reject(new Error(msg.message || t('Freistellen fehlgeschlagen')));
       break;
@@ -193,4 +218,56 @@ export async function extractFit(base: string, dressed: string, category: string
     fitJobs.set(id, { resolve, reject, timer });
     send?.(JSON.stringify({ type: 'fit', id, base, dressed, matte, category }));
   });
+}
+
+async function imageJob(message: Record<string, unknown>, timeoutMs: number): Promise<ImageResult> {
+  const id = `img${++jobCounter}_${Date.now()}`;
+  return new Promise<ImageResult>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      imageJobs.delete(id);
+      reject(new Error(t('Freistellen hat zu lange gedauert')));
+    }, timeoutMs);
+    imageJobs.set(id, { resolve, reject, timer });
+    send?.(JSON.stringify({ ...message, id }));
+  });
+}
+
+/** Person vom schlichten Studiohintergrund lösen. `body` = freigestelltes Modell in derselben Pose (Anprobe-Foto). */
+export async function cutPerson(image: string, body?: string, timeoutMs = 40000): Promise<ImageResult> {
+  await waitReady(15000);
+  return imageJob({ type: 'cut', image, body }, timeoutMs);
+}
+
+export interface ComposeLayer {
+  png: string;
+  box: readonly number[];
+  halo?: { png: string; box: readonly number[] };
+  /** Reingestecktes Oberteil: endet an `line`, außer außerhalb von `span` (normiert). */
+  clip?: { line: number; span: readonly [number, number] };
+}
+
+/** Ebenen (unten nach oben) vor durchsichtigem Grund zusammenlegen. `load` liefert Basisbild und Modell, wenn der Worker sie noch nicht hat. */
+export function composeOutfit(key: string, load: () => Promise<{ base: string; model: string }>, layers: ComposeLayer[], timeoutMs = 25000): Promise<ImageResult> {
+  // Nacheinander: Der Worker hält immer nur ein Basisbild.
+  const job = composeQueue.then(() => composeNow(key, load, layers, timeoutMs));
+  composeQueue = job.then(
+    () => undefined,
+    () => undefined,
+  );
+  return job;
+}
+
+let composeQueue: Promise<void> = Promise.resolve();
+
+async function composeNow(key: string, load: () => Promise<{ base: string; model: string }>, layers: ComposeLayer[], timeoutMs: number): Promise<ImageResult> {
+  await waitReady(15000);
+  const images = stageKey === key ? undefined : await load();
+  // Der Worker behält das Basisbild; schlägt der Auftrag fehl, wird es beim nächsten Mal wieder mitgeschickt.
+  stageKey = key;
+  try {
+    return await imageJob({ type: 'compose', key, ...images, layers }, timeoutMs);
+  } catch (e) {
+    stageKey = null;
+    throw e;
+  }
 }
