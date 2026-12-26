@@ -211,7 +211,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.
   Studio-Rückansicht nur, wenn ein getragenes Teil ein Rückseitenfoto (`Garment.back`) hat; persönliches Modell von hinten gern mit Foto von hinten.
   Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (rein und raus je eigenes Bild). „Drüber“ beschreibt die
-  Reihenfolge der Lagen statt einer Verneinung, Hemden sind zugeknöpft (`buttonUp`). Das vorige Foto nur umzubearbeiten verschlechtert Gesicht und Stoff nach wenigen Tauschen: immer neu erzeugen. Studio: Oberteil-Ebene endet an der Bundlinie
+  Reihenfolge der Lagen statt einer Verneinung, Hemden sind zugeknöpft (`buttonUp`). Das vorige Foto nur umzubearbeiten verschlechtert Gesicht und Stoff nach wenigen Tauschen: immer neu erzeugen.
+  Prüfung „drüber“ (`src/domain/tryOnCheck.ts`, App **und** Server): Gemini Flash schaut im Hintergrund auf den Taillen-Ausschnitt (Art `try-on-check`);
+  ist der Bund zu sehen, einmal kostenlos neu (Art `try-on-redo`, eigener Zähler, höchstens halb so viele wie Anproben). Nur Google, nie Claude (Einwilligung). Studio: Oberteil-Ebene endet an der Bundlinie
   (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Oberteil (bleibt beim Hosentausch).
 - Umziehen im Studio: Das Modell behält das bisherige Teil an, bis die neue Ebene da ist (`wornWhileFitting`, `studioStore.shown`), die Anprobe behält
   das letzte Foto (`TryOnPanel` `lastUri`) und startet nach einem Tausch erst nach 1,2 s. Netz- und Dienstfehler (`isTemporary`) werden wiederholt und

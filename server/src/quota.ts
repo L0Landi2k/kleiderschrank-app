@@ -16,6 +16,7 @@ import {
   type QuotaKey,
   type QuotaStatus,
 } from '../../src/domain/plans';
+import { maxTryOnRedos } from '../../src/domain/tryOnCheck';
 import { OCCASION_READS_PER_DAY } from '../../src/domain/occasionRead';
 import { TRIP_READS_PER_DAY } from '../../src/domain/tripShare';
 
@@ -265,6 +266,14 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
       return bumpCounter(env, user, 'photoDetects', 'newItems', limits.newItems.count, limits.newItems.lifetime);
     case 'try-on':
       return reserveTryOn(env, user);
+    case 'try-on-check':
+    case 'try-on-redo': {
+      // Prüfung „drüber getragen“ und kostenloser zweiter Versuch: gehören zur Anprobe, eigene Zähler gegen Missbrauch.
+      const tryOns = limits.tryOns.count + (await bonusGranted(env, user.id, BONUS_TRY_ONS));
+      return kind === 'try-on-check'
+        ? bumpCounter(env, user, 'tryOnChecks', 'tryOns', tryOns, limits.tryOns.lifetime)
+        : bumpCounter(env, user, 'tryOnRedos', 'tryOns', maxTryOnRedos(tryOns), limits.tryOns.lifetime);
+    }
     case 'shop-check':
       // Shop-Anprobe: Prüfen gehört zur Anprobe (die selbst als Anprobe zählt); großzügig, aber begrenzt.
       // Extra-Anproben (Einladung, Anproben-Paket) erlauben entsprechend mehr Prüfungen.

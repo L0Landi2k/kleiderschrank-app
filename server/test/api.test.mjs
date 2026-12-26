@@ -81,6 +81,7 @@ before(async () => {
       }
       if (req.url.startsWith('/v1beta/models?')) return res.end(JSON.stringify({ models: [{ name: 'models/gemini-nano-banana-2.1-image', supportedGenerationMethods: ['generateContent'] }] }));
       assert.equal(req.headers['x-goog-api-key'], 'g-test');
+      if (req.url.includes('/gemini-3.8-flash:')) return res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"center":"button","waistband_visible":true}' }] } }], usageMetadata: { promptTokenCount: 1167, candidatesTokenCount: 49, thoughtsTokenCount: 294 } }));
       const parts = mockMode === 'noimage' ? [{ text: 'blocked' }] : [{ inlineData: { mimeType: 'image/png', data: 'AAAA' } }];
       return res.end(JSON.stringify({ candidates: [{ content: { parts } }], usageMetadata: { promptTokenCount: 800, candidatesTokenCount: 1120 } }));
     });
@@ -502,6 +503,34 @@ test('Schrank voll: Kostenlos nimmt höchstens 40 Teile auf, auf Lebenszeit 50 A
   const over = await claude(token, 'garment-analysis', 'g_full50');
   assert.equal(over.status, 402);
   assert.equal(over.json.error.quota, 'newItems');
+});
+
+test('Anprobe-Prüfung: festes Textmodell, kostenloser zweiter Versuch zählt nicht als Anprobe, ist aber begrenzt', async () => {
+  mockMode = 'ok';
+  const { token } = await newAccount();
+  const check = (model = 'gemini-3.8-flash', kind = 'try-on-check', gen = {}) =>
+    call(`/v1/gemini/v1beta/models/${model}:generateContent`, {
+      token,
+      method: 'POST',
+      headers: { 'x-ks-kind': kind },
+      body: {
+        contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: 'AAAA' } }, { text: 'x' }] }],
+        generationConfig: { maxOutputTokens: 1500, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT' }, ...gen },
+      },
+    });
+  assert.equal((await gemini(token, 'try-on')).status, 200);
+  const res = await check();
+  assert.equal(res.status, 200);
+  assert.match(res.json.candidates[0].content.parts[0].text, /waistband_visible/);
+  // Textmodell nur für die Prüfung, Prüfung nur mit diesem Modell, Antwortlänge begrenzt.
+  assert.equal((await check('gemini-nano-banana-2.1-image')).status, 400);
+  assert.equal((await check('gemini-3.8-flash', 'try-on')).status, 400);
+  assert.equal((await check('gemini-3.8-flash', 'try-on-check', { maxOutputTokens: 4000 })).status, 400);
+  assert.equal((await gemini(token, 'try-on-redo')).status, 200);
+  assert.equal((await quota(token, 'tryOns')).used, 1);
+  assert.equal((await gemini(token, 'try-on-redo')).status, 200);
+  assert.equal((await gemini(token, 'try-on-redo')).status, 402);
+  assert.equal((await gemini(token, 'try-on')).status, 200);
 });
 
 test('Kostenlos: 3 Shop-Fotos und 2 Anproben zum Ausprobieren, Pro-Modell nur für Shop-Fotos', async () => {

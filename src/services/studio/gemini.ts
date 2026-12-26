@@ -1,4 +1,5 @@
 import type { GeminiUsage, UsageKind } from '@/domain/costs';
+import { TRY_ON_CHECK_MAX_TOKENS, TRY_ON_CHECK_MODEL, TRY_ON_CHECK_PROMPT, TRY_ON_CHECK_SCHEMA, waistbandVisible } from '@/domain/tryOnCheck';
 import { t } from '@/i18n';
 import { BACKEND_URL, getToken, isBackendMode, isSignedOut, SIGNED_OUT_TEXT } from '@/services/backend/api';
 import { useSettings } from '@/store/settings';
@@ -157,7 +158,31 @@ function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
       input.notes,
       input.items.every((i) => i.category) ? input.items.map((i) => i.category!) : undefined,
     ) });
-  return retryNoImage(() => callImageModel(parts, input.quality, { kind: 'try-on', ref: input.ref }));
+  return retryNoImage(() => callImageModel(parts, input.quality, { kind: input.redo ? 'try-on-redo' : 'try-on', ref: input.ref }));
+}
+
+/** Anprobe prüfen: Ist der Hosenbund zu sehen, obwohl das Oberteil drüber getragen wird? (siehe `domain/tryOnCheck.ts`) */
+async function waistVisible(crop: InlineImage): Promise<boolean | null> {
+  const { api, headers } = await access({ kind: 'try-on-check' });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const res = await fetch(`${api}/models/${TRY_ON_CHECK_MODEL}:generateContent`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [image(crop), { text: TRY_ON_CHECK_PROMPT }] }],
+        generationConfig: { maxOutputTokens: TRY_ON_CHECK_MAX_TOKENS, responseMimeType: 'application/json', responseSchema: TRY_ON_CHECK_SCHEMA },
+      }),
+    });
+    if (!res.ok) throw await toError(res);
+    const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; usageMetadata?: GeminiUsage };
+    recordImageUsage('try-on-check', TRY_ON_CHECK_MODEL, json.usageMetadata, 0, 1);
+    return waistbandVisible((json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join(''));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Persönliches Modell: Nano Banana 2.1 – im Test gleiche Identitätstreue wie Pro, aber etwa doppelt so schnell. */
@@ -215,6 +240,7 @@ export const geminiProvider: StudioProvider = {
   isConfigured: () => isBackendMode() || !!useSettings.getState().geminiKey,
   generate,
   tryOn,
+  waistVisible,
   avatar,
   avatarBack,
   fit,

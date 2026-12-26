@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { FittedPreview, usePreviewReady } from '@/components/studio/FittedPreview';
 import { IconButton, Txt } from '@/components/ui';
@@ -116,6 +116,7 @@ export function TryOnPanel({
   const result = useTryOn((s) => s.results[key]);
   const startedAt = useTryOn((s) => s.running[key]);
   const running = !!startedAt;
+  const fixing = useTryOn((s) => !!s.fixing[key]);
   // Studio: Das letzte Foto bleibt stehen, bis das neue fertig ist (Teil getauscht, rein/raus), statt dass das
   // Modell zwischendurch in Basiskleidung dasteht.
   const [lastUri, setLastUri] = useState<string>();
@@ -197,6 +198,16 @@ export function TryOnPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey]);
 
+  // Ehrlich sagen, was passiert: Das Foto stimmt noch nicht und wird auf unsere Kosten ersetzt.
+  const fixingPill = (
+    <View style={styles.pill} pointerEvents="none" testID={`${testID}-fixing`} accessibilityLiveRegion="polite">
+      <ActivityIndicator size="small" color={colors.onAccent} />
+      <Txt variant="caption" style={{ color: colors.onAccent, flexShrink: 1 }} numberOfLines={2}>
+        {t('Oberteil sitzt noch falsch. Wird kostenlos verbessert …')}
+      </Txt>
+    </View>
+  );
+
   if (overlay) {
     // Schlägt das neue Foto fehl, zeigt das Studio wieder die Ebenen (die passen immer zur Auswahl).
     const shownUri = result?.uri ?? (error ? undefined : lastUri);
@@ -228,7 +239,8 @@ export function TryOnPanel({
             ) : null}
           </Pressable>
         ) : null}
-        {result && !running ? (
+        {result && fixing && !running ? fixingPill : null}
+        {result && !running && !fixing ? (
           // Beschriftet, weil jedes neue Bild vom Kontingent abgeht.
           <Pressable
             testID={`${testID}-regenerate`}
@@ -279,6 +291,8 @@ export function TryOnPanel({
             <View style={styles.overlay}>
               <TryOnProgress startedAt={startedAt} testID={`${testID}-progress`} />
             </View>
+          ) : fixing ? (
+            fixingPill
           ) : available ? (
             <IconButton
               testID={`${testID}-regenerate`}
