@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { isTemporary, StudioError, withRetry } from '../types';
+import { isTemporary, retryNoImage, StudioError, withRetry } from '../types';
 
 const failing = (errors: unknown[]) => {
   let calls = 0;
@@ -36,5 +36,19 @@ describe('Bild-KI: vorübergehende Fehler', () => {
       await expect(withRetry(f.call, [0, 0])).rejects.toBe(e);
       expect(f.calls()).toBe(1);
     }
+  });
+});
+
+describe('Leere Antwort des Bildmodells', () => {
+  it('fragt genau einmal nach, andere Fehler gehen sofort durch', async () => {
+    const empty = new StudioError('kein Bild', undefined, undefined, true);
+    const once = failing([empty]);
+    await expect(retryNoImage(once.call)).resolves.toBe('ok');
+    const twice = failing([empty, empty, empty]);
+    await expect(retryNoImage(twice.call)).rejects.toBe(empty);
+    expect(twice.calls()).toBe(2);
+    const blocked = failing([new StudioError('Inhaltsfilter')]);
+    await expect(retryNoImage(blocked.call)).rejects.toThrow('Inhaltsfilter');
+    expect(blocked.calls()).toBe(1);
   });
 });

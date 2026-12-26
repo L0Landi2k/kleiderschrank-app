@@ -1,0 +1,41 @@
+name: 'Store: Stand abgleichen'
+
+# Gibt neue iOS-Builds an die TestFlight-Gruppe „Tester“ und meldet dem Server, welche Fassung in Play und TestFlight wirklich
+# zu haben ist (Hinweis „Neue Version verfügbar“ in der App). Siehe tools/store/sync.mjs. Veröffentlicht nichts für alle.
+on:
+  schedule:
+    - cron: '35 5,10,15,20 * * *'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      wait:
+        description: 'Minuten, die auf die Verarbeitung bei Apple gewartet wird'
+        type: number
+        default: 0
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Abgleichen
+        env:
+          API_URL: ${{ vars.API_URL || 'https://kleiderschrank-api.andreasesser13.workers.dev' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$ADMIN_TOKEN"
+          export ADMIN_TOKEN
+          node tools/store/sync.mjs --wait "${{ inputs.wait || 0 }}" | tee -a "$GITHUB_STEP_SUMMARY"

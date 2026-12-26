@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConsentScreen } from '@/components/consent/ConsentScreen';
 import { FeedbackHandle } from '@/components/feedback/FeedbackHandle';
+import { StoreUpdateBanner } from '@/components/StoreUpdateBanner';
 import { UpdateBanner, useUpdateGate } from '@/components/UpdateGate';
 import { BackgroundRemoverHost } from '@/services/background/BackgroundRemoverHost';
 import { WARDROBE_TYPES } from '@/domain/types';
@@ -202,6 +203,7 @@ function RootLayout() {
         <FeedbackHandle />
         <BackgroundRemoverHost />
         {needsConsent ? <ConsentScreen /> : null}
+        {needsConsent || update.ready ? null : <StoreUpdateBanner />}
         <UpdateBanner visible={update.ready} onApply={update.apply} />
       </SafeAreaProvider>
     </GestureHandlerRootView>

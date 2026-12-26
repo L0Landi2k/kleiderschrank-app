@@ -224,7 +224,9 @@
   "Anprobe erzeugen: Outfit angezogen zeigen": "Create try-on: show outfit worn",
   "Anprobe löschen": "Delete try-on",
   "Anprobe löschen?": "Delete try-on?",
+  "Anprobe nachbessern": "Improve try-on",
   "Anprobe neu erzeugen": "Regenerate try-on",
+  "Anprobe prüfen": "Check try-on",
   "Anprobe teilen": "Share try-on",
   "Anprobe-Bild teilen": "Share try-on image",
   "Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen": "Try-on: add a Google key under Profile → Shop photos",
@@ -1722,6 +1724,7 @@
   "OK": "OK",
   "Ob Büro, Abendessen oder Wochenende: Für jeden Anlass gibt es passende Vorschläge.": "Office, dinner or weekend: there are matching suggestions for every occasion.",
   "Oberteil": "Top",
+  "Oberteil sitzt noch falsch. Wird kostenlos verbessert …": "The top doesn't sit right yet. Fixing it for free …",
   "Oberteile": "Tops",
   "Oberteile fehlen noch": "No tops yet",
   "Oder direkt hier eintragen:": "Or log it right here:",
@@ -3498,5 +3501,7 @@
   "Hast du mehrere?": "Own several?",
   "Wie viele hast du davon?": "How many do you own?",
   "Alle wieder sauber": "All clean again",
-  "Geschätzter Wert je Stück": "Estimated value per item"
+  "Geschätzter Wert je Stück": "Estimated value per item",
+  "Neue Version verfügbar": "New version available",
+  "Zum Store": "Open store"
 }

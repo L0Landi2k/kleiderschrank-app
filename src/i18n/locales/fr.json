@@ -224,7 +224,9 @@
   "Anprobe erzeugen: Outfit angezogen zeigen": "Créer l'essayage : voir la tenue portée",
   "Anprobe löschen": "Supprimer l'essayage",
   "Anprobe löschen?": "Supprimer l'essayage ?",
+  "Anprobe nachbessern": "Améliorer l'essayage",
   "Anprobe neu erzeugen": "Régénérer l'essayage",
+  "Anprobe prüfen": "Vérifier l'essayage",
   "Anprobe teilen": "Partager l'essayage",
   "Anprobe-Bild teilen": "Partager l'image d'essayage",
   "Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen": "Essayage : ajoute une clé Google dans Profil → Photos boutique",
@@ -1722,6 +1724,7 @@
   "OK": "OK",
   "Ob Büro, Abendessen oder Wochenende: Für jeden Anlass gibt es passende Vorschläge.": "Bureau, dîner ou week-end : chaque occasion a ses suggestions.",
   "Oberteil": "Haut",
+  "Oberteil sitzt noch falsch. Wird kostenlos verbessert …": "Le haut n'est pas encore bien mis. Correction gratuite en cours …",
   "Oberteile": "Hauts",
   "Oberteile fehlen noch": "Pas encore de hauts",
   "Oder direkt hier eintragen:": "Ou note-la directement ici :",
@@ -3498,5 +3501,7 @@
   "Hast du mehrere?": "Tu en as plusieurs ?",
   "Wie viele hast du davon?": "Combien en as-tu ?",
   "Alle wieder sauber": "Tous propres",
-  "Geschätzter Wert je Stück": "Valeur estimée par pièce"
+  "Geschätzter Wert je Stück": "Valeur estimée par pièce",
+  "Neue Version verfügbar": "Nouvelle version disponible",
+  "Zum Store": "Ouvrir le store"
 }

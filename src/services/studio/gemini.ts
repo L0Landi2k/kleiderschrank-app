@@ -1,4 +1,5 @@
 import type { GeminiUsage, UsageKind } from '@/domain/costs';
+import { TRY_ON_CHECK_MAX_TOKENS, TRY_ON_CHECK_MODEL, TRY_ON_CHECK_PROMPT, TRY_ON_CHECK_SCHEMA, waistbandVisible } from '@/domain/tryOnCheck';
 import { t } from '@/i18n';
 import { BACKEND_URL, getToken, isBackendMode, isSignedOut, SIGNED_OUT_TEXT } from '@/services/backend/api';
 import { useSettings } from '@/store/settings';
@@ -7,7 +8,7 @@ import { recordImageUsage } from '@/store/usage';
 
 import { pickModel, type ModelQuality } from './models';
 import { buildAvatarBackPrompt, buildAvatarPrompt, buildExtractPrompt, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
-import { StudioError, type ExtractInput, type FitInput, type MatteInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
+import { retryNoImage, StudioError, type ExtractInput, type FitInput, type MatteInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
 
 /**
  * Anbieter „Google Gemini“ für Shop-Fotos und virtuelle Anprobe.
@@ -131,7 +132,7 @@ async function callImageModel(
   }
   // Auch ohne Bild berechnet Google die Eingabe, sofern ein Verbrauch gemeldet wird.
   if (json.usageMetadata) record(0);
-  throw new StudioError(t('Google hat kein Bild geliefert (evtl. vom Inhaltsfilter blockiert). Bitte ein anderes Foto versuchen.'));
+  throw new StudioError(t('Google hat kein Bild geliefert (evtl. vom Inhaltsfilter blockiert). Bitte ein anderes Foto versuchen.'), undefined, undefined, json.candidates?.[0]?.finishReason === 'NO_IMAGE');
 }
 
 const image = (img: InlineImage): RequestPart => ({ inline_data: { mime_type: img.mime, data: img.base64 } });
@@ -157,7 +158,31 @@ function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
       input.notes,
       input.items.every((i) => i.category) ? input.items.map((i) => i.category!) : undefined,
     ) });
-  return callImageModel(parts, input.quality, { kind: 'try-on', ref: input.ref });
+  return retryNoImage(() => callImageModel(parts, input.quality, { kind: input.redo ? 'try-on-redo' : 'try-on', ref: input.ref }));
+}
+
+/** Anprobe prüfen: Ist der Hosenbund zu sehen, obwohl das Oberteil drüber getragen wird? (siehe `domain/tryOnCheck.ts`) */
+async function waistVisible(crop: InlineImage): Promise<boolean | null> {
+  const { api, headers } = await access({ kind: 'try-on-check' });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const res = await fetch(`${api}/models/${TRY_ON_CHECK_MODEL}:generateContent`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [image(crop), { text: TRY_ON_CHECK_PROMPT }] }],
+        generationConfig: { maxOutputTokens: TRY_ON_CHECK_MAX_TOKENS, responseMimeType: 'application/json', responseSchema: TRY_ON_CHECK_SCHEMA },
+      }),
+    });
+    if (!res.ok) throw await toError(res);
+    const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; usageMetadata?: GeminiUsage };
+    recordImageUsage('try-on-check', TRY_ON_CHECK_MODEL, json.usageMetadata, 0, 1);
+    return waistbandVisible((json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join(''));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Persönliches Modell: Nano Banana 2.1 – im Test gleiche Identitätstreue wie Pro, aber etwa doppelt so schnell. */
@@ -215,6 +240,7 @@ export const geminiProvider: StudioProvider = {
   isConfigured: () => isBackendMode() || !!useSettings.getState().geminiKey,
   generate,
   tryOn,
+  waistVisible,
   avatar,
   avatarBack,
   fit,

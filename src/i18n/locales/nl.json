@@ -224,7 +224,9 @@
   "Anprobe erzeugen: Outfit angezogen zeigen": "Passen maken: outfit aangetrokken tonen",
   "Anprobe löschen": "Passessie verwijderen",
   "Anprobe löschen?": "Passessie verwijderen?",
+  "Anprobe nachbessern": "Pasbeurt verbeteren",
   "Anprobe neu erzeugen": "Passen opnieuw maken",
+  "Anprobe prüfen": "Pasbeurt controleren",
   "Anprobe teilen": "Passen delen",
   "Anprobe-Bild teilen": "Pasresultaat delen",
   "Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen": "Passen: voeg een Google-sleutel toe onder Profiel → Shopfoto's",
@@ -1722,6 +1724,7 @@
   "OK": "OK",
   "Ob Büro, Abendessen oder Wochenende: Für jeden Anlass gibt es passende Vorschläge.": "Kantoor, etentje of weekend: voor elke gelegenheid zijn er passende suggesties.",
   "Oberteil": "Top",
+  "Oberteil sitzt noch falsch. Wird kostenlos verbessert …": "Het bovenstuk zit nog niet goed. We verbeteren het gratis …",
   "Oberteile": "Tops",
   "Oberteile fehlen noch": "Nog geen tops",
   "Oder direkt hier eintragen:": "Of vul het hier direct in:",
@@ -3498,5 +3501,7 @@
   "Hast du mehrere?": "Heb je er meer?",
   "Wie viele hast du davon?": "Hoeveel heb je ervan?",
   "Alle wieder sauber": "Alles weer schoon",
-  "Geschätzter Wert je Stück": "Geschatte waarde per stuk"
+  "Geschätzter Wert je Stück": "Geschatte waarde per stuk",
+  "Neue Version verfügbar": "Nieuwe versie beschikbaar",
+  "Zum Store": "Naar de store"
 }

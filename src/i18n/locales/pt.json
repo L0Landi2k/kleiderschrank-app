@@ -224,7 +224,9 @@
   "Anprobe erzeugen: Outfit angezogen zeigen": "Gerar Provador: mostrar o look vestido",
   "Anprobe löschen": "Apagar prova",
   "Anprobe löschen?": "Apagar prova?",
+  "Anprobe nachbessern": "Melhorar a prova",
   "Anprobe neu erzeugen": "Gerar Provador de novo",
+  "Anprobe prüfen": "Verificar a prova",
   "Anprobe teilen": "Compartilhar Provador",
   "Anprobe-Bild teilen": "Compartilhar imagem do Provador",
   "Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen": "Provador: adicione uma chave Google em Perfil → Fotos da loja",
@@ -1722,6 +1724,7 @@
   "OK": "OK",
   "Ob Büro, Abendessen oder Wochenende: Für jeden Anlass gibt es passende Vorschläge.": "Trabalho, jantar ou fim de semana: há sugestões certas para cada ocasião.",
   "Oberteil": "Parte de cima",
+  "Oberteil sitzt noch falsch. Wird kostenlos verbessert …": "A parte de cima ainda não está certa. Corrigindo de graça …",
   "Oberteile": "Partes de cima",
   "Oberteile fehlen noch": "Ainda faltam partes de cima",
   "Oder direkt hier eintragen:": "Ou anote aqui mesmo:",
@@ -3498,5 +3501,7 @@
   "Hast du mehrere?": "Tens várias?",
   "Wie viele hast du davon?": "Quantas tens?",
   "Alle wieder sauber": "Todas limpas",
-  "Geschätzter Wert je Stück": "Valor estimado por unidade"
+  "Geschätzter Wert je Stück": "Valor estimado por unidade",
+  "Neue Version verfügbar": "Nova versão na loja",
+  "Zum Store": "Abrir loja"
 }

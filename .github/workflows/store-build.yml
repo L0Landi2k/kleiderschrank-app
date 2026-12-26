@@ -17,9 +17,26 @@ on:
         options: [android, ios, all]
         default: android
       submit:
-        description: 'Nach dem Bauen einreichen (Play: interner Test als Entwurf, iOS: TestFlight)'
+        description: 'Nach dem Bauen einreichen (Play: interner Test, iOS: TestFlight)'
         type: boolean
         default: false
+
+  # Automatisch über „Store: neue Fassung bei Bedarf“ (store-auto.yml)
+  workflow_call:
+    inputs:
+      platform:
+        type: string
+        required: true
+      submit:
+        type: boolean
+        default: false
+      tag:
+        description: 'Nach dem Einreichen gesetzter Tag (Fingerabdruck dieser Fassung)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -119,12 +136,26 @@ jobs:
       # iOS braucht dafür einen App-Store-Connect-API-Schlüssel in den EAS-Zugangsdaten (eas credentials).
       - name: Einreichen
         if: inputs.submit
+        shell: bash # mit pipefail
         run: |
           for p in android ios; do
             if [ "${{ inputs.platform }}" = "$p" ] || [ "${{ inputs.platform }}" = "all" ]; then
-              npx --yes eas-cli@latest submit --platform $p --latest --profile production --non-interactive
+              if ! npx --yes eas-cli@latest submit --platform $p --latest --profile production --non-interactive 2>&1 | tee submit.log; then
+                # Solange die App in Play noch nie freigegeben war, nimmt Google nur Entwürfe an: dann als Entwurf hochladen.
+                { [ "$p" = android ] && grep -qi 'draft' submit.log; } || exit 1
+                jq '.submit.production.android.releaseStatus = "draft"' eas.json > eas.tmp && mv eas.tmp eas.json
+                npx --yes eas-cli@latest submit --platform $p --latest --profile production --non-interactive
+                echo "::warning::Play nimmt noch keine fertigen Releases an. Der Build liegt als Entwurf im internen Test und muss dort einmal freigegeben werden."
+              fi
             fi
           done
+
+      - name: Fassung merken
+        if: inputs.submit && inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
 
       - name: Ergebnis
         if: always()

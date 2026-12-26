@@ -115,7 +115,7 @@ Workflow **Actions → „Store-Build (Play / App Store)“** von Hand starten (
 
 - Bundle-ID/Package ist `de.tuckly.app` (festgelegt 15.12.2026, Play-App angelegt) und darf nie mehr geändert werden.
 - **Android**: Play-Konsole → App anlegen. Den ersten AAB einmal von Hand hochladen (Play verlangt das), danach geht „einreichen“
-  automatisch: Dienstkonto mit Play-Zugriff anlegen, JSON-Schlüssel als Secret `PLAY_SERVICE_ACCOUNT_JSON`. Ziel: interner Test, als Entwurf.
+  automatisch: Dienstkonto mit Play-Zugriff anlegen, JSON-Schlüssel als Secret `PLAY_SERVICE_ACCOUNT_JSON` (nur Recht „Test-Tracks“, nicht Produktion). Ziel: interner Test.
   Den Upload-Schlüssel verwaltet EAS (Play App Signing).
 - **iOS**: Bundle-ID `de.tuckly.app` (mit App Group `group.de.tuckly.app`) und die App in App Store Connect sind angelegt
   (19.12.2026, Team-ID `B969X9DBS5`, App-ID `6849567537`, beide fest im Workflow). App Store Connect → Benutzer und Zugriff →
@@ -123,6 +123,10 @@ Workflow **Actions → „Store-Build (Play / App Store)“** von Hand starten (
   `ASC_KEY_ID`, `ASC_ISSUER_ID` hinterlegen. Der Workflow legt damit beim ersten iOS-Lauf Zertifikat und Profile bei EAS an,
   baut die IPA und reicht sie mit „einreichen“ bei TestFlight ein. Interne Tester (bis 100, Team-Mitglieder) brauchen keine Prüfung,
   externe Tester erst nach der Beta-Prüfung von Apple.
+- **Automatik** (nur Testerinnen, nie öffentlich): „Store: neue Fassung bei Bedarf“ (`store-auto.yml`, abends) baut und reicht ein, sobald
+  sich der native Fingerabdruck ändert (`tools/store/fingerprint.mjs`, erledigt = Tag `store-<plattform>-<abdruck>`). „Store: Stand
+  abgleichen“ (`store-sync.yml`, 4× täglich) gibt iOS-Builds an die TestFlight-Gruppe „Tester“ samt Beta-Prüfung und meldet dem Server
+  die verfügbaren Fassungen (`/v1/admin/store-releases`). Daraus entsteht in der App der Hinweis „Neue Version verfügbar“.
 - Versionsnummer: `version` in `app.json` (Nutzerinnen sehen sie), die Build-Nummer zählt EAS selbst hoch.
 
 ## 4. Rechtliches

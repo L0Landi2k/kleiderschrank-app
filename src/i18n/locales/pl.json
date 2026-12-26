@@ -268,7 +268,9 @@
   "Anprobe erzeugen: Outfit angezogen zeigen": "Utwórz przymiarkę: pokaż stylizację na sylwetce",
   "Anprobe löschen": "Usuń przymiarkę",
   "Anprobe löschen?": "Usunąć przymiarkę?",
+  "Anprobe nachbessern": "Poprawianie przymiarki",
   "Anprobe neu erzeugen": "Wygeneruj przymiarkę ponownie",
+  "Anprobe prüfen": "Sprawdzanie przymiarki",
   "Anprobe teilen": "Udostępnij przymiarkę",
   "Anprobe-Bild teilen": "Udostępnij zdjęcie z przymierzalni",
   "Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen": "Przymierzalnia: dodaj klucz Google w Profil → Zdjęcia ze sklepu",
@@ -1832,6 +1834,7 @@
   "OK": "OK",
   "Ob Büro, Abendessen oder Wochenende: Für jeden Anlass gibt es passende Vorschläge.": "Biuro, kolacja czy weekend: na każdą okazję znajdziesz pasujące propozycje.",
   "Oberteil": "Góra",
+  "Oberteil sitzt noch falsch. Wird kostenlos verbessert …": "Góra jeszcze źle leży. Poprawiamy za darmo …",
   "Oberteile": "Topy",
   "Oberteile fehlen noch": "Brak jeszcze topów",
   "Oder direkt hier eintragen:": "Albo zapisz od razu tutaj:",
@@ -3774,5 +3777,7 @@
   "Hast du mehrere?": "Masz kilka?",
   "Wie viele hast du davon?": "Ile takich masz?",
   "Alle wieder sauber": "Wszystkie czyste",
-  "Geschätzter Wert je Stück": "Szacowana wartość za sztukę"
+  "Geschätzter Wert je Stück": "Szacowana wartość za sztukę",
+  "Neue Version verfügbar": "Dostępna nowa wersja",
+  "Zum Store": "Do sklepu"
 }

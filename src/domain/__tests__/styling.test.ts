@@ -92,7 +92,19 @@ describe('Tragweise des Outfits', () => {
     expect(stylingPrompt(tucked)).toMatch(/belt/);
     expect(stylingKey(tucked)).toBe('tuck-in');
     const loose = stylingPlan([shirt, chino], { occasionRange: CASUAL });
-    expect(stylingPrompt(loose)).toMatch(/NOT tucked/);
-    expect(stylingKey(loose)).toBe('');
+    expect(stylingPrompt(loose)).toMatch(/hem of the top lies on the outside/);
+    expect(stylingKey(loose)).toBe('tuck-out');
+  });
+
+  it('zeigt Hemden zugeknöpft, erfindet aber keine Knöpfe an T-Shirts, Blusen und Pullovern', () => {
+    const buttoned = (name: string) => stylingPlan([item('tops', name), chino]).buttonUp;
+    expect(['Hemd', 'Jeanshemd', 'Oxford Shirt', 'Camisa'].map(buttoned)).toEqual([true, true, true, true]);
+    expect(['T-Shirt', 'Bluse', 'Sweatshirt', 'Unterhemd', 'Hemdjacke', 'Poloshirt'].map(buttoned)).toEqual([false, false, false, false, false, false]);
+  });
+
+  it('macht ein Cropped Top im Prompt nicht länger', () => {
+    const prompt = stylingPrompt(stylingPlan([item('tops', 'Cropped Top'), chino])) ?? '';
+    expect(prompt).toMatch(/cropped length/);
+    expect(prompt).not.toMatch(/ends below the waistband/);
   });
 });

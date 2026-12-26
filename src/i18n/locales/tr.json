@@ -224,7 +224,9 @@
   "Anprobe erzeugen: Outfit angezogen zeigen": "Prova oluştur: Kombini üzerinde göster",
   "Anprobe löschen": "Provayı sil",
   "Anprobe löschen?": "Prova silinsin mi?",
+  "Anprobe nachbessern": "Provayı iyileştir",
   "Anprobe neu erzeugen": "Provayı yeniden oluştur",
+  "Anprobe prüfen": "Provayı kontrol et",
   "Anprobe teilen": "Provayı paylaş",
   "Anprobe-Bild teilen": "Prova görselini paylaş",
   "Anprobe: Google-Schlüssel unter Profil → Shop-Fotos hinterlegen": "Prova: Profil → Mağaza Fotoğrafları altında Google anahtarı ekle",
@@ -1722,6 +1724,7 @@
   "OK": "Tamam",
   "Ob Büro, Abendessen oder Wochenende: Für jeden Anlass gibt es passende Vorschläge.": "Ofis, akşam yemeği ya da hafta sonu: Her ortam için uygun öneriler var.",
   "Oberteil": "Üst",
+  "Oberteil sitzt noch falsch. Wird kostenlos verbessert …": "Üst parça henüz doğru durmuyor. Ücretsiz düzeltiliyor …",
   "Oberteile": "Üstler",
   "Oberteile fehlen noch": "Henüz üst yok",
   "Oder direkt hier eintragen:": "Ya da doğrudan buradan kaydet:",
@@ -3498,5 +3501,7 @@
   "Hast du mehrere?": "Birkaç tane mi var?",
   "Wie viele hast du davon?": "Bundan kaç tane var?",
   "Alle wieder sauber": "Hepsi temiz",
-  "Geschätzter Wert je Stück": "Adet başına tahmini değer"
+  "Geschätzter Wert je Stück": "Adet başına tahmini değer",
+  "Neue Version verfügbar": "Yeni sürüm mevcut",
+  "Zum Store": "Mağazaya git"
 }

@@ -20,6 +20,9 @@ const CROPPED = /crop|bauchfrei|kurz geschnitten|cropped/i;
 const STRAIGHT_HEM = /overshirt|hemdjacke|bowling|resort|hawaii|cuban|kubakragen|camp collar|reverskragen|shacket|kurzarm.?hemd|short.?sleeve shirt/i;
 const SHIRT = /hemd|bluse|shirt|oxford|button|camicia|camisa|chemise|overhemd|koszula|gömlek/i;
 const TEE = /t-?shirt|tee\b|top\b|tanktop|träger|polo|longsleeve|body\b/i;
+/** Hemden mit Knopfleiste (keine Blusen: die haben oft keine Knöpfe, und das Modell würde welche erfinden). */
+const BUTTON_SHIRT = /hemd|oxford|button|\bshirt|camicia|camisa\b|chemise\b|overhemd|koszula|gömlek/i;
+const UNDERSHIRT = /unterhemd|nachthemd|undershirt|trägerhemd|onderhemd/i;
 const SHORTS = /shorts|bermuda|kurze hose|pantaloncini|pantalones cortos|korte broek|szorty|şort|calções|calcoes/i;
 const SPORTY = /jogg|sweatpant|track|trainingshose|leggings|radler|cargo/i;
 export const BLAZER = /blazer|sakko|anzugjacke|suit jacket|veste de costume|chaqueta de traje|giacca|colbert|marynarka|ceket/i;
@@ -73,6 +76,10 @@ export interface StylingPlan {
   outerwear: 'open' | 'closed' | null;
   /** Langarm-Leinenhemd im lockeren Look: Ärmel einmal gekrempelt. */
   rollSleeves: boolean;
+  /** Hemd mit Knopfleiste: zugeknöpft zeigen, sonst steht es in der Anprobe oft offen über der Basiskleidung. */
+  buttonUp?: boolean;
+  /** Kurz geschnittenes Oberteil: endet über dem Bund, darf in der Anprobe nicht länger werden. */
+  cropped?: boolean;
 }
 
 export interface StylingOptions {
@@ -90,8 +97,11 @@ export function stylingPlan(garments: readonly StyleFields[], options: StylingOp
   const auto = tuckFor(top, bottom, formality);
   const tuck = auto === null ? null : (options.tuck ?? auto);
   const longSleeveShirt = !!top && SHIRT.test(text(top)) && !/kurzarm|short.?sleeve|ärmellos|sleeveless/i.test(text(top));
+  const name = top ? text(top) : '';
   return {
     tuck,
+    buttonUp: BUTTON_SHIRT.test(name) && !TEE.test(name) && !KNIT.test(name) && !STRAIGHT_HEM.test(name) && !UNDERSHIRT.test(name),
+    cropped: CROPPED.test(name),
     outerwear: outer ? (BLAZER.test(text(outer)) && formality >= 4 ? 'closed' : 'open') : null,
     rollSleeves: !outer && longSleeveShirt && LINEN.test(`${top?.material ?? ''} ${top ? text(top) : ''}`) && formality < 3,
   };
@@ -114,7 +124,17 @@ export function stylingPrompt(plan: StylingPlan): string | null {
   if (plan.tuck === 'in') {
     lines.push('Styling: the top is neatly tucked into the waistband all around (no fabric hanging over the waistband, a little natural blousing is fine), as for a polished business-casual look.');
   } else if (plan.tuck === 'out') {
-    lines.push('Styling: the top is NOT tucked in – its hem hangs loose outside over the trousers or skirt and covers the waistband, as for a relaxed casual look.');
+    // Reihenfolge der Lagen statt „NOT tucked in“: Die Verneinung hat das Bildmodell bei T-Shirts oft übersehen (Test 26.12.2026).
+    lines.push(
+      plan.cropped
+        ? 'Layering at the waist: the short hem of the top hangs loose on the outside and keeps its cropped length, nothing is pushed into the waistband.'
+        : 'Layering order from outside to inside at the waist: first the top, then the trousers or skirt. The hem of the top lies on the outside, hangs straight down over the hips and ends below the waistband; waistband, button, fly top and belt loops are completely hidden underneath the top, even though their product photo shows them. The full hem line is visible all the way across.',
+    );
+  }
+  if (plan.buttonUp) {
+    lines.push(
+      'The shirt is worn closed: every button from the second one down to the hem is done up, so the two front panels overlap and no skin or undergarment shows below the collarbone, even if the product photo shows the shirt open.',
+    );
   }
   // Kein erfundener Gürtel (Andreas, 13.12.2026): nur, wenn er als Teil mit angezogen ist.
   if (plan.tuck === 'in') lines.push('Tucking in adds nothing: no belt unless a belt is one of the given items, and the shoes stay exactly as given (barefoot if none are given).');
@@ -125,7 +145,7 @@ export function stylingPrompt(plan: StylingPlan): string | null {
   return lines.join(' ');
 }
 
-/** Teil des Zwischenspeicher-Schlüssels der Anprobe: anders gestylt = eigenes Bild. Leer = wie bisher. */
+/** Teil des Zwischenspeicher-Schlüssels der Anprobe: anders gestylt = eigenes Bild. „tuck-out“ ersetzt ältere Bilder, die trotz „Drüber“ gesteckt waren. */
 export function stylingKey(plan: StylingPlan): string {
-  return plan.tuck === 'in' ? 'tuck-in' : '';
+  return plan.tuck ? `tuck-${plan.tuck}` : '';
 }
