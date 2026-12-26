@@ -45,6 +45,12 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Anlässe: eingebaute und eigene laufen als `OccasionRule` durch dieselbe Engine (`src/domain/occasions.ts`): Formalität,
   eingeschlossene Anlässe, Ausschlüsse/Wünsche als Begriffe, Taschengröße. Nie direkt `OCCASION_INFO[id]` mit gespeicherten
   Kennungen indizieren, sondern `resolveOccasion`/`useOccasions` nutzen.
+- Aufbau der fünf Reiter: **Schrank** (`WardrobeScreen`, Umschalter `ViewSwitch` Teile | Outfits | Check, Deep-Link `/?view=items|outfits|check`) · **Heute** ·
+  **Studio** · **Planer** (`src/components/planner/PlannerScreen.tsx`: eine Zeitleiste getragen/heute/geplant aus `src/domain/timeline.ts`, Koffer, Serie) · **Profil**.
+  Eigene Seiten: `/diary` (Tagebuch mit Kalender), `/numbers` („Schrank in Zahlen“), `/gaps` („Was dir fehlt“), `/shelf` („Schrank pflegen“, Teil für Teil),
+  `/shelf?tab=laundry|archived` (Listen). Der Check bündelt Pflege, Wäsche, „Was dir fehlt“, Zahlen und Aussortiertes.
+- Farbe je Thema: `tones` in `src/theme/index.ts` (closet Salbei, today Creme, tryOn warmes Grau, plan Blaugrau, style Terrakotta; bewusst gedeckt), Bausteine
+  `ToneCard`, `ToneIcon`, `ToneHead`, `Ring`, `PieceRow` in `src/components/tone.tsx`. Hauptknopf bleibt schwarz, Reiterleiste neutral. Keine Farbwahl für Nutzer.
 - Rotation (`src/domain/rotation.ts`): Ladenhüter-Timer, Archiv (`archivedAt`, wiederherstellbar). Schrank, Vorschläge und Studio
   arbeiten mit `useActiveGarments()`; nur Tagebuch, Detail und `/shelf` sehen Aussortiertes.
 - Wertschätzung (`src/domain/resale.ts`): Preis wird gerechnet (Neupreis × Zustand × Markenstufe), die KI liefert beim Erkennen
@@ -52,7 +58,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (`src/domain/newPrice.ts`, `src/services/pricing`); Schlüssel = Marke + Art + Damen/Herren, auf dem Server für alle
   zwischengespeichert (`server/src/prices.ts`). Keine Abfrage beim Nutzer.
 - Gewohnheit (`src/domain/habit.ts`): Trage-Serie, Wochenübersicht, „Schrank in Zahlen“ und Nachtragen werden nur aus Trage-Log und
-  Bestand gerechnet (kein eigener Speicher). Anzeige über `HabitCard` auf „Heute“ und im Tagebuch.
+  Bestand gerechnet (kein eigener Speicher). Anzeige: `HabitCard` auf „Heute“, Serie im Planer, Zahlen im Schrank → Check und `/numbers`.
 - Monatsrückblick (`src/domain/monthRecap.ts`, `src/components/recap/`, Route `/recap/JJJJ-MM`): nur aus Trage-Log und Bestand gerechnet;
   Stufen leer/dünn/voll, keine Geldbeträge im teilbaren Teil. Hinweis in der ersten Monatswoche (`recapSeen` im Schrank-Store).
 - Koffer packen (`src/domain/trip.ts`, `src/services/trip`, Store `src/store/trips.ts` = eigener Schlüssel `trips-v1`, Routen `/trip`):
@@ -227,7 +233,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Stand/von Hand: `/v1/admin/rollout`. `marketEnabledFor` ist dadurch async.
 - „Was dir fehlt“ (`src/domain/wardrobeGaps.ts`, `src/components/gaps/`, Route `/gap/<id>`): 13 Basics mit KI-Beispielbildern (`assets/gaps/`, immer mit
   „Beispielbild“), Outfits mit eigenen Teilen (`gapLooks`), Bild je Schranktyp (`gapImage`). „Habe ich schon“/„Kein Interesse“ = `profile.gapsHidden`, Merken = `profile.gapsSaved`.
-  `GapsSection` braucht keine Angaben und kann auf jede Seite umziehen.
+  Anzeige im Schrank → Check und auf `/gaps`.
 - Shop-Partner (Affiliate, aus): Regeln, Feed-Zuordnung und Prüfung `src/domain/partners.ts` (App, Server **und** Import), Server `server/src/partners.ts`
   (Migration 0023), täglicher Import `tools/partners/import.mjs` (Workflow „Partner-Feeds“, Secret `PARTNER_FEEDS`), App `src/services/partners`,
   `OfferList`. Schalter `PARTNERS_ENABLED`/`PARTNERS_TESTERS`, sonst automatisch ab 1.000 aktiven Konten und einem Partner mit Produkten. Regeln: Angebote

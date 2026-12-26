@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui';
 import type { WardrobeType } from '@/domain/types';
 import type { GapId } from '@/domain/wardrobeGaps';
 import { t } from '@/i18n';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, tones } from '@/theme';
 
 import { gapImage } from './gapImages';
 
@@ -20,7 +20,7 @@ export function GapImage({ id, type, label, aspect, style }: { id: GapId; type?:
 }
 
 const styles = StyleSheet.create({
-  tile: { width: '100%', backgroundColor: colors.tile, overflow: 'hidden', padding: spacing.xl },
+  tile: { width: '100%', backgroundColor: tones.tryOn.bg, overflow: 'hidden', padding: spacing.xl },
   image: { flex: 1, width: '100%' },
   badge: { position: 'absolute', left: spacing.sm, top: spacing.sm, backgroundColor: colors.bg },
 });

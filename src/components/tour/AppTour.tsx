@@ -23,7 +23,7 @@ const ICONS: Record<TourStep['tab'], IconName> = {
   index: 'shirt-outline',
   today: 'sparkles-outline',
   studio: 'body-outline',
-  diary: 'calendar-outline',
+  planner: 'calendar-outline',
   profile: 'person-outline',
 };
 

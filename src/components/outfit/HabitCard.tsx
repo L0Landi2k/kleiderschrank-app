@@ -32,7 +32,7 @@ export function HabitCard({
         accessibilityRole={onPress ? 'button' : 'summary'}
         accessibilityLabel={
           onPress
-            ? t('{title}. {message} Tagebuch öffnen.', { title, message: streakMessage(streak) })
+            ? t('{title}. {message} Planer öffnen.', { title, message: streakMessage(streak) })
             : t('{title}. {message}', { title, message: streakMessage(streak) })
         }
         disabled={!onPress}
@@ -68,7 +68,7 @@ export function HabitCard({
       accessibilityRole={onPress ? 'button' : 'summary'}
       accessibilityLabel={
         onPress
-          ? t('{title}. {message} Tagebuch öffnen.', { title, message: streakMessage(streak) })
+          ? t('{title}. {message} Planer öffnen.', { title, message: streakMessage(streak) })
           : t('{title}. {message}', { title, message: streakMessage(streak) })
       }
       disabled={!onPress}

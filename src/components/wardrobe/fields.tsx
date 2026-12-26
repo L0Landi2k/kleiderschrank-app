@@ -60,17 +60,20 @@ export function SearchField({
   onChangeText,
   placeholder,
   testID,
+  autoFocus,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
   testID?: string;
+  autoFocus?: boolean;
 }) {
   return (
     <View style={styles.search}>
       <Ionicons name="search-outline" size={18} color={colors.text} />
       <TextInput
         testID={testID}
+        autoFocus={autoFocus}
         accessibilityLabel={t('Kleiderschrank durchsuchen')}
         value={value}
         onChangeText={onChangeText}

@@ -365,7 +365,7 @@ export default function TodayScreen() {
               <StyleQuizTeaser />
             )
           ) : (
-            <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/diary' as never)} />
+            <HabitCard compact streak={wearStreak(wearLog, today)} onPress={() => router.navigate('/(tabs)/planner' as never)} />
           )}
         </View>
         {planning || !chatIncluded ? null : <ChatEntry style={styles.chatEntry} />}

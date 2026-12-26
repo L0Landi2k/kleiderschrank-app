@@ -8,7 +8,7 @@ import type { Garment, WardrobeType } from '@/domain/types';
 import { wardrobeGaps, type WardrobeGap } from '@/domain/wardrobeGaps';
 import { t, tp } from '@/i18n';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors, iconSize, opacity, radius, spacing } from '@/theme';
+import { colors, iconSize, opacity, radius, spacing, tones } from '@/theme';
 
 import { GapImage } from './GapImage';
 
@@ -77,10 +77,10 @@ function GapCard({ gap, type, saved, width, partners }: { gap: WardrobeGap; type
           <Txt variant="title" style={{ flex: 1 }} numberOfLines={2}>
             {gap.label}
           </Txt>
-          {saved ? <Ionicons name="bookmark" size={iconSize.sm} color={colors.highlight} accessibilityLabel={t('Gemerkt')} /> : null}
+          {saved ? <Ionicons name="bookmark" size={iconSize.sm} color={tones.tryOn.ink} accessibilityLabel={t('Gemerkt')} /> : null}
           <Ionicons name="chevron-forward" size={iconSize.sm} color={colors.textMuted} />
         </View>
-        <Txt variant="small" style={{ color: colors.highlight }}>
+        <Txt variant="small" style={{ color: tones.tryOn.ink }}>
           {t('passt zu {count} deiner Teile', { count: gap.partners })}
         </Txt>
         <View style={styles.minis}>
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: spacing.lg, gap: spacing.xs },
   row: { paddingHorizontal: spacing.lg, gap: spacing.md },
   card: {
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     overflow: 'hidden',
     backgroundColor: colors.bg,
     borderWidth: StyleSheet.hairlineWidth,

@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ExpandRow } from '@/components/ExpandRow';
-import { Button, Notice, RadioRow, TextLink, ToggleRow, Txt, type IconName } from '@/components/ui';
+import { Button, Notice, TextLink, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import { formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
 import { VALUE_TOTAL_MIN_ITEMS } from '@/domain/tasters';
 import { NUDGE_KINDS, nudgeLabel } from '@/domain/nudges';
-import { activeGarments, archivedGarments, STALE_DAY_OPTIONS, staleGarments } from '@/domain/rotation';
+import { activeGarments, archivedGarments, staleGarments } from '@/domain/rotation';
 import { locale, t, tp } from '@/i18n';
 import { calendarAvailable, calendarPermission, requestCalendar } from '@/services/calendar';
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
@@ -20,6 +20,8 @@ import { useReminders } from '@/store/reminders';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
+
+import { StaleDaysRow } from './StaleDaysRow';
 
 const DAILY_HOURS = [6, 7, 8, 9] as const;
 const EVENING_HOURS = [19, 20, 21, 22] as const;
@@ -111,14 +113,13 @@ export function RotationSection() {
   const router = useRouter();
   const garments = useWardrobe((s) => s.garments);
   const lastSuggested = useWardrobe((s) => s.lastSuggested);
-  const { staleDays, set } = useReminders();
+  const staleDays = useReminders((s) => s.staleDays);
   const stale = staleGarments(garments, { staleDays, lastSuggested }).length;
   const archived = archivedGarments(garments).length;
-  const months = staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6';
 
   return (
     <>
-      <LinkRow testID="profile-open-shelf" icon="time-outline" label={t('Ladenhüter')} value={stale ? String(stale) : t('keine')} onPress={() => router.push('/shelf')} />
+      <LinkRow testID="profile-open-shelf" icon="time-outline" label={t('Schrank pflegen')} value={stale ? String(stale) : t('keine')} onPress={() => router.push('/shelf')} />
       <LinkRow
         testID="profile-open-archived"
         icon="archive-outline"
@@ -127,23 +128,7 @@ export function RotationSection() {
         divider
         onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })}
       />
-      <ExpandRow testID="profile-stale-days" icon="hourglass-outline" label={t('Ladenhüter ab')} value={t('ab {months} Monaten', { months })} divider>
-        <Txt variant="small" muted>
-          {t('Lange Ungetragenes kommt auf die Ladenhüter-Liste und öfter in die Vorschläge.')}
-        </Txt>
-        {STALE_DAY_OPTIONS.map((d) => (
-          <RadioRow
-            key={d}
-            testID={`stale-days-${d}`}
-            label={d === 60 ? t('2 Monaten ohne Tragen') : d === 90 ? t('3 Monaten ohne Tragen') : t('6 Monaten ohne Tragen')}
-            selected={staleDays === d}
-            onPress={() => {
-              set({ staleDays: d });
-              void syncReminders();
-            }}
-          />
-        ))}
-      </ExpandRow>
+      <StaleDaysRow divider />
     </>
   );
 }

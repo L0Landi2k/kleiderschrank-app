@@ -50,7 +50,7 @@ export function RecapScreen() {
     if (hydrated && !running) markRecapSeen(month);
   }, [hydrated, running, month, markRecapSeen]);
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/diary' as never));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/planner' as never));
   const goToday = () => openTab('/(tabs)/today');
 
   return (

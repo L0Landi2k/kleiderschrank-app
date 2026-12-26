@@ -6,7 +6,7 @@ import { visibleCategories } from '@/domain/gender';
 import { CATEGORIES, type Category } from '@/domain/types';
 import { t as tr } from '@/i18n';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing, tones } from '@/theme';
 
 /** Shop-Reiter: „Alle“ + Kategorien, mit Anzahl. */
 export function CategoryTabs({
@@ -37,10 +37,10 @@ export function CategoryTabs({
               accessibilityState={{ selected: active }}
               onPress={() => onChange(t.key)}
               style={[styles.tab, active && styles.tabActive]}>
-              <Txt variant="label" style={{ color: active ? colors.text : colors.textMuted }} numberOfLines={1}>
+              <Txt variant="button" style={active && styles.textActive} numberOfLines={1}>
                 {t.label}
               </Txt>
-              <Txt variant="caption" style={[styles.count, active && { color: colors.text }]}>
+              <Txt variant="caption" style={[styles.count, active && styles.textActive]}>
                 {counts[t.key]}
               </Txt>
             </Pressable>
@@ -52,16 +52,18 @@ export function CategoryTabs({
 }
 
 const styles = StyleSheet.create({
-  bar: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  content: { paddingHorizontal: spacing.lg, gap: spacing.xl },
+  bar: { paddingTop: spacing.xs },
+  content: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   tab: {
-    minHeight: 46,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
   },
-  tabActive: { borderBottomColor: colors.text },
-  count: { fontSize: 11, lineHeight: 14, color: colors.textFaint },
+  tabActive: { backgroundColor: tones.closet.bg },
+  textActive: { color: tones.closet.ink },
+  count: { color: colors.textMuted },
 });
