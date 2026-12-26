@@ -1,30 +1,27 @@
-# Freunde, Gruppen und Outfit-Fragen einschalten
+# Freunde, Gruppen und Outfit-Fragen
 
-Alles ist gebaut und ausgeschaltet (`FRIENDS_ENABLED = "0"`, `PUSH_ENABLED = "0"` in `server/wrangler.toml`). Solange der Schalter aus ist, zeigt die
-App nichts davon. Freigeschaltet wird mit der nächsten Store-Version, weil Mitteilungen aufs Handy einen neuen Build brauchen.
+Seit dem 26.12.2026 für alle eingeschaltet (`FRIENDS_ENABLED = "1"` in `server/wrangler.toml`), solange die App nur bei Testern ist. `"0"` schaltet alles
+sofort ab, die App zeigt dann nichts mehr davon. Mitteilungen aufs Handy (`PUSH_ENABLED`) sind noch aus; bis dahin kommt alles beim Öffnen der App an.
 
-## Vorher ausprobieren
+**Durchlauf am echten Server:** Workflow „Server: Freunde prüfen“ (`tools/friends/durchlauf.mjs`): zwei Testkonten verbinden sich, fragen, antworten,
+auch über den Link auf tuckly.de; danach werden sie gelöscht.
 
-Konto-ID (Profil → Konto) in `FRIENDS_TESTERS` eintragen, mehrere mit Komma. Nur diese Konten sehen die Funktion; einladen können sie einander
-und Links gehen an alle. Ohne Push kommt alles beim Öffnen der App an.
+## Vor dem öffentlichen Release
 
-## Push einrichten (einmalig)
+- Datenschutz 3.22 und Nutzungsbedingungen § 10a anwaltlich prüfen lassen.
+- Store-Formulare ergänzen (`legal/store-datenschutzangaben.md`): Name, Nutzer interagieren miteinander, Inhalte von Nutzern.
+- Einmal auf zwei echten Handys durchspielen (iPhone und Android), mit Mitteilungen.
 
-1. **Android:** Firebase-Projekt für `de.tuckly.app` anlegen, `google-services.json` als Datei-Secret bei EAS hinterlegen und in `app.config.js` unter
-   `android.googleServicesFile` eintragen. Dienstkonto-Schlüssel (FCM V1) bei Expo unter Credentials hochladen. Nie ins Repo.
-2. **iOS:** In `app.json` beim Plugin `expo-notifications` `enableRemoteNotifications` auf `true`, APNs-Schlüssel bei Expo hinterlegen
-   (`eas credentials`).
-3. Version in `app.json` erhöhen (runtimeVersion = App-Version), Store-Build über `store-build.yml`.
-4. `PUSH_ENABLED = "1"`.
+## Mitteilungen (Push) einrichten
 
-Ältere Apps bekommen weiter keine Mitteilung, sehen Fragen aber auf „Heute“.
-
-## Einschalten
-
-1. Rechtstexte prüfen lassen (Datenschutz 3.22, Nutzungsbedingungen § 10a) und die Store-Formulare ergänzen (`legal/store-datenschutzangaben.md`).
-2. `LEGAL_IMPRINT_URL` und `LEGAL_PRIVACY_URL` müssen gesetzt sein, sonst bleibt die Funktion aus.
-3. `tuckly.de/f/…` und `/i/…` prüfen: `site/worker.ts` reicht sie über die Dienst-Bindung `API` an den Server weiter.
-4. `FRIENDS_ENABLED = "1"` und Server ausrollen.
+1. Vier GitHub-Secrets anlegen: `GOOGLE_SERVICES_JSON` (Datei `google-services.json` der Android-App `de.tuckly.app` in Firebase), `FCM_SERVICE_ACCOUNT_JSON`
+   (Firebase → Projekteinstellungen → Dienstkonten → neuer privater Schlüssel), `APNS_KEY_P8` und `APNS_KEY_ID` (Apple Developer → Keys → Apple Push
+   Notifications service, Sandbox & Production). Nie ins Repo.
+2. Workflow „Push: Schlüssel hinterlegen“ starten: prüft sie und legt sie bei Expo ab (`tools/push/setup.mjs`).
+3. In `app.json` beim Plugin `expo-notifications` `enableRemoteNotifications` auf `true`. Das ändert den Fingerabdruck beider Plattformen, `store-auto.yml`
+   baut und verteilt neue Fassungen. Erst nach Schritt 1 mergen, sonst entsteht eine Android-Fassung ohne Firebase. Die Version bleibt gleich
+   (kein neues natives Modul); ältere Fassungen bekommen einfach keine Push-Adresse.
+4. Sind die Fassungen bei den Testern: `PUSH_ENABLED = "1"`.
 
 ## Meldungen prüfen (innerhalb von 24 Stunden)
 

@@ -299,7 +299,7 @@ shop and its affiliate network process data under their own responsibility (e.g.
 notices apply. The network only tells us that a commission was earned and how much, not who bought. "Try on for real" uses the shop try-on with
 the product image. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in funding the app).
 
-### 3.22 Friends, groups and outfit questions (only once enabled)
+### 3.22 Friends, groups and outfit questions
 
 You can send outfits to friends, to groups or by link and get a short reply ("Ask friends"). We process: the **name** you choose for this and
 when you accepted the sharing rules; **who you are connected with**, open requests, groups (name and members) and whom you blocked (we never

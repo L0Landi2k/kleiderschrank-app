@@ -98,7 +98,7 @@ by law; you can appeal by email. Out-of-court dispute settlement under Art. 21 D
 Anyone with a poll link can view and vote. Polls end after 7 days; images and votes are then deleted. Referral bonuses (extra try-ons)
 follow the conditions shown in the app, have no cash value and cannot be paid out.
 
-### 10a. Friends, groups and outfit questions (only once enabled)
+### 10a. Friends, groups and outfit questions
 
 (1) You can send outfits to connected people, groups or by link. Anyone with a link can view the outfit and reply. Questions end after 7 days;
 images and replies are then deleted.

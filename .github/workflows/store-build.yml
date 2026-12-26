@@ -70,6 +70,7 @@ jobs:
           V_SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           V_SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
           S_SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          F_GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           set_env() {
             [ -n "$2" ] || { echo "– $1 nicht gesetzt, übersprungen"; return 0; }
@@ -80,6 +81,12 @@ jobs:
             v="V_$n"; set_env "$n" "${!v}" plaintext
           done
           set_env SENTRY_AUTH_TOKEN "$S_SENTRY_AUTH_TOKEN" secret
+          # Firebase-Datei für Mitteilungen auf Android: app.config.js liest den Pfad aus GOOGLE_SERVICES_JSON.
+          if [ -n "$F_GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$F_GOOGLE_SERVICES_JSON" > "$RUNNER_TEMP/google-services.json"
+            npx --yes eas-cli@latest env:create --environment production --name GOOGLE_SERVICES_JSON --type file --value "$RUNNER_TEMP/google-services.json" --visibility secret --force --non-interactive >/dev/null
+            echo "✓ GOOGLE_SERVICES_JSON"
+          fi
 
       - name: Play-Zugang für das Einreichen
         if: inputs.submit && inputs.platform != 'ios'

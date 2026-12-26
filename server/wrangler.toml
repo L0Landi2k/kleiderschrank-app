@@ -58,9 +58,9 @@ APP_URL = ""
 # Impressum/Datenschutz auf öffentlichen Seiten. Pflicht: Fehlt eines, bleiben Abstimmungen aus (Status „aus“, /p/* = 503 „noch nicht verfügbar“).
 LEGAL_IMPRINT_URL = "https://tuckly.de/impressum"
 LEGAL_PRIVACY_URL = "https://tuckly.de/datenschutz"
-# Freunde, Gruppen und Outfit-Fragen (src/friends.ts, docs/freunde.md): aus bis zur nächsten Store-Version ("1" = an).
+# Freunde, Gruppen und Outfit-Fragen (src/friends.ts, docs/freunde.md): "1" = an, "0" = aus.
 # Tester: Konto-IDs kommagetrennt. Seiten ohne App laufen über tuckly.de/f/… und /i/… (site/worker.ts reicht sie weiter).
-FRIENDS_ENABLED = "0"
+FRIENDS_ENABLED = "1"
 FRIENDS_TESTERS = ""
 FRIENDS_PUBLIC_URL = "https://tuckly.de"
 # Push-Nachrichten dazu (src/push.ts): erst "1", wenn Store-Build und Schlüssel von Apple/Google bei Expo hinterlegt sind.
