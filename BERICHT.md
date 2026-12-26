@@ -1,4 +1,4 @@
-# Tuckly Kennzahlen (2026-12-25 11:31 UTC)
+# Tuckly Kennzahlen (2026-12-26 10:59 UTC)
 
 ## ✅ Alles im Rahmen
 
@@ -52,6 +52,7 @@ Nicht mitgezählt: 34 Test- und Altkonten (KI-Kosten bisher 17,95 €) und Testk
 
 | Tag | gesamt | kostenlos | Probe | zahlend |
 |---|---:|---:|---:|---:|
+| 2026-12-26 | 0 | 0 | 0 | 0 |
 | 2026-12-25 | 0 | 0 | 0 | 0 |
 | 2026-12-24 | 0 | 0 | 0 | 0 |
 | 2026-12-23 | 0 | 0 | 0 | 0 |
@@ -65,6 +66,5 @@ Nicht mitgezählt: 34 Test- und Altkonten (KI-Kosten bisher 17,95 €) und Testk
 | 2026-12-15 | 0 | 0 | 0 | 0 |
 | 2026-12-14 | 0 | 0 | 0 | 0 |
 | 2026-12-13 | 0 | 0 | 0 | 0 |
-| 2026-12-12 | 0 | 0 | 0 | 0 |
 
 _Anonym gezählt auf dem eigenen Server (keine Werbe-Tracker). Schwellen: src/domain/metrics.ts._
