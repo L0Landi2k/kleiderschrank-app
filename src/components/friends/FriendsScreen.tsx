@@ -13,6 +13,7 @@ import { leftText, namesText, openForMe, tally, type Ask, type Friend, type Frie
 import { t, tp } from '@/i18n';
 import { useChildren, useFamilyInfo } from '@/services/family';
 import { answerRequest, dropOutbox, errorText, joinGroup, leaveGroup, refreshFriends, removeFriend, blockPerson, unblockPerson, useFreshFriends } from '@/services/friends';
+import { useTrackSeen } from '@/services/metrics';
 import { useHousehold, useHouseholdAvailable } from '@/services/household';
 import { useFriendsStore, type OutboxAsk } from '@/store/friends';
 import { useWardrobe } from '@/store/wardrobe';
@@ -38,6 +39,7 @@ export function FriendsScreen() {
     if (params.tab === 'people') setTab('people');
   }, [params.tab]);
   const { gate, sheet } = useNameGate();
+  useTrackSeen('friends_open', undefined, o.enabled);
 
   if (!o.enabled) {
     return (

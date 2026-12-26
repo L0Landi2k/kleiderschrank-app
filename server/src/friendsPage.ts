@@ -30,7 +30,7 @@ const HEADERS: Record<string, string> = {
 };
 
 const STYLE = `
-:root{--bg:#F6F5F2;--card:#fff;--soft:#F1EFEA;--text:#141414;--muted:#6B6A66;--border:#DDDAD3;--love:#B4473F;--lovebg:#F8E6E2;--ok:#2F6B4A;--okbg:#E5EEE6;--tone:#EFE9F0}
+:root{--bg:#F6F5F2;--card:#fff;--soft:#F1EFEA;--text:#141414;--muted:#6B6A66;--border:#DDDAD3;--love:#B4473F;--lovebg:#F8E6E2;--ok:#2F6B4A;--okbg:#E5EEE6;--tone:#F4EDDF}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--card);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -39,7 +39,7 @@ h1,h2{font-family:"DM Serif Display","Iowan Old Style","Palatino Linotype",Palat
 h1{font-size:28px}h2{font-size:22px}
 .who{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .who b{display:block;font-weight:600}.who span span{color:var(--muted);font-size:14px}
-.av{width:44px;height:44px;border-radius:50%;background:#E6DDEB;color:#5B3F73;display:flex;align-items:center;justify-content:center;font:20px/1 "DM Serif Display",Palatino,Georgia,serif;flex:none}
+.av{width:44px;height:44px;border-radius:50%;background:#F1E2D7;color:#7C4D3A;display:flex;align-items:center;justify-content:center;font:20px/1 "DM Serif Display",Palatino,Georgia,serif;flex:none}
 .av.big{width:84px;height:84px;font-size:38px;margin:0 auto 22px}
 .look{position:relative;background:var(--tone);border-radius:18px;margin:16px 0;overflow:hidden}
 .look>div{position:relative;margin:0 auto}
@@ -51,6 +51,7 @@ input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
 .opt span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;border-radius:16px;background:var(--soft);font-weight:600;font-size:15px;border:2px solid transparent;text-align:center;padding:8px}
 .opt svg{width:26px;height:26px}
 .opt input:checked+span{border-color:var(--text)}
+.opt.love svg{color:var(--love)}
 .opt.love input:checked+span{background:var(--lovebg);color:var(--love);border-color:var(--love)}
 .pick .look{margin:0}.pick .cap{display:flex;align-items:center;justify-content:center;min-height:40px;font-weight:600}
 .pick input:checked~.look{box-shadow:0 0 0 2px var(--text)}
@@ -183,8 +184,9 @@ async function askPage(request: Request, env: Env, linkId: string): Promise<Resp
     });
   }
 
-  const days = Math.floor((row.expires_at - Date.now()) / 86_400_000);
-  const checked = mine?.answer ?? (options.length > 1 ? null : { kind: 'heart' });
+  const left = (row.expires_at - Date.now()) / 86_400_000;
+  const days = left >= 1 ? Math.round(left) : 0;
+  const checked = mine?.answer ?? null;
   const choice =
     options.length > 1
       ? `<div class="two">${options
@@ -193,7 +195,7 @@ async function askPage(request: Request, env: Env, linkId: string): Promise<Resp
               `<label class="pick"><input type="radio" name="option" value="${i}" required${mine?.answer.kind === 'pick' && mine.answer.option === i ? ' checked' : ''}>${look(row, o, altOf(o, lang), 300)}<span class="cap">${OPTION_LETTERS[i]}</span></label>`,
           )
           .join('')}</div><input type="hidden" name="kind" value="pick">`
-      : `${look(row, options[0], altOf(options[0], lang), 340)}<div class="two"><label class="opt love"><input type="radio" name="kind" value="heart"${checked?.kind === 'heart' ? ' checked' : ''}><span>${HEART}${esc(x.like)}</span></label><label class="opt"><input type="radio" name="kind" value="change"${checked?.kind === 'change' ? ' checked' : ''}><span>${BULB}${esc(x.change)}</span></label></div>`;
+      : `${look(row, options[0], altOf(options[0], lang), 340)}<div class="two"><label class="opt love"><input type="radio" name="kind" value="heart" required${checked?.kind === 'heart' ? ' checked' : ''}><span>${HEART}${esc(x.like)}</span></label><label class="opt"><input type="radio" name="kind" value="change"${checked?.kind === 'change' ? ' checked' : ''}><span>${BULB}${esc(x.change)}</span></label></div>`;
   const title = x.asks.replace('{name}', () => name);
   return page(env, lang, {
     title,

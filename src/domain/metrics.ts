@@ -42,6 +42,7 @@ export const APP_EVENTS = [
   'invite_share',
   'backup_on',
   // Freunde
+  'friends_open',
   'friend_added',
   'ask_sent',
   'ask_answered',
