@@ -30,25 +30,26 @@ interface QuizLook {
   label: string;
   /** Stil-Wörter (Kennungen aus `styleWords.ts`), das erste zählt doppelt. Leer = reine Farbfrage. */
   words: string[];
+  /** Nur bei Farbfragen: dort ist der Schnitt auf beiden Bildern gleich, bei Stilfragen sind es die Farben. */
   colors: ColorName[];
   /** −1 lässig, 0 neutral, 1 schick. */
   dress: -1 | 0 | 1;
 }
 
 export const QUIZ_LOOKS: Record<LookId, QuizLook> = {
-  klassisch: { label: styleLabel('klassisch'), words: ['klassisch', 'business'], colors: ['navy', 'beige'], dress: 1 },
-  streetwear: { label: styleLabel('streetwear'), words: ['streetwear', 'lässig'], colors: ['grey', 'black'], dress: -1 },
-  minimalistisch: { label: styleLabel('minimalistisch'), words: ['minimalistisch', 'klassisch'], colors: ['black', 'grey'], dress: 0 },
-  romantisch: { label: styleLabel('romantisch'), words: ['romantisch', 'boho'], colors: ['rose', 'cream'], dress: 0 },
-  vintage: { label: styleLabel('vintage'), words: ['vintage', 'lässig'], colors: ['mustard', 'brown'], dress: -1 },
-  lässig: { label: styleLabel('lässig'), words: ['lässig'], colors: ['denim', 'white'], dress: -1 },
-  elegant: { label: styleLabel('elegant'), words: ['elegant', 'klassisch'], colors: ['burgundy', 'black'], dress: 1 },
-  sportlich: { label: styleLabel('sportlich'), words: ['sportlich', 'lässig'], colors: ['green', 'black'], dress: -1 },
-  business: { label: styleLabel('business'), words: ['business', 'elegant'], colors: ['grey', 'lightblue'], dress: 1 },
-  boho: { label: styleLabel('boho'), words: ['boho', 'lässig'], colors: ['cream', 'brown'], dress: -1 },
-  edgy: { label: styleLabel('edgy'), words: ['edgy', 'streetwear'], colors: ['black', 'grey'], dress: -1 },
-  preppy: { label: styleLabel('preppy'), words: ['preppy', 'klassisch'], colors: ['navy', 'white'], dress: 1 },
-  robust: { label: t('Robust'), words: ['lässig', 'vintage'], colors: ['red', 'denim'], dress: -1 },
+  klassisch: { label: styleLabel('klassisch'), words: ['klassisch', 'business'], colors: [], dress: 1 },
+  streetwear: { label: styleLabel('streetwear'), words: ['streetwear', 'lässig'], colors: [], dress: -1 },
+  minimalistisch: { label: styleLabel('minimalistisch'), words: ['minimalistisch', 'klassisch'], colors: [], dress: 0 },
+  romantisch: { label: styleLabel('romantisch'), words: ['romantisch', 'boho'], colors: [], dress: 0 },
+  vintage: { label: styleLabel('vintage'), words: ['vintage', 'lässig'], colors: [], dress: -1 },
+  lässig: { label: styleLabel('lässig'), words: ['lässig'], colors: [], dress: -1 },
+  elegant: { label: styleLabel('elegant'), words: ['elegant', 'klassisch'], colors: [], dress: 1 },
+  sportlich: { label: styleLabel('sportlich'), words: ['sportlich', 'lässig'], colors: [], dress: -1 },
+  business: { label: styleLabel('business'), words: ['business', 'elegant'], colors: [], dress: 1 },
+  boho: { label: styleLabel('boho'), words: ['boho', 'lässig'], colors: [], dress: -1 },
+  edgy: { label: styleLabel('edgy'), words: ['edgy', 'streetwear'], colors: [], dress: -1 },
+  preppy: { label: styleLabel('preppy'), words: ['preppy', 'klassisch'], colors: [], dress: 1 },
+  robust: { label: t('Robust'), words: ['lässig', 'vintage'], colors: [], dress: -1 },
   warm: { label: t('Warme Erdtöne'), words: [], colors: ['camel', 'brown', 'cream'], dress: 0 },
   cool: { label: t('Kühle Blautöne'), words: [], colors: ['navy', 'lightblue', 'grey'], dress: 0 },
   mono: { label: t('Schwarz und Weiß'), words: [], colors: ['black', 'white'], dress: 0 },
@@ -120,8 +121,7 @@ export function readPicks(rounds: readonly { pair: QuizPair }[], picks: readonly
     }
     const look = QUIZ_LOOKS[pick];
     look.words.forEach((w, k) => words.set(w, (words.get(w) ?? 0) + (k === 0 ? 2 : 1)));
-    // Reine Farbfragen sagen über Farben mehr als ein Outfit, das wegen des Schnitts gefällt.
-    for (const c of look.colors) colors.set(c, (colors.get(c) ?? 0) + (look.words.length ? 1 : 2));
+    for (const c of look.colors) colors.set(c, (colors.get(c) ?? 0) + 1);
     if (look.words.length) dress.push(look.dress);
   });
   const mean = dress.length ? dress.reduce((a, b) => a + b, 0) / dress.length : 0;

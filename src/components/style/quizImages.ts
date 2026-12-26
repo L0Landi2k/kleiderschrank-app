@@ -1,6 +1,6 @@
 import type { LookId, QuizSet } from '@/domain/styleQuiz';
 
-/** Bilder des Stil-Quiz (KI-erzeugt, markenfrei, 4:5; keine Produkte eines Shops). */
+/** Bilder des Stil-Quiz (KI-erzeugt, markenfrei, 9:16; keine Produkte eines Shops). */
 const IMAGES: Record<QuizSet, Partial<Record<LookId, number>>> = {
   women: {
     klassisch: require('../../../assets/quiz/women-klassisch.webp'),
@@ -40,6 +40,6 @@ const IMAGES: Record<QuizSet, Partial<Record<LookId, number>>> = {
   },
 };
 
-export const QUIZ_IMAGE_ASPECT = 4 / 5;
+export const QUIZ_IMAGE_ASPECT = 9 / 16;
 
 export const quizImage = (set: QuizSet, id: LookId): number | undefined => IMAGES[set][id];

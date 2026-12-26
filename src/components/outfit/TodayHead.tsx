@@ -109,7 +109,7 @@ function StreakField({ streak }: { streak: Streak }) {
   const title = active ? tp(streak.current, '1 Tag in Folge', '{count} Tage in Folge') : t('Starte deine Serie');
   return (
     <Field testID="today-streak" icon={active ? 'flame' : 'flame-outline'} label={t('{title}. {message} Planer öffnen.', { title, message: streakMessage(streak) })} onPress={() => router.navigate('/(tabs)/planner' as never)} grow={!active}>
-      {active ? tp(streak.current, '1 Tag', '{count} Tage') : t('Serie starten')}
+      {active ? tp(streak.current, '1 Tag Serie', '{count} Tage Serie') : t('Serie starten')}
     </Field>
   );
 }

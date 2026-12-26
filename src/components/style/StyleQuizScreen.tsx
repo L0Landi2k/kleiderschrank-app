@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   lookFrame: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.tile },
   lookOn: { borderColor: colors.text },
   footerNote: { marginTop: spacing.sm },
-  lookImage: { width: '100%', aspectRatio: QUIZ_IMAGE_ASPECT, marginVertical: spacing.lg },
+  lookImage: { width: '100%', aspectRatio: QUIZ_IMAGE_ASPECT },
   lookCheck: {
     position: 'absolute',
     top: spacing.sm,

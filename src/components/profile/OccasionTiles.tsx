@@ -10,8 +10,6 @@ import { t } from '@/i18n';
 import { useOccasions } from '@/store/wardrobe';
 import { colors, iconSize, opacity, radius, spacing, tones } from '@/theme';
 
-const TILE = 104;
-
 const newOccasion = () => router.push('/occasion/new' as never);
 
 /** Eigene Anlässe öffnen den Editor, eingebaute zeigen gleich passende Outfits auf „Heute“. */
@@ -45,8 +43,8 @@ export function OccasionTiles() {
 function Tile({ icon, label, hint, dashed, testID, onPress }: { icon: IconName; label: string; hint?: string; dashed?: boolean; testID: string; onPress: () => void }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={hint ?? label} onPress={onPress} style={({ pressed }) => [styles.tile, dashed && styles.dashed, pressed && { opacity: opacity.pressed }]}>
-      <Ionicons name={icon} size={iconSize.md} color={dashed ? colors.text : tones.style.mid} />
-      <Txt variant="small" numberOfLines={2} style={styles.label}>
+      <Ionicons name={icon} size={iconSize.sm} color={dashed ? colors.text : tones.style.mid} />
+      <Txt variant="small" numberOfLines={1} style={styles.label}>
         {label}
       </Txt>
     </Pressable>
@@ -58,7 +56,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
   all: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   row: { gap: spacing.sm, paddingHorizontal: spacing.lg },
-  tile: { width: TILE, minHeight: 92, borderRadius: radius.lg, padding: spacing.md, justifyContent: 'space-between', gap: spacing.sm, backgroundColor: colors.bg },
+  tile: { minHeight: 48, borderRadius: radius.pill, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.bg },
   dashed: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong },
   label: { fontWeight: '600' },
 });

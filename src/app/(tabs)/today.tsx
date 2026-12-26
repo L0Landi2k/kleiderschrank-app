@@ -131,6 +131,8 @@ export default function TodayScreen() {
     if (running) void checkTripForecast(running);
   });
   const scrollRef = useRef<ScrollViewInstance>(null);
+  /** Obere Kante jeder Karte, für „nächster Vorschlag“. */
+  const cardTop = useRef<number[]>([]);
   // Neuer Outfit-Vorschlag vom Partner: geht Reise, Rückblick und Serie vor (persönlich und selten).
   const household = useHousehold();
   const partnerNews = useHouseholdStore((s) => s.incoming.filter((x) => x.status === 'new').length);
@@ -438,9 +440,14 @@ export default function TodayScreen() {
           />
         ) : (
           visible.map((s, i) => (
-            <SuggestionCard
+            <View
               key={s.key}
+              onLayout={(e) => {
+                cardTop.current[i] = e.nativeEvent.layout.y;
+              }}>
+            <SuggestionCard
               index={i}
+              onNext={i + 1 < visible.length ? () => scrollRef.current?.scrollTo({ y: cardTop.current[i + 1] ?? 0, animated: true }) : undefined}
               total={visible.length}
               onNew={i === 0 && moreSuggestions ? reshuffle : undefined}
               suggestion={s}
@@ -471,6 +478,7 @@ export default function TodayScreen() {
               onStudio={() => openStudio(s)}
               onShare={() => setShareFor(s)}
             />
+            </View>
           ))
         )}
         <View style={styles.footer}>

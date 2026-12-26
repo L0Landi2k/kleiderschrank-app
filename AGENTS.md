@@ -86,9 +86,10 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   im Reiter-Layout; einmal, `profile.tourSeen`, erneut über Profil → „Kurze Tour ansehen“). Hooks nie hinter einen frühen Rücksprung setzen.
 - „Heute“: Kopf-Karte `TodayHead` (Tag, Wetter bzw. „Ort festlegen“, Serie oder abends „Heute | Morgen“, Stylistin), Anlässe, dann höchstens eine Karte
   (Reise > Rückblick > einmalige Angebote bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit ohne Scrollen sichtbar bleibt. Outfit-Karte: Collage in
-  voller Breite mit Knopf „Anprobieren“, solange es nichts Angezogenes gibt (`useTryOnIdle`), sonst geteilt; Prozent-Marke öffnet „Warum dieser Vorschlag?“.
+  voller Breite mit Knopf „Anprobieren“, solange es nichts Angezogenes gibt (`useTryOnIdle`), sonst geteilt; Prozent-Marke öffnet „Warum dieser Vorschlag?“. Unter dem Outfit
+  nur Heute tragen, Daumen, Merken und „Mehr Optionen“ (morgen, Studio, teilen, neue Vorschläge); unten rechts im Bild bleibt Platz für „Freunde fragen“.
 - Stil-Lernen (`StylePrefs`, `applyFeedback` in `outfitEngine.ts`): Signale = Daumen, Getragen (jeder Weg über `logWear`, mit Temperatur),
-  gespeicherte Outfits, „Weniger davon“ (`lessOf`), Stil-Quiz (acht Bildpaare, `src/domain/styleQuiz.ts` → `readPicks`, Bilder `assets/quiz/` KI-erzeugt;
+  gespeicherte Outfits, „Weniger davon“ (`lessOf`), Stil-Quiz (acht Bildpaare, `src/domain/styleQuiz.ts` → `readPicks`, Bilder `assets/quiz/` KI-erzeugt: Stilfragen mit gleichen Farben, Farbfragen mit gleichem Schnitt;
   Startwerte `seedFromQuiz`, Wiederholen ersetzt sie).
   Gelernt: Teil, Farbpaar, Einzelfarbe, Stil-Tag, je Anlass Teil + Formalität, je Teil Wohlfühl-Temperatur; Halbwertszeit 120 Tage.
   Löschen eines Trage-Eintrags/Outfits nimmt das Gelernte zurück (`ref`). Stil-Wörter in `styleWords.ts` (= bevorzugte KI-Tags).
