@@ -182,7 +182,7 @@ export function useOutfitCut(base: StudioBase, model: ModelCut | null | undefine
 }
 
 /** Anprobe-Foto ohne Hintergrund: `undefined` = wird gerechnet, `null` = nicht möglich (Foto im Ganzen zeigen). */
-export function usePhotoCut(uri: string | undefined, model: ModelCut | null | undefined): string | null | undefined {
+export function usePhotoCut(uri: string | undefined, model: ModelCut | null | undefined, aspect: number): string | null | undefined {
   const image = useStage((s) => (uri ? s.photos[uri] : undefined));
   const needed = !!uri && !!model && !image;
   useEffect(() => {
@@ -191,7 +191,7 @@ export function usePhotoCut(uri: string | undefined, model: ModelCut | null | un
     once(
       `photo|${uri}`,
       async () => {
-        const result = await cutPerson(await dataUri(uri), await sourceUri(model.source));
+        const result = await cutPerson(await dataUri(uri), { aspect, box: model.box });
         set(result.reliable ? result.png : 'failed');
       },
       () => set('failed'),
