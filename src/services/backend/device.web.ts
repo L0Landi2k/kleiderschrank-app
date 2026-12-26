@@ -18,3 +18,8 @@ export async function deviceId(): Promise<string | null> {
     return null;
   }
 }
+
+/** Im Web gibt es keine Store-Fassung. */
+export function nativeBuild(): string | null {
+  return null;
+}
