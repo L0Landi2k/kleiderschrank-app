@@ -8,11 +8,12 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { openTab } from '@/components/nav';
 import { Button, ColorDot, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO, FIT_LABEL, formatPrice, isoDate, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
+import { laundryOn } from '@/domain/laundry';
 import { safeSourceUrl } from '@/domain/mailImport';
 import { bagSizeOf } from '@/domain/outfitEngine';
 import { matchesOccasion } from '@/domain/occasions';
 import { sourceHost } from '@/domain/resale';
-import { idleDays, idleText } from '@/domain/rotation';
+import { addDays, idleDays, idleText } from '@/domain/rotation';
 import { SEASONS, type Garment } from '@/domain/types';
 import { locale, t } from '@/i18n';
 import { saveBackSide, type GarmentFields } from '@/services/garmentPipeline';
@@ -37,6 +38,11 @@ function formatDate(iso: string | undefined, short = false): string {
     : d.toLocaleDateString(locale(), { day: 'numeric', month: short ? 'short' : 'long', year: 'numeric' });
 }
 
+/** „Fr., 1. Januar“ */
+export function formatDay(iso: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long' });
+}
+
 /** „Ganzjährig“ oder die Jahreszeiten in fester Reihenfolge. */
 function seasonText(seasons: Garment['seasons']): string {
   if (SEASONS.every((s) => seasons.includes(s))) return t('Ganzjährig');
@@ -58,6 +64,8 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const [face, setFace] = useState<Face>('front');
   const occasions = useOccasions();
   const staleDays = useReminders((s) => s.staleDays);
+  const laundryDays = useWardrobe((s) => s.profile.laundryDays);
+  const wearLog = useWardrobe((s) => s.wearLog);
 
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -142,6 +150,8 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const restore = () => useWardrobe.getState().restoreGarment(garment.id);
   const idle = idleDays(garment, isoDate());
   const stale = !archived && idle >= staleDays;
+  // Stand für morgen: Was heute an war, kommt danach in die Wäsche.
+  const laundry = archived ? undefined : laundryOn([garment], wearLog, addDays(isoDate(), 1), laundryDays).get(garment.id);
   const fitting = occasions.filter((o) => matchesOccasion(garment, o));
 
   const shopUrl = safeSourceUrl(garment.sourceUrl);
@@ -176,6 +186,16 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
                   onPress={() => useWardrobe.getState().setStored([garment.id], undefined)}
                 />
               }
+            />
+          </View>
+        ) : null}
+        {laundry ? (
+          <View testID="laundry-notice" style={styles.reviewNotice}>
+            <Notice
+              tone="info"
+              icon="water-outline"
+              text={t('In der Wäsche. Wieder da ab {date}.', { date: formatDay(laundry.backOn) })}
+              action={<TextLink testID="laundry-clean" label={t('Ist wieder sauber')} onPress={() => useWardrobe.getState().markClean([garment.id])} />}
             />
           </View>
         ) : null}
@@ -395,6 +415,9 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
 
         <View style={styles.quiet}>
           <QuietAction testID="garment-edit" icon="create-outline" label={t('Bearbeiten')} onPress={() => setEditing(fieldsOf(garment))} />
+          {archived || laundry || ['shoes', 'bags', 'jewelry'].includes(garment.category) ? null : (
+            <QuietAction testID="garment-laundry" icon="water-outline" label={t('In die Wäsche')} onPress={() => useWardrobe.getState().markLaundry([garment.id])} />
+          )}
           {archived ? null : <QuietAction testID="garment-archive" icon="archive-outline" label={t('Aussortieren')} onPress={archive} />}
           <QuietAction
             testID="garment-delete"
@@ -490,7 +513,7 @@ function QuietAction({
       onPress={onPress}
       style={({ pressed }) => [styles.quietAction, pressed && { backgroundColor: colors.surface }]}>
       <Ionicons name={icon} size={17} color={color} />
-      <Txt variant="small" style={[styles.quietText, { color }]} numberOfLines={1}>
+      <Txt variant="small" center style={[styles.quietText, { color }]} numberOfLines={2}>
         {label}
       </Txt>
     </Pressable>
@@ -560,14 +583,13 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
+  // Symbol über dem Text: so passen auch vier Aktionen nebeneinander.
   quietAction: {
     flex: 1,
-    minHeight: sizes.icon,
-    flexDirection: 'row',
+    minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs + 2,
-    paddingHorizontal: spacing.xs,
+    gap: spacing.xs,
     borderRadius: radius.sm,
   },
   quietText: { fontWeight: '600' },

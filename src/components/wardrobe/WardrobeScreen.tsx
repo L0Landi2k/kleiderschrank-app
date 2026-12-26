@@ -9,7 +9,9 @@ import { Button, EmptyState, IconButton, Notice, Screen, TextLink, Txt } from '@
 import type { Garment } from '@/domain/types';
 import { t, tp } from '@/i18n';
 import { isAiConfigured, useSettings } from '@/store/settings';
-import { staleGarments } from '@/domain/rotation';
+import { isoDate } from '@/domain/catalog';
+import { laundryOn } from '@/domain/laundry';
+import { addDays, staleGarments } from '@/domain/rotation';
 import { useReminders } from '@/store/reminders';
 import { useShopTryOns } from '@/services/shop/tryOn';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
@@ -42,6 +44,8 @@ export function WardrobeScreen() {
   const toggleFavorite = useWardrobe((s) => s.toggleFavorite);
   const apiKey = useSettings((s) => s.apiKey);
   const settingsLoaded = useSettings((s) => s.loaded);
+  const wearLog = useWardrobe((s) => s.wearLog);
+  const laundryDays = useWardrobe((s) => s.profile.laundryDays);
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const { width } = useWindowDimensions();
   const { filter, update, activeCount, reset } = useWardrobeFilter();
@@ -62,6 +66,8 @@ export function WardrobeScreen() {
 
   // Eingelagertes (Saisonwechsel) nur auf Wunsch; die Zeile unter dem Raster schaltet um.
   const storedCount = garments.filter((g) => g.storedAt).length;
+  // Stand für morgen, wie in der Wäsche-Liste und am Teil.
+  const laundry = laundryOn(garments, wearLog, addDays(isoDate(), 1), laundryDays);
   const visible = showStored ? garments : garments.filter((g) => !g.storedAt);
   const { items, counts } = applyFilter(visible, filter, customOccasions);
   // Shop-Anproben: Einstieg nur, wenn es welche gibt; Zahl = Merkliste.
@@ -196,6 +202,7 @@ export function WardrobeScreen() {
           <View style={{ width: itemWidth }}>
             <ProductCard
               garment={item}
+              inLaundry={laundry.has(item.id)}
               onPress={() => router.push(`/garment/${item.id}`)}
               onToggleFavorite={() => toggleFavorite(item.id)}
             />

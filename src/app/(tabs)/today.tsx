@@ -29,6 +29,7 @@ import { Button, Chip, EmptyState, Header, Notice, Screen, TextLink, Txt, type I
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { wearStreak } from '@/domain/habit';
+import { laundryOn, wornOrPlanned } from '@/domain/laundry';
 import { missingForOutfits, outfitKey, suggestOutfits } from '@/domain/outfitEngine';
 import { occasionLabel, resolveOccasion } from '@/domain/occasions';
 import { planFor, validPlanFor } from '@/domain/planning';
@@ -168,12 +169,17 @@ export default function TodayScreen() {
   // Eingelagertes (Saisonwechsel) bleibt draußen, außer es wurde ausdrücklich als Anker gewählt.
   const pool = forWardrobe(garments, wardrobeType).filter((g) => !g.storedAt || g.id === anchor?.id);
   const missing = missingForOutfits(pool);
+  // Gestern Getragenes ist in der Wäsche; was sie heute anzieht, fehlt erst in der Ansicht „Morgen“.
+  const laundryDays = useWardrobe((s) => s.profile.laundryDays);
+  const laundry = laundryOn(pool, wornOrPlanned(wearLog, planned, today), target, laundryDays);
+  const laundryTomorrow = laundryOn(pool, wearLog, tomorrow, laundryDays);
+  const markLaundry = useWardrobe((s) => s.markLaundry);
   // Neu berechnen nur bei Anlass-/Seed-Wechsel oder geändertem Bestand – nicht nach
   // jeder Bewertung, damit Karten nicht unter dem Finger umsortiert werden.
   const stale = staleGarments(pool, { today, staleDays, lastSuggested });
   const ruleSig = rule.custom ? JSON.stringify(rule) : rule.id;
   const weatherSig = advice ? `${advice.season}/${advice.outer}/${advice.rain ? 1 : 0}` : '';
-  const sig = `${view}|${ruleSig}|${seed}|${wardrobeType ?? ''}|${anchor?.id ?? ''}|${weatherSig}|${pool.map((g) => g.id).join(',')}`;
+  const sig = `${view}|${ruleSig}|${seed}|${wardrobeType ?? ''}|${anchor?.id ?? ''}|${weatherSig}|${target}|${[...laundry.keys()].join(',')}|${pool.map((g) => g.id).join(',')}`;
   if (hydrated && !missing && batch.sig !== sig) {
     const base = {
       occasion: rule,
@@ -183,6 +189,7 @@ export default function TodayScreen() {
       // Damen und Individuell: Tasche gehört zum Outfit. Herren: nur, wenn sie zum Anlass getaggt ist.
       bagMode: wardrobeType === 'men' ? ('optional' as const) : ('preferred' as const),
       lastSuggested,
+      unavailableIds: new Set(laundry.keys()),
       rescueIds: anchor ? [] : stale.slice(0, 12).map((s) => s.garment.id),
       weather: advice && { season: advice.season, outer: advice.outer, rain: advice.rain, temp: feltTemp },
     };
@@ -458,6 +465,12 @@ export default function TodayScreen() {
               onLike={() => like(s)}
               onToggleDislike={() => setDislikeOpen((k) => (k === s.key ? null : s.key))}
               onDislike={(r) => dislike(s, r)}
+              washNext={s.garmentIds.flatMap((id) => (laundryTomorrow.has(id) && !laundry.has(id) ? [{ id, wears: laundryTomorrow.get(id)!.wears }] : []))}
+              laundry={s.garmentIds.filter((id) => laundry.has(id))}
+              onLaundry={(g) => {
+                markLaundry([g.id]);
+                setDislikeOpen(null);
+              }}
               onWorn={() => wear(s)}
               onSave={() => toggleSave(s)}
               onPlan={() => togglePlan(s)}
@@ -476,6 +489,16 @@ export default function TodayScreen() {
               onTaster={moreTaster.state === 'available' && allVisible.length > 1 ? moreTaster.start : undefined}
             />
           )}
+          {laundry.size ? (
+            <View style={styles.laundryLink}>
+              <TextLink
+                testID="open-laundry"
+                label={tp(laundry.size, '{count} Teil ist gerade in der Wäsche', '{count} Teile sind gerade in der Wäsche')}
+                color={colors.textMuted}
+                onPress={() => router.push('/shelf?tab=laundry' as never)}
+              />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
     );
@@ -539,6 +562,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   footer: { paddingHorizontal: spacing.lg },
+  laundryLink: { alignItems: 'center', paddingTop: spacing.md },
   status: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   planned: { marginHorizontal: spacing.lg, marginTop: spacing.lg },
   chatEntry: { marginHorizontal: spacing.lg, marginTop: spacing.md },

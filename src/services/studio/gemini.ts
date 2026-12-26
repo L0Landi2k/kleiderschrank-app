@@ -92,6 +92,7 @@ async function callImageModel(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120_000);
   let res: Response;
+  let text = '';
   const body = JSON.stringify({
     contents: [{ parts }],
     generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio } },
@@ -104,17 +105,19 @@ async function callImageModel(
       headers: { ...headers, 'content-type': 'application/json' },
       body,
     });
+    if (res.ok) text = await res.text();
   } catch {
     if (!controller.signal.aborted) recordOffline();
     throw new StudioError(
-      controller.signal.aborted ? t('Das Erzeugen hat zu lange gedauert. Bitte erneut versuchen.') : t('Keine Verbindung zu Google. Bitte Internet prüfen.'),
+      controller.signal.aborted ? t('Das Erzeugen hat zu lange gedauert. Bitte erneut versuchen.') : t('Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut.'),
+      undefined,
+      controller.signal.aborted ? 'timeout' : 'lost',
     );
   } finally {
     clearTimeout(timer);
   }
   if (!res.ok) throw await toError(res);
   type Part = { inlineData?: { mimeType: string; data: string }; inline_data?: { mime_type: string; data: string } };
-  const text = await res.text();
   // Verbindungsanzeige: Gesamtdauer gegen die Rechenzeit beim Bilddienst (meldet der eigene Server).
   const upstream = Number(res.headers.get('x-ks-upstream-ms'));
   recordCallTiming({ totalMs: Date.now() - started, upstreamMs: Number.isFinite(upstream) && upstream > 0 ? upstream : undefined, sentBytes: body.length });

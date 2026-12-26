@@ -1,6 +1,7 @@
 import { COLOR_INFO, isoDate, seasonOf } from './catalog';
 import { hexToHsl, pairKey } from './color';
 import { isExcluded, isMuted, matchesAnyTerm, matchesOccasion, resolveOccasion, type OccasionRule } from './occasions';
+import { byLikelyClean, wearsPerWash } from './laundry';
 import { styleLabel } from './styleWords';
 import { t } from '../i18n';
 import type {
@@ -57,6 +58,8 @@ export interface SuggestOptions {
   excludeKeys?: string[];
   /** Teil, das in jedem Vorschlag enthalten sein muss. */
   anchorGarmentId?: string;
+  /** Teile, die an dem Tag in der Wäsche sind (`laundryOn`): nur, wenn es sonst nicht reicht. Das Anker-Teil bleibt. */
+  unavailableIds?: ReadonlySet<string>;
   /** Startwert für reproduzierbare Variation. */
   seed?: number;
   /**
@@ -533,9 +536,8 @@ export function scoreOutfit(
   for (const g of items) {
     if (g.lastWornAt) {
       const d = daysBetween(g.lastWornAt, day);
-      const minor = isExtra(g) || g.category === 'shoes';
-      if (d <= 1) pts -= minor ? 2 : 14;
-      else if (d <= 3) pts -= minor ? 1 : 7;
+      if (d <= 1) pts -= repeatCost(g);
+      else if (d <= 3) pts -= repeatCost(g) / 2;
       else if (d >= 30 && CORE.includes(g.category)) {
         pts += 1.5;
         longUnworn = true;
@@ -774,8 +776,8 @@ function garmentPreScore(
   s -= distanceToRange(g.formality, range) * 2.5;
   if (g.lastWornAt) {
     const d = daysBetween(g.lastWornAt, today);
-    if (d <= 1) s -= 6;
-    else if (d <= 3) s -= 3;
+    if (d <= 1) s -= (repeatCost(g) * 3) / 7;
+    else if (d <= 3) s -= (repeatCost(g) * 3) / 14;
     else if (d >= 120) s += 1.5;
     else if (d >= 60) s += 1;
     else if (d >= 30) s += 0.5;
@@ -828,7 +830,50 @@ interface Candidate {
   rank: number;
 }
 
+/**
+ * Abzug, wenn ein Teil erst gestern an war: Hemd und Shirt voll, Jeans und Strick halb, alles ohne Wäsche
+ * (Schuhe, Tasche) kaum. Sakko und Mantel dürfen am nächsten Tag wieder dabei sein, aber nicht in jedem Vorschlag.
+ */
+function repeatCost(g: Garment): number {
+  const wears = wearsPerWash(g);
+  if (Number.isFinite(wears)) return wears === 1 ? 14 : 8;
+  return isExtra(g) || g.category === 'shoes' ? 2 : 7;
+}
+
+/** So viele Teile je Kategorie kommen notfalls aus der Wäsche, wenn für den Anlass sonst nichts da ist. */
+const LAUNDRY_RESCUE = 2;
+
+/**
+ * Bestand ohne Wäsche. Ist jedes zum Anlass passende Oberteil bzw. jede Hose in der Wäsche, bleiben die am
+ * längsten nicht getragenen dabei: lieber das Businesshemd, das wohl bald sauber ist, als ein Hoodie im Büro.
+ */
+function withoutLaundry(garments: Garment[], off: ReadonlySet<string>, opts: SuggestOptions): Garment[] {
+  const rule = toRule(opts.occasion, opts.customOccasions);
+  const season = opts.weather?.season ?? opts.season ?? seasonOf(parseIso(opts.today ?? isoDate()));
+  const fits = (g: Garment) =>
+    !g.archivedAt && matchesOccasion(g, rule) && !isExcluded(g, rule) && (!g.seasons.length || g.seasons.includes(season));
+  const back = new Set<string>(opts.anchorGarmentId ? [opts.anchorGarmentId] : []);
+  for (const cat of ['tops', 'bottoms'] as const) {
+    const fitting = garments.filter((g) => g.category === cat && fits(g));
+    if (fitting.some((g) => !off.has(g.id))) continue;
+    for (const g of [...fitting].sort(byLikelyClean).slice(0, LAUNDRY_RESCUE)) back.add(g.id);
+  }
+  return garments.filter((g) => !off.has(g.id) || back.has(g.id));
+}
+
 export function suggestOutfits(garments: Garment[], prefs: StylePrefs, opts: SuggestOptions): OutfitSuggestion[] {
+  const off = opts.unavailableIds;
+  if (!off?.size) return suggestForWeather(garments, prefs, opts);
+  const count = opts.count ?? 6;
+  const list = suggestForWeather(withoutLaundry(garments, off, opts), prefs, opts);
+  // Kleiner Schrank: lieber etwas aus der Wäsche zeigen (die Karte weist darauf hin) als fast nichts.
+  const enough = Math.min(count, 3);
+  if (list.length >= enough) return list;
+  const keys = new Set(list.map((s) => s.key));
+  return [...list, ...suggestForWeather(garments, prefs, opts).filter((s) => !keys.has(s.key))].slice(0, enough);
+}
+
+function suggestForWeather(garments: Garment[], prefs: StylePrefs, opts: SuggestOptions): OutfitSuggestion[] {
   const list = buildSuggestions(garments, prefs, opts);
   const count = opts.count ?? 6;
   if (!opts.weather || list.length >= count) return list;
@@ -1120,7 +1165,8 @@ function buildSuggestions(garments: Garment[], prefs: StylePrefs, opts: SuggestO
 }
 
 const DISPLAY_ORDER: Category[] = ['outerwear', 'tops', 'dresses', 'bottoms', 'shoes', 'bags', 'jewelry', 'accessories'];
-function sortForDisplay(items: Garment[]): Garment[] {
+/** Reihenfolge der Teile in der Anzeige (Jacke, Oberteil … Accessoire). */
+export function sortForDisplay(items: Garment[]): Garment[] {
   return [...items].sort((a, b) => DISPLAY_ORDER.indexOf(a.category) - DISPLAY_ORDER.indexOf(b.category));
 }
 

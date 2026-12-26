@@ -62,6 +62,10 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Kapsel aus der Outfit-Engine je Reisetag, Wetter am Ziel (Open-Meteo, bis 16 Tage, sonst Jahreszeit), Packliste mit Extras.
   Mehrere Orte (`Trip.stops`, `src/domain/tripStops.ts`): Wetter je Ort, am Wechseltag vorsichtige Mischung (`legs` für die Anzeige).
   „Für alle Fälle“ (`src/domain/tripReserve.ts`): möglicher Regen/Kälte, die die Kapsel nicht abdeckt → höchstens 2 begründete Reserve-Teile (`reserveIds`).
+  Koffer von Hand ändern (`src/domain/tripEdit.ts`, `src/components/trip/PieceSheet.tsx`): Teil tauschen (freie Wahl aus dem ganzen Schrank, ganze Reise oder
+  nur ein Tag), nicht mitnehmen, zusätzlich einpacken, an einem Tag tragen, Rückgängig. Eigene Wahl = `TripDay.pins`/`Trip.extraIds` und übersteht jede
+  Neuberechnung; Herausgenommenes = `excludedIds`. Mütze, Schal, Brille … (`src/domain/tripAccessories.ts`, `accessoryIds`) kommen nach Wetter und
+  Farbe aus dem Schrank dazu, nicht über die Outfit-Engine; nur was fehlt, steht auf der Checkliste.
   Reise teilen (`src/domain/tripShare.ts`, App **und** Server, ohne KI): Buchungslink/-text aus Booking.com, Airbnb & Co. über `/share`
   (`isTripShare` → Seite auf dem Gerät laden, Daten aus URL-Parametern/JSON-LD, Ort per Open-Meteo-Suche) → `/trip/new?prefill=<JSON>`
   (immer über `sanitizeTripPrefill`, Formular zum Bestätigen). Im Formular „Aus Buchung übernehmen“ (`TripImport`): Text/Link einfügen oder
@@ -192,7 +196,10 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.
   Studio-Rückansicht nur, wenn ein getragenes Teil ein Rückseitenfoto (`Garment.back`) hat; persönliches Modell von hinten gern mit Foto von hinten.
   Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (gesteckt = eigenes Bild). Studio: Oberteil-Ebene endet an der Bundlinie
-  (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Kombination.
+  (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Oberteil (bleibt beim Hosentausch).
+- Umziehen im Studio: Das Modell behält das bisherige Teil an, bis die neue Ebene da ist (`wornWhileFitting`, `studioStore.shown`), die Anprobe behält
+  das letzte Foto (`TryOnPanel` `lastUri`) und startet nach einem Tausch erst nach 1,2 s. Netz- und Dienstfehler (`isTemporary`) werden wiederholt und
+  halten die Warteschlange an, stehen aber nie als `fittedError` am Teil (sonst kostet jede Kombination ein Foto).
 - Marken (`src/domain/brands.ts`): Erkennung sucht Etikett/Pflegeetikett/Logo/Knöpfe und bekommt die Schrankmarken als Hinweis; unsichere
   Marke landet als `brandGuess` (Vorschlag), nicht als `brand`. Etikett-Foto (`src/services/labelScan.ts`) nur auf Wunsch, Art
   `garment-analysis` am selben Teil. Der feste Erkennungs-Prompt ist per `cache_control` zwischengespeichert.
@@ -220,6 +227,11 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   30 Tage) und aussortierte, unverkaufte Teile (`for_sale`, App meldet die Zahl beim Schrank-Abgleich); Marktplatz ab 5.000 an 7 Tagen in Folge
   + 1.000 Teile → Laufzeit-Schalter `rollout_state` + Nachricht (ohne Stripe-Secrets nur Nachricht). `ROLLOUT_AUTO = "0"` = nur melden,
   Stand/von Hand: `/v1/admin/rollout`. `marketEnabledFor` ist dadurch async.
+- Wäsche (`src/domain/laundry.ts`, ohne KI): Nach dem Tragen fehlt ein Teil 5 Tage (`profile.laundryDays`: 3/5/7) in Vorschlägen: Hemd, Shirt, Kleid, Sportsachen nach 1×, Strick und
+  Hosen nach 3×, Jeans nach 5×; Sakko, Mantel, Schuhe, Taschen nie. Gerechnet aus Trage-Log (+ Plänen ab heute), am Trage-Tag selbst bleibt alles stehen.
+  Korrektur: `cleanAt` („Ist wieder sauber“) und `laundryAt` („In die Wäsche“). An die Engine als `unavailableIds` (`laundryOn`): neuer Aufrufer von
+  `suggestOutfits` = Wäsche mitgeben; kleiner Schrank füllt aus der Wäsche auf (Hinweis auf der Karte). Koffer: Stand am Abreisetag (`packablePool`).
+  Liste und Waschrhythmus unter `/shelf?tab=laundry`, Tropfen auf der Kachel im Schrank.
 - Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
   eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.
 - Hinweise (`src/domain/nudges.ts`, `src/domain/personalNudges.ts`, `src/services/reminders/nudges.ts`): 14 lokale Arten (Probezeit-Ende, Reise,

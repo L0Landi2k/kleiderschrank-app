@@ -24,7 +24,7 @@ import { t, tp } from '../i18n';
 
 export const BACKUP_VERSION = 1;
 /** Stand des Schrank-Speichers (`wardrobe-v1`), mit dem diese App-Version arbeitet. */
-export const APP_WARDROBE_VERSION = 2;
+export const APP_WARDROBE_VERSION = 3;
 export const FILE_REF = 'ks-file:';
 /** Erlaubte Dateinamen (gleiche Regel wie auf dem Server). */
 export const BACKUP_FILE_NAME = /^[\w.-]{1,128}$/;

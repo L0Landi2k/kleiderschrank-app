@@ -67,6 +67,10 @@ interface WardrobeState extends WardrobeData {
   /** `temp`: gefühlte Temperatur; ohne Angabe für heute aus dem Wetter am Wohnort (für das Wetter-Lernen). */
   logWear: (entry: { garmentIds: string[]; outfitId?: string; occasion?: OccasionId; date?: string; temp?: number }) => void;
   removeWear: (id: string) => void;
+  /** „Ist wieder sauber“: Teile kommen sofort wieder in Vorschläge. */
+  markClean: (ids: readonly string[]) => void;
+  /** „In die Wäsche“: Teile fehlen ab sofort ein paar Tage in Vorschlägen (`laundry.ts`). */
+  markLaundry: (ids: readonly string[]) => void;
 
   /** Plant ein Outfit für einen Tag; ein vorhandener Plan für denselben Tag wird ersetzt. */
   planOutfit: (plan: { date: string; garmentIds: string[]; occasion?: OccasionId }) => PlannedOutfit;
@@ -132,6 +136,13 @@ export function migrateWardrobe(persisted: unknown, version: number): unknown {
   if (version < 2 && state?.garments) {
     state.garments = state.garments.map((g) =>
       g.fittedError && (g.category === 'accessories' || g.category === 'bags') && !g.fitted ? { ...g, fittedError: undefined } : g,
+    );
+  }
+  // v3: Verbindungsfehler wurden dauerhaft am Teil vermerkt (Studio zeigte dann nur noch Einzelfotos bzw. „Keine
+  // Verbindung zu Google“). Vermerke einmalig löschen; echte Fehler tauchen beim nächsten Gebrauch wieder auf.
+  if (version < 3 && state?.garments) {
+    state.garments = state.garments.map((g) =>
+      g.fittedError || g.fittedBackError ? { ...g, fittedError: undefined, fittedBackError: undefined } : g,
     );
   }
   return persisted;
@@ -317,11 +328,18 @@ export const useWardrobe = create<WardrobeState>()(
                   ...g,
                   wearCount: g.wearCount + 1,
                   lastWornAt: !g.lastWornAt || g.lastWornAt < day ? day : g.lastWornAt,
+                  // Heute sauber gemeldet und danach getragen: Dieses Tragen zählt wieder für die Wäsche.
+                  cleanAt: g.cleanAt === day ? addDays(day, -1) : g.cleanAt,
                 }
               : g,
           ),
         }));
       },
+
+      markClean: (ids) =>
+        set((s) => ({ garments: s.garments.map((g) => (ids.includes(g.id) ? { ...g, cleanAt: isoDate(), laundryAt: undefined } : g)) })),
+
+      markLaundry: (ids) => set((s) => ({ garments: s.garments.map((g) => (ids.includes(g.id) ? { ...g, laundryAt: isoDate() } : g)) })),
 
       removeWear: (id) => {
         const entry = get().wearLog.find((w) => w.id === id);
@@ -411,7 +429,7 @@ export const useWardrobe = create<WardrobeState>()(
     }),
     {
       name: 'wardrobe-v1',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => migrateWardrobe(persisted, version) as never,
       storage: createJSONStorage(() => kvStorage),
       partialize: (s) => wardrobeData(s),
