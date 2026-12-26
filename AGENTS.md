@@ -187,12 +187,14 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Kostenkonto: Über die Lebenszeit darf ein Konto höchstens `trialLifetimeUsd` + `creditShare` × Nettoerlös kosten (Nettoerlös aus dem
   RevenueCat-Webhook: `price` × (1 − Steuer − Provision), Erstattungen negativ, je Ereignis-ID einmal; Mindestwert = ein Zeitraum des
   aktuellen Abos; von Hand über `/v1/admin/plan` mit `creditUsd`). Stand eines Kontos: `GET /v1/admin/guard?user=u_…`.
-- Kennzahlen (`src/domain/metrics.ts` App **und** Server, `server/src/metrics.ts`, Migration 0020, App `src/services/metrics`): anonyme Schritte
+- Kennzahlen (`src/domain/metrics.ts` App **und** Server, `server/src/metrics.ts`, Migration 0019, App `src/services/metrics`): anonyme Schritte
   (`track`/`trackOnce`/`useTrackSeen`, Namen nur aus `APP_EVENTS`, Unterart nur feste Kennungen) → `POST /v1/metrics`; Meilensteine leitet
   `startMetricsWatch` aus den Speichern ab; Dienste ohne Speicher-Import melden über `services/metrics/bus`. Server zählt aktive Tage (`/v1/me`)
   und Abo-Ereignisse (RevenueCat-Webhook). Schalter „Nutzung anonym auswerten“ (`consent.usageStats`). Auswertung `GET /v1/admin/metrics`
   (JSON, `format=md|html`, ohne Test- und Altkonten: vor `METRICS_SINCE` angelegt, Entwickler-Konto, Sandbox-Testkauf, Prüfer-Code), Schwellen in `evaluateKpis`; Workflow „Kennzahlen täglich“ legt den Bericht auf den Zweig `kennzahlen`.
-  Neuer Schritt im Trichter = in `APP_EVENTS` eintragen (sonst verwirft der Server ihn).
+  Neuer Schritt im Trichter = in `APP_EVENTS` eintragen (sonst verwirft der Server ihn). Neue Funktion = eigener Schritt (Store/Dienst: `track` aus `bus`).
+  „Nutzung im Detail“ (`buildUsage`): Funktionen je Nutzerin (`metric_use`, Migration 0026), KI-Arten, Bilder/Teile je Nutzerin (`IMAGE_KINDS`),
+  nah am Limit (≥ 80 %, gleiche Rechnung wie die App über `quotaList` in `quota.ts`, plus Kostenkonto), Zeit bis zum Schritt.
 - Tragweise (`src/domain/styling.ts`, ohne KI): Hemd rein/raus nach Förmlichkeit (Anlass-Mitte, sonst Mittel der Teile) und Machart
   (`Garment.tuck` aus der Erkennung), Sakko zu nur förmlich, Leinenhemd locker gekrempelt; nie etwas erfinden (kein Gürtel, keine Schuhe, die nicht angezogen sind).
   Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.

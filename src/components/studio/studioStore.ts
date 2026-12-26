@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import type { Tuck } from '@/domain/styling';
 import type { Category, Garment, Placement } from '@/domain/types';
 
+import { track } from '@/services/metrics/bus';
+
 import { applySelection, clampPlacement, type Selection } from './layout';
 
 /** Letzter Wechsel in einem Slot: steuert die Ein-/Ausblend-Animation. */
@@ -111,3 +113,9 @@ export const useStudio = create<StudioState>((set) => ({
   setTuck: (tuck) => set({ tuck }),
   setShown: (shown) => set({ shown }),
 }));
+
+// Kennzahlen: Rückansicht und Reingesteckt/Drüber zählen, egal von welchem Knopf aus umgeschaltet wird.
+useStudio.subscribe((s, prev) => {
+  if (s.view === 'back' && prev.view !== 'back') track('studio_back');
+  if (s.tuck && s.tuck.value !== prev.tuck?.value) track('studio_tuck', s.tuck.value);
+});

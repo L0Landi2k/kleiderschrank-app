@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { dayKey, evaluateKpis, itemMilestones, planBucket, sanitizeEvents, toMetricKind, weekKey, type MetricKpis } from '../metrics';
+import { dayKey, evaluateKpis, itemMilestones, median, planBucket, sanitizeEvents, toMetricKind, weekKey, type MetricKpis } from '../metrics';
 
 const NOW = Date.UTC(2026, 11, 20, 12);
 
@@ -74,5 +74,14 @@ describe('Kennzahlen', () => {
     expect(ids({ dauLastDay: 50 })).toEqual(['dau_drop']);
     expect(ids({ youngNoItem: 70 })).toEqual(['no_item']);
     expect(ids({ brakeEvents24h: 1 })[0]).toBe('brake');
+    expect(ids({ paidActive30: 20, nearLimitPaid: 8 })).toEqual(['near_limit']);
+    expect(ids({ paidActive30: 20, nearLimitPaid: 4 })).toEqual([]);
+    expect(ids({ paidActive30: 5, nearLimitPaid: 5 })).toEqual([]);
+  });
+
+  it('rechnet den Median', () => {
+    expect(median([])).toBeNull();
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 3, 2])).toBe(2.5);
   });
 });

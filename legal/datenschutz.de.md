@@ -343,8 +343,11 @@ Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Funktion, die du selbst nutzt).
 Damit wir sehen, welche Funktionen helfen und wo Tuckly hakt, zählt unser eigener Server (Cloudflare, siehe 3.4), welche Schritte
 in der App erreicht werden, z. B. „erstes Teil angelegt“, „Studio geöffnet“, „Abo-Seite geöffnet“, „Kauf begonnen/abgeschlossen“,
 „Erinnerung zugestellt/geöffnet“ (mit der Art der Erinnerung), dazu die Tage, an denen die App genutzt wurde, und Abo-Ereignisse aus
-RevenueCat (Probezeit, Zahlung, Kündigung, Ablauf). Gespeichert wird je Schritt nur das erste Erreichen mit Zeitpunkt und deiner
-anonymen Kontokennung sowie Tagessummen ohne Kontobezug. **Keine Fotos, keine Schrankinhalte, keine eingegebenen Texte, kein Ort,
+RevenueCat (Probezeit, Zahlung, Kündigung, Ablauf). Gespeichert werden je Schritt das erste Erreichen mit Zeitpunkt und die Tage, an
+denen er vorkam, jeweils mit deiner anonymen Kontokennung, sowie Tagessummen ohne Kontobezug. Außerdem werten wir die Zähler und das
+Kostenprotokoll, die wir für die Kontingente deines Abos und den Schutz vor Missbrauch ohnehin führen (siehe 3.4), zusammengefasst aus:
+z. B. wie viele Bilder und Teile im Schnitt je Nutzerin anfallen, wie viele Konten nahe an ihren Grenzen sind und wie lange es bis zu
+einem Schritt dauert. Dafür werden keine zusätzlichen Daten erhoben; die Auswertung dient dazu, Funktionen und Preise anzupassen. **Keine Fotos, keine Schrankinhalte, keine eingegebenen Texte, kein Ort,
 keine Werbe-ID, keine Weitergabe an Dritte und keine Analyse- oder Werbedienste anderer Anbieter.**
 
 Du kannst die Nutzungsstatistik jederzeit ausschalten (Einwilligungsdialog bzw. Profil → Datenschutz → „Nutzung anonym auswerten“);
