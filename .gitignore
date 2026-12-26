@@ -50,3 +50,7 @@ example
 # Symlinks auf node_modules (Worktrees)
 node_modules
 /secrets/
+
+# Social-Media-Material (groß, liegt auf dem 24/7-Rechner)
+marketing/social/produktion/
+marketing/social/fertig/
