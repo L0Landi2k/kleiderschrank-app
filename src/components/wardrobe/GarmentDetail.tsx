@@ -210,18 +210,24 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
                   ? t('Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.', { count: quantity, date: formatDay(laundry.backOn) })
                   : t('In der Wäsche. Wieder da ab {date}.', { date: formatDay(laundry.backOn) })
               }
-              action={<TextLink testID="laundry-clean" label={quantity > 1 ? t('Alle wieder sauber') : t('Ist wieder sauber')} onPress={() => useWardrobe.getState().markClean([garment.id])} />}
+              extra={
+                <View style={styles.reviewActions}>
+                  <TextLink
+                    testID="laundry-clean"
+                    label={quantity > 1 ? t('Alle wieder sauber') : t('Ist wieder sauber')}
+                    onPress={() => useWardrobe.getState().markClean([garment.id])}
+                  />
+                  {quantity < 2 && washable ? (
+                    <TextLink
+                      testID="laundry-more-copies"
+                      label={t('Hast du mehrere?')}
+                      color={colors.textMuted}
+                      onPress={() => scroll.current?.scrollTo({ y: Math.max(0, detailsY.current - spacing.lg), animated: true })}
+                    />
+                  ) : null}
+                </View>
+              }
             />
-            {quantity < 2 && washable ? (
-              <View style={styles.moreCopies}>
-                <TextLink
-                  testID="laundry-more-copies"
-                  label={t('Du hast mehrere davon?')}
-                  color={colors.textMuted}
-                  onPress={() => scroll.current?.scrollTo({ y: Math.max(0, detailsY.current - spacing.lg), animated: true })}
-                />
-              </View>
-            ) : null}
           </View>
         ) : null}
         {garment.needsReview ? (
@@ -581,7 +587,6 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44 },
   content: { paddingBottom: spacing.xxl * 2, gap: spacing.xl },
   reviewNotice: { paddingTop: spacing.xs },
-  moreCopies: { alignItems: 'flex-end', paddingRight: GUTTER + spacing.md, paddingTop: spacing.sm },
   imageWrap: { width: '100%', maxWidth: 520, alignSelf: 'center' },
   aiBadge: { position: 'absolute', left: spacing.sm, bottom: spacing.sm },
   backSide: { paddingHorizontal: spacing.lg, marginTop: spacing.xs },
@@ -631,7 +636,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   tagOutline: { backgroundColor: colors.bg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong },
-  reviewActions: { flexDirection: 'row', gap: spacing.lg },
+  reviewActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.sm },
   quiet: {
     flexDirection: 'row',
     justifyContent: 'center',

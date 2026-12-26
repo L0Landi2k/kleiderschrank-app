@@ -34,9 +34,28 @@ export interface CalendarMatch {
  * `part` = irgendwo, auch in Zusammensetzungen („Teammeeting“, „Hochzeitsfeier“).
  */
 type Mode = 'word' | 'prefix' | 'part';
-type Keyword = [term: string, mode: Mode, label: string];
+/** Ohne `label` zeigt die App das Wort so, wie es im Termin steht („Weihnachtsfeier“) – braucht keine Übersetzung. */
+type Keyword = [term: string, mode: Mode, label?: string];
 
-const KEYWORDS: [Occasion, Keyword[]][] = [
+/** `meal`: Essen, Geburtstag und Ähnliches – abends ist das Ausgehen, tagsüber Casual. */
+type Group = Occasion | 'meal';
+
+/** Kurzform für Begriffe ohne eigenes Anzeigewort. */
+const words = (mode: Mode, ...terms: string[]): Keyword[] => terms.map((term) => [term, mode]);
+
+/** Trauerfälle: zurückhaltend und förmlich. Im Kalender „Business“, beim eigenen Anlass zusätzlich gedeckte Farben. */
+const MOURNING: Keyword[] = [
+  ...words('part', 'beerdigung', 'trauerfeier', 'beisetzung', 'begrabnis', 'bestattung', 'urnenfeier', 'enterrement', 'funerale', 'begrafenis', 'pogrzeb'),
+  ...words('word', 'funeral', 'trauergottesdienst', 'entierro', 'cenaze'),
+];
+
+/** Von oben nach unten geprüft: Genaueres zuerst („Hochzeitstag“ vor „Hochzeit“, „Kindergeburtstag“ vor „Geburtstag“). */
+const KEYWORDS: [Group, Keyword[]][] = [
+  ['business', MOURNING],
+  ['date', [['hochzeitstag', 'part'], ['wedding anniversary', 'part'], ['candle light', 'part'], ['candlelight', 'part'], ['valentinstag', 'part']]],
+  ['casual', words('part', 'kindergeburtstag', 'weihnachtsmarkt', 'christkindlmarkt', 'feierabendbier', 'biergarten', 'spieleabend', 'sommerfest', 'straßenfest', 'gartenparty', 'gartenfest', 'grillparty', 'garden party')],
+  ['business', words('part', 'geschaftsessen', 'business lunch', 'business dinner', 'kundengesprach', 'verhandlung', 'vorstandssitzung', 'aufsichtsrat', 'gerichtstermin', 'assessment center')],
+  ['business_casual', [...words('part', 'mitarbeitergesprach', 'jahresgesprach', 'jour fixe', 'teamevent', 'probearbeiten', 'schulung', 'seminar', 'fortbildung', 'weiterbildung', 'einschulung'), ['arbeitstag', 'part']]],
   [
     'festive',
     [
@@ -44,12 +63,15 @@ const KEYWORDS: [Occasion, Keyword[]][] = [
       ['trauung', 'part', tr('Trauung')],
       ['wedding', 'part', tr('Hochzeit')],
       ['taufe', 'prefix', tr('Taufe')],
-      ['gala', 'prefix', tr('Gala')],
+      ['gala', 'word', tr('Gala')],
       ['ball', 'word', tr('Ball')],
       ['abiball', 'part', tr('Abiball')],
       ['abschlussball', 'part', tr('Abschlussball')],
       ['abschlussfeier', 'part', tr('Abschlussfeier')],
       ['graduation', 'part', tr('Abschlussfeier')],
+      ...words('part', 'standesamt', 'konfirmation', 'jugendweihe', 'verlobungsfeier', 'abiturfeier', 'abifeier', 'zeugnisverleihung', 'preisverleihung', 'polterabend', 'opernball'),
+      ...words('part', 'kommunion', 'christening', 'mariage', 'matrimonio', 'bruiloft', 'casamento'),
+      ...words('word', 'firmung', 'baptism', 'prom', 'boda', 'slub', 'dugun', 'galaabend', 'galadinner'),
     ],
   ],
   [
@@ -65,6 +87,8 @@ const KEYWORDS: [Occasion, Keyword[]][] = [
       ['conference', 'part', tr('Konferenz')],
       ['meeting', 'part', tr('Meeting')],
       ['pitch', 'word', tr('Pitch')],
+      ...words('word', 'messe', 'notar', 'notartermin', 'vortrag', 'keynote', 'bewerbung', 'kongress', 'tagung', 'mulakat', 'trade fair'),
+      ...words('part', 'entretien d', 'entrevista de trabajo', 'colloquio di lavoro', 'sollicitatiegesprek', 'rozmowa kwalifikacyjna'),
     ],
   ],
   [
@@ -89,6 +113,8 @@ const KEYWORDS: [Occasion, Keyword[]][] = [
       ['konzert', 'part', tr('Konzert')],
       ['concert', 'part', tr('Konzert')],
       ['party', 'part', tr('Party')],
+      ...words('part', 'weihnachtsfeier', 'firmenfeier', 'betriebsfeier', 'jubilaum', 'silvester', 'heiligabend', 'vernissage', 'cocktail', 'clubnacht', 'musical', 'ballett', 'oktoberfest', 'geburtstagsfeier', 'abschiedsfeier', 'einweihungsfeier', 'jantar', 'kolacja'),
+      ...words('word', 'bar', 'club', 'jga', 'feiern', 'weinprobe', 'comedy', 'kabarett', 'christmas eve', 'drinks'),
     ],
   ],
   [
@@ -109,11 +135,45 @@ const KEYWORDS: [Occasion, Keyword[]][] = [
       ['pilates', 'part', tr('Pilates')],
       ['training', 'part', tr('Training')],
       ['workout', 'part', tr('Workout')],
-      ['lauf', 'prefix', tr('Laufen')],
+      ...(['lauf', 'laufen', 'lauftreff', 'laufrunde', 'laufgruppe', 'laufkurs'] as const).map((w): Keyword => [w, 'word', tr('Laufen')]),
       ['joggen', 'prefix', tr('Joggen')],
+      ...words('part', 'schwimm', 'tennis', 'wander', 'radtour', 'skifahren', 'skikurs', 'skitag', 'skitour', 'snowboard', 'kletter', 'boulder', 'marathon', 'badminton', 'volleyball', 'crossfit'),
+      ...words('word', 'ski', 'padel', 'squash', 'spinning', 'zumba', 'reiten', 'reitstunde', 'golf', 'hiking', 'hike', 'swimming', 'running', 'cycling'),
+    ],
+  ],
+  [
+    'meal',
+    [
+      ...words('part', 'geburtstag', 'birthday', 'essen mit', 'essen gehen', 'essen bei'),
+      ...words('word', 'italiener', 'grieche', 'sushi', 'pizza', 'pizzeria', 'tapas', 'steakhaus'),
+    ],
+  ],
+  [
+    'casual',
+    [
+      ...words('part', 'brunch', 'fruhstuck', 'mittagessen', 'museum', 'picknick', 'grillen', 'grillabend', 'flohmarkt', 'shopping', 'stadtbummel', 'ausstellung', 'elternabend', 'ausflug'),
+      ...words('prefix', 'kaffee', 'kino'),
+      ...words('word', 'cafe', 'zoo', 'lunch', 'coffee', 'cinema', 'movies', 'bbq'),
     ],
   ],
 ];
+
+/**
+ * Erledigungen rund um einen Anlass sagen nichts über die Kleidung: „Konzertkarten kaufen“,
+ * „Hochzeitsgeschenk“, „Laufzeit Handyvertrag“, „Büromaterial bestellen“.
+ */
+const ERRAND = new RegExp(
+  [
+    '(^|[^a-z])(kaufen|besorgen|bestellen|abholen|zuruckschicken|zuruckgeben|umtauschen|uberweisen|bezahlen|kundigen|kundigung|anrufen|verlangern|reservieren|buchen|beantragen|absagen|schreiben|putzen|reparieren|rechnung|vertrag|vorverkauf|podcast|radio|livestream|steuererklarung|frist|deadline|buy|pick up|cancel|invoice|contract|tickets?)($|[^a-z])',
+    'handyvertrag|mietvertrag|laufzeit|geschenk|partyservice|materialbestellung|(theater|konzert|opern|kino|ball)karten',
+  ].join('|'),
+);
+
+/** Wendungen, in denen ein Stichwort etwas anderes heißt. */
+const NOISE = /home[ -]?office|save the date|due date|release date/g;
+
+/** „Excel Training“, „SAP-Training“: Weiterbildung im Büro, kein Sport. */
+const OFFICE_TRAINING = /(excel|sap|powerpoint|software|online|vertriebs?|sales|compliance|sicherheits|fuhrungskrafte|onboarding|schulungs)[ -]*training|training (excel|sap|powerpoint|compliance)/;
 
 /** Termine, die nichts über die eigene Kleidung sagen: Geburtstage anderer. */
 const BIRTHDAY = /geburtstag von|hat geburtstag|['’]s birthday|birthday of|^🎂/i;
@@ -127,21 +187,79 @@ function hits(title: string, term: string, mode: Mode): boolean {
   return new RegExp(`(^|[^${LETTER}])${escaped}($|[^${LETTER}])`).test(title);
 }
 
-/** Anlass zu einem Termin, oder null. Eigene Anlässe (nach Name) zuerst. */
+/** Das Wort des Titels, in dem der Begriff steckt, in der Schreibweise der Nutzerin („Weihnachtsfeier“). */
+function wordInTitle(raw: string, term: string): string {
+  const first = term.split(' ')[0];
+  return raw.split(/[\s,;:()|/!?]+/).find((w) => normalizeTerm(w).includes(first)) ?? raw;
+}
+
+/** Ab dieser Stunde ist ein Essen oder Geburtstag „Ausgehen“ statt „Casual“. */
+const EVENING_FROM = 17;
+
+/** Eingebauter Anlass zu einem Text (Termin-Titel oder Name eines eigenen Anlasses). `hour`: Beginn, falls bekannt. */
+export function occasionForText(raw: string, hour: number | null = null): (CalendarMatch & { occasion: Occasion; mourning: boolean }) | null {
+  const title = normalizeTerm(raw).replace(NOISE, ' ');
+  if (!title.trim() || ERRAND.test(title)) return null;
+  if (OFFICE_TRAINING.test(title)) return { occasion: 'business_casual', keyword: tr('Training'), mourning: false };
+  for (const [group, list] of KEYWORDS) {
+    for (const [term, mode, label] of list) {
+      if (!hits(title, term, mode)) continue;
+      const occasion = group === 'meal' ? (hour != null && hour >= EVENING_FROM ? 'evening' : 'casual') : group;
+      return { occasion, keyword: label ?? wordInTitle(raw, term), mourning: list === MOURNING };
+    }
+  }
+  return null;
+}
+
+/** Zu allgemein, um allein einen eigenen Anlass zu erkennen („Essen mit Kunden“ ist nicht jedes Essen). */
+const GENERIC = new Set(
+  'essen treffen abend abends termin tag party feier ausflug besuch arbeit meeting urlaub sport mittag morgen wochenende freunde freunden freundin familie kinder schule neuer neue mein meine dinner date geburtstag event kurs lunch work friends family'.split(' '),
+);
+const FILLER = new Set('mit der die das den dem und bei beim in im am an auf fur zu zum zur von vom the with and at for of a ein eine einer'.split(' '));
+
+/** Trifft der Termin einen eigenen Anlass? 2 = ganzer Name, 1 = das prägende Wort („Brunch“ aus „Brunch mit der Familie“). */
+function customHit(title: string, label: string): 0 | 1 | 2 {
+  if (label.length < 3) return 0;
+  if (hits(title, label, 'prefix')) return 2;
+  // Kurzer Termin, langer Name: „Party“ trifft „Party im Büro“.
+  if (title.length >= 4 && label.startsWith(title) && !/[a-z0-9ß]/.test(label.charAt(title.length))) return 2;
+  const parts = label.split(/[^a-z0-9ß]+/).filter((w) => w.length >= 3 && !FILLER.has(w));
+  if (parts.length > 1 && parts.every((w) => hits(title, w, 'word'))) return 2;
+  const lead = parts.find((w) => !GENERIC.has(w));
+  if (!lead || lead !== parts[0]) return 0;
+  // Auch am Wortende: „Sonntagsbrunch“, „Familienbrunch“.
+  return hits(title, lead, 'word') || (lead.length >= 5 && title.split(/[^a-z0-9ß]+/).some((w) => w.endsWith(lead))) ? 1 : 0;
+}
+
+/** Anlass zu einem Termin, oder null. Eigene Anlässe zuerst, der ganze Name vor dem prägenden Wort. */
 export function occasionForEvent(ev: CalendarEventLite, customs: readonly CustomOccasion[] = []): CalendarMatch | null {
   if (ev.declined || ev.calendarKind === 'birthdays') return null;
   const raw = ev.title?.trim() ?? '';
   if (!raw || BIRTHDAY.test(raw)) return null;
   const title = normalizeTerm(raw);
-  for (const c of customs) {
-    const label = normalizeTerm(c.label);
-    // Eigener Anlass „Brunch“ trifft „Brunch bei Mama“; „Brunch mit der Familie“ trifft den Termin „Brunch“.
-    if (label.length >= 3 && (hits(title, label, 'prefix') || (title.length >= 4 && hits(label, title, 'prefix')))) return { occasion: c.id, keyword: c.label };
+  // Ganztägiger Geburtstag ist fast immer nur ein Merker, keine Einladung.
+  if (ev.allDay && /geburtstag|birthday/.test(title) && !/feier|party/.test(title)) return null;
+  if (!ERRAND.test(title)) {
+    const ranked = customs.map((c) => ({ c, hit: customHit(title, normalizeTerm(c.label)) })).filter((x) => x.hit > 0);
+    const best = ranked.find((x) => x.hit === 2) ?? ranked[0];
+    if (best) return { occasion: best.c.id, keyword: best.c.label };
   }
-  for (const [occasion, list] of KEYWORDS) {
-    for (const [term, mode, label] of list) if (hits(title, term, mode)) return { occasion, keyword: label };
-  }
-  return null;
+  const match = occasionForText(raw, ev.allDay ? null : ev.start.getHours());
+  return match && { occasion: match.occasion, keyword: match.keyword };
+}
+
+/**
+ * Bestimmt der Termin wirklich, was man den ganzen Tag trägt? Yoga um 18 Uhr oder Kaffee um 15 Uhr machen aus einem
+ * Arbeitstag keinen Sport- oder Freizeittag. Wochenende und ganztägige Termine zählen immer.
+ */
+function shapesDay(ev: CalendarEventLite, match: CalendarMatch): boolean {
+  if (ev.allDay || ev.start.getDay() === 0 || ev.start.getDay() === 6) return true;
+  return match.occasion !== 'sporty' && match.occasion !== 'casual';
+}
+
+export interface DayRules {
+  /** Freizeit-Termine an Werktagen übergehen (Wochenplan und Vorabend-Hinweis, wo niemand vorher bestätigt). */
+  wholeDayOnly?: boolean;
 }
 
 /** Wie formell ein Anlass ist (für „der wichtigste Termin des Tages“). */
@@ -163,7 +281,7 @@ export interface DayPick extends CalendarMatch {
  * Anlass für heute: der formellste Termin, der heute stattfindet und noch nicht vorbei ist.
  * Bei Gleichstand gewinnt der frühere Termin.
  */
-export function pickDayOccasion(events: readonly CalendarEventLite[], now: Date, customs: readonly CustomOccasion[] = []): DayPick | null {
+export function pickDayOccasion(events: readonly CalendarEventLite[], now: Date, customs: readonly CustomOccasion[] = [], rules: DayRules = {}): DayPick | null {
   const dayStart = startOfDay(now).getTime();
   const dayEnd = dayStart + 86_400_000;
   let best: { pick: DayPick; w: number; t: number } | null = null;
@@ -173,7 +291,7 @@ export function pickDayOccasion(events: readonly CalendarEventLite[], now: Date,
     if (!(s < dayEnd && e > dayStart)) continue; // nicht heute
     if (e <= now.getTime()) continue; // schon vorbei
     const match = occasionForEvent(ev, customs);
-    if (!match) continue;
+    if (!match || (rules.wholeDayOnly && !shapesDay(ev, match))) continue;
     const w = weight(match.occasion, customs);
     if (!best || w > best.w || (w === best.w && s < best.t)) best = { pick: { ...match, start: ev.allDay ? null : ev.start }, w, t: s };
   }
@@ -199,12 +317,12 @@ export interface TripCalendarDay extends CalendarMatch {
 }
 
 /** Je Reisetag der formellste Termin mit Anlass (nur Tage mit Treffer). */
-export function tripCalendarDays(events: readonly CalendarEventLite[], dates: readonly string[], customs: readonly CustomOccasion[] = []): TripCalendarDay[] {
+export function tripCalendarDays(events: readonly CalendarEventLite[], dates: readonly string[], customs: readonly CustomOccasion[] = [], rules: DayRules = {}): TripCalendarDay[] {
   const wanted = new Set(dates);
   const best = new Map<string, { day: TripCalendarDay; w: number; t: number }>();
   for (const ev of events) {
     const match = occasionForEvent(ev, customs);
-    if (!match) continue;
+    if (!match || (rules.wholeDayOnly && !shapesDay(ev, match))) continue;
     const w = weight(match.occasion, customs);
     const t = ev.start.getTime();
     for (const date of eventDays(ev)) {
@@ -217,6 +335,6 @@ export function tripCalendarDays(events: readonly CalendarEventLite[], dates: re
 }
 
 /** Feste Anlässe je Reisetag (Datum → Anlass) für `dayOccasions`. */
-export function fixedTripOccasions(events: readonly CalendarEventLite[], dates: readonly string[], customs: readonly CustomOccasion[] = []): Record<string, OccasionId> {
-  return Object.fromEntries(tripCalendarDays(events, dates, customs).map((d) => [d.date, d.occasion]));
+export function fixedTripOccasions(events: readonly CalendarEventLite[], dates: readonly string[], customs: readonly CustomOccasion[] = [], rules: DayRules = {}): Record<string, OccasionId> {
+  return Object.fromEntries(tripCalendarDays(events, dates, customs, rules).map((d) => [d.date, d.occasion]));
 }

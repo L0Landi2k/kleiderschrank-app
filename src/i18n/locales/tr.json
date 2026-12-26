@@ -73,10 +73,6 @@
     "one": "Gardıroba 1 parça ekle",
     "other": "Gardıroba {count} parça ekle"
   },
-  "1 Teil passt ‖ {count} Teile passen": {
-    "one": "1 parça uygun",
-    "other": "{count} parça uygun"
-  },
   "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
     "one": "1 parça atılsın mı?",
     "other": "{count} parça atılsın mı?"
@@ -2582,7 +2578,6 @@
   "z. B. Beige Trenchcoat": "ör. Bej trençkot",
   "z. B. Blazer, Jeans, Sneaker": "ör. blazer, jean, spor ayakkabı",
   "z. B. Brunch mit der Familie": "ör. Aileyle brunch",
-  "z. B. Locker, aber gepflegt": "ör. Rahat ama özenli",
   "z. B. M oder 38": "örn. M veya 38",
   "z. B. M, 38, W32/L32": "ör. M, 38, W32/L32",
   "z. B. Zara": "ör. Zara",
@@ -2694,7 +2689,6 @@
   },
   "{done} von {total}": "{done} / {total}",
   "{done} von {total} gepackt": "{done}/{total} paketlendi",
-  "{excludedCount} ausgeschlossen": "{excludedCount} hariç",
   "{formality} von 5 · {label}": "5 üzerinden {formality} · {label}",
   "{from} bis {to}": "{from} – {to}",
   "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3448,13 +3442,36 @@
   "Schwarze Boots": "Siyah botlar",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Harika. Dolabına bir fotoğraf eklersen Tuckly bunu kombinlerine dahil eder.",
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Eksiklerin ve tekliflerin sırası komisyona bağlı değildir. Mağazadaki fiyatlar değişmiş olabilir.",
+  "gedeckte Farben": "sakin renkler",
+  "Was hast du vor?": "Planın ne?",
+  "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "örn. kayınvalidemlerde bahçe partisi, şık ama resmi değil",
+  "Neu vorschlagen": "Yeniden öner",
+  "Outfits zeigen": "Kombinleri göster",
+  "So würde ich dich anziehen": "Seni böyle giydirirdim",
+  "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "Bu etkinliği henüz tanımıyorum, bu yüzden günlük bir görünümle başlıyorum. “Daha şık” ve “Daha rahat” ile ayarlayabilirsin.",
+  "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "Dolabında buna uygun pek bir şey yok. En yakını bu.",
+  "Lockerer": "Daha rahat",
+  "Schicker": "Daha şık",
+  "Feineinstellung": "İnce ayar",
+  "Gedeckte Farben": "Sakin renkler",
+  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Yalnızca siyah, gri, lacivert ve beyaz, canlı renk yok",
+  "Eigenen Anlass verstehen": "Kendi etkinliğini anlama",
+  "Ruhig & schlicht": "Sade ve ölçülü",
+  "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Burada koyu renk ayakkabı beklenir, ama dolabında henüz uygun bir tane yok.",
+  "Wie oft brauchst du das?": "Buna ne sıklıkla ihtiyacın var?",
+  "Nur dieses Mal": "Yalnızca bu sefer",
+  "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Giydikten sonra, en geç {days} gün içinde kaybolur.",
+  "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+    "one": "1 parça uygun",
+    "other": "{count} parça uygun"
+  },
   "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "{count} adedin hepsi çamaşırda. İlki tekrar hazır: {date}.",
   "Alle in die Wäsche": "Hepsini çamaşıra at",
   "{count} von {total} in der Wäsche": "{total} adetten {count} tanesi çamaşırda",
   "Pausiert erst, wenn alle in der Wäsche sind": "Yalnızca hepsi çamaşırdayken ara verilir",
   "optional, je Stück": "isteğe bağlı, adet başına",
   "{count} Stück einpacken": "{count} adet al",
-  "Du hast mehrere davon?": "Bundan birkaç tane mi var?",
+  "Hast du mehrere?": "Birkaç tane mi var?",
   "Wie viele hast du davon?": "Bundan kaç tane var?",
   "Alle wieder sauber": "Hepsi temiz",
   "Geschätzter Wert je Stück": "Adet başına tahmini değer"

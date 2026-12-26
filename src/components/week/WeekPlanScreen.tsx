@@ -22,7 +22,7 @@ import { wearableNow } from '@/domain/seasonSwap';
 import { t, tp } from '@/i18n';
 import { calendarAvailable, calendarPermission, eventsBetween } from '@/services/calendar';
 import { useSettings } from '@/store/settings';
-import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
+import { useActiveGarments, useCurrentCustoms, useWardrobe } from '@/store/wardrobe';
 import { selectDay, useWeather } from '@/store/weather';
 import { colors, radius, spacing } from '@/theme';
 
@@ -41,6 +41,7 @@ export function WeekPlanScreen() {
   const planned = useWardrobe((s) => s.planned);
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const customOccasions = useWardrobe((s) => s.customOccasions);
+  const currentCustoms = useCurrentCustoms();
   const lastSuggested = useWardrobe((s) => s.lastSuggested);
   const laundryDays = useWardrobe((s) => s.profile.laundryDays);
   const wearLog = useWardrobe((s) => s.wearLog);
@@ -69,7 +70,7 @@ export function WeekPlanScreen() {
       const start = parseIsoDate(dates[0]);
       const end = parseIsoDate(addDays(dates[dates.length - 1], 1));
       const events = await eventsBetween(start, end).catch(() => []);
-      if (alive) setCalendar(fixedTripOccasions(events, dates, customOccasions));
+      if (alive) setCalendar(fixedTripOccasions(events, dates, currentCustoms, { wholeDayOnly: true }));
     })();
     return () => {
       alive = false;

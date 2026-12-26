@@ -73,10 +73,6 @@
     "one": "Añadir 1 prenda al armario",
     "other": "Añadir {count} prendas al armario"
   },
-  "1 Teil passt ‖ {count} Teile passen": {
-    "one": "1 prenda encaja",
-    "other": "{count} prendas encajan"
-  },
   "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
     "one": "¿Descartar 1 prenda?",
     "other": "¿Descartar {count} prendas?"
@@ -2582,7 +2578,6 @@
   "z. B. Beige Trenchcoat": "p. ej., gabardina beige",
   "z. B. Blazer, Jeans, Sneaker": "p. ej., blazer, jeans, zapatillas",
   "z. B. Brunch mit der Familie": "p. ej. Brunch en familia",
-  "z. B. Locker, aber gepflegt": "p. ej. Relajado pero cuidado",
   "z. B. M oder 38": "p. ej., M o 38",
   "z. B. M, 38, W32/L32": "p. ej., M, 38, W32/L32",
   "z. B. Zara": "p. ej., Zara",
@@ -2694,7 +2689,6 @@
   },
   "{done} von {total}": "{done} de {total}",
   "{done} von {total} gepackt": "{done} de {total} en la maleta",
-  "{excludedCount} ausgeschlossen": "{excludedCount} excluidas",
   "{formality} von 5 · {label}": "{formality} de 5 · {label}",
   "{from} bis {to}": "{from} a {to}",
   "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3448,13 +3442,36 @@
   "Schwarze Boots": "Botas negras",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Genial. Con una foto en tu armario, Tuckly lo incluirá en tus outfits.",
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Lo que te falta y el orden de las ofertas no dependen de la comisión. Los precios pueden haber cambiado en la tienda.",
+  "gedeckte Farben": "colores discretos",
+  "Was hast du vor?": "¿Qué planes tienes?",
+  "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "p. ej. fiesta en el jardín de mis suegros, arreglado pero sin rigidez",
+  "Neu vorschlagen": "Proponer de nuevo",
+  "Outfits zeigen": "Ver outfits",
+  "So würde ich dich anziehen": "Así te vestiría yo",
+  "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "Todavía no conozco esta ocasión, así que empiezo con un look de diario. Ajústalo con «Más elegante» y «Más informal».",
+  "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "Tu armario aún tiene poco para esto. Esto es lo que más se acerca.",
+  "Lockerer": "Más informal",
+  "Schicker": "Más elegante",
+  "Feineinstellung": "Ajuste fino",
+  "Gedeckte Farben": "Colores discretos",
+  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Solo negro, gris, azul marino y blanco, nada llamativo",
+  "Eigenen Anlass verstehen": "Entender tu propia ocasión",
+  "Ruhig & schlicht": "Sencillo y discreto",
+  "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Aquí lo habitual son zapatos oscuros, pero aún no hay ninguno adecuado en tu armario.",
+  "Wie oft brauchst du das?": "¿Con qué frecuencia lo necesitas?",
+  "Nur dieses Mal": "Solo esta vez",
+  "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Desaparece después de llevarlo, como máximo a los {days} días.",
+  "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+    "one": "1 prenda posible",
+    "other": "{count} prendas posibles"
+  },
   "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "Las {count} prendas están en la colada. La primera vuelve el {date}.",
   "Alle in die Wäsche": "Echar todas a la colada",
   "{count} von {total} in der Wäsche": "{count} de {total} en la colada",
   "Pausiert erst, wenn alle in der Wäsche sind": "Solo se pausa cuando todas están en la colada",
   "optional, je Stück": "opcional, por unidad",
   "{count} Stück einpacken": "llevar {count} uds.",
-  "Du hast mehrere davon?": "¿Tienes varias iguales?",
+  "Hast du mehrere?": "¿Tienes varias?",
   "Wie viele hast du davon?": "¿Cuántas tienes?",
   "Alle wieder sauber": "Todas limpias",
   "Geschätzter Wert je Stück": "Valor estimado por unidad"

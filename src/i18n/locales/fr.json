@@ -73,10 +73,6 @@
     "one": "Ajouter 1 pièce au dressing",
     "other": "Ajouter {count} pièces au dressing"
   },
-  "1 Teil passt ‖ {count} Teile passen": {
-    "one": "1 pièce convient",
-    "other": "{count} pièces conviennent"
-  },
   "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
     "one": "Supprimer 1 pièce ?",
     "other": "Supprimer {count} pièces ?"
@@ -2582,7 +2578,6 @@
   "z. B. Beige Trenchcoat": "ex. trench beige",
   "z. B. Blazer, Jeans, Sneaker": "ex. blazer, jean, baskets",
   "z. B. Brunch mit der Familie": "ex. Brunch en famille",
-  "z. B. Locker, aber gepflegt": "ex. Décontracté mais soigné",
   "z. B. M oder 38": "ex. M ou 38",
   "z. B. M, 38, W32/L32": "ex. M, 38, W32/L32",
   "z. B. Zara": "ex. Zara",
@@ -2694,7 +2689,6 @@
   },
   "{done} von {total}": "{done} sur {total}",
   "{done} von {total} gepackt": "{done} sur {total} dans la valise",
-  "{excludedCount} ausgeschlossen": "{excludedCount} exclue(s)",
   "{formality} von 5 · {label}": "{formality} sur 5 · {label}",
   "{from} bis {to}": "{from} à {to}",
   "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3448,13 +3442,36 @@
   "Schwarze Boots": "Boots noires",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Super. Avec une photo dans ta garde-robe, Tuckly l'intégrera à tes tenues.",
   "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Ce qui te manque et l'ordre des offres ne dépendent pas de la commission. Les prix peuvent avoir changé dans la boutique.",
+  "gedeckte Farben": "couleurs sobres",
+  "Was hast du vor?": "Qu'est-ce que tu prévois ?",
+  "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "p. ex. garden-party chez mes beaux-parents, soigné mais pas guindé",
+  "Neu vorschlagen": "Proposer à nouveau",
+  "Outfits zeigen": "Voir les tenues",
+  "So würde ich dich anziehen": "Voici comment je t'habillerais",
+  "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "Je ne connais pas encore cette occasion, je commence donc par un look de tous les jours. Ajuste-le avec « Plus chic » et « Plus décontracté ».",
+  "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "Ta garde-robe n'a pas encore grand-chose pour cette occasion. Voici ce qui s'en rapproche le plus.",
+  "Lockerer": "Plus décontracté",
+  "Schicker": "Plus chic",
+  "Feineinstellung": "Réglages fins",
+  "Gedeckte Farben": "Couleurs sobres",
+  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Uniquement noir, gris, bleu marine et blanc, rien de vif",
+  "Eigenen Anlass verstehen": "Comprendre ta propre occasion",
+  "Ruhig & schlicht": "Simple et discret",
+  "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Des chaussures foncées seraient de mise, mais ta garde-robe n'en contient pas encore.",
+  "Wie oft brauchst du das?": "Tu en as besoin souvent ?",
+  "Nur dieses Mal": "Juste cette fois",
+  "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Disparaît après avoir été porté, au plus tard au bout de {days} jours.",
+  "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+    "one": "1 pièce possible",
+    "other": "{count} pièces possibles"
+  },
   "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "Les {count} sont au lavage. Le premier est de retour à partir du {date}.",
   "Alle in die Wäsche": "Tout mettre au lavage",
   "{count} von {total} in der Wäsche": "{count} sur {total} au lavage",
   "Pausiert erst, wenn alle in der Wäsche sind": "En pause seulement quand tout est au lavage",
   "optional, je Stück": "facultatif, par pièce",
   "{count} Stück einpacken": "en prendre {count}",
-  "Du hast mehrere davon?": "Tu en as plusieurs ?",
+  "Hast du mehrere?": "Tu en as plusieurs ?",
   "Wie viele hast du davon?": "Combien en as-tu ?",
   "Alle wieder sauber": "Tous propres",
   "Geschätzter Wert je Stück": "Valeur estimée par pièce"
