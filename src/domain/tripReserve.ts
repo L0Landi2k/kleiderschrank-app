@@ -4,6 +4,7 @@ import { RAIN_OUTERWEAR, TRIP_RAIN_UNSUITABLE_SHOES, tripDayAdvice, tripLat, tri
 import { placeOn } from './tripStops';
 import type { Garment, Season, StylePrefs, Trip, TripDay } from './types';
 import { feltTemperature, isWet, type DayWeather } from './weather';
+import { accessoryKind } from './tripAccessories';
 import { t, tp } from '../i18n';
 
 /**
@@ -169,7 +170,8 @@ function pick(candidates: readonly Garment[], prefs: StylePrefs | undefined, for
  */
 export function reserveSuggestions(trip: Trip, pool: readonly Garment[], today: string, prefs?: StylePrefs): ReserveSuggestion[] {
   if (trip.end < today) return [];
-  const active = pool.filter((g) => !g.archivedAt);
+  const excluded = new Set(trip.excludedIds ?? []);
+  const active = pool.filter((g) => !g.archivedAt && !excluded.has(g.id));
   const byId = new Map(active.map((g) => [g.id, g]));
   const ids = new Set(tripPieces(trip));
   const pieces = [...ids].map((id) => byId.get(id)).filter((g): g is Garment => !!g);
@@ -184,7 +186,7 @@ export function reserveSuggestions(trip: Trip, pool: readonly Garment[], today: 
     const seasons = new Set(rain.map((r) => r.season));
     const when = whenLabel(rain, multiPlace);
     const risk = rain[0].detail;
-    const hasUmbrella = trip.extras.some((e) => e.id === 'x_umbrella' || e.id === RESERVE_UMBRELLA_ID);
+    const hasUmbrella = trip.extras.some((e) => e.id === 'x_umbrella' || e.id === RESERVE_UMBRELLA_ID) || pieces.some((g) => accessoryKind(g) === 'umbrella');
     const rainReady = hasUmbrella || pieces.some((g) => g.category === 'outerwear' && matchesAnyTerm(g, RAIN_OUTERWEAR));
     if (!rainReady && !skipped.has('rain')) {
       const jacket = pick(

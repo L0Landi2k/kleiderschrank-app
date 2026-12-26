@@ -18,6 +18,7 @@ import {
   type ChatMessage,
 } from '@/domain/styleChat';
 import type { Garment } from '@/domain/types';
+import { laundryOn } from '@/domain/laundry';
 import { weatherSummary } from '@/domain/weather';
 import { t } from '@/i18n';
 import { useChat } from '@/store/chat';
@@ -173,7 +174,7 @@ export function stylistGarments(): Garment[] {
 }
 
 function currentContext(today: string): string {
-  const { planned, profile } = useWardrobe.getState();
+  const { planned, profile, wearLog } = useWardrobe.getState();
   const weather = useWeather.getState();
   const day = selectDay(weather, today);
   const next = selectDay(weather, addDays(today, 1));
@@ -184,6 +185,7 @@ function currentContext(today: string): string {
     city: weather.city?.name,
     forecast: forecast || undefined,
     planned,
+    laundry: [...laundryOn(stylistGarments(), wearLog, today, profile.laundryDays)].map(([id, x]) => ({ id, backOn: x.backOn })),
   });
 }
 
