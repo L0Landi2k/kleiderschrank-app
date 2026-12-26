@@ -3627,7 +3627,6 @@
  "Zusätzlich dabei, ohne festen Tag": "Dodatkowo, bez ustalonego dnia",
  "von dir gewählt": "wybrane przez ciebie",
  "passt farblich zu deinen Outfits": "pasuje kolorem do twoich stylizacji",
- "Etwas ist in der Wäsche oder gefällt dir nicht? Über die drei Punkte tauschst du es aus.": "Coś jest w praniu albo ci się nie podoba? Wymień to przez trzy kropki.",
  "{name} austauschen oder herausnehmen": "Wymień lub wyjmij: {name}",
  "Teil aus dem Schrank einpacken": "Dodaj ubranie z szafy",
  "Nur an diesem Tag austauschen": "Wymień tylko tego dnia",
@@ -3639,8 +3638,6 @@
  "Zum Beispiel in der Wäsche. Wir suchen Ersatz für die Outfits.": "Na przykład jest w praniu. Znajdziemy zamiennik do stylizacji.",
  "Kommt aus dem Koffer.": "Wypada z walizki.",
  "Teil ansehen": "Zobacz ubranie",
- "Auch an einem anderen Tag tragen:": "Załóż też innego dnia:",
- "An einem Tag tragen:": "Załóż w wybrany dzień:",
  "Was kommt stattdessen mit?": "Co zabierasz zamiast tego?",
  "Was kommt noch mit?": "Co jeszcze zabierasz?",
  "Statt {name}, nur {day}": "Zamiast: {name}, tylko {day}",
@@ -3688,5 +3685,11 @@
  "Ich wasche etwa alle": "Piorę mniej więcej co",
  "{days} Tage": "{days} dni",
  "{name} ({count}× getragen)": "{name} (noszone {count}×)",
- "{name}, in der Wäsche": "{name}, w praniu"
+ "{name}, in der Wäsche": "{name}, w praniu",
+ "Etwas ist in der Wäsche oder gefällt dir nicht? Wische nach links oder tippe auf die drei Punkte.": "Coś jest w praniu albo ci się nie podoba? Przesuń w lewo lub dotknij trzech kropek.",
+ "An weiteren Tagen anziehen": "Załóż także w inne dni",
+ "In ein Tagesoutfit aufnehmen": "Dodaj do stylizacji dnia",
+ "Tippe auf einen Tag. Dort ersetzt es das bisher geplante Teil.": "Dotknij dnia. Zastąpi tam zaplanowane ubranie.",
+ "Austauschen": "Wymień",
+ "Am Abreisetag noch in der Wäsche": "W dniu wyjazdu jeszcze w praniu"
 }

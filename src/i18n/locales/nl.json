@@ -3357,7 +3357,6 @@
  "Zusätzlich dabei, ohne festen Tag": "Extra mee, zonder vaste dag",
  "von dir gewählt": "door jou gekozen",
  "passt farblich zu deinen Outfits": "past qua kleur bij je outfits",
- "Etwas ist in der Wäsche oder gefällt dir nicht? Über die drei Punkte tauschst du es aus.": "Zit er iets in de was of bevalt het je niet? Ruil het via de drie puntjes.",
  "{name} austauschen oder herausnehmen": "{name} ruilen of eruit halen",
  "Teil aus dem Schrank einpacken": "Item uit je kast inpakken",
  "Nur an diesem Tag austauschen": "Alleen op deze dag ruilen",
@@ -3369,8 +3368,6 @@
  "Zum Beispiel in der Wäsche. Wir suchen Ersatz für die Outfits.": "Bijvoorbeeld in de was. We zoeken vervanging voor de outfits.",
  "Kommt aus dem Koffer.": "Gaat uit de koffer.",
  "Teil ansehen": "Item bekijken",
- "Auch an einem anderen Tag tragen:": "Ook op een andere dag dragen:",
- "An einem Tag tragen:": "Op een dag dragen:",
  "Was kommt stattdessen mit?": "Wat gaat er in plaats daarvan mee?",
  "Was kommt noch mit?": "Wat gaat er nog mee?",
  "Statt {name}, nur {day}": "In plaats van {name}, alleen {day}",
@@ -3416,5 +3413,11 @@
  "Ich wasche etwa alle": "Ik was ongeveer elke",
  "{days} Tage": "{days} dagen",
  "{name} ({count}× getragen)": "{name} ({count}× gedragen)",
- "{name}, in der Wäsche": "{name}, in de was"
+ "{name}, in der Wäsche": "{name}, in de was",
+ "Etwas ist in der Wäsche oder gefällt dir nicht? Wische nach links oder tippe auf die drei Punkte.": "Zit er iets in de was of bevalt het je niet? Veeg naar links of tik op de drie puntjes.",
+ "An weiteren Tagen anziehen": "Op meer dagen dragen",
+ "In ein Tagesoutfit aufnehmen": "Aan een dagoutfit toevoegen",
+ "Tippe auf einen Tag. Dort ersetzt es das bisher geplante Teil.": "Tik op een dag. Daar vervangt het het geplande item.",
+ "Austauschen": "Ruilen",
+ "Am Abreisetag noch in der Wäsche": "Op de vertrekdag nog in de was"
 }

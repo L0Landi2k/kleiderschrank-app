@@ -197,6 +197,8 @@ function CombosSection({
 /** Eine Reise: Kopf mit Wetter, dann Packliste oder Outfits je Tag. */
 /** So lange zeigt „Übernehmen“ seine Bestätigung. */
 const CONFIRM_MS = 3000;
+/** Kurzname für die Meldung unten: „Rollkragenpullover“ statt „Schwarzer Rollkragenpullover aus Merino“. */
+const shortName = (g: Garment | undefined): string => g?.subcategory.trim() || g?.name || '';
 /** So lange bleibt „Rückgängig“ nach einer Änderung am Koffer stehen. */
 const UNDO_MS = 9000;
 
@@ -350,14 +352,18 @@ export function TripScreen({ id }: { id: string }) {
     const diff = piecesDiff(tripPieces(trip), tripPieces(after));
     const added = diff.added.filter((x) => !own.has(x));
     const removed = diff.removed.filter((x) => !own.has(x));
+    const short = (ids: string[]) => {
+      const list = ids.map((x) => shortName(byId.get(x))).filter(Boolean);
+      return list.length <= 2 ? list.join(t(' und ')) : t('{names} und {count} weitere', { names: list.slice(0, 2).join(', '), count: list.length - 2 });
+    };
     const days = after.days
       .map((d, i) => (d.garmentIds.join('|') === trip.days[i]?.garmentIds.join('|') ? 0 : i + 1))
       .filter((n) => n > 0);
     const text = [
       lead,
-      days.length ? t('Angepasst: Tag {days}.', { days: days.join(', ') }) : '',
-      added.length ? t('Neu dabei: {names}.', { names: names(added) }) : '',
-      removed.length ? t('Bleibt zu Hause: {names}.', { names: names(removed) }) : '',
+      days.length ? t('Angepasst: Tag {days}.', { days: days.length > 1 ? days.slice(0, -1).join(', ') + t(' und ') + days[days.length - 1] : String(days[0]) }) : '',
+      added.length ? t('Neu dabei: {names}.', { names: short(added) }) : '',
+      removed.length ? t('Bleibt zu Hause: {names}.', { names: short(removed) }) : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -367,6 +373,8 @@ export function TripScreen({ id }: { id: string }) {
     setMessage(null);
     setEdit({ text, before: trip });
   };
+
+  const removeByHand = (g: Garment) => reportEdit(removeTripPiece(trip, g.id), t('{name} bleibt zu Hause.', { name: shortName(g) }), [g.id]);
 
   const reshuffle = () => {
     setMenuOpen(false);
@@ -590,6 +598,8 @@ export function TripScreen({ id }: { id: string }) {
               onAddExtra={(l) => addExtra(trip.id, l)}
               onRemoveExtra={(e) => removeExtra(trip.id, e)}
               onEditPiece={(garment) => setTarget({ kind: 'piece', garment })}
+              onSwapPiece={(garment) => setTarget({ kind: 'piece', garment, pick: true })}
+              onRemovePiece={removeByHand}
               onAddPiece={() => setTarget({ kind: 'add' })}
             />
             <ChildPackCards trip={trip} onAdd={(l) => addExtra(trip.id, l)} />
@@ -707,14 +717,18 @@ export function TripScreen({ id }: { id: string }) {
         trip={trip}
         target={target}
         onClose={() => setTarget(null)}
-        onSwap={(old, next, date) =>
-          reportEdit(swapTripPiece(trip, old.id, next.id, date), t('{next} statt {old}.', { next: next.name, old: old.name }), [old.id, next.id])
-        }
-        onRemove={(g) => reportEdit(removeTripPiece(trip, g.id), t('{name} bleibt zu Hause.', { name: g.name }), [g.id])}
-        onPlan={(g, date) => reportEdit(planTripPiece(trip, g.id, date), t('{name} ist eingeplant.', { name: g.name }), [g.id])}
+        onSwap={(old, next, date) => {
+          // Zweimal dieselbe Art („Pullover statt Pullover“): dann doch die vollen Namen.
+          const same = shortName(old) === shortName(next);
+          const lead = t('{next} statt {old}.', { next: same ? next.name : shortName(next), old: same ? old.name : shortName(old) });
+          reportEdit(swapTripPiece(trip, old.id, next.id, date), lead, [old.id, next.id]);
+        }}
+        onRemove={removeByHand}
+        onPlan={(g, date) => reportEdit(planTripPiece(trip, g.id, date), t('{name} ist eingeplant.', { name: shortName(g) }), [g.id])}
         onAdd={(g) => {
           const { trip: after, date } = addTripPiece(trip, g.id);
-          reportEdit(after, date ? t('{name} ist eingepackt und eingeplant.', { name: g.name }) : t('{name} ist eingepackt.', { name: g.name }), [g.id]);
+          const name = shortName(g);
+          reportEdit(after, date ? t('{name} ist eingepackt und eingeplant.', { name }) : t('{name} ist eingepackt.', { name }), [g.id]);
         }}
         onOpenGarment={(g) => {
           setTarget(null);

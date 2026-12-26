@@ -3357,7 +3357,6 @@
  "Zusätzlich dabei, ohne festen Tag": "Extra, no fixed day",
  "von dir gewählt": "chosen by you",
  "passt farblich zu deinen Outfits": "colors match your outfits",
- "Etwas ist in der Wäsche oder gefällt dir nicht? Über die drei Punkte tauschst du es aus.": "Something in the wash or not to your liking? Swap it using the three dots.",
  "{name} austauschen oder herausnehmen": "Swap or remove {name}",
  "Teil aus dem Schrank einpacken": "Pack an item from your wardrobe",
  "Nur an diesem Tag austauschen": "Swap for this day only",
@@ -3369,8 +3368,6 @@
  "Zum Beispiel in der Wäsche. Wir suchen Ersatz für die Outfits.": "In the wash, for example. We’ll find a replacement for the outfits.",
  "Kommt aus dem Koffer.": "Comes out of the suitcase.",
  "Teil ansehen": "View item",
- "Auch an einem anderen Tag tragen:": "Also wear on another day:",
- "An einem Tag tragen:": "Wear on a day:",
  "Was kommt stattdessen mit?": "What’s coming instead?",
  "Was kommt noch mit?": "What else is coming?",
  "Statt {name}, nur {day}": "Instead of {name}, only {day}",
@@ -3416,5 +3413,11 @@
  "Ich wasche etwa alle": "I do laundry about every",
  "{days} Tage": "{days} days",
  "{name} ({count}× getragen)": "{name} (worn {count}×)",
- "{name}, in der Wäsche": "{name}, in the laundry"
+ "{name}, in der Wäsche": "{name}, in the laundry",
+ "Etwas ist in der Wäsche oder gefällt dir nicht? Wische nach links oder tippe auf die drei Punkte.": "Something in the wash or not to your liking? Swipe left or tap the three dots.",
+ "An weiteren Tagen anziehen": "Wear on more days",
+ "In ein Tagesoutfit aufnehmen": "Add to a day’s outfit",
+ "Tippe auf einen Tag. Dort ersetzt es das bisher geplante Teil.": "Tap a day. There it replaces the item planned so far.",
+ "Austauschen": "Swap",
+ "Am Abreisetag noch in der Wäsche": "Still in the laundry on departure day"
 }

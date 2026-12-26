@@ -3357,7 +3357,6 @@
  "Zusätzlich dabei, ohne festen Tag": "Extra, sin día fijo",
  "von dir gewählt": "elegido por ti",
  "passt farblich zu deinen Outfits": "combina con los colores de tus outfits",
- "Etwas ist in der Wäsche oder gefällt dir nicht? Über die drei Punkte tauschst du es aus.": "¿Algo está en la lavadora o no te gusta? Cámbialo con los tres puntos.",
  "{name} austauschen oder herausnehmen": "Cambiar o quitar {name}",
  "Teil aus dem Schrank einpacken": "Añadir una prenda del armario",
  "Nur an diesem Tag austauschen": "Cambiar solo este día",
@@ -3369,8 +3368,6 @@
  "Zum Beispiel in der Wäsche. Wir suchen Ersatz für die Outfits.": "Por ejemplo, está en la lavadora. Buscamos un sustituto para los outfits.",
  "Kommt aus dem Koffer.": "Sale de la maleta.",
  "Teil ansehen": "Ver prenda",
- "Auch an einem anderen Tag tragen:": "Llevar también otro día:",
- "An einem Tag tragen:": "Llevar un día:",
  "Was kommt stattdessen mit?": "¿Qué llevas en su lugar?",
  "Was kommt noch mit?": "¿Qué más llevas?",
  "Statt {name}, nur {day}": "En lugar de {name}, solo {day}",
@@ -3416,5 +3413,11 @@
  "Ich wasche etwa alle": "Hago la colada cada",
  "{days} Tage": "{days} días",
  "{name} ({count}× getragen)": "{name} (usada {count}×)",
- "{name}, in der Wäsche": "{name}, en la colada"
+ "{name}, in der Wäsche": "{name}, en la colada",
+ "Etwas ist in der Wäsche oder gefällt dir nicht? Wische nach links oder tippe auf die drei Punkte.": "¿Algo está en la lavadora o no te gusta? Desliza a la izquierda o toca los tres puntos.",
+ "An weiteren Tagen anziehen": "Llevar más días",
+ "In ein Tagesoutfit aufnehmen": "Añadir al outfit de un día",
+ "Tippe auf einen Tag. Dort ersetzt es das bisher geplante Teil.": "Toca un día. Allí sustituye a la prenda prevista.",
+ "Austauschen": "Cambiar",
+ "Am Abreisetag noch in der Wäsche": "Aún en la colada el día de salida"
 }
