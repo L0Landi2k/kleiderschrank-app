@@ -8,6 +8,7 @@ import { Button, Card, Chip, Txt } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import { BRAND_TIER_LABEL, CONDITION_LABEL, estimateResale, formatRange, listingText, newPriceLine, sourceHost } from '@/domain/resale';
 import type { Garment } from '@/domain/types';
+import { quantityOf } from '@/domain/quantity';
 import { t } from '@/i18n';
 import { useMarketEnabled } from '@/services/market';
 import { PlusRow } from '@/components/account/PlusRow';
@@ -69,7 +70,7 @@ export function ResaleCard({ garment }: { garment: Garment }) {
       <View style={styles.head}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt variant="label" muted>
-            {archived ? t('Verkaufshilfe') : t('Geschätzter Wert')}
+            {archived ? t('Verkaufshilfe') : quantityOf(garment) > 1 ? t('Geschätzter Wert je Stück') : t('Geschätzter Wert')}
           </Txt>
           <Txt variant="headline" testID="resale-range">
             {formatRange(estimate)}
