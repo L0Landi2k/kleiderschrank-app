@@ -42,9 +42,8 @@ export const APP_EVENTS = [
   'studio_back',
   'studio_tuck',
   'feedback_sent',
-  // Vorgemerkt für Planer und Freunde (Aufrufe kommen mit deren PRs)
+  // Vorgemerkt für den Planer (Aufruf nach PR 116)
   'planner_open',
-  'friends_open',
   // Weg zum Abo
   'offer_seen',
   'plans_open',
