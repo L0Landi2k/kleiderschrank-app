@@ -7,7 +7,7 @@ import { recordImageUsage } from '@/store/usage';
 
 import { pickModel, type ModelQuality } from './models';
 import { buildAvatarBackPrompt, buildAvatarPrompt, buildExtractPrompt, buildFitPrompt, buildMattePrompt, buildStudioPrompt, buildTryOnPrompt } from './prompt';
-import { StudioError, type ExtractInput, type FitInput, type MatteInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
+import { retryNoImage, StudioError, type ExtractInput, type FitInput, type MatteInput, type StudioInput, type StudioProvider, type TryOnInput } from './types';
 
 /**
  * Anbieter „Google Gemini“ für Shop-Fotos und virtuelle Anprobe.
@@ -131,7 +131,7 @@ async function callImageModel(
   }
   // Auch ohne Bild berechnet Google die Eingabe, sofern ein Verbrauch gemeldet wird.
   if (json.usageMetadata) record(0);
-  throw new StudioError(t('Google hat kein Bild geliefert (evtl. vom Inhaltsfilter blockiert). Bitte ein anderes Foto versuchen.'));
+  throw new StudioError(t('Google hat kein Bild geliefert (evtl. vom Inhaltsfilter blockiert). Bitte ein anderes Foto versuchen.'), undefined, undefined, json.candidates?.[0]?.finishReason === 'NO_IMAGE');
 }
 
 const image = (img: InlineImage): RequestPart => ({ inline_data: { mime_type: img.mime, data: img.base64 } });
@@ -157,7 +157,7 @@ function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
       input.notes,
       input.items.every((i) => i.category) ? input.items.map((i) => i.category!) : undefined,
     ) });
-  return callImageModel(parts, input.quality, { kind: 'try-on', ref: input.ref });
+  return retryNoImage(() => callImageModel(parts, input.quality, { kind: 'try-on', ref: input.ref }));
 }
 
 /** Persönliches Modell: Nano Banana 2.1 – im Test gleiche Identitätstreue wie Pro, aber etwa doppelt so schnell. */

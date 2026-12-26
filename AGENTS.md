@@ -209,7 +209,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (`Garment.tuck` aus der Erkennung), Sakko zu nur förmlich, Leinenhemd locker gekrempelt; nie etwas erfinden (kein Gürtel, keine Schuhe, die nicht angezogen sind).
   Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.
   Studio-Rückansicht nur, wenn ein getragenes Teil ein Rückseitenfoto (`Garment.back`) hat; persönliches Modell von hinten gern mit Foto von hinten.
-  Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (gesteckt = eigenes Bild). Studio: Oberteil-Ebene endet an der Bundlinie
+  Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (rein und raus je eigenes Bild). „Drüber“ beschreibt die
+  Reihenfolge der Lagen statt einer Verneinung, Hemden sind zugeknöpft (`buttonUp`). Das vorige Foto nur umzubearbeiten verschlechtert Gesicht und Stoff nach wenigen Tauschen: immer neu erzeugen. Studio: Oberteil-Ebene endet an der Bundlinie
   (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Oberteil (bleibt beim Hosentausch).
 - Umziehen im Studio: Das Modell behält das bisherige Teil an, bis die neue Ebene da ist (`wornWhileFitting`, `studioStore.shown`), die Anprobe behält
   das letzte Foto (`TryOnPanel` `lastUri`) und startet nach einem Tausch erst nach 1,2 s. Netz- und Dienstfehler (`isTemporary`) werden wiederholt und
@@ -221,6 +222,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Prüfer-Zugang (`server/src/review.ts`, `src/components/account/RedeemCode.tsx`): Store-Prüfer dürfen weder kaufen noch Testphasen nutzen →
   Profil → Abo → „Code einlösen“ (`POST /v1/redeem`) schaltet Premium für 30 Tage frei (+ einmalig Kostenrahmen). Im Repo nur der SHA-256
   (`REVIEW_CODE_SHA256` in `server/wrangler.toml`), der Code selbst steht nur in Play Console „Anmeldedaten“ bzw. App-Review-Notizen.
+- Neue Store-Fassungen: „Store: neue Fassung bei Bedarf“ (`store-auto.yml`, abends) baut und verteilt an Play-Test und TestFlight, wenn sich native Teile,
+  `app.json` oder Icon ändern (`tools/store/fingerprint.mjs`); `store-sync.yml` + `tools/store/sync.mjs` melden die wirklich verfügbare Fassung an
+  `/v1/admin/store-releases` (Migration 0024). App: `src/domain/storeRelease.ts`, `StoreUpdateBanner` („Neue Version verfügbar“, nicht bei OTA). Öffentliche Freigabe nur von Hand.
 - Pilottest: Tester-Code (gleiches Feld „Code einlösen“, `redeemTester` in `review.ts`, `TESTER_CODE_SHA256`/`TESTER_UNTIL`/`TESTER_MAX`) setzt `users.tester_until`
   = Premium ohne kleine Probe-Mengen, fester Kostenrahmen `testerLifetimeUsd` (guard.ts), Testkäufe ändern nur die Stufe. Fehlermeldungen: `src/domain/feedback.ts`,
   `server/src/feedback.ts` (Migration 0022, `POST /v1/feedback`), App Profil → „Fehler melden oder Idee schicken“, mit Tester-Zugang zusätzlich der Griff am

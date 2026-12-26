@@ -30,6 +30,18 @@ function androidId(): string | null {
   }
 }
 
+/** Build-Nummer der installierten App (Store-Fassung); null im Web und in älteren Apps ohne das Modul. */
+export function nativeBuild(): string | null {
+  if (Platform.OS === 'web') return null;
+  try {
+    if (!requireOptionalNativeModule('ExpoApplication')) return null;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require('expo-application') as AppLib).nativeBuildVersion;
+  } catch {
+    return null;
+  }
+}
+
 async function keychainId(): Promise<string | null> {
   const options = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
   try {
