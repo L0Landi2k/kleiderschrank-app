@@ -1,4 +1,7 @@
+import { openAskFriends } from '@/components/friends/looks';
+import { FriendsTeaser, useFriendsHint } from '@/components/friends/Today';
 import { PartnerTeaser } from '@/components/household/PartnerTeaser';
+import { useFriendsEnabled } from '@/services/friends';
 import { useHousehold } from '@/services/household';
 import { useHouseholdStore } from '@/store/household';
 import { useEffect, useRef, useState } from 'react';
@@ -137,6 +140,10 @@ export default function TodayScreen() {
   const household = useHousehold();
   const partnerNews = useHouseholdStore((s) => s.incoming.filter((x) => x.status === 'new').length);
 
+  // Freunde: offene Frage oder neue Antworten. Tagsüber im Kopf statt der Serie, abends als Karte vor allem anderen.
+  const friendsHint = useFriendsHint();
+  const friendsOn = useFriendsEnabled();
+
   const [occasion, setOccasion] = useState<OccasionId>(() => defaultOccasion(now));
   const rule = resolveOccasion(occasion, customOccasions);
   // Anlass aus dem Profil oder gerade angelegt: gleich auswählen, die Vorschläge dazu stehen schon da.
@@ -211,6 +218,8 @@ export default function TodayScreen() {
   const allVisible = batch.list.filter((s) => !disliked.includes(s.key) && s.garmentIds.every((id) => byId.has(id)));
   // Kostenlos: der beste Vorschlag. Lehnt sie ihn ab, rückt der nächste nach (kein totes Ende).
   const visible = moreSuggestions ? allVisible : showAll ? allVisible.slice(0, TASTER_SUGGESTIONS) : allVisible.slice(0, 1);
+  /** Dieses Outfit ist gewählt, die anderen Vorschläge stehen als weitere Auswahl bereit. */
+  const askFriends = (first: OutfitSuggestion) => openAskFriends([first, ...visible.filter((s) => s.key !== first.key)].map((s) => ({ ids: s.garmentIds, title: s.title })));
   const wornToday = new Set(wearLog.filter((w) => w.date === today).map((w) => outfitKey(w.garmentIds)));
   const savedByKey = new Map(outfits.map((o) => [outfitKey(o.garmentIds), o.id]));
   // Geplant: heute (nur gültige Pläne) und morgen (für den Kalender-Knopf auf den Karten).
@@ -322,6 +331,7 @@ export default function TodayScreen() {
           : undefined
       }
       streak={ready ? wearStreak(wearLog, today) : undefined}
+      friends={ready && !signedOut ? friendsHint : undefined}
       daySwitch={ready && (evening || planning) ? { value: view, onChange: switchView } : undefined}
       chat={ready && chatIncluded}
     />
@@ -377,6 +387,8 @@ export default function TodayScreen() {
           <ConnectionNotice testID="today-connection" />
           {planning ? null : signedOut ? (
             <SignedOutNotice flat />
+          ) : friendsHint && evening ? (
+            <FriendsTeaser hint={friendsHint} />
           ) : partnerNews && household?.partner ? (
             <PartnerTeaser name={household.partner.name} count={partnerNews} />
           ) : teaserTrip ? (
@@ -477,6 +489,7 @@ export default function TodayScreen() {
               onPlan={() => togglePlan(s)}
               onStudio={() => openStudio(s)}
               onShare={() => setShareFor(s)}
+              onAskFriends={friendsOn ? () => askFriends(s) : undefined}
             />
             </View>
           ))
@@ -520,6 +533,7 @@ export default function TodayScreen() {
           // Dieses Outfit vorgewählt, die übrigen Vorschläge von heute zur Auswahl.
           const others = visible.filter((s) => s.key !== shareFor.key);
           setShareFor(null);
+          if (friendsOn) return askFriends(shareFor);
           openPollCreator([shareFor, ...others].map((s) => ({ ids: s.garmentIds, title: s.title })));
         }}
       />

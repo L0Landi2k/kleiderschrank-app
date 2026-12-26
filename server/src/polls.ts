@@ -117,7 +117,7 @@ const createdDay = (now: number) => `day:${new Date(now).toISOString().slice(0, 
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
-function decodeImage(raw: unknown): { bytes: Uint8Array; mime: string } {
+export function decodeImage(raw: unknown): { bytes: Uint8Array; mime: string } {
   const img = (raw ?? {}) as { mime?: unknown; data?: unknown };
   if (typeof img.mime !== 'string' || !IMAGE_TYPES.includes(img.mime) || typeof img.data !== 'string') {
     throw new HttpError(400, 'invalid_request_error', 'Bild fehlt oder hat ein unbekanntes Format.');
@@ -274,7 +274,7 @@ const PAGE_HEADERS: Record<string, string> = {
 
 const COOKIE = 'ksv';
 
-function esc(text: string): string {
+export function esc(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
@@ -287,7 +287,7 @@ function cookieOf(request: Request): string | null {
 const voterHash = (pollId: string, voter: string) => sha256(`vote:${pollId}:${voter}`);
 
 /** HMAC-SHA-256 mit geheimem Zusatz: IP-Hashes lassen sich ohne das Secret nicht durchprobieren. */
-async function pepperedHash(env: Env, text: string): Promise<string> {
+export async function pepperedHash(env: Env, text: string): Promise<string> {
   const secret = env.POLL_IP_SECRET || env.ANTHROPIC_API_KEY || '';
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(`polls:${secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));

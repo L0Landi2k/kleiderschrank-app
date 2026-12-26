@@ -29,6 +29,8 @@ const rcCalls = [];
 const rcSubscriptions = {};
 /** An den Brevo-Mock geschickte Mails. */
 const brevoMails = [];
+/** An den Expo-Push-Mock geschickte Nachrichten. */
+const pushes = [];
 
 before(async () => {
   rmSync(PERSIST, { recursive: true, force: true });
@@ -42,6 +44,11 @@ before(async () => {
         return res.end('{"error":{"message":"boom"}}');
       }
       res.writeHead(200, { 'content-type': 'application/json' });
+      if (req.url === '/push') {
+        const sent = JSON.parse(body);
+        pushes.push(...sent);
+        return res.end(JSON.stringify({ data: sent.map((m) => (m.to.includes('weg') ? { status: 'error', details: { error: 'DeviceNotRegistered' } } : { status: 'ok' })) }));
+      }
       if (req.headers['api-key'] === 'brevo-test') {
         brevoMails.push(JSON.parse(body));
         return res.end('{"messageId":"m1"}');
@@ -117,6 +124,10 @@ before(async () => {
       LEGAL_IMPRINT_URL: 'https://example.test/impressum',
       LEGAL_PRIVACY_URL: 'https://example.test/datenschutz',
       POLL_IP_SECRET: 'poll-secret-test',
+      FRIENDS_ENABLED: '1',
+      FRIENDS_PUBLIC_URL: 'https://tuckly.test',
+      PUSH_ENABLED: '1',
+      EXPO_PUSH_URL: `${base}/push`,
       ALLOW_INSECURE_FETCH: '1',
       BREVO_API_KEY: 'brevo-test',
       BREVO_BASE_URL: base,
@@ -2607,6 +2618,236 @@ test('Eigenen Anlass beschreiben: nur Haiku, kurze Anfrage, für alle Stufen mit
   assert.equal((await ask({ ...ok, max_tokens: 601 })).status, 400);
   assert.notEqual((await ask({ ...ok, messages: [{ role: 'user', content: 'x'.repeat(30_000) }] })).status, 200);
   assert.equal((await ask(ok)).status, 200);
+});
+
+// ── Freunde, Gruppen, Outfit-Fragen ─────────────────────────────────────────────
+
+const askBody = (extra = {}) => ({
+  question: 'Passen die <b>Schuhe</b>?',
+  view: 'collage',
+  aspect: 0.8,
+  images: [{ mime: 'image/png', data: PNG }, { mime: 'image/png', data: PNG }],
+  options: [{ title: 'Kleid', parts: [{ category: 'dresses', garmentId: 'g_dress' }, { category: 'shoes', garmentId: 'g_shoes' }], slots: [{ ...slotOf(0), part: 0 }, { ...slotOf(1), part: 1 }] }],
+  ...extra,
+});
+const pushTo = (n) => `ExponentPushToken[${n.padEnd(12, 'x')}]`;
+
+/** Konto mit Name, zugestimmten Regeln und Push-Adresse. */
+async function person(name) {
+  const acc = await newAccount();
+  // Eigene Adresse je Person: Die Anfragebremse je Adresse zählt sonst alle Tests zusammen.
+  const headers = { 'cf-connecting-ip': `10.9.0.${++ipCounter}` };
+  const f = (path, method = 'GET', body) => call(`/v1/friends${path}`, { token: acc.token, method, body, headers });
+  const res = await f('/profile', 'PUT', { name, rules: true });
+  assert.equal(res.status, 200);
+  assert.equal((await f('/push', 'POST', { token: pushTo(name), lang: 'de' })).status, 200);
+  return { ...acc, name, f, see: async () => (await f('')).json };
+}
+async function connect(a, b) {
+  const { code } = (await a.f('/invites', 'POST')).json;
+  assert.equal((await b.f(`/invites/${code}/accept`, 'POST')).status, 200);
+  return code;
+}
+/** Push läuft nach der Antwort weiter. */
+async function pushed(filter) {
+  for (let i = 0; i < 40; i++) {
+    const hit = pushes.find(filter);
+    if (hit) return hit;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return assert.fail('Push fehlt');
+}
+
+test('Freunde: Name und Regeln, Einladung gilt einmal, Gruppen nur mit Zustimmung, Anfrage in der Gruppe', async () => {
+  const bare = await newAccount();
+  const anon = (path, method = 'GET', body) => call(`/v1/friends${path}`, { token: bare.token, method, body });
+  assert.deepEqual((await anon('')).json.profile, null);
+  assert.equal((await anon('/invites', 'POST')).json.error.reason, 'profile');
+  assert.equal((await anon('/profile', 'PUT', { name: 'Nora' })).json.error.reason, 'rules');
+  assert.equal((await anon('/profile', 'PUT', { name: 'Schlampe', rules: true })).json.error.reason, 'words');
+
+  const marie = await person('Marie');
+  const lena = await person('Lena');
+  const sophie = await person('Sophie');
+
+  // Einladung: Link über tuckly.de, Vorschau, eigene Einladung, einmal gültig
+  const inv = (await marie.f('/invites', 'POST')).json;
+  assert.equal(inv.url, `https://tuckly.test/i/${inv.code}`);
+  assert.equal((await marie.f(`/invites/${inv.code}`)).json.error.reason, 'invite_own');
+  assert.deepEqual((await lena.f(`/invites/${inv.code}`)).json, { userId: marie.userId, name: 'Marie', already: false });
+  const page = await publicFetch(`/i/${inv.code}`);
+  assert.equal(page.status, 200);
+  assert.ok(page.text.includes('Marie möchte sich mit dir verbinden') && page.text.includes(`kleiderschrank://friends/join?code=${inv.code}`) && !page.text.includes('<script'));
+  const joined = await lena.f(`/invites/${inv.code}/accept`, 'POST');
+  assert.equal(joined.json.friends[0].name, 'Marie');
+  assert.equal((await sophie.f(`/invites/${inv.code}/accept`, 'POST')).json.error.reason, 'invite_unknown');
+  assert.equal((await publicFetch(`/i/${inv.code}`)).status, 410);
+  assert.equal((await pushed((p) => p.to === pushTo('Marie'))).title, 'Lena ist jetzt mit dir verbunden');
+  await connect(marie, sophie);
+
+  // Gruppe: nur Freunde, Eingeladene stimmen zu; danach können sich Lena und Sophie verbinden
+  assert.equal((await marie.f('/groups', 'POST', { name: 'Büro', members: [bare.userId] })).json.error.reason, 'person');
+  const group = (await marie.f('/groups', 'POST', { name: 'Büro', members: [lena.userId, sophie.userId] })).json.groups[0];
+  assert.deepEqual(group.members.map((m) => [m.name, m.pending]), [['Marie', false], ['Lena', true], ['Sophie', true]].sort((a, b) => group.members.findIndex((m) => m.name === a[0]) - group.members.findIndex((m) => m.name === b[0])));
+  assert.equal((await lena.see()).groups[0].invited, true);
+  assert.equal((await lena.see()).groups[0].invitedBy, 'Marie');
+  assert.equal((await lena.f('/requests', 'POST', { userId: sophie.userId })).status, 404, 'vor dem Beitritt nicht erreichbar');
+  await lena.f(`/groups/${group.id}/join`, 'POST');
+  await sophie.f(`/groups/${group.id}/join`, 'POST');
+  assert.equal((await lena.f('/requests', 'POST', { userId: sophie.userId })).status, 200);
+  assert.equal((await sophie.see()).requests[0].name, 'Lena');
+  assert.deepEqual((await sophie.f(`/requests/${lena.userId}`, 'POST')).json.friends.map((f) => f.name).sort(), ['Lena', 'Marie']);
+  assert.equal((await lena.f(`/groups/${group.id}`, 'PATCH', { name: 'x' })).status, 403);
+  assert.equal((await marie.f(`/groups/${group.id}`, 'PATCH', { name: 'Team', remove: [sophie.userId] })).json.groups[0].members.length, 2);
+  assert.equal((await sophie.see()).groups.length, 0);
+
+  // Gründerin löscht ihr Konto: Gruppe und Verbindungen sind weg
+  assert.equal((await call('/v1/me', { token: marie.token, method: 'DELETE' })).status, 200);
+  const left = await lena.see();
+  assert.equal(left.groups.length, 0);
+  assert.deepEqual(left.friends.map((f) => f.name), ['Sophie']);
+});
+
+test('Outfit-Fragen: an Freunde und Gruppe, Antworten, wer was sieht, tragen, blockieren, melden, Ablauf', async () => {
+  const owner = await person('Maja');
+  const a = await person('Anke');
+  const b = await person('Britta');
+  const c = await person('Carla');
+  const stranger = await person('Fremd');
+  for (const p of [a, b, c]) await connect(owner, p);
+  const groupId = (await owner.f('/groups', 'POST', { name: 'Hochzeit', members: [b.userId, c.userId] })).json.groups[0].id;
+  await b.f(`/groups/${groupId}/join`, 'POST');
+
+  // Ungültig: niemand gewählt, fremde Person, kein Bild, Beschimpfung
+  assert.equal((await owner.f('/asks', 'POST', askBody())).json.error.reason, 'to');
+  assert.equal((await owner.f('/asks', 'POST', askBody({ to: [stranger.userId] }))).json.error.reason, 'person');
+  assert.equal((await owner.f('/asks', 'POST', askBody({ to: [a.userId], images: [{ mime: 'image/png', data: btoa('<svg>') }, { mime: 'image/png', data: PNG }] }))).status, 400);
+  assert.equal((await owner.f('/asks', 'POST', askBody({ to: [a.userId], question: 'fuck?' }))).json.error.reason, 'words');
+
+  const sent = await owner.f('/asks', 'POST', askBody({ to: [a.userId], groups: [groupId] }));
+  assert.equal(sent.status, 201);
+  assert.equal(sent.json.url, null);
+  const { id } = sent.json;
+  const note = await pushed((p) => p.to === pushTo('Anke') && p.data.path === `/friends/ask/${id}`);
+  assert.equal(note.title, 'Maja fragt dich');
+  assert.equal(note.channelId, 'friends');
+  await pushed((p) => p.to === pushTo('Britta') && p.data.path === `/friends/ask/${id}`);
+
+  // Sichtbar für Anke (direkt) und Britta (Gruppe), nicht für Carla (Gruppe noch nicht angenommen) und Fremde
+  const seenByA = (await a.see()).asks[0];
+  assert.equal(seenByA.from.name, 'Maja');
+  assert.ok(!JSON.stringify(seenByA).includes('g_dress'), 'Teil-Kennungen bleiben privat');
+  assert.deepEqual([seenByA.to, seenByA.link, seenByA.seen], [[], null, false]);
+  assert.equal((await b.see()).asks[0].groupIds[0], groupId);
+  assert.equal((await c.see()).asks.length, 0);
+  assert.equal((await stranger.see()).asks.length, 0);
+  const img = await publicFetch(`${new URL(seenByA.images).pathname}/1`);
+  assert.equal(img.status, 200);
+  assert.equal((await publicFetch(`${new URL(seenByA.images).pathname}/2`)).status, 404);
+
+  // Antworten: passende Art, ändern, rückgängig; Direkte sehen nur sich, Gruppe die Gruppe, Erstellerin alle
+  assert.equal((await a.f(`/asks/${id}/answer`, 'PUT', { kind: 'pick', option: 0 })).json.error.reason, 'answer');
+  assert.equal((await stranger.f(`/asks/${id}/answer`, 'PUT', { kind: 'heart' })).status, 404);
+  assert.equal((await owner.f(`/asks/${id}/answer`, 'PUT', { kind: 'heart' })).status, 404, 'eigenes Outfit nicht');
+  assert.equal((await a.f(`/asks/${id}/seen`, 'POST')).status, 200);
+  await a.f(`/asks/${id}/answer`, 'PUT', { kind: 'change' });
+  assert.equal((await a.f(`/asks/${id}/answer`, 'DELETE')).json.asks[0].myAnswer, null);
+  const tip = await a.f(`/asks/${id}/answer`, 'PUT', { kind: 'change', part: 1, wish: 'lighter', message: ' Die weißen? ' });
+  assert.deepEqual(tip.json.asks[0].myAnswer, { kind: 'change', part: 1, wish: 'lighter', message: 'Die weißen?' });
+  await b.f(`/asks/${id}/answer`, 'PUT', { kind: 'heart' });
+  assert.equal((await b.see()).asks[0].answers.length, 1, 'Britta sieht Ankes direkte Antwort nicht');
+  const mine = (await owner.see()).asks[0];
+  assert.equal(mine.answers.length, 2);
+  assert.equal(mine.unread, 2);
+  assert.equal(mine.options[0].parts[1].garmentId, 'g_shoes');
+  await owner.f(`/asks/${id}/seen`, 'POST');
+  assert.equal((await owner.see()).asks[0].unread, 0);
+
+  // Heute tragen + Bescheid sagen
+  await owner.f(`/asks/${id}/worn`, 'POST', { state: 'changed' });
+  assert.equal((await pushed((p) => p.to === pushTo('Anke') && p.title.includes('Tipp'))).title, 'Maja hat einen Tipp übernommen');
+  assert.equal((await a.see()).asks[0].worn, 'changed');
+
+  // Blockieren: beide sehen nichts mehr voneinander, die Liste lässt sich aufheben
+  const blocked = (await b.f('/blocks', 'POST', { userId: owner.userId })).json;
+  assert.deepEqual([blocked.friends.length, blocked.asks.length, blocked.blocked[0].name], [0, 0, 'Maja']);
+  assert.ok(!(await owner.see()).friends.some((f) => f.name === 'Britta'));
+  assert.deepEqual((await owner.see()).blocked, []);
+
+  // Melden: verschwindet bei der Meldenden, nach drei Meldungen für alle, Prüfung hebt auf oder löscht
+  await a.f(`/asks/${id}/report`, 'POST', { reason: 'insult' });
+  assert.equal((await a.see()).asks.length, 0);
+  const { url } = (await owner.f(`/asks/${id}/link`, 'POST')).json;
+  const linkPath = new URL(url).pathname;
+  assert.ok((await publicFetch(`${linkPath}/report`)).text.includes('Was stimmt hier nicht?'));
+  for (const ip of ['198.51.100.1', '198.51.100.1', '198.51.100.2']) assert.equal((await publicFetch(`${linkPath}/report`, { method: 'POST', form: 'reason=person', ip })).status, 200);
+  assert.equal((await publicFetch(linkPath)).status, 410, 'nach drei verschiedenen Meldungen verborgen');
+  const reports = async (body) => call('/v1/admin/friends/reports', { headers: { authorization: 'Bearer admin-test' }, method: body ? 'POST' : 'GET', body });
+  assert.equal((await call('/v1/admin/friends/reports')).status, 401);
+  const open = (await reports()).json.reports;
+  assert.equal(open.length, 3);
+  assert.ok(open[0].hidden && open[0].excerpt.includes('Schuhe') && open[0].images.length === 2);
+  await reports({ id: open[0].id, action: 'keep' });
+  assert.equal((await reports()).json.reports.length, 0);
+  assert.equal((await publicFetch(linkPath)).status, 200);
+
+  // Sperren: Inhalte weg, kein Senden mehr
+  await publicFetch(`${linkPath}/report`, { method: 'POST', form: 'reason=insult', ip: '198.51.100.7' });
+  await reports({ id: (await reports()).json.reports[0].id, action: 'ban' });
+  assert.equal((await owner.see()).asks.length, 0);
+  assert.equal((await publicFetch(`${new URL(seenByA.images).pathname}/0`)).status, 404);
+  assert.equal((await owner.f('/asks', 'POST', askBody({ to: [a.userId] }))).json.error.reason, 'banned');
+
+  // Ablauf nach 7 Tagen, zurückziehen sofort
+  const later = (await a.f('/asks', 'POST', askBody({ link: true }))).json;
+  const back = (await a.f('/asks', 'POST', askBody({ link: true }))).json;
+  assert.equal((await a.f(`/asks/${back.id}`, 'DELETE')).status, 200);
+  assert.equal((await publicFetch(new URL(back.url).pathname)).status, 410);
+  assert.equal((await reports({ run: true, now: Date.now() + 8 * 86400_000 })).json.removed, 1);
+  assert.equal((await publicFetch(new URL(later.url).pathname)).status, 410);
+});
+
+test('Outfit-Frage über den Link: Seite ohne Skript, Herz, „Lieber anders“ mit Tipp, Wahl A–B, Grenzen, Sprache', async () => {
+  const owner = await person('Ida');
+  const { id, url } = (await owner.f('/asks', 'POST', askBody({ link: true }))).json;
+  assert.match(url, /^https:\/\/tuckly\.test\/f\//);
+  const path = new URL(url).pathname;
+  const page = await publicFetch(path);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.ok(page.text.includes('Ida fragt dich') && page.text.includes('Passen die &lt;b&gt;Schuhe&lt;/b&gt;?') && !page.text.includes('<script') && !page.text.includes('g_dress'));
+
+  // Lieber anders → Tipp-Seite → Tipp; Name und Stimme bleiben eine
+  const first = await publicFetch(path, { method: 'POST', form: 'kind=change&name=Jule', ip: '203.0.113.50' });
+  assert.equal(first.status, 303);
+  assert.equal(first.headers.get('location'), `${path}?s=tip`);
+  const cookie = first.headers.get('set-cookie').split(';')[0];
+  assert.match(first.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/);
+  assert.ok((await publicFetch(`${path}?s=tip`, { cookie })).text.includes('Magst du einen Tipp geben?'));
+  await publicFetch(path, { method: 'POST', form: 'kind=change&tip=1&part=1&wish=lighter', cookie, ip: '203.0.113.50' });
+  const answers = (await owner.see()).asks[0].answers;
+  assert.equal(answers.length, 1);
+  assert.deepEqual([answers[0].name, answers[0].userId, answers[0].answer], ['Jule', null, { kind: 'change', part: 1, wish: 'lighter' }]);
+  assert.ok((await publicFetch(path, { cookie })).text.includes('Ida sieht deine Antwort'));
+  assert.ok((await publicFetch(`${path}?s=edit`, { cookie })).text.includes('value="Jule"'));
+  assert.equal((await pushed((p) => p.to === pushTo('Ida') && p.data.path === `/friends/ask/${id}`)).title, 'Jule hat geantwortet');
+
+  // Höchstens 8 neue Antworten aus einem Netz
+  for (let i = 0; i < 8; i++) assert.equal((await publicFetch(path, { method: 'POST', form: 'kind=heart', ip: '203.0.113.51' })).headers.get('location'), path);
+  assert.equal((await publicFetch(path, { method: 'POST', form: 'kind=heart', ip: '203.0.113.51' })).headers.get('location'), `${path}?e=limit`);
+
+  // Mehrere Outfits: Wahl
+  const [option] = askBody().options;
+  const two = (await owner.f('/asks', 'POST', askBody({ link: true, options: [{ ...option, slots: [option.slots[0]] }, { ...option, slots: [option.slots[1]] }] }))).json;
+  const twoPath = new URL(two.url).pathname;
+  assert.ok((await publicFetch(twoPath)).text.includes('type="radio" name="option" value="1"'));
+  assert.equal((await publicFetch(twoPath, { method: 'POST', form: 'kind=heart', ip: '203.0.113.52' })).headers.get('set-cookie'), null, 'Herz passt nicht zur Wahl');
+  await publicFetch(twoPath, { method: 'POST', form: 'kind=pick&option=1', ip: '203.0.113.52' });
+  assert.deepEqual((await owner.see()).asks.find((a) => a.id === two.id).answers[0].answer, { kind: 'pick', option: 1 });
+
+  // Sprache des Browsers
+  const en = await worker.fetch(path, { headers: { 'accept-language': 'en-GB,en;q=0.9' } });
+  assert.ok((await en.text()).includes('Ida is asking you'));
 });
 
 test('Store-Fassungen: nur mit Admin-Token gemeldet, /v1/me gibt sie an die App weiter', async () => {

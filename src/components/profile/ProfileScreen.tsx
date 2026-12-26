@@ -8,9 +8,11 @@ import { Notice, Screen, Txt } from '@/components/ui';
 import { KeyboardScroll } from '@/components/wardrobe/KeyboardScroll';
 import { backupAgeLabel } from '@/domain/backup';
 import { WARDROBE_TYPE_INFO } from '@/domain/catalog';
+import { waitingCount } from '@/domain/friends';
 import { PLANS } from '@/domain/plans';
 import { locale, t, tp } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
+import { useFriends } from '@/services/friends';
 import { useHousehold, useHouseholdAvailable } from '@/services/household';
 import { useMarketEnabled } from '@/services/market';
 import { usePollsEnabled } from '@/services/polls';
@@ -87,6 +89,13 @@ function AboutYouList() {
 function HouseholdRow() {
   const available = useHouseholdAvailable();
   const household = useHousehold();
+  const friends = useFriends();
+  // Freunde freigeschaltet: eine Seite für alle Menschen, Partner und Kinder stehen dort unter „Familie“.
+  if (friends.enabled) {
+    const waiting = waitingCount(friends) + (household?.newSuggestions ?? 0);
+    const people = friends.friends.length;
+    return <SettingRow testID="profile-friends" icon="people-outline" label={t('Freunde & Familie')} value={waiting ? t('{count} neu', { count: waiting }) : people ? String(people) : undefined} onPress={() => router.push('/friends' as never)} />;
+  }
   if (!available) return null;
   const value = household?.partner
     ? household.newSuggestions

@@ -282,8 +282,16 @@ export function TryOnPanel({
         onPress={() => start()}
         style={({ pressed }) => [styles.idle, pressed && { opacity: opacity.pressed }]}>
         <Ionicons name="body-outline" size={iconSize.sm} color={colors.text} />
-        <Txt variant="button">{t('Anprobieren')}</Txt>
-        {tasterLeft != null ? <Txt variant="caption">{t('noch {count}', { count: tasterLeft })}</Txt> : null}
+        <View style={styles.idleText}>
+          <Txt variant="button" numberOfLines={1}>
+            {t('Anprobieren')}
+          </Txt>
+          {tasterLeft != null ? (
+            <Txt variant="small" muted numberOfLines={1}>
+              {t('noch {count}', { count: tasterLeft })}
+            </Txt>
+          ) : null}
+        </View>
       </Pressable>
     );
   }
@@ -393,15 +401,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.md,
     bottom: spacing.md,
+    // Rechts daneben steht „Freunde fragen“.
+    maxWidth: '46%',
     minHeight: sizes.icon,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     backgroundColor: colors.bg,
     ...shadow.md,
   },
+  idleText: { flexShrink: 1 },
   autoBox: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   autoImage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg },
   pill: {

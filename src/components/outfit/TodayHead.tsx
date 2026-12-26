@@ -3,9 +3,11 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FriendsField } from '@/components/friends/Today';
 import { ToneCard } from '@/components/tone';
 import { Txt, type IconName } from '@/components/ui';
 import { streakMessage, type Streak } from '@/domain/habit';
+import type { TodayHint } from '@/domain/friends';
 import { weatherAdvice, weatherIcon, weatherSummary, type DayWeather, type WeatherCity } from '@/domain/weather';
 import { t, tp } from '@/i18n';
 import { colors, iconSize, opacity, radius, sizes, spacing, tones } from '@/theme';
@@ -29,6 +31,7 @@ export function TodayHead({
   date,
   weather,
   streak,
+  friends,
   daySwitch,
   chat,
 }: {
@@ -38,11 +41,15 @@ export function TodayHead({
   weather?: HeadWeather;
   /** Fehlt, solange noch keine Outfits möglich sind. */
   streak?: Streak;
+  /** Offene Frage oder Antworten von Freunden: steht vor der Serie. */
+  friends?: TodayHint;
   /** Abends: Umschalter statt Serie. */
   daySwitch?: { value: DayView; onChange: (v: DayView) => void };
   chat?: boolean;
 }) {
   const advice = weather?.day ? weatherAdvice(weather.day) : undefined;
+  // Neben „Lena fragt dich“ ist nur Platz für ein Wort.
+  const friendsField = !daySwitch && !!friends;
   return (
     <ToneCard tone="today" style={styles.card} testID="today-head">
       <View style={styles.top}>
@@ -59,12 +66,12 @@ export function TodayHead({
           {advice.line}
         </Txt>
       ) : null}
-      {daySwitch || streak || chat ? (
+      {daySwitch || friends || streak || chat ? (
         <View style={styles.fields}>
-          {daySwitch ? <DaySwitch value={daySwitch.value} onChange={daySwitch.onChange} /> : streak ? <StreakField streak={streak} /> : null}
+          {daySwitch ? <DaySwitch value={daySwitch.value} onChange={daySwitch.onChange} /> : friends ? <FriendsField hint={friends} /> : streak ? <StreakField streak={streak} /> : null}
           {chat ? (
-            <Field testID="chat-open" icon="sparkles" label={t('Deine Stylistin fragen')} onPress={() => router.push('/chat' as never)} grow>
-              {t('Stylistin fragen')}
+            <Field testID="chat-open" icon="sparkles" label={t('Deine Stylistin fragen')} onPress={() => router.push('/chat' as never)} grow={!friendsField}>
+              {friendsField ? t('Stylistin') : t('Stylistin fragen')}
             </Field>
           ) : null}
         </View>

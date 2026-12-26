@@ -83,7 +83,7 @@ identification**. If you prefer not to upload a photo, use the built-in default 
   - **Google LLC / Google Ireland Ltd.** (Gemini API, paid tier): not used for training; kept for 55 days for abuse monitoring.
   - Both providers' data processing terms (Art. 28 GDPR) apply.
 - Our server does **not** store images when forwarding them to the AI services; it only counts cost and quota. (Images are stored only
-  in features that say so: cloud backup, shop inbox, polls, marketplace, partner link.)
+  in features that say so: cloud backup, shop inbox, polls, marketplace, partner link, outfit questions to friends.)
 - AI-generated images (shop photos, personal model, try-ons) are labelled "AI-generated" in the app; tapping the label lets you report
   an inappropriate result by email to support@tuckly.de.
 
@@ -162,7 +162,8 @@ If you allow it, the app reads events from your device calendar to suggest occas
 
 Reminders and tips (e.g. before a trip or a change in the weather, about favourite pieces you have not worn in a while, or about your
 children's sizes and winter clothes) are **local notifications** on your device, planned from the data on the device; calendar events
-never leave it. We use no push service and store no push tokens.
+never leave it. We use no push service for this;
+a push service is only used for friends and groups (3.22) if you allow it there.
 
 #### News by email (optional)
 
@@ -298,6 +299,28 @@ shop and its affiliate network process data under their own responsibility (e.g.
 notices apply. The network only tells us that a commission was earned and how much, not who bought. "Try on for real" uses the shop try-on with
 the product image. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in funding the app).
 
+### 3.22 Friends, groups and outfit questions (only once enabled)
+
+You can send outfits to friends, to groups or by link and get a short reply ("Ask friends"). We process: the **name** you choose for this and
+when you accepted the sharing rules; **who you are connected with**, open requests, groups (name and members) and whom you blocked (we never
+access your address book; connections are only made through an invite code, valid 7 days, single use, stored as a hash, or a request within a
+shared group); each **outfit you send**: the cut-out images of the items, their type (e.g. "shoes") and your question. Diary, prices, brands and
+the rest of your wardrobe are not shared. Your personal studio model (an AI image of you) is only sent if you choose "My model" when sending;
+and **replies** (heart, "I'd change it" with a tip, choice between outfits, short message) and whether you have seen an outfit.
+Who sees what: people asked directly see the outfit and their own reply. In a group all members see the outfits and replies of that group; you
+only join after agreeing. Anyone who has a link can open it, even without the app. That page sets a strictly necessary cookie (random
+identifier, so that each person replies once and can change the reply) and uses a hash of the IP address against mass clicks. It loads no
+scripts and no third-party content.
+**Notifications on your phone** (e.g. "Lena is asking you") are only sent if you allow them. We then store a push address of your device and
+your language and hand notifications to Expo (650 Industries, USA), which delivers them via Apple or Google. They contain the person's name and the
+question, no images.
+**Reports:** when you report an outfit or reply we store an excerpt, the reason and the accounts involved in order to check it (for links a hash
+instead of an account). The reported person does not learn who reported.
+Outfits, images and replies are deleted after 7 days, immediately when withdrawn; reports after 90 days; push addresses when they become
+invalid, at the latest 180 days after the last sync. Deleting your account deletes your name, connections, own groups, outfits and replies.
+Legal bases: Art. 6(1)(b) GDPR (a feature you use yourself), (a) (notifications, can be withdrawn in the device settings at any time), (f)
+(protection against abuse, handling reports), Section 25(2) TDDDG (cookie on the reply page).
+
 ## 4. Recipients and international transfers
 
 Recipients are only the providers named above: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, GitHub (problem reports only), Apple/Google as
@@ -312,6 +335,7 @@ Clauses** (Art. 46(2)(c) GDPR).
 - Cloud backup: until you delete it or your account.
 - Polls: images and votes 7 days, result 30 more days.
 - Partner link: shared wardrobe until you turn sharing off or the link ends; suggestions 30 days at most; invite code 7 days.
+- Outfit questions to friends, groups or by link: images and replies 7 days; invitations 7 days; reports 90 days; name, connections and groups until you delete them or your account.
 - Problem reports from the app: 180 days, at the latest until the account is deleted.
 - Child profiles: until you remove the profile or delete your account.
 - Waitlist: until you unsubscribe, at the latest 6 months after the launch message.

@@ -1,3 +1,4 @@
+import { friendsOnDeleteAccount } from './friends';
 import { leaveHousehold } from './household';
 import { PLANS, type BillingPeriod, type PlanId } from '../../src/domain/plans';
 
@@ -303,6 +304,8 @@ export async function recover(request: Request, env: Env): Promise<Response> {
 export async function deleteAccount(env: Env, user: User): Promise<Response> {
   // Haushalt verlassen (geteilter Schrank und Vorschläge weg), bevor das Konto verschwindet.
   await leaveHousehold(env, user.id);
+  // Freunde, Gruppen, Fragen und Antworten.
+  await friendsOnDeleteAccount(env, user.id);
   await env.DB.prepare('DELETE FROM family_docs WHERE scope = ?').bind(`u:${user.id}`).run();
   let cursor: string | undefined;
   do {

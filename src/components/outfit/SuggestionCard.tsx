@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { AskFriendsButton } from '@/components/friends/Today';
 import { Button, Chip, IconButton, Txt, type IconName } from '@/components/ui';
 import { wearsPerWash } from '@/domain/laundry';
 import { lessTargets, type LessTarget } from '@/domain/outfitEngine';
@@ -51,6 +52,7 @@ export function SuggestionCard({
   onPlan,
   onStudio,
   onShare,
+  onAskFriends,
 }: {
   suggestion: OutfitSuggestion;
   /** Aufgelöste Teile in Anzeigereihenfolge. */
@@ -94,6 +96,8 @@ export function SuggestionCard({
   onStudio: () => void;
   /** Outfit als Karte teilen. */
   onShare?: () => void;
+  /** „Freunde fragen“; fehlt, solange die Funktion aus ist. */
+  onAskFriends?: () => void;
 }) {
   const studioIncluded = useFeature('studio');
   const occasions = useOccasions();
@@ -136,6 +140,7 @@ export function SuggestionCard({
             autoStart={index === 0 && dailyLookIncluded()}
           />
         ) : null}
+        {onAskFriends ? <AskFriendsButton testID={`ask-friends-${index}`} onPress={onAskFriends} style={split ? styles.askSplit : undefined} /> : null}
       </View>
 
       <View style={styles.body}>
@@ -326,6 +331,8 @@ const styles = StyleSheet.create({
   },
   split: { flexDirection: 'row', gap: 3, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.tile },
   half: { flex: 1, width: 'auto', height: '100%' },
+  // Rechts steht das angezogene Outfit mit eigenen Knöpfen: „Freunde fragen“ wandert auf die Seite der Einzelteile.
+  askSplit: { right: undefined, left: spacing.sm, bottom: spacing.sm, maxWidth: '48%' },
   half2: { flex: 1, minWidth: 0, paddingHorizontal: spacing.sm },
   match: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: tones.today.bg },
   matchText: { fontWeight: '600', color: tones.today.ink },

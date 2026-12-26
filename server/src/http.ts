@@ -51,6 +51,17 @@ export interface Env {
   /** Freundinnen-Abstimmung und Einladungsbonus: "1" = für alle an. Sonst nur für die Konto-IDs in POLLS_TESTERS. */
   POLLS_ENABLED?: string;
   POLLS_TESTERS?: string;
+  /** Freunde, Gruppen und Outfit-Fragen (friends.ts): "1" = für alle an. Sonst nur für die Konto-IDs in FRIENDS_TESTERS. */
+  FRIENDS_ENABLED?: string;
+  FRIENDS_TESTERS?: string;
+  /** Öffentliche Adresse für /f/… und /i/… (leer = Adresse des Workers); tuckly.de reicht beide Wege weiter. */
+  FRIENDS_PUBLIC_URL?: string;
+  /** "1" = Push-Nachrichten senden (push.ts); braucht einen Store-Build mit Push-Berechtigung. */
+  PUSH_ENABLED?: string;
+  /** Zugriffsschlüssel für den Expo-Push-Dienst (Secret, nur wenn bei Expo „Enhanced Security“ an ist). */
+  EXPO_ACCESS_TOKEN?: string;
+  /** Nur Tests: andere Adresse für den Push-Dienst. */
+  EXPO_PUSH_URL?: string;
   /** Öffentliche Adresse der Abstimmungsseiten (leer = Adresse des Workers), z. B. https://kleiderschrank.app */
   POLLS_PUBLIC_URL?: string;
   /** Link zur App im Store (für Einladungstexte; leer = ohne Link). */

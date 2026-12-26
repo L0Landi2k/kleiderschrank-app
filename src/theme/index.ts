@@ -31,6 +31,9 @@ export const colors = {
   likeBg: '#E9F2EC',
   dislike: '#B3261E',
   dislikeBg: '#FBEDEB',
+  /** Herz („Gefällt mir“ unter Freunden) und offene Punkte dazu. */
+  love: '#B4473F',
+  loveBg: '#F8E6E2',
   warningBg: '#FBF4E6',
   warningText: '#7A5520',
   /** Hinterlegung des aktiven Reiters. */

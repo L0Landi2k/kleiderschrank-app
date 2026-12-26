@@ -1,0 +1,45 @@
+name: 'Server: Meldungen'
+
+# Gemeldete Outfits und Antworten prüfen (siehe docs/freunde.md, server/src/friends.ts).
+# Ergebnis steht in der Zusammenfassung des Laufs; zugesagt ist eine Prüfung innerhalb von 24 Stunden.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'list = offene Meldungen, keep = in Ordnung, remove = Inhalt löschen, ban = löschen und Person sperren'
+        required: true
+        default: list
+        type: choice
+        options: [list, keep, remove, ban]
+      id:
+        description: 'Kennung der Meldung (r_…), nicht bei list'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Meldungen
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          URL: ${{ vars.API_URL || 'https://kleiderschrank-api.andreasesser13.workers.dev' }}
+          ACTION: ${{ github.event.inputs.action }}
+          ID: ${{ github.event.inputs.id }}
+        run: |
+          set -euo pipefail
+          ADMIN_TOKEN=$(printf '%s' "admin:$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          api() { curl -fsS -X "$1" "$URL/v1/admin/friends/reports" -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' ${2:+--data "$2"}; }
+          if [ "$ACTION" != list ]; then
+            [[ "$ID" =~ ^r_[A-Za-z0-9_-]+$ ]] || { echo 'Kennung der Meldung fehlt (r_…)'; exit 1; }
+            api POST "$(jq -nc --arg id "$ID" --arg action "$ACTION" '{id: $id, action: $action}')" > /dev/null
+          fi
+          api GET > reports.json
+          {
+            echo "## Offene Meldungen: $(jq '.reports | length' reports.json)"
+            jq -r '.reports[] | "\n### \(.id) · \({ask: "Outfit", answer: "Antwort"}[.what]) · \(.reason) · \(.at[0:16])\(if .hidden then " · verborgen" else "" end)\n```text\n\(.excerpt | gsub("```"; "ʼʼʼ"))\n```\nKonto: \(.user // "über Link")\n" + ([.images[] | "[Bild](\(.))"] | join(" · "))' reports.json
+          } >> "$GITHUB_STEP_SUMMARY"

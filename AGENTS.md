@@ -130,6 +130,15 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   „Passend zu mir“ = `pairScore`/`rankPairs` (Förmlichkeit + Farben, ohne KI); Anzeige über `Look`/`LayerStack` (Modell nur, wenn alle
   Ebenen da sind, sonst Collage). Fremde Daten vom Partner immer über `sanitizeSharedWardrobe`. Kein eigener Reiter: eine Zeile im Profil,
   neuer Vorschlag als Karte auf „Heute“ (geht Reise/Rückblick/Serie vor).
+- Freunde, Gruppen, Outfit-Fragen (aus bis zur nächsten Store-Version, Schritte in `docs/freunde.md`): Regeln und Texte `src/domain/friends.ts` (App **und** Server),
+  Wortfilter `wordFilter.ts`, Server `server/src/friends.ts` (Migration 0025, `/v1/friends…`), Antwortseite ohne App `friendsPage.ts` (`/f/<link>`, `/i/<code>`,
+  HTML ohne Skript, über tuckly.de weitergereicht von `site/worker.ts`), Push `push.ts` (Expo). Eine Frage = 1–4 Outfits (`Ask`): eins → Herz oder „Lieber anders“
+  (nie Daumen runter), mehrere → A–D wählen; Empfänger = Freunde, Gruppen und/oder Link; nach 7 Tagen gelöscht. Direkt Gefragte sehen nur ihre Antwort,
+  Gruppen alles, das steht vor dem Senden da. Verbinden nur per Einladung oder Anfrage in einer gemeinsamen Gruppe, Gruppen nur mit Zustimmung; Partner zählt als Freund.
+  Hochgeladen werden nur freigestellte Teile, das eigene Modell nur bei ausdrücklicher Wahl (`modelView`). Pflicht für die Stores: Regeln, Wortfilter, Melden, Blockieren,
+  Prüfung binnen 24 Std. (Workflow „Server: Meldungen“, 3 Meldungen verbergen von selbst). App: `src/services/friends` (Abgleich, Postausgang ohne Netz),
+  Store `friends-v1` (nicht in der Sicherung), `src/components/friends/` (Routen `/friends…`), Einstieg `Today.tsx` (tagsüber `FriendsField` im Kopf statt der Serie, abends `FriendsTeaser` als Karte, `AskFriendsButton` im Outfit-Bild),
+  `openAskFriends(looks)`. Schalter `FRIENDS_ENABLED`/`FRIENDS_TESTERS`, `PUSH_ENABLED`; die App zeigt Einstiege nur bei `useFriendsEnabled()`.
 - Familie und Kinderprofile: Stufe `family` (`plans.ts`: `FAMILY`, `childProfilesFor`, `familyPriceEur`, Store-Produkte `family[2-4]_monthly|yearly`
   mit `children`) gilt für beide Erwachsenen im Haushalt (`withFamilyPlan` in `server/src/auth.ts`, `User.sharedFrom`; eigene Mengen je Person,
   gemeinsames Kostenkonto in `creditStatus`). Kinderprofile (Premium 1, Familie 1–4 je nach `users.family_children`): Regeln in

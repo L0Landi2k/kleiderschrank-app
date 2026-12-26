@@ -109,7 +109,7 @@ darfst du nur mit deren Einwilligung hochladen. Fotos von Minderjährigen sind f
 
 (2) Du räumst uns ein einfaches, nicht übertragbares Recht ein, deine Inhalte zu speichern, zu bearbeiten (z. B. freistellen, mit KI
 umwandeln) und an die in der Datenschutzerklärung genannten Dienstleister zu übermitteln – **ausschließlich**, um dir die App bereitzustellen.
-Bei Abstimmungen und Marktplatz-Inseraten umfasst das die öffentliche Anzeige im von dir gewählten Umfang. Wir nutzen deine Inhalte
+Bei Abstimmungen, Outfit-Fragen an Freunde, Gruppen oder per Link und Marktplatz-Inseraten umfasst das die öffentliche Anzeige im von dir gewählten Umfang. Wir nutzen deine Inhalte
 nicht für Werbung und nicht zum Training von KI-Modellen.
 
 (3) Verboten sind insbesondere: rechtswidrige, beleidigende, sexualisierte oder gewaltverherrlichende Inhalte; Nacktbilder; Inhalte, die
@@ -118,7 +118,7 @@ zweckfremd zu nutzen, Sicherheitsmechanismen zu umgehen oder die App automatisie
 
 ### § 9 Meldungen und Moderation (Digital Services Act)
 
-(1) Inhalte, die öffentlich sichtbar sind (Abstimmungsseiten, Marktplatz-Inserate), kannst du über die Meldefunktion bzw. per E-Mail an
+(1) Inhalte, die öffentlich sichtbar sind oder dir geschickt wurden (Abstimmungsseiten, Outfit-Fragen und Antworten, Marktplatz-Inserate), kannst du über die Meldefunktion bzw. per E-Mail an
 support@tuckly.de melden. Wir prüfen Meldungen zeitnah, sorgfältig und objektiv.
 
 (2) Bei Verstößen können wir Inhalte entfernen, Funktionen einschränken, Konten verwarnen oder sperren. Wir begründen solche Maßnahmen
@@ -134,6 +134,15 @@ einer außergerichtlichen Streitbeilegungsstelle nach Art. 21 DSA und zu den Ger
 Wer den Link einer Abstimmung kennt, kann sie sehen und abstimmen. Abstimmungen enden nach 7 Tagen; danach werden Bilder und Stimmen
 gelöscht. Einladungsboni (zusätzliche Anproben) werden nach den in der App angezeigten Bedingungen gewährt, haben keinen Geldwert und
 können nicht ausgezahlt werden.
+
+### § 10a Freunde, Gruppen und Outfit-Fragen (erst gültig, wenn freigeschaltet)
+
+(1) Du kannst Outfits an verbundene Personen, Gruppen oder per Link schicken. Wer einen Link kennt, kann das Outfit sehen und antworten. Fragen
+enden nach 7 Tagen; danach werden Bilder und Antworten gelöscht.
+
+(2) Schicke nur Outfits aus deinem eigenen Schrank und keine Bilder anderer Menschen. Beleidigungen, Hass, Belästigung und sexuelle Inhalte sind
+verboten; bewertet wird das Outfit, nie die Person. Gemeldete Inhalte prüfen wir innerhalb von 24 Stunden. Bei Verstößen entfernen wir den Inhalt
+und können das Teilen für das Konto sperren (§ 9 Abs. 2).
 
 ## Teil E – Marktplatz (erst gültig, wenn freigeschaltet)
 

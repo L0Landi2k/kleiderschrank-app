@@ -56,6 +56,11 @@ export const APP_EVENTS = [
   'nudge_open',
   'invite_share',
   'backup_on',
+  // Freunde
+  'friends_open',
+  'friend_added',
+  'ask_sent',
+  'ask_answered',
 ] as const;
 export type AppEvent = (typeof APP_EVENTS)[number];
 

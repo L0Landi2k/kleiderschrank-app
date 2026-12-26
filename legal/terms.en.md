@@ -78,14 +78,14 @@ account does **not** cancel store subscriptions – please cancel them in the st
 (1) Only upload photos you have the rights to. Photos of **other people** (e.g. for a personal model) require their consent. Photos of
 minors are not permitted for the personal model.
 (2) You grant us a simple, non-transferable right to store, edit (e.g. cut out, transform with AI) and transmit your content to the
-providers named in the privacy policy **solely** to provide the app; for polls and marketplace listings this includes public display as
+providers named in the privacy policy **solely** to provide the app; for polls, outfit questions to friends, groups or by link and marketplace listings this includes public display as
 you choose. We do not use your content for advertising or to train AI models.
 (3) Prohibited: unlawful, offensive, sexualised or violent content; nudity; content infringing third-party rights; generating realistic
 images of real people without their consent; misusing AI features, circumventing security or automated querying.
 
 ### 9. Notices and moderation (Digital Services Act)
 
-(1) Publicly visible content (poll pages, marketplace listings) can be reported via the report function or support@tuckly.de. We handle
+(1) Publicly visible content or content sent to you (poll pages, outfit questions and replies, marketplace listings) can be reported via the report function or support@tuckly.de. We handle
 notices promptly, diligently and objectively.
 (2) For violations we may remove content, restrict features, warn or suspend accounts. We give reasons (Art. 17 DSA) unless prohibited
 by law; you can appeal by email. Out-of-court dispute settlement under Art. 21 DSA and the courts remain available.
@@ -97,6 +97,13 @@ by law; you can appeal by email. Out-of-court dispute settlement under Art. 21 D
 
 Anyone with a poll link can view and vote. Polls end after 7 days; images and votes are then deleted. Referral bonuses (extra try-ons)
 follow the conditions shown in the app, have no cash value and cannot be paid out.
+
+### 10a. Friends, groups and outfit questions (only once enabled)
+
+(1) You can send outfits to connected people, groups or by link. Anyone with a link can view the outfit and reply. Questions end after 7 days;
+images and replies are then deleted.
+(2) Only send outfits from your own wardrobe and no pictures of other people. Insults, hate, harassment and sexual content are prohibited; the
+outfit is rated, never the person. We check reported content within 24 hours, remove violations and may block the account from sharing (section 9(2)).
 
 ## Part E – Marketplace (only once enabled)
 
