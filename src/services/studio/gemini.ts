@@ -1,5 +1,5 @@
 import type { GeminiUsage, UsageKind } from '@/domain/costs';
-import { TRY_ON_CHECK_MAX_TOKENS, TRY_ON_CHECK_MODEL, TRY_ON_CHECK_PROMPT, TRY_ON_CHECK_SCHEMA, waistbandVisible } from '@/domain/tryOnCheck';
+import { HEM_FIX_PROMPT, TRY_ON_CHECK_MAX_TOKENS, TRY_ON_CHECK_MODEL, TRY_ON_CHECK_PROMPT, TRY_ON_CHECK_SCHEMA, waistbandVisible } from '@/domain/tryOnCheck';
 import { t } from '@/i18n';
 import { BACKEND_URL, getToken, isBackendMode, isSignedOut, SIGNED_OUT_TEXT } from '@/services/backend/api';
 import { useSettings } from '@/store/settings';
@@ -158,7 +158,12 @@ function tryOn(input: TryOnInput): Promise<{ dataUri: string; model: string }> {
       input.notes,
       input.items.every((i) => i.category) ? input.items.map((i) => i.category!) : undefined,
     ) });
-  return retryNoImage(() => callImageModel(parts, input.quality, { kind: input.redo ? 'try-on-redo' : 'try-on', ref: input.ref }));
+  return retryNoImage(() => callImageModel(parts, input.quality, { kind: 'try-on', ref: input.ref }));
+}
+
+/** Falsch gestecktes Oberteil im fertigen Foto über den Bund ziehen, alles andere bleibt. */
+function fixHem(photo: InlineImage, quality: ModelQuality): Promise<{ dataUri: string; model: string }> {
+  return retryNoImage(() => callImageModel([image(photo), { text: HEM_FIX_PROMPT }], quality, { kind: 'try-on-redo' }));
 }
 
 /** Anprobe prüfen: Ist der Hosenbund zu sehen, obwohl das Oberteil drüber getragen wird? (siehe `domain/tryOnCheck.ts`) */
@@ -241,6 +246,7 @@ export const geminiProvider: StudioProvider = {
   generate,
   tryOn,
   waistVisible,
+  fixHem,
   avatar,
   avatarBack,
   fit,

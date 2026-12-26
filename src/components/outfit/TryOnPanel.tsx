@@ -193,9 +193,9 @@ export function TryOnPanel({
 
   // Ehrlich sagen, was passiert: Das Foto stimmt noch nicht und wird auf unsere Kosten ersetzt.
   const fixingPill = (
-    <View style={styles.pill} pointerEvents="none" testID={`${testID}-fixing`} accessibilityLiveRegion="polite">
-      <ActivityIndicator size="small" color={colors.onAccent} />
-      <Txt variant="caption" style={{ color: colors.onAccent, flexShrink: 1 }} numberOfLines={2}>
+    <View style={overlay ? styles.stagePill : styles.pill} pointerEvents="none" testID={`${testID}-fixing`} accessibilityLiveRegion="polite">
+      <ActivityIndicator size="small" color={overlay ? colors.text : colors.onAccent} />
+      <Txt variant="caption" style={overlay ? styles.stagePillText : { color: colors.onAccent, flexShrink: 1 }} numberOfLines={3}>
         {t('Oberteil sitzt noch falsch. Wird kostenlos verbessert …')}
       </Txt>
     </View>
