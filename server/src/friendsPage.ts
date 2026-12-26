@@ -59,6 +59,7 @@ input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
 input:focus-visible+span,input:focus-visible~.look,a:focus-visible,button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
 .txt{width:100%;min-height:50px;border-radius:999px;border:0;background:var(--soft);padding:0 20px;font:inherit;color:inherit;margin-bottom:12px}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:999px;border:0;background:var(--text);color:#fff;font:600 16px/1.2 system-ui,-apple-system,sans-serif;text-decoration:none;cursor:pointer;padding:10px 20px;text-align:center}
+form:invalid .btn{background:#CFCCC4}
 .btn.out{background:transparent;color:var(--text);border:1px solid var(--border)}
 .link{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;background:none;border:0;font:600 16px/1.2 system-ui,-apple-system,sans-serif;color:var(--text);text-decoration:none;cursor:pointer}
 .small{color:var(--muted);font-size:14px;text-align:center;margin-top:14px}
