@@ -42,8 +42,9 @@ export const APP_EVENTS = [
   'studio_back',
   'studio_tuck',
   'feedback_sent',
-  // Vorgemerkt für den Planer (Aufruf nach PR 116)
+  // Reiter Planer und Schrank-Check (erster Aufbau je App-Start, Reiter bleiben im Speicher)
   'planner_open',
+  'check_open',
   // Weg zum Abo
   'offer_seen',
   'plans_open',

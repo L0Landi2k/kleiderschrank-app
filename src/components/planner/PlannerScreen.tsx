@@ -20,6 +20,7 @@ import { packProgress, sortTrips, tripPieces } from '@/domain/trip';
 import { tripTitle } from '@/domain/tripStops';
 import type { Garment, Trip } from '@/domain/types';
 import { t, tp } from '@/i18n';
+import { useTrackSeen } from '@/services/metrics';
 import { useTrips } from '@/store/trips';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, iconSize, opacity, radius, sizes, spacing, stroke, tones } from '@/theme';
@@ -30,6 +31,7 @@ const newTrip = () => router.push('/trip/new' as never);
 
 /** Reiter „Planer“: eine Zeitleiste (getragen | heute | geplant), Koffer und Serie. Der Monatskalender liegt unter „Tagebuch“. */
 export function PlannerScreen() {
+  useTrackSeen('planner_open');
   const hydrated = useWardrobe((s) => s.hydrated);
   const tripsHydrated = useTrips((s) => s.hydrated);
   const garments = useWardrobe((s) => s.garments);
