@@ -3357,5 +3357,23 @@
  "Screenshot hinzufügen": "Añadir captura de pantalla",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "También enviamos la versión de la app, el modelo del dispositivo y las últimas pantallas abiertas. En una captura se ve todo lo que estaba abierto en ese momento.",
  "Absenden": "Enviar",
- "Fehler melden oder Idee schicken": "Informar de un error o enviar una idea"
+ "Fehler melden oder Idee schicken": "Informar de un error o enviar una idea",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} prenda está en la colada",
+  "other": "{count} prendas están en la colada"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Quizá siga en la colada: {names}",
+ "Ab morgen in der Wäsche: {names}": "En la colada desde mañana: {names}",
+ "Gerade in der Wäsche?": "¿Está en la colada?",
+ "„{name}“ ist in der Wäsche": "«{name}» está en la colada",
+ "In der Wäsche. Wieder da ab {date}.": "En la colada. Disponible desde el {date}.",
+ "Ist wieder sauber": "Ya está limpia",
+ "In die Wäsche": "Echar a la colada",
+ "Ladenhüter, Wäsche und Aussortiertes": "Prendas olvidadas, colada y descartadas",
+ "Wäsche": "Colada",
+ "Alles sauber": "Todo limpio",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Las prendas que marcas como usadas y hay que lavar esperan aquí unos días antes de volver a proponerse.",
+ "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Camisas, camisetas y vestidos descansan {days} días después de usarlos; pantalones y punto, solo tras varios usos. Blazers, abrigos y zapatos siguen siempre disponibles.",
+ "Alles wieder sauber": "Todo limpio otra vez",
+ "Wieder da ab {date}": "Disponible desde el {date}"
 }

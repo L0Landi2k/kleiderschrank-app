@@ -3357,5 +3357,23 @@
  "Screenshot hinzufügen": "Ekran görüntüsü ekle",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Uygulama sürümünü, cihaz modelini ve son açılan ekranları da gönderiyoruz. Ekran görüntüsünde o anda açık olan her şey görünür.",
  "Absenden": "Gönder",
- "Fehler melden oder Idee schicken": "Sorun bildir veya fikir paylaş"
+ "Fehler melden oder Idee schicken": "Sorun bildir veya fikir paylaş",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} parça çamaşırda",
+  "other": "{count} parça çamaşırda"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Belki hâlâ çamaşırda: {names}",
+ "Ab morgen in der Wäsche: {names}": "Yarından itibaren çamaşırda: {names}",
+ "Gerade in der Wäsche?": "Şu an çamaşırda mı?",
+ "„{name}“ ist in der Wäsche": "“{name}” çamaşırda",
+ "In der Wäsche. Wieder da ab {date}.": "Çamaşırda. Tekrar hazır: {date}.",
+ "Ist wieder sauber": "Tekrar temiz",
+ "In die Wäsche": "Çamaşıra at",
+ "Ladenhüter, Wäsche und Aussortiertes": "Unutulanlar, Çamaşır ve Ayıklananlar",
+ "Wäsche": "Çamaşır",
+ "Alles sauber": "Hepsi temiz",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Giyildi olarak işaretlediğin ve yıkanması gereken parçalar, tekrar önerilmeden önce burada birkaç gün bekler.",
+ "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Gömlek, tişört ve elbiseler giyildikten sonra {days} gün dinlenir, pantolon ve trikolar ancak birkaç giyimden sonra. Blazer, kaban ve ayakkabılar her zaman hazır kalır.",
+ "Alles wieder sauber": "Hepsi tekrar temiz",
+ "Wieder da ab {date}": "Tekrar hazır: {date}"
 }

@@ -3357,5 +3357,23 @@
  "Screenshot hinzufügen": "Ajouter une capture d'écran",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Nous envoyons aussi la version de l'app, le modèle de l'appareil et les derniers écrans ouverts. Une capture d'écran montre tout ce qui était affiché à ce moment-là.",
  "Absenden": "Envoyer",
- "Fehler melden oder Idee schicken": "Signaler un problème ou partager une idée"
+ "Fehler melden oder Idee schicken": "Signaler un problème ou partager une idée",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} pièce est au lavage",
+  "other": "{count} pièces sont au lavage"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Peut-être encore au lavage : {names}",
+ "Ab morgen in der Wäsche: {names}": "Au lavage dès demain : {names}",
+ "Gerade in der Wäsche?": "Au lavage en ce moment ?",
+ "„{name}“ ist in der Wäsche": "« {name} » est au lavage",
+ "In der Wäsche. Wieder da ab {date}.": "Au lavage. De retour à partir du {date}.",
+ "Ist wieder sauber": "De nouveau propre",
+ "In die Wäsche": "Mettre au lavage",
+ "Ladenhüter, Wäsche und Aussortiertes": "Pièces oubliées, au lavage et retirées",
+ "Wäsche": "Lavage",
+ "Alles sauber": "Tout est propre",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Les pièces que tu marques comme portées et qui doivent être lavées attendent ici quelques jours avant d'être proposées à nouveau.",
+ "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Chemises, t-shirts et robes font une pause de {days} jours après avoir été portés, pantalons et mailles seulement après plusieurs fois. Blazers, manteaux et chaussures restent toujours disponibles.",
+ "Alles wieder sauber": "Tout est de nouveau propre",
+ "Wieder da ab {date}": "De retour à partir du {date}"
 }

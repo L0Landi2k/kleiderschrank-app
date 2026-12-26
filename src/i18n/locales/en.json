@@ -3357,5 +3357,23 @@
  "Screenshot hinzufügen": "Add screenshot",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "We also send the app version, device model and the screens you opened last. A screenshot shows everything that was open at that moment.",
  "Absenden": "Send",
- "Fehler melden oder Idee schicken": "Report a problem or share an idea"
+ "Fehler melden oder Idee schicken": "Report a problem or share an idea",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} item is in the laundry",
+  "other": "{count} items are in the laundry"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "May still be in the laundry: {names}",
+ "Ab morgen in der Wäsche: {names}": "In the laundry from tomorrow: {names}",
+ "Gerade in der Wäsche?": "In the laundry right now?",
+ "„{name}“ ist in der Wäsche": "“{name}” is in the laundry",
+ "In der Wäsche. Wieder da ab {date}.": "In the laundry. Back from {date}.",
+ "Ist wieder sauber": "It's clean again",
+ "In die Wäsche": "Put in the laundry",
+ "Ladenhüter, Wäsche und Aussortiertes": "Forgotten items, laundry and decluttered",
+ "Wäsche": "Laundry",
+ "Alles sauber": "All clean",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Items you mark as worn that need washing wait here for a few days before they are suggested again.",
+ "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Shirts, tees and dresses take a break for {days} days after wearing, trousers and knitwear only after several wears. Blazers, coats and shoes always stay available.",
+ "Alles wieder sauber": "Everything is clean again",
+ "Wieder da ab {date}": "Back from {date}"
 }

@@ -13,6 +13,7 @@ import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { HOUSEHOLD, rankPairs, type PairScore } from '@/domain/household';
 import { allOccasions, resolveOccasion } from '@/domain/occasions';
+import { laundryOn } from '@/domain/laundry';
 import { missingForOutfits, suggestOutfits } from '@/domain/outfitEngine';
 import { EMPTY_PREFS, type Garment, type Occasion, type OutfitSuggestion, type WardrobeType } from '@/domain/types';
 import { t } from '@/i18n';
@@ -49,6 +50,7 @@ function Inner() {
   const mine = useActiveGarments();
   const profile = useWardrobe((s) => s.profile);
   const prefs = useWardrobe((s) => s.prefs);
+  const wearLog = useWardrobe((s) => s.wearLog);
   const [mode, setMode] = useState<Mode>(params.mode === 'match' ? 'match' : 'free');
   const [occasion, setOccasion] = useState<Occasion>(() => defaultOccasion());
   const [seed, setSeed] = useState(1);
@@ -60,13 +62,13 @@ function Inner() {
   const theirPool = forWardrobe(shared, wardrobe?.wardrobeType);
   const missing = missingForOutfits(theirPool);
   const theirById = new Map(shared.map((g) => [g.id, g]));
-  const candidates = missing ? [] : suggestOutfits(theirPool, EMPTY_PREFS, { occasion: rule, seed, today, bagMode: bagMode(wardrobe?.wardrobeType), count: mode === 'match' ? 14 : 6 });
+  const candidates = missing ? [] : suggestOutfits(theirPool, EMPTY_PREFS, { occasion: rule, seed, today, bagMode: bagMode(wardrobe?.wardrobeType), count: mode === 'match' ? 14 : 6, unavailableIds: new Set(laundryOn(theirPool, [], today).keys()) });
   const itemsOf = (s: OutfitSuggestion, byId: Map<string, Garment>) => s.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g);
 
   // Mein Look (für „Passend zu mir“): die besten Vorschläge aus meinem Schrank zum selben Anlass.
   const myPool = forWardrobe(mine, profile.wardrobeType).filter((g) => !g.storedAt);
   const myById = new Map(mine.map((g) => [g.id, g]));
-  const myLooks = mode === 'match' && !missingForOutfits(myPool) ? suggestOutfits(myPool, prefs, { occasion: rule, seed: 1, today, bagMode: bagMode(profile.wardrobeType), count: 4 }) : [];
+  const myLooks = mode === 'match' && !missingForOutfits(myPool) ? suggestOutfits(myPool, prefs, { occasion: rule, seed: 1, today, bagMode: bagMode(profile.wardrobeType), count: 4, unavailableIds: new Set(laundryOn(myPool, wearLog, today).keys()) }) : [];
   const myLook = myLooks.find((l) => l.key === mineKey) ?? myLooks[0];
   const myItems = myLook ? itemsOf(myLook, myById) : [];
   const myBase = studioBase(profile);

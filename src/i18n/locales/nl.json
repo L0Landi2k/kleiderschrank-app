@@ -3357,5 +3357,23 @@
  "Screenshot hinzufügen": "Screenshot toevoegen",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "We sturen ook de app-versie, het toestelmodel en de laatst geopende schermen mee. Op een screenshot is alles te zien wat op dat moment open was.",
  "Absenden": "Versturen",
- "Fehler melden oder Idee schicken": "Probleem melden of idee delen"
+ "Fehler melden oder Idee schicken": "Probleem melden of idee delen",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} item zit in de was",
+  "other": "{count} items zitten in de was"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Misschien nog in de was: {names}",
+ "Ab morgen in der Wäsche: {names}": "Vanaf morgen in de was: {names}",
+ "Gerade in der Wäsche?": "Nu in de was?",
+ "„{name}“ ist in der Wäsche": "“{name}” zit in de was",
+ "In der Wäsche. Wieder da ab {date}.": "In de was. Weer beschikbaar vanaf {date}.",
+ "Ist wieder sauber": "Is weer schoon",
+ "In die Wäsche": "In de was doen",
+ "Ladenhüter, Wäsche und Aussortiertes": "Kastslapers, was en opgeruimde items",
+ "Wäsche": "Was",
+ "Alles sauber": "Alles schoon",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "Items die je als gedragen markeert en die gewassen worden, wachten hier een paar dagen voordat ze weer worden voorgesteld.",
+ "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Overhemden, shirts en jurken pauzeren {days} dagen na het dragen, broeken en breigoed pas na meerdere keren. Blazers, jassen en schoenen blijven altijd beschikbaar.",
+ "Alles wieder sauber": "Alles weer schoon",
+ "Wieder da ab {date}": "Weer beschikbaar vanaf {date}"
 }

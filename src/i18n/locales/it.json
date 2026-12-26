@@ -3357,5 +3357,23 @@
  "Screenshot hinzufügen": "Aggiungi screenshot",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Inviamo anche la versione dell'app, il modello del dispositivo e le ultime schermate aperte. Uno screenshot mostra tutto ciò che era aperto in quel momento.",
  "Absenden": "Invia",
- "Fehler melden oder Idee schicken": "Segnala un problema o invia un'idea"
+ "Fehler melden oder Idee schicken": "Segnala un problema o invia un'idea",
+ "{count} Teil ist gerade in der Wäsche ‖ {count} Teile sind gerade in der Wäsche": {
+  "one": "{count} capo è in lavatrice",
+  "other": "{count} capi sono in lavatrice"
+ },
+ "Vielleicht noch in der Wäsche: {names}": "Forse ancora in lavatrice: {names}",
+ "Ab morgen in der Wäsche: {names}": "In lavatrice da domani: {names}",
+ "Gerade in der Wäsche?": "È in lavatrice?",
+ "„{name}“ ist in der Wäsche": "“{name}” è in lavatrice",
+ "In der Wäsche. Wieder da ab {date}.": "In lavatrice. Di nuovo disponibile da {date}.",
+ "Ist wieder sauber": "È di nuovo pulito",
+ "In die Wäsche": "Metti in lavatrice",
+ "Ladenhüter, Wäsche und Aussortiertes": "Capi dimenticati, bucato e scartati",
+ "Wäsche": "Bucato",
+ "Alles sauber": "Tutto pulito",
+ "Was du als getragen markierst und nach dem Tragen gewaschen wird, wartet hier ein paar Tage, bis es wieder vorgeschlagen wird.": "I capi che segni come indossati e che vanno lavati aspettano qui qualche giorno prima di essere proposti di nuovo.",
+ "Hemden, Shirts und Kleider pausieren nach dem Tragen {days} Tage, Hosen und Strick erst nach mehrmaligem Tragen. Sakkos, Mäntel und Schuhe bleiben immer verfügbar.": "Camicie, t-shirt e vestiti riposano {days} giorni dopo l'uso, pantaloni e maglieria solo dopo più volte. Blazer, cappotti e scarpe restano sempre disponibili.",
+ "Alles wieder sauber": "Tutto di nuovo pulito",
+ "Wieder da ab {date}": "Di nuovo disponibile da {date}"
 }

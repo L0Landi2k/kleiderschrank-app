@@ -17,6 +17,7 @@ import {
 } from '@/domain/nudges';
 import { resolveOccasion } from '@/domain/occasions';
 import { yearlySwitchSaving } from '@/domain/offers';
+import { laundryOn, wornOrPlanned } from '@/domain/laundry';
 import { suggestOutfits } from '@/domain/outfitEngine';
 import { anniversaryNudge, childNudges, newPieceNudge, rediscoverNudge, rediscoverPick, seasonNudge, weekStartNudge, weekStartSunday } from '@/domain/personalNudges';
 import { formatEur, PLANS } from '@/domain/plans';
@@ -95,6 +96,7 @@ function tomorrowLook(now: Date, opts: { occasion?: OccasionId; weather?: DayWea
       bagMode: w.profile.wardrobeType === 'men' ? 'optional' : 'preferred',
       lastSuggested: w.lastSuggested,
       count: 1,
+      unavailableIds: new Set(laundryOn(pool, wornOrPlanned(w.wearLog, w.planned, isoDate(now)), isoDate(tomorrow)).keys()),
       weather: advice && opts.weather && { season: advice.season, outer: advice.outer, rain: advice.rain, temp: feltTemperature(opts.weather) },
     });
     if (!first) return undefined;

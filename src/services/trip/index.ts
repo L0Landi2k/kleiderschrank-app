@@ -1,6 +1,7 @@
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
 import { newId } from '@/domain/id';
+import { laundryOn, packablePool, wornOrPlanned } from '@/domain/laundry';
 import { outfitKey } from '@/domain/outfitEngine';
 import { planFor } from '@/domain/planning';
 import { activeGarments } from '@/domain/rotation';
@@ -56,6 +57,12 @@ function context(trip?: Pick<Trip, 'luggage'>): {
       ...(trip?.luggage ? { caps: luggageCaps(trip.luggage.size), volumeWeight: 1 } : {}),
     },
   };
+}
+
+/** Ohne Teile, die am Abreisetag noch in der Wäsche sind; `keep` (abgehakt, fest gewählt) bleibt. */
+function cleanForTrip(pool: Garment[], start: string, keep?: ReadonlySet<string>): Garment[] {
+  const { wearLog, planned } = useWardrobe.getState();
+  return packablePool(pool, laundryOn(pool, wornOrPlanned(wearLog, planned, isoDate()), start), keep);
 }
 
 /** „Ausgehen & Feiern“: Abende dürfen öfter vorkommen. */
@@ -122,7 +129,7 @@ export async function createTrip(input: {
     ...(stops ? { stops } : {}),
   };
   const { pool, prefs, opts } = context();
-  const trip = fillTrip(base, pool, prefs, opts);
+  const trip = fillTrip(base, cleanForTrip(pool, input.start), prefs, opts);
   useTrips.getState().saveTrip(trip);
   return trip;
 }
@@ -164,7 +171,8 @@ function commit(before: Trip, after: Trip) {
 /** „Neu mischen“: neue Kapsel, gepackte Teile und von Hand gewählte Tage bleiben. */
 export function reshuffleTrip(trip: Trip): Trip {
   const { pool, prefs, opts } = context();
-  const next = fillTrip({ ...trip, seed: trip.seed + 1 }, pool, prefs, opts);
+  const keep = new Set([...trip.packed, ...trip.days.filter((d) => d.locked).flatMap((d) => d.garmentIds)]);
+  const next = fillTrip({ ...trip, seed: trip.seed + 1 }, cleanForTrip(pool, trip.start, keep), prefs, opts);
   commit(trip, next);
   return next;
 }

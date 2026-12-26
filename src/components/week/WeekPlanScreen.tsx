@@ -10,6 +10,7 @@ import { Button, EmptyState, IconButton, Screen, Txt, type IconName } from '@/co
 import { fixedTripOccasions } from '@/domain/calendarOccasion';
 import { isoDate } from '@/domain/catalog';
 import { forWardrobe } from '@/domain/gender';
+import { wornOrPlanned } from '@/domain/laundry';
 import { occasionLabel } from '@/domain/occasions';
 import { missingForOutfits, outfitKey } from '@/domain/outfitEngine';
 import { validPlanFor } from '@/domain/planning';
@@ -41,6 +42,7 @@ export function WeekPlanScreen() {
   const planOutfit = useWardrobe((s) => s.planOutfit);
   const customOccasions = useWardrobe((s) => s.customOccasions);
   const lastSuggested = useWardrobe((s) => s.lastSuggested);
+  const wearLog = useWardrobe((s) => s.wearLog);
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const hydrated = useWardrobe((s) => s.hydrated);
   const weather = useWeather();
@@ -50,6 +52,8 @@ export function WeekPlanScreen() {
   const dates = Array.from({ length: WEEK_DAYS }, (_, i) => addDays(today, i + 1));
   const pool = wearableNow(forWardrobe(garments, wardrobeType));
   const missing = missingForOutfits(pool);
+  // Heute Geplantes ist morgen in der Wäsche; die übrigen Tage zählt `planWeek` selbst mit.
+  const worn = wornOrPlanned(wearLog, planned.filter((p) => p.date === today), today);
   const bagMode = wardrobeType === 'men' ? ('optional' as const) : ('preferred' as const);
 
   // Termine aus dem Kalender (falls eingeschaltet) bestimmen den Anlass des Tages.
@@ -90,7 +94,7 @@ export function WeekPlanScreen() {
   const [shown, setShown] = useState<Record<string, string[]>>({});
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   if (hydrated && calendar && !missing && !proposal) {
-    setProposal(planWeek(pool, prefs, inputs, { customOccasions, bagMode, lastSuggested }));
+    setProposal(planWeek(pool, prefs, inputs, { customOccasions, bagMode, lastSuggested, worn }));
   }
 
   const byId = new Map(allGarments.map((g) => [g.id, g]));
@@ -100,11 +104,15 @@ export function WeekPlanScreen() {
   const swap = (day: WeekDayInput) => {
     if (!proposal) return;
     const current = proposal[day.date];
-    const others = Object.entries(proposal)
-      .filter(([d]) => d !== day.date && !skipped.has(d))
-      .map(([, ids]) => ids);
+    const otherDays = Object.entries(proposal).filter(([d]) => d !== day.date && !skipped.has(d));
+    const others = otherDays.map(([, ids]) => ids);
     const seen = [...(shown[day.date] ?? []), ...(current ? [outfitKey(current)] : [])];
-    const next = swapDay(pool, prefs, { ...day, keep: undefined }, others, seen, { customOccasions, bagMode, lastSuggested });
+    const next = swapDay(pool, prefs, { ...day, keep: undefined }, others, seen, {
+      customOccasions,
+      bagMode,
+      lastSuggested,
+      worn: [...worn, ...otherDays.map(([date, garmentIds]) => ({ date, garmentIds }))],
+    });
     if (!next) return;
     setShown((s) => ({ ...s, [day.date]: seen }));
     setProposal((p) => ({ ...p, [day.date]: next }));

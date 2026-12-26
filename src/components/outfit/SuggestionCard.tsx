@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Badge, Button, Chip, IconButton, Txt } from '@/components/ui';
+import { wearsPerWash } from '@/domain/laundry';
 import { lessTargets, type LessTarget } from '@/domain/outfitEngine';
 import type { DislikeReason, Garment, OutfitSuggestion } from '@/domain/types';
 import { t } from '@/i18n';
@@ -40,6 +41,9 @@ export function SuggestionCard({
   onDislike,
   onToggleWhy,
   onLess,
+  laundry = [],
+  washNext = [],
+  onLaundry,
   onWorn,
   onSave,
   onPlan,
@@ -69,6 +73,12 @@ export function SuggestionCard({
   onToggleWhy?: () => void;
   /** „Weniger davon“: Teil, Farbkombi oder Stil im Stilprofil abwerten. */
   onLess?: (target: LessTarget) => void;
+  /** Teile dieses Vorschlags, die vermutlich noch in der Wäsche sind (nur wenn der Schrank sonst nichts hergibt). */
+  laundry?: string[];
+  /** Nach dem Tragen: Teile, die ab morgen in der Wäsche sind. */
+  washNext?: string[];
+  /** „Gerade in der Wäsche“: Teil fehlt ab sofort in den Vorschlägen. */
+  onLaundry?: (g: Garment) => void;
   onWorn: () => void;
   onSave: () => void;
   /** Für morgen planen bzw. den Plan wieder entfernen. */
@@ -85,6 +95,9 @@ export function SuggestionCard({
   const tryOn = useTryOnShown(garments);
   const splitAspect = width > 600 ? 1.6 : tryOn ? 1.15 : 1.3;
   // Höchstens zwei Begründungen, ruhig als ein Absatz.
+  const washable = garments.filter((g) => Number.isFinite(wearsPerWash(g)) && !laundry.includes(g.id));
+  const inLaundry = garments.filter((g) => laundry.includes(g.id));
+  const washing = garments.filter((g) => washNext.includes(g.id));
   const reasons = suggestion.reasons.slice(0, 2).join(' · ');
   return (
     <View testID={`suggestion-card-${index}`} style={styles.card}>
@@ -226,6 +239,24 @@ export function SuggestionCard({
           </View>
         ) : null}
 
+        {worn && washing.length ? (
+          <View style={styles.note} testID={`wash-note-${index}`}>
+            <Ionicons name="water-outline" size={13} color={colors.textMuted} />
+            <Txt variant="caption" style={{ flex: 1 }}>
+              {t('Ab morgen in der Wäsche: {names}', { names: washing.map((g) => g.name).join(', ') })}
+            </Txt>
+          </View>
+        ) : null}
+
+        {inLaundry.length ? (
+          <View style={styles.note} testID={`laundry-note-${index}`}>
+            <Ionicons name="water-outline" size={13} color={colors.textMuted} />
+            <Txt variant="caption" style={{ flex: 1 }}>
+              {t('Vielleicht noch in der Wäsche: {names}', { names: inLaundry.map((g) => g.name).join(', ') })}
+            </Txt>
+          </View>
+        ) : null}
+
         {dislikeOpen ? (
           <View style={styles.dislikeBox} testID={`dislike-reasons-${index}`}>
             <Txt variant="label">{t('Was passt nicht?')}</Txt>
@@ -239,6 +270,25 @@ export function SuggestionCard({
                 />
               ))}
             </View>
+            {onLaundry && washable.length ? (
+              <>
+                <Txt variant="label" style={styles.whyLabel}>
+                  {t('Gerade in der Wäsche?')}
+                </Txt>
+                <View style={styles.reasonChips}>
+                  {washable.map((g) => (
+                    <Chip
+                      key={g.id}
+                      testID={`laundry-${index}-${g.id}`}
+                      icon="water-outline"
+                      label={g.subcategory || g.name}
+                      accessibilityLabel={t('„{name}“ ist in der Wäsche', { name: g.name })}
+                      onPress={() => onLaundry(g)}
+                    />
+                  ))}
+                </View>
+              </>
+            ) : null}
           </View>
         ) : null}
 

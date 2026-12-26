@@ -239,6 +239,8 @@ export function chatContext(input: {
   city?: string;
   forecast?: string;
   planned: readonly PlannedOutfit[];
+  /** Teile, die gerade in der Wäsche sind, mit dem Tag, an dem sie wieder da sind. */
+  laundry?: readonly { id: string; backOn: string }[];
 }): string {
   const lines = [`Heute ist ${chatLongDate(input.today)}, Jahreszeit: ${seasonName(seasonOf(parseIso(input.today)))}.`];
   if (input.wardrobeType) lines.push(`Schrank: ${WARDROBE_TYPE_INFO[input.wardrobeType].label}.`);
@@ -252,6 +254,12 @@ export function chatContext(input: {
       ? `Schon geplant: ${upcoming.map((p) => `${planDayLabel(p.date, input.today)} ${p.garmentIds.join(', ')}`).join('; ')}.`
       : 'Für die nächsten Tage ist noch nichts geplant.',
   );
+  if (input.laundry?.length)
+    lines.push(
+      `Gerade in der Wäsche (vor dem genannten Tag nicht vorschlagen, außer sie fragt ausdrücklich danach): ${input.laundry
+        .map((x) => `${x.id} bis ${planDayLabel(x.backOn, input.today)}`)
+        .join('; ')}.`,
+    );
   return lines.join('\n');
 }
 

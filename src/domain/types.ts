@@ -249,6 +249,10 @@ export interface Garment {
   wearCount: number;
   /** ISO-Datum (YYYY-MM-DD) des letzten Tragens. */
   lastWornAt?: string;
+  /** „Ist wieder sauber“ (YYYY-MM-DD): Alles, was bis zu diesem Tag getragen wurde, zählt nicht mehr für die Wäsche. */
+  cleanAt?: string;
+  /** „In die Wäsche“ selbst gemeldet (YYYY-MM-DD). Siehe `laundry.ts`. */
+  laundryAt?: string;
   /** true, wenn das Teil aus dem Demo-Kleiderschrank stammt. */
   demo?: boolean;
   /**
