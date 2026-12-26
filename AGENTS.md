@@ -63,6 +63,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   nur ein Tag), nicht mitnehmen, zusätzlich einpacken, an einem Tag tragen, Rückgängig. Eigene Wahl = `TripDay.pins`/`Trip.extraIds` und übersteht jede
   Neuberechnung; Herausgenommenes = `excludedIds`. Mütze, Schal, Brille … (`src/domain/tripAccessories.ts`, `accessoryIds`) kommen nach Wetter und
   Farbe aus dem Schrank dazu, nicht über die Outfit-Engine; nur was fehlt, steht auf der Checkliste.
+  Was am Abreisetag noch in der Wäsche ist (`useTripLaundry`), wird in Packliste und Auswahl gekennzeichnet, aber nie gesperrt.
   Reise teilen (`src/domain/tripShare.ts`, App **und** Server, ohne KI): Buchungslink/-text aus Booking.com, Airbnb & Co. über `/share`
   (`isTripShare` → Seite auf dem Gerät laden, Daten aus URL-Parametern/JSON-LD, Ort per Open-Meteo-Suche) → `/trip/new?prefill=<JSON>`
   (immer über `sanitizeTripPrefill`, Formular zum Bestätigen). Im Formular „Aus Buchung übernehmen“ (`TripImport`): Text/Link einfügen oder

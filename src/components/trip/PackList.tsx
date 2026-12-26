@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { GarmentImage } from '@/components/GarmentImage';
 import { TextField } from '@/components/wardrobe/fields';
-import { Button, IconButton, Notice, Txt } from '@/components/ui';
+import { Button, IconButton, Notice, Txt, type IconName } from '@/components/ui';
 import { categoryLabel } from '@/domain/catalog';
 import { accessoryMatches, packGroups, packProgress, type PackItem } from '@/domain/trip';
 import { extraGroupLabel, groupExtras, travelDayPieces } from '@/domain/packing';
@@ -13,10 +14,31 @@ import { t, tp } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
 import { daysLabel } from './format';
+import { useTripLaundry } from './useTripLaundry';
+
+/** So lange nach einer Wischbewegung zählt ein Loslassen auf der Zeile nicht als Abhaken. */
+const SWIPE_GUARD_MS = 400;
 
 /** Abhak-Kreis: leer = noch nicht gepackt, schwarz mit Haken = gepackt. */
 function Check({ on }: { on: boolean }) {
   return <View style={[styles.check, on && styles.checkOn]}>{on ? <Ionicons name="checkmark" size={16} color={colors.onAccent} /> : null}</View>;
+}
+
+/** Knopf hinter der Zeile, beim Wischen nach links sichtbar. */
+function SwipeAction({ icon, label, danger, testID, onPress }: { icon: IconName; label: string; danger?: boolean; testID: string; onPress: () => void }) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.action, danger ? styles.actionDanger : undefined, pressed && styles.rowPressed]}>
+      <Ionicons name={icon} size={20} color={danger ? colors.dislike : colors.text} />
+      <Txt variant="caption" center numberOfLines={2} style={{ color: danger ? colors.dislike : colors.text }}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
 }
 
 /** „9 Teile + 4 Extras“ – passt sichtbar zu „0 von 13 gepackt“. */
@@ -42,6 +64,8 @@ export function PackList({
   onAddExtra,
   onRemoveExtra,
   onEditPiece,
+  onSwapPiece,
+  onRemovePiece,
   onAddPiece,
 }: {
   trip: Trip;
@@ -53,6 +77,9 @@ export function PackList({
   onRemoveExtra: (id: string) => void;
   /** Drei Punkte bzw. langes Drücken: austauschen, einplanen, nicht mitnehmen. */
   onEditPiece: (g: Garment) => void;
+  /** Wischen nach links: direkt zur Auswahl bzw. direkt heraus. */
+  onSwapPiece: (g: Garment) => void;
+  onRemovePiece: (g: Garment) => void;
   /** Weiteres Teil aus dem Schrank einpacken. */
   onAddPiece: () => void;
 }) {
@@ -64,6 +91,17 @@ export function PackList({
   // Mit Gepäckangabe: sperrigste Jacke und Schuhe am Reisetag anziehen (siehe Füllstand).
   const worn = new Set(trip.luggage ? travelDayPieces(groups.flatMap((g) => g.items.map((i) => i.garment))).map((g) => g.id) : []);
   const extraGroups = groupExtras(trip.extras);
+  const laundry = useTripLaundry(trip);
+
+  /** Zuletzt bewegte Zeile: Wischen und das Zuklappen per Tipp dürfen nichts abhaken. */
+  const swipe = useRef<{ open: string | null; at: number }>({ open: null, at: 0 });
+  const swiped = (open: string | null) => {
+    swipe.current = { open, at: Date.now() };
+  };
+  const toggle = (id: string) => {
+    if (swipe.current.open === id || Date.now() - swipe.current.at < SWIPE_GUARD_MS) return;
+    onTogglePiece(id);
+  };
 
   const add = () => {
     if (!draft.trim()) return;
@@ -113,9 +151,9 @@ export function PackList({
           />
         </View>
       </View>
-      {progress.done === 0 ? (
+      {!all ? (
         <Txt variant="small" muted testID="pack-edit-hint">
-          {t('Etwas ist in der Wäsche oder gefällt dir nicht? Über die drei Punkte tauschst du es aus.')}
+          {t('Etwas ist in der Wäsche oder gefällt dir nicht? Wische nach links oder tippe auf die drei Punkte.')}
         </Txt>
       ) : null}
       {all ? (
@@ -132,17 +170,51 @@ export function PackList({
           {group.items.map((item) => {
             const { garment, packed } = item;
             const note = noteFor(item);
+            // Schon Abgehaktes liegt im Koffer, dann ist der Hinweis überholt.
+            const inLaundry = !packed && !garment.archivedAt && laundry.has(garment.id);
             return (
-              <View key={garment.id} style={styles.pieceRow}>
+              <Swipeable
+                key={garment.id}
+                friction={1.5}
+                rightThreshold={40}
+                overshootRight={false}
+                onSwipeableOpenStartDrag={() => swiped(garment.id)}
+                onSwipeableCloseStartDrag={() => swiped(garment.id)}
+                onSwipeableWillOpen={() => swiped(garment.id)}
+                onSwipeableWillClose={() => swiped(null)}
+                childrenContainerStyle={styles.pieceRow}
+                renderRightActions={(_progress, _translation, methods) => (
+                  <View style={styles.actions}>
+                    <SwipeAction
+                      testID={`pack-swipe-swap-${garment.id}`}
+                      icon="swap-horizontal"
+                      label={t('Austauschen')}
+                      onPress={() => {
+                        methods.close();
+                        onSwapPiece(garment);
+                      }}
+                    />
+                    <SwipeAction
+                      testID={`pack-swipe-remove-${garment.id}`}
+                      icon="trash-outline"
+                      danger
+                      label={t('Nicht mitnehmen')}
+                      onPress={() => {
+                        methods.close();
+                        onRemovePiece(garment);
+                      }}
+                    />
+                  </View>
+                )}>
                 <Pressable
                   testID={`pack-item-${garment.id}`}
                   accessibilityRole="checkbox"
                   accessibilityLabel={t('{name}, {note}', {
                     name: garment.name,
-                    note,
+                    note: inLaundry ? `${note}, ${t('Am Abreisetag noch in der Wäsche')}` : note,
                   })}
                   accessibilityState={{ checked: packed }}
-                  onPress={() => onTogglePiece(garment.id)}
+                  onPress={() => toggle(garment.id)}
                   onLongPress={() => onEditPiece(garment)}
                   style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
                   <Check on={packed} />
@@ -150,12 +222,20 @@ export function PackList({
                     <GarmentImage garment={garment} aspect={1} padding="10%" />
                   </View>
                   <View style={styles.rowText}>
-                    <Txt numberOfLines={1} style={packed && styles.doneText}>
+                    <Txt numberOfLines={2} style={packed && styles.doneText}>
                       {garment.name}
                     </Txt>
                     <Txt variant="caption" style={garment.archivedAt ? styles.archived : undefined}>
                       {note}
                     </Txt>
+                    {inLaundry ? (
+                      <View style={styles.laundry} testID={`pack-laundry-${garment.id}`}>
+                        <Ionicons name="water-outline" size={13} color={colors.warningText} />
+                        <Txt variant="caption" style={styles.laundryText}>
+                          {t('Am Abreisetag noch in der Wäsche')}
+                        </Txt>
+                      </View>
+                    ) : null}
                   </View>
                 </Pressable>
                 <IconButton
@@ -166,7 +246,7 @@ export function PackList({
                   label={t('{name} austauschen oder herausnehmen', { name: garment.name })}
                   onPress={() => onEditPiece(garment)}
                 />
-              </View>
+              </Swipeable>
             );
           })}
         </View>
@@ -247,7 +327,18 @@ const styles = StyleSheet.create({
   },
   group: { gap: spacing.xxs },
   groupTitle: { paddingBottom: spacing.xs, color: colors.textMuted },
-  pieceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  pieceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.bg },
+  actions: { flexDirection: 'row', gap: spacing.xs, paddingLeft: spacing.sm, paddingVertical: spacing.xs },
+  action: {
+    width: 88,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xxs,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  actionDanger: { backgroundColor: colors.dislikeBg },
   row: {
     flex: 1,
     flexDirection: 'row',
@@ -262,6 +353,8 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, minWidth: 0, gap: spacing.xxs },
   doneText: { color: colors.textMuted },
   thumbDone: { opacity: 0.45 },
+  laundry: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
+  laundryText: { flex: 1, color: colors.warningText },
   archived: { color: colors.warningText },
   check: {
     width: 24,

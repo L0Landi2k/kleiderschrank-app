@@ -3357,7 +3357,6 @@
  "Zusätzlich dabei, ohne festen Tag": "Extra, sem dia fixo",
  "von dir gewählt": "escolhido por ti",
  "passt farblich zu deinen Outfits": "combina com as cores dos teus looks",
- "Etwas ist in der Wäsche oder gefällt dir nicht? Über die drei Punkte tauschst du es aus.": "Alguma peça está para lavar ou não te agrada? Troca-a nos três pontos.",
  "{name} austauschen oder herausnehmen": "Trocar ou retirar {name}",
  "Teil aus dem Schrank einpacken": "Juntar uma peça do armário",
  "Nur an diesem Tag austauschen": "Trocar só neste dia",
@@ -3369,8 +3368,6 @@
  "Zum Beispiel in der Wäsche. Wir suchen Ersatz für die Outfits.": "Por exemplo, está para lavar. Procuramos um substituto para os looks.",
  "Kommt aus dem Koffer.": "Sai da mala.",
  "Teil ansehen": "Ver peça",
- "Auch an einem anderen Tag tragen:": "Usar também noutro dia:",
- "An einem Tag tragen:": "Usar num dia:",
  "Was kommt stattdessen mit?": "O que levas em vez disso?",
  "Was kommt noch mit?": "Que mais levas?",
  "Statt {name}, nur {day}": "Em vez de {name}, só {day}",
@@ -3416,5 +3413,11 @@
  "Ich wasche etwa alle": "Lavo roupa a cada",
  "{days} Tage": "{days} dias",
  "{name} ({count}× getragen)": "{name} (usada {count}×)",
- "{name}, in der Wäsche": "{name}, a lavar"
+ "{name}, in der Wäsche": "{name}, a lavar",
+ "Etwas ist in der Wäsche oder gefällt dir nicht? Wische nach links oder tippe auf die drei Punkte.": "Alguma peça está para lavar ou não te agrada? Desliza para a esquerda ou toca nos três pontos.",
+ "An weiteren Tagen anziehen": "Usar em mais dias",
+ "In ein Tagesoutfit aufnehmen": "Juntar ao look de um dia",
+ "Tippe auf einen Tag. Dort ersetzt es das bisher geplante Teil.": "Toca num dia. Aí substitui a peça prevista.",
+ "Austauschen": "Trocar",
+ "Am Abreisetag noch in der Wäsche": "Ainda a lavar no dia da partida"
 }

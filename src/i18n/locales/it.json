@@ -3357,7 +3357,6 @@
  "Zusätzlich dabei, ohne festen Tag": "In più, senza un giorno fisso",
  "von dir gewählt": "scelto da te",
  "passt farblich zu deinen Outfits": "si abbina ai colori dei tuoi outfit",
- "Etwas ist in der Wäsche oder gefällt dir nicht? Über die drei Punkte tauschst du es aus.": "Qualcosa è in lavatrice o non ti piace? Sostituiscilo dai tre puntini.",
  "{name} austauschen oder herausnehmen": "Sostituisci o togli {name}",
  "Teil aus dem Schrank einpacken": "Aggiungi un capo dall’armadio",
  "Nur an diesem Tag austauschen": "Sostituisci solo per questo giorno",
@@ -3369,8 +3368,6 @@
  "Zum Beispiel in der Wäsche. Wir suchen Ersatz für die Outfits.": "Per esempio è in lavatrice. Cerchiamo un sostituto per gli outfit.",
  "Kommt aus dem Koffer.": "Esce dalla valigia.",
  "Teil ansehen": "Vedi il capo",
- "Auch an einem anderen Tag tragen:": "Indossa anche in un altro giorno:",
- "An einem Tag tragen:": "Indossa in un giorno:",
  "Was kommt stattdessen mit?": "Cosa porti al suo posto?",
  "Was kommt noch mit?": "Cos’altro porti?",
  "Statt {name}, nur {day}": "Al posto di {name}, solo {day}",
@@ -3416,5 +3413,11 @@
  "Ich wasche etwa alle": "Faccio il bucato circa ogni",
  "{days} Tage": "{days} giorni",
  "{name} ({count}× getragen)": "{name} (indossato {count}×)",
- "{name}, in der Wäsche": "{name}, in lavatrice"
+ "{name}, in der Wäsche": "{name}, in lavatrice",
+ "Etwas ist in der Wäsche oder gefällt dir nicht? Wische nach links oder tippe auf die drei Punkte.": "Qualcosa è in lavatrice o non ti piace? Scorri verso sinistra o tocca i tre puntini.",
+ "An weiteren Tagen anziehen": "Indossa in altri giorni",
+ "In ein Tagesoutfit aufnehmen": "Aggiungi all’outfit di un giorno",
+ "Tippe auf einen Tag. Dort ersetzt es das bisher geplante Teil.": "Tocca un giorno. Lì sostituisce il capo previsto.",
+ "Austauschen": "Sostituisci",
+ "Am Abreisetag noch in der Wäsche": "Ancora a lavare il giorno della partenza"
 }

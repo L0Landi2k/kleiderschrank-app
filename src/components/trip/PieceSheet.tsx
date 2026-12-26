@@ -13,13 +13,14 @@ import { tripPieces } from '@/domain/trip';
 import type { Garment, Trip } from '@/domain/types';
 import { t } from '@/i18n';
 import { tripSwapScores } from '@/services/trip';
-import { useActiveGarments } from '@/store/wardrobe';
+import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
 import { colors, GUTTER, MAX_CONTENT_WIDTH, opacity, radius, shadow, spacing } from '@/theme';
 
 import { shortDate } from './format';
+import { useTripLaundry } from './useTripLaundry';
 
 /** Was gerade bearbeitet wird: ein Teil (aus der Packliste oder an einem Tag) oder ein zusätzliches. */
-export type PieceTarget = { kind: 'piece'; garment: Garment; date?: string } | { kind: 'add' };
+export type PieceTarget = { kind: 'piece'; garment: Garment; date?: string; /** Ohne Menü direkt zur Auswahl. */ pick?: boolean } | { kind: 'add' };
 
 /** So viele Vorschläge bekommen in der Auswahl das Etikett „Passt gut“. */
 const TOP_PICKS = 3;
@@ -72,7 +73,7 @@ type ContentProps = Omit<Parameters<typeof PieceSheet>[0], 'target'> & { target:
 
 function Content({ trip, target, onClose, onSwap, onRemove, onPlan, onAdd, onOpenGarment }: ContentProps) {
   /** Auswahl offen: `date` = nur für diesen Tag, `all` = ganze Reise. */
-  const [pick, setPick] = useState<{ date?: string } | null>(target.kind === 'add' ? {} : null);
+  const [pick, setPick] = useState<{ date?: string } | null>(target.kind === 'add' || target.pick ? {} : null);
 
   if (pick) {
     const old = target.kind === 'piece' ? target.garment : undefined;
@@ -81,7 +82,7 @@ function Content({ trip, target, onClose, onSwap, onRemove, onPlan, onAdd, onOpe
         trip={trip}
         old={old}
         date={pick.date}
-        onBack={() => (old ? setPick(null) : onClose())}
+        onBack={() => (target.kind === 'piece' && !target.pick ? setPick(null) : onClose())}
         onPick={(g) => (old ? onSwap(old, g, pick.date) : onAdd(g))}
       />
     );
@@ -141,6 +142,7 @@ function Menu({
   onOpen: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const inLaundry = useTripLaundry(trip).has(garment.id);
   const worn = trip.days.filter((d) => d.garmentIds.includes(garment.id));
   const single = !!date && worn.some((d) => d.date === date) && worn.length > 1;
   // Mütze und Schal kommen je nach Wetter dazu, ein fester Tag ergibt dort keinen Sinn.
@@ -158,6 +160,11 @@ function Menu({
               {garment.name}
             </Txt>
             {date ? <Txt variant="caption">{dayName(trip, date)}</Txt> : null}
+            {inLaundry ? (
+              <Txt variant="caption" style={styles.laundry} testID="piece-laundry">
+                {t('Am Abreisetag noch in der Wäsche')}
+              </Txt>
+            ) : null}
           </View>
           <IconButton testID="piece-sheet-close" icon="close" size={22} label={t('Schließen')} onPress={onClose} />
         </View>
@@ -181,6 +188,9 @@ function Menu({
             onPress={() => onPickFor()}
           />
         )}
+        {inLaundry ? (
+          <MenuRow testID="piece-clean" icon="water-outline" label={t('Ist wieder sauber')} onPress={() => useWardrobe.getState().markClean([garment.id])} />
+        ) : null}
         <MenuRow
           testID="piece-remove"
           icon="trash-outline"
@@ -192,10 +202,13 @@ function Menu({
         <MenuRow testID="piece-open" icon="information-circle-outline" label={t('Teil ansehen')} onPress={onOpen} />
         {otherDays.length ? (
           <View style={styles.dayPick}>
-            <Txt variant="caption" style={styles.dayLabel}>{worn.length ? t('Auch an einem anderen Tag tragen:') : t('An einem Tag tragen:')}</Txt>
+            <View style={styles.dayLabel}>
+              <Txt variant="button">{worn.length ? t('An weiteren Tagen anziehen') : t('In ein Tagesoutfit aufnehmen')}</Txt>
+              <Txt variant="caption">{t('Tippe auf einen Tag. Dort ersetzt es das bisher geplante Teil.')}</Txt>
+            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayChips}>
               {otherDays.map((d) => (
-                <Chip key={d.date} testID={`piece-plan-${d.date}`} label={dayName(trip, d.date)} onPress={() => onPlan(d.date)} />
+                <Chip key={d.date} testID={`piece-plan-${d.date}`} icon="add" label={dayName(trip, d.date)} onPress={() => onPlan(d.date)} />
               ))}
             </ScrollView>
           </View>
@@ -214,6 +227,7 @@ function Picker({ trip, old, date, onBack, onPick }: { trip: Trip; old?: Garment
   const [scores] = useState(() => (old ? tripSwapScores(trip, old.id, date) : new Map<string, number>()));
 
   const packed = new Set(tripPieces(trip));
+  const laundry = useTripLaundry(trip);
   const candidates = garments.filter((g) => g.id !== old?.id && (old || !packed.has(g.id)));
   const { items, counts } = applyFilter(candidates, filter);
   const sorted = [...items].sort((a, b) => (scores.get(b.id) ?? -Infinity) - (scores.get(a.id) ?? -Infinity) || 0);
@@ -271,7 +285,7 @@ function Picker({ trip, old, date, onBack, onPick }: { trip: Trip; old?: Garment
           <Pressable
             testID={`piece-pick-${item.id}`}
             accessibilityRole="button"
-            accessibilityLabel={packed.has(item.id) ? t('{name}, schon im Koffer', { name: item.name }) : item.name}
+            accessibilityLabel={[packed.has(item.id) ? t('{name}, schon im Koffer', { name: item.name }) : item.name, laundry.has(item.id) ? t('Am Abreisetag noch in der Wäsche') : ''].filter(Boolean).join(', ')}
             onPress={() => onPick(item)}
             style={({ pressed }) => [{ width: itemWidth }, styles.pickItem, pressed && styles.pressed]}>
             <GarmentImage garment={item} aspect={1} padding="10%" style={styles.pickImage} />
@@ -284,6 +298,11 @@ function Picker({ trip, old, date, onBack, onPick }: { trip: Trip; old?: Garment
                 {t('Schon im Koffer')}
               </Txt>
             ) : null}
+            {laundry.has(item.id) ? (
+              <Txt variant="caption" numberOfLines={2} style={styles.laundry} testID={`piece-pick-laundry-${item.id}`}>
+                {t('Am Abreisetag noch in der Wäsche')}
+              </Txt>
+            ) : null}
           </Pressable>
         )}
       />
@@ -294,6 +313,7 @@ function Picker({ trip, old, date, onBack, onPick }: { trip: Trip; old?: Garment
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: opacity.pressed },
+  laundry: { color: colors.warningText },
   backdropWrap: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay },
   sheet: {

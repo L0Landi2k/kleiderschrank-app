@@ -3357,7 +3357,6 @@
  "Zusätzlich dabei, ohne festen Tag": "En plus, sans jour fixe",
  "von dir gewählt": "choisi par toi",
  "passt farblich zu deinen Outfits": "couleurs assorties à tes tenues",
- "Etwas ist in der Wäsche oder gefällt dir nicht? Über die drei Punkte tauschst du es aus.": "Une pièce est au lavage ou ne te plaît pas ? Remplace-la avec les trois points.",
  "{name} austauschen oder herausnehmen": "Remplacer ou retirer {name}",
  "Teil aus dem Schrank einpacken": "Ajouter une pièce de ton dressing",
  "Nur an diesem Tag austauschen": "Remplacer ce jour-là seulement",
@@ -3369,8 +3368,6 @@
  "Zum Beispiel in der Wäsche. Wir suchen Ersatz für die Outfits.": "Au lavage, par exemple. Nous cherchons un remplaçant pour les tenues.",
  "Kommt aus dem Koffer.": "Sort de la valise.",
  "Teil ansehen": "Voir la pièce",
- "Auch an einem anderen Tag tragen:": "Porter aussi un autre jour :",
- "An einem Tag tragen:": "Porter un jour :",
  "Was kommt stattdessen mit?": "Qu’emportes-tu à la place ?",
  "Was kommt noch mit?": "Qu’emportes-tu d’autre ?",
  "Statt {name}, nur {day}": "À la place de {name}, seulement {day}",
@@ -3416,5 +3413,11 @@
  "Ich wasche etwa alle": "Je fais une lessive environ tous les",
  "{days} Tage": "{days} jours",
  "{name} ({count}× getragen)": "{name} (portée {count}×)",
- "{name}, in der Wäsche": "{name}, au lavage"
+ "{name}, in der Wäsche": "{name}, au lavage",
+ "Etwas ist in der Wäsche oder gefällt dir nicht? Wische nach links oder tippe auf die drei Punkte.": "Une pièce est au lavage ou ne te plaît pas ? Glisse vers la gauche ou touche les trois points.",
+ "An weiteren Tagen anziehen": "Porter d’autres jours",
+ "In ein Tagesoutfit aufnehmen": "Ajouter à la tenue d’un jour",
+ "Tippe auf einen Tag. Dort ersetzt es das bisher geplante Teil.": "Touche un jour. Elle y remplace la pièce prévue.",
+ "Austauschen": "Remplacer",
+ "Am Abreisetag noch in der Wäsche": "Encore au lavage le jour du départ"
 }
