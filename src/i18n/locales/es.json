@@ -3447,5 +3447,11 @@
   "Kein Interesse": "No me interesa",
   "Schwarze Boots": "Botas negras",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Genial. Con una foto en tu armario, Tuckly lo incluirá en tus outfits.",
-  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Lo que te falta y el orden de las ofertas no dependen de la comisión. Los precios pueden haber cambiado en la tienda."
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Lo que te falta y el orden de las ofertas no dependen de la comisión. Los precios pueden haber cambiado en la tienda.",
+  "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "Las {count} prendas están en la colada. La primera vuelve el {date}.",
+  "Alle in die Wäsche": "Echar todas a la colada",
+  "{count} von {total} in der Wäsche": "{count} de {total} en la colada",
+  "Pausiert erst, wenn alle in der Wäsche sind": "Solo se pausa cuando todas están en la colada",
+  "optional, je Stück": "opcional, por unidad",
+  "{count} Stück einpacken": "llevar {count} uds."
 }

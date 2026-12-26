@@ -3447,5 +3447,11 @@
   "Kein Interesse": "Non mi interessa",
   "Schwarze Boots": "Stivali neri",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Ottimo. Con una foto nell'armadio, Tuckly lo inserirà nei tuoi outfit.",
-  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Cosa ti manca e l'ordine delle offerte non dipendono dalla commissione. I prezzi nel negozio potrebbero essere cambiati."
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Cosa ti manca e l'ordine delle offerte non dipendono dalla commissione. I prezzi nel negozio potrebbero essere cambiati.",
+  "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "Tutti e {count} in lavatrice. Il primo torna da {date}.",
+  "Alle in die Wäsche": "Metti tutti in lavatrice",
+  "{count} von {total} in der Wäsche": "{count} di {total} in lavatrice",
+  "Pausiert erst, wenn alle in der Wäsche sind": "In pausa solo quando sono tutti in lavatrice",
+  "optional, je Stück": "facoltativo, al pezzo",
+  "{count} Stück einpacken": "mettine in valigia {count}"
 }

@@ -3721,5 +3721,11 @@
   "Kein Interesse": "Nie interesuje mnie to",
   "Schwarze Boots": "Czarne botki",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Świetnie. Dodaj zdjęcie do szafy, a Tuckly uwzględni to w Twoich stylizacjach.",
-  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "To, czego Ci brakuje, i kolejność ofert nie zależą od prowizji. Ceny w sklepie mogły się zmienić."
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "To, czego Ci brakuje, i kolejność ofert nie zależą od prowizji. Ceny w sklepie mogły się zmienić.",
+  "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "Wszystkie sztuki ({count}) są w praniu. Pierwsza wróci: {date}.",
+  "Alle in die Wäsche": "Wszystkie do prania",
+  "{count} von {total} in der Wäsche": "{count} z {total} w praniu",
+  "Pausiert erst, wenn alle in der Wäsche sind": "Pauza dopiero, gdy wszystkie są w praniu",
+  "optional, je Stück": "opcjonalnie, za sztukę",
+  "{count} Stück einpacken": "spakuj {count} szt."
 }

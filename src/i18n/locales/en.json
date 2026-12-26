@@ -3447,5 +3447,11 @@
   "Kein Interesse": "Not interested",
   "Schwarze Boots": "Black boots",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Great. Add a photo to your wardrobe and Tuckly will use it in your outfits.",
-  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "What you're missing and the order of the offers don't depend on the commission. Prices in the shop may have changed."
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "What you're missing and the order of the offers don't depend on the commission. Prices in the shop may have changed.",
+  "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "All {count} are in the laundry. The first is back from {date}.",
+  "Alle in die Wäsche": "Put all in the laundry",
+  "{count} von {total} in der Wäsche": "{count} of {total} in the laundry",
+  "Pausiert erst, wenn alle in der Wäsche sind": "Only paused once all are in the laundry",
+  "optional, je Stück": "optional, per item",
+  "{count} Stück einpacken": "pack {count}"
 }

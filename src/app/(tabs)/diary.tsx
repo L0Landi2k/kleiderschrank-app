@@ -18,6 +18,7 @@ import { USAGE_DAYS, recentCombos, wardrobeInsights, wearStreak } from '@/domain
 import { occasionLabel } from '@/domain/occasions';
 import { recapTier } from '@/domain/monthRecap';
 import { isPlanValid } from '@/domain/planning';
+import { paidFor } from '@/domain/quantity';
 import { staleGarments } from '@/domain/rotation';
 import type { Garment, Outfit, PlannedOutfit, WearEntry } from '@/domain/types';
 import { t, tp } from '@/i18n';
@@ -414,7 +415,7 @@ export default function DiaryScreen() {
                       key={g.id}
                       testID={`cpw-${g.id}`}
                       accessibilityRole="button"
-                      accessibilityLabel={t('{name}: {price} pro Tragen', { name: g.name, price: formatPrice(g.price! / g.wearCount) })}
+                      accessibilityLabel={t('{name}: {price} pro Tragen', { name: g.name, price: formatPrice(paidFor(g) / g.wearCount) })}
                       onPress={() => openGarment(g)}
                       style={({ pressed }) => [styles.cpwRow, pressed && { opacity: 0.6 }]}>
                       <View style={styles.cpwThumb}>
@@ -425,11 +426,11 @@ export default function DiaryScreen() {
                           {g.name}
                         </Txt>
                         <Txt variant="caption">
-                          {t('{price} · {count}× getragen', { price: formatPrice(g.price), count: g.wearCount })}
+                          {t('{price} · {count}× getragen', { price: formatPrice(paidFor(g)), count: g.wearCount })}
                         </Txt>
                       </View>
                       <Txt variant="small" style={styles.cpwValue}>
-                        {formatPrice(g.price! / g.wearCount)}
+                        {formatPrice(paidFor(g) / g.wearCount)}
                       </Txt>
                     </Pressable>
                   ))}

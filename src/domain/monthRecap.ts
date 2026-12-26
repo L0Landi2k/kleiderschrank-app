@@ -1,6 +1,7 @@
 import { COLOR_INFO, isoDate, seasonOf } from './catalog';
 import { wearStreak } from './habit';
 import { wardrobeValue, type WardrobeValue } from './resale';
+import { paidFor } from './quantity';
 import { activeGarments } from './rotation';
 import type { ColorName, Garment, WearEntry } from './types';
 
@@ -138,7 +139,7 @@ export function monthRecap(garments: readonly Garment[], wearLog: readonly WearE
   for (const id of wears.keys()) {
     const g = byId.get(id)!;
     if (g.price == null || g.price <= 0 || g.wearCount < BEST_VALUE_MIN_WEARS) continue;
-    const cpw = g.price / g.wearCount;
+    const cpw = paidFor(g) / g.wearCount;
     if (!bestValue || cpw < bestValue.costPerWear) bestValue = { id, costPerWear: cpw };
   }
 

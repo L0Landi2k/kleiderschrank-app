@@ -3447,5 +3447,11 @@
   "Kein Interesse": "Niet interessant voor mij",
   "Schwarze Boots": "Zwarte boots",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Mooi. Met een foto in je kast neemt Tuckly het mee in je outfits.",
-  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Wat je mist en de volgorde van de aanbiedingen hangen niet af van de commissie. Prijzen in de winkel kunnen gewijzigd zijn."
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Wat je mist en de volgorde van de aanbiedingen hangen niet af van de commissie. Prijzen in de winkel kunnen gewijzigd zijn.",
+  "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "Alle {count} in de was. De eerste is vanaf {date} weer beschikbaar.",
+  "Alle in die Wäsche": "Alles in de was doen",
+  "{count} von {total} in der Wäsche": "{count} van {total} in de was",
+  "Pausiert erst, wenn alle in der Wäsche sind": "Pauzeert pas als alles in de was is",
+  "optional, je Stück": "optioneel, per stuk",
+  "{count} Stück einpacken": "{count} stuks inpakken"
 }

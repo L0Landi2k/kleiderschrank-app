@@ -2,6 +2,7 @@ import { COLOR_INFO, isoDate, seasonOf } from './catalog';
 import { hexToHsl, pairKey } from './color';
 import { isExcluded, matchesAnyTerm, matchesOccasion, resolveOccasion, type OccasionRule } from './occasions';
 import { byLikelyClean, wearsPerWash } from './laundry';
+import { quantityOf } from './quantity';
 import { styleLabel } from './styleWords';
 import { t } from '../i18n';
 import type {
@@ -826,11 +827,11 @@ interface Candidate {
 
 /**
  * Abzug, wenn ein Teil erst gestern an war: Hemd und Shirt voll, Jeans und Strick halb, alles ohne Wäsche
- * (Schuhe, Tasche) kaum. Sakko und Mantel dürfen am nächsten Tag wieder dabei sein, aber nicht in jedem Vorschlag.
+ * (Schuhe, Tasche) kaum. Mehrfach vorhanden und noch ein Exemplar sauber: wie Sakko. Sakko und Mantel dürfen am nächsten Tag wieder dabei sein, aber nicht in jedem Vorschlag.
  */
 function repeatCost(g: Garment): number {
   const wears = wearsPerWash(g);
-  if (Number.isFinite(wears)) return wears === 1 ? 14 : 8;
+  if (Number.isFinite(wears)) return quantityOf(g) > 1 ? 7 : wears === 1 ? 14 : 8;
   return isExtra(g) || g.category === 'shoes' ? 2 : 7;
 }
 

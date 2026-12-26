@@ -4,14 +4,16 @@ import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AiBadge } from '@/components/consent/AiBadge';
+import { Stepper } from '@/components/family/shared';
 import { GarmentImage } from '@/components/GarmentImage';
 import { openTab } from '@/components/nav';
 import { Button, ColorDot, EmptyState, IconButton, Notice, Screen, TextLink, Txt, type IconName } from '@/components/ui';
 import { BAG_SIZE_LABEL, CATEGORY_LABEL, COLOR_INFO, FIT_LABEL, formatPrice, isoDate, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
-import { laundryOn } from '@/domain/laundry';
+import { copiesInWash, laundryOn, wearsPerWash } from '@/domain/laundry';
 import { safeSourceUrl } from '@/domain/mailImport';
 import { bagSizeOf } from '@/domain/outfitEngine';
 import { matchesOccasion } from '@/domain/occasions';
+import { MAX_QUANTITY, paidFor, quantityOf } from '@/domain/quantity';
 import { sourceHost } from '@/domain/resale';
 import { addDays, idleDays, idleText } from '@/domain/rotation';
 import { SEASONS, type Garment } from '@/domain/types';
@@ -52,8 +54,8 @@ function seasonText(seasons: Garment['seasons']): string {
 }
 
 function fieldsOf(g: Garment): GarmentFields {
-  const { category, subcategory, name, brand, brandGuess, colors: c, pattern, fit, tuck, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, notes } = g;
-  return { category, subcategory, name, brand, brandGuess, colors: c, pattern, fit, tuck, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, notes };
+  const { category, subcategory, name, brand, brandGuess, colors: c, pattern, fit, tuck, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, quantity, notes } = g;
+  return { category, subcategory, name, brand, brandGuess, colors: c, pattern, fit, tuck, gender, material, seasons, occasions, formality, styleTags, bagSize, size, condition, conditionNotes, brandTier, estNewPrice, price, quantity, notes };
 }
 
 export function GarmentDetail({ id }: { id: string | undefined }) {
@@ -152,11 +154,17 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
   const stale = !archived && idle >= staleDays;
   // Stand für morgen: Was heute an war, kommt danach in die Wäsche.
   const laundry = archived ? undefined : laundryOn([garment], wearLog, addDays(isoDate(), 1), laundryDays).get(garment.id);
+  const quantity = quantityOf(garment);
+  const washable = Number.isFinite(wearsPerWash(garment));
+  const washing =
+    quantity > 1 && !archived
+      ? copiesInWash(garment, wearLog.filter((w) => w.garmentIds.includes(garment.id)).map((w) => w.date), addDays(isoDate(), 1), laundryDays)
+      : 0;
   const fitting = occasions.filter((o) => matchesOccasion(garment, o));
 
   const shopUrl = safeSourceUrl(garment.sourceUrl);
   const shopHost = shopUrl ? sourceHost(shopUrl) : undefined;
-  const costPerWear = garment.price != null && garment.wearCount > 0 ? garment.price / garment.wearCount : undefined;
+  const costPerWear = garment.price != null && garment.wearCount > 0 ? paidFor(garment) / garment.wearCount : undefined;
   const seasons = seasonText(garment.seasons);
   const subline = [garment.subcategory, garment.brand ? CATEGORY_LABEL[garment.category] : ''].filter(Boolean).join(' · ');
 
@@ -194,7 +202,11 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
             <Notice
               tone="info"
               icon="water-outline"
-              text={t('In der Wäsche. Wieder da ab {date}.', { date: formatDay(laundry.backOn) })}
+              text={
+                quantity > 1 && !laundry.marked
+                  ? t('Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.', { count: quantity, date: formatDay(laundry.backOn) })
+                  : t('In der Wäsche. Wieder da ab {date}.', { date: formatDay(laundry.backOn) })
+              }
               action={<TextLink testID="laundry-clean" label={t('Ist wieder sauber')} onPress={() => useWardrobe.getState().markClean([garment.id])} />}
             />
           </View>
@@ -382,6 +394,25 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
                 ))}
               </View>
             </Spec>
+            {archived ? null : (
+              <Spec
+                label={t('Anzahl')}
+                hint={
+                  quantity < 2 || !washable
+                    ? undefined
+                    : washing
+                      ? t('{count} von {total} in der Wäsche', { count: washing, total: quantity })
+                      : t('Pausiert erst, wenn alle in der Wäsche sind')
+                }>
+                <Stepper
+                  testID="garment-quantity"
+                  label={t('Anzahl')}
+                  value={quantity}
+                  max={MAX_QUANTITY}
+                  onChange={(n) => useWardrobe.getState().updateGarment(garment.id, { quantity: n > 1 ? n : undefined })}
+                />
+              </Spec>
+            )}
             <Spec label={t('Muster')} value={PATTERN_LABEL[garment.pattern]} />
             <Spec label={t('Passform')} value={FIT_LABEL[garment.fit]} />
             {garment.material ? <Spec label={t('Material')} value={garment.material} /> : null}
@@ -416,7 +447,7 @@ export function GarmentDetail({ id }: { id: string | undefined }) {
         <View style={styles.quiet}>
           <QuietAction testID="garment-edit" icon="create-outline" label={t('Bearbeiten')} onPress={() => setEditing(fieldsOf(garment))} />
           {archived || laundry || ['shoes', 'bags', 'jewelry'].includes(garment.category) ? null : (
-            <QuietAction testID="garment-laundry" icon="water-outline" label={t('In die Wäsche')} onPress={() => useWardrobe.getState().markLaundry([garment.id])} />
+            <QuietAction testID="garment-laundry" icon="water-outline" label={quantity > 1 ? t('Alle in die Wäsche') : t('In die Wäsche')} onPress={() => useWardrobe.getState().markLaundry([garment.id])} />
           )}
           {archived ? null : <QuietAction testID="garment-archive" icon="archive-outline" label={t('Aussortieren')} onPress={archive} />}
           <QuietAction
@@ -446,13 +477,20 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Zeile der Produktangaben: Bezeichnung links, Wert rechts, Haarlinie darunter. */
-function Spec({ label, value, children }: { label: string; value?: string; children?: ReactNode }) {
+function Spec({ label, value, hint, children }: { label: string; value?: string; hint?: string; children?: ReactNode }) {
   return (
     <View style={styles.spec}>
-      <Txt variant="small" muted style={styles.specLabel}>
-        {label}
-      </Txt>
-      <View style={styles.specValue}>
+      <View style={hint ? styles.specHinted : styles.specLabel}>
+        <Txt variant="small" muted>
+          {label}
+        </Txt>
+        {hint ? (
+          <Txt variant="caption" testID="spec-hint">
+            {hint}
+          </Txt>
+        ) : null}
+      </View>
+      <View style={hint ? undefined : styles.specValue}>
         {children ?? (
           <Txt variant="small" style={styles.specText}>
             {value}
@@ -559,6 +597,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   specLabel: { width: 96 },
+  specHinted: { flex: 1, gap: spacing.xxs },
   specValue: { flex: 1, alignItems: 'flex-end' },
   specText: { textAlign: 'right' },
   colorValue: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: spacing.md, rowGap: spacing.xs },

@@ -3447,5 +3447,11 @@
   "Kein Interesse": "İlgimi çekmiyor",
   "Schwarze Boots": "Siyah botlar",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Harika. Dolabına bir fotoğraf eklersen Tuckly bunu kombinlerine dahil eder.",
-  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Eksiklerin ve tekliflerin sırası komisyona bağlı değildir. Mağazadaki fiyatlar değişmiş olabilir."
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Eksiklerin ve tekliflerin sırası komisyona bağlı değildir. Mağazadaki fiyatlar değişmiş olabilir.",
+  "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "{count} adedin hepsi çamaşırda. İlki tekrar hazır: {date}.",
+  "Alle in die Wäsche": "Hepsini çamaşıra at",
+  "{count} von {total} in der Wäsche": "{total} adetten {count} tanesi çamaşırda",
+  "Pausiert erst, wenn alle in der Wäsche sind": "Yalnızca hepsi çamaşırdayken ara verilir",
+  "optional, je Stück": "isteğe bağlı, adet başına",
+  "{count} Stück einpacken": "{count} adet al"
 }

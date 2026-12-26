@@ -237,6 +237,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Hosen nach 3×, Jeans nach 5×; Sakko, Mantel, Schuhe, Taschen nie. Gerechnet aus Trage-Log (+ Plänen ab heute), am Trage-Tag selbst bleibt alles stehen.
   Korrektur: `cleanAt` („Ist wieder sauber“) und `laundryAt` („In die Wäsche“). An die Engine als `unavailableIds` (`laundryOn`): neuer Aufrufer von
   `suggestOutfits` = Wäsche mitgeben; kleiner Schrank füllt aus der Wäsche auf (Hinweis auf der Karte). Koffer: Stand am Abreisetag (`packablePool`).
+  Mehrfach vorhanden (`Garment.quantity`, `src/domain/quantity.ts`, Zähler „Anzahl“ in den Details eines Teils, keine Abfrage beim Hinzufügen): pausiert erst,
+  wenn alle Exemplare in der Wäsche sind; `price` gilt je Stück, Summen über `paidFor`.
   Liste und Waschrhythmus unter `/shelf?tab=laundry`, Tropfen auf der Kachel im Schrank.
 - Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
   eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.
