@@ -62,6 +62,7 @@ async function iosBuilds() {
       id: b.id,
       build: Number(b.attributes.version),
       version: related(b, 'preReleaseVersion')?.version,
+      uploadedAt: Date.parse(b.attributes.uploadedDate),
       processing: b.attributes.processingState,
       detail: related(b, 'buildBetaDetail'),
     }));
@@ -105,7 +106,12 @@ async function distribute(build, groupId) {
 async function syncIos(waitMinutes) {
   let builds = await iosBuilds();
   const until = Date.now() + waitMinutes * 60_000;
-  while (newest(builds)?.processing === 'PROCESSING' && Date.now() < until) {
+  // Ein frisch hochgeladener Build taucht erst nach einigen Minuten in der Liste auf und wird dann noch verarbeitet.
+  const pending = () => {
+    const last = newest(builds);
+    return !last || last.processing === 'PROCESSING' || Date.now() - last.uploadedAt > 45 * 60_000;
+  };
+  while (Date.now() < until && pending()) {
     await sleep(60_000);
     builds = await iosBuilds();
   }
