@@ -45,6 +45,9 @@ Die Shop-Texte von ModernMasterpieces sind Shopify-Standardtexte und taugten nur
    im Blick behalten (Steuerberatung).
 6. Wenn später Store-Probeabos (RevenueCat) automatisch in ein Abo übergehen: § 4 AGB anpassen und Übergang vor Kauf anzeigen.
 7. Marktplatz (vor Freischaltung): Art. 22 DSGVO/DSA bei automatischen Sperren, Weitergabe der Lieferanschrift, DAC7.
+8. Datenschutz 3.20 (Dez 2026): Reicht Art. 6 Abs. 1 lit. f DSGVO dafür, die für Kontingente und Kostenschutz ohnehin geführten Zähler und
+   das Kostenprotokoll zusammengefasst für Preis- und Funktionsplanung auszuwerten (Zweckänderung, Art. 6 Abs. 4), und für die Tage der Nutzung
+   je Funktion mit Kontokennung (Löschung nach 400 Tagen)?
 
 ## Noch zu erledigen (kein Rechtsrat nötig)
 
