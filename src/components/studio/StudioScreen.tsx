@@ -874,7 +874,10 @@ export function StudioScreen() {
             setTrayOpen((v) => !(v && c === active));
             useStudio.getState().setActive(c);
           }}
-          onPick={pick}
+          onPick={(garment) => {
+            pick(garment);
+            setTrayOpen(false);
+          }}
           onTakeOff={() => useStudio.getState().remove(active)}
           onDragStart={(garment, x, y) => {
             measureZones();

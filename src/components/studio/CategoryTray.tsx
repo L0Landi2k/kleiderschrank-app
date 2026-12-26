@@ -95,7 +95,12 @@ export function CategoryTray({ active, garments, worn, loading, compact = false,
         })}
       </PlainScrollView>
       {open ? <View style={[styles.trayRow, { height: tile.height }]}>
-        {active === 'tops' && tuck ? <TuckTile {...tuck} /> : null}
+        {active === 'tops' && tuck ? (
+          <>
+            <TuckTile {...tuck} />
+            <View style={styles.divider} />
+          </>
+        ) : null}
         {garments.length === 0 ? (
           <View style={styles.trayEmpty}>
             <Txt variant="caption" center>
@@ -219,6 +224,7 @@ const styles = StyleSheet.create({
   slotLabel: { fontSize: 11 },
   slotLabelOn: { color: tones.tryOn.ink, fontWeight: '600' },
   trayRow: { flexDirection: 'row' },
+  divider: { width: stroke.thin, marginLeft: spacing.md, marginVertical: spacing.sm, backgroundColor: colors.border },
   tuck: { width: studioSizes.tuck, marginLeft: spacing.lg, padding: 3, borderRadius: radius.lg, backgroundColor: tones.tryOn.bg },
   tuckOption: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderRadius: radius.lg - 3 },
   tuckOn: { backgroundColor: tones.tryOn.ink },
