@@ -363,7 +363,7 @@ laden wir über unseren eigenen Server, sodass der Shop vor dem Antippen nichts 
 Tippst du auf ein Angebot, zählen wir den Klick als Tagessumme ohne Bezug zu deinem Konto und öffnen den Shop über einen Partner-Link in
 deinem Browser. Der Link enthält nur, zu welchem Basic das Angebot gehörte, nichts über dich. Ab dann verarbeiten der Shop und sein
 Partnernetzwerk Daten in eigener Verantwortung (z. B. IP-Adresse, Cookies zur Zuordnung des Kaufs); es gelten deren Datenschutzhinweise. Wir
-erfahren vom Netzwerk nur, dass und in welcher Höhe eine Provision angefallen ist, nicht, wer gekauft hat. „An mir ansehen“ nutzt die
+erfahren vom Netzwerk nur, dass und in welcher Höhe eine Provision angefallen ist, nicht, wer gekauft hat. „Echt anziehen“ nutzt die
 Shop-Anprobe mit dem Produktbild.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Finanzierung der App).

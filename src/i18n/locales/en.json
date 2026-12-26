@@ -3416,8 +3416,6 @@
   "{days} Tage": "{days} days",
   "{name} ({count}× getragen)": "{name} (worn {count}×)",
   "{name}, in der Wäsche": "{name}, in the laundry",
-  "An mir ansehen": "See it on me",
-  "Anzeige · ab {price} bei {shop}": "Ad · from {price} at {shop}",
   "Anzeige": "Ad",
   "Anzeige: {name} bei {shop}, {price}. Shop öffnen": "Ad: {name} at {shop}, {price}. Open shop",
   "Beispielbild": "Sample image",
@@ -3425,12 +3423,24 @@
   "Der Shop lässt sich gerade nicht öffnen.": "The shop can’t be opened right now.",
   "Dieses Basic hast du inzwischen im Schrank, oder es passt zu wenigen deiner Teile.": "You now have this basic in your wardrobe, or it goes with too few of your items.",
   "Hier fehlt dir nichts mehr": "Nothing missing here anymore",
-  "Kaufst du über einen dieser Links, bekommt Tuckly eine Provision vom Shop. Für dich bleibt der Preis gleich. Was dir fehlt und die Reihenfolge der Angebote hängen nicht davon ab. Preise können sich im Shop geändert haben.": "If you buy through one of these links, Tuckly receives a commission from the shop. The price stays the same for you. What you’re missing and the order of the offers don’t depend on it. Prices may have changed in the shop.",
   "Mach einen Screenshot aus dem Shop. Tuckly zieht es dir an und sagt, ob es zu deinem Schrank passt.": "Take a screenshot in the shop. Tuckly puts it on you and tells you whether it suits your wardrobe.",
   "Passende Angebote": "Matching offers",
   "Passt in Farbe und Stil zu {count} deiner Teile.": "Goes with {count} of your items in colour and style.",
   "Passt zu diesen Teilen": "Goes with these items",
   "Schon eins gefunden?": "Already found one?",
   "So würdest du es tragen": "How you’d wear it",
-  "{name}, passt zu {count} deiner Teile. Ansehen": "{name}, goes with {count} of your items. View"
+  "{name}, passt zu {count} deiner Teile. Ansehen": "{name}, goes with {count} of your items. View",
+  "Alles klar, das schlagen wir dir nicht mehr vor.": "Got it, we won't suggest this again.",
+  "Antippen öffnet den Shop. Kaufst du dort, bekommt Tuckly eine Provision, der Preis bleibt gleich.": "Tapping opens the shop. If you buy there, Tuckly earns a commission and the price stays the same.",
+  "Ausgeblendeten Vorschlag zeigen ‖ {count} ausgeblendete Vorschläge zeigen": {
+    "one": "Show hidden suggestion",
+    "other": "Show {count} hidden suggestions"
+  },
+  "Gemerkt": "Saved",
+  "Gerade gibt es keinen weiteren Vorschlag für dich.": "There are no more suggestions for you right now.",
+  "Habe ich schon": "I already have this",
+  "Kein Interesse": "Not interested",
+  "Schwarze Boots": "Black boots",
+  "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Great. Add a photo to your wardrobe and Tuckly will use it in your outfits.",
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "What you're missing and the order of the offers don't depend on the commission. Prices in the shop may have changed."
 }

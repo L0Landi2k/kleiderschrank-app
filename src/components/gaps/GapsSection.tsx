@@ -3,13 +3,10 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { GarmentImage } from '@/components/GarmentImage';
-import { Txt } from '@/components/ui';
-import { formatMoney } from '@/domain/catalog';
-import type { PartnerOffer } from '@/domain/partners';
-import type { Garment } from '@/domain/types';
+import { TextLink, Txt } from '@/components/ui';
+import type { Garment, WardrobeType } from '@/domain/types';
 import { wardrobeGaps, type WardrobeGap } from '@/domain/wardrobeGaps';
-import { t } from '@/i18n';
-import { usePartnerOffers } from '@/services/partners';
+import { t, tp } from '@/i18n';
 import { useWardrobe } from '@/store/wardrobe';
 import { colors, iconSize, opacity, radius, spacing } from '@/theme';
 
@@ -18,6 +15,7 @@ import { GapImage } from './GapImage';
 /** So viele eigene Teile zeigt die Karte als kleine Bilder. */
 const MINI = 4;
 const CARD_MAX = 280;
+const ALL_GAPS = 99;
 
 /**
  * „Was dir fehlt“: drei Basics, die mit dem vorhandenen Schrank die meisten neuen Kombinationen ergeben, als große
@@ -26,13 +24,13 @@ const CARD_MAX = 280;
 export function GapsSection() {
   const garments = useWardrobe((s) => s.garments);
   const type = useWardrobe((s) => s.profile.wardrobeType);
-  const gaps = wardrobeGaps(garments, type);
-  const offers = usePartnerOffers(
-    gaps.map((g) => g.id),
-    type,
-  );
+  const hidden = useWardrobe((s) => s.profile.gapsHidden);
+  const saved = useWardrobe((s) => s.profile.gapsSaved);
+  const setProfile = useWardrobe((s) => s.setProfile);
+  const gaps = wardrobeGaps(garments, type, 3, { hidden, saved });
+  const hiddenCount = wardrobeGaps(garments, type, ALL_GAPS).length ? Object.keys(hidden ?? {}).length : 0;
   const { width } = useWindowDimensions();
-  if (!gaps.length) return null;
+  if (!gaps.length && !hiddenCount) return null;
   const byId = new Map(garments.map((g) => [g.id, g]));
   // Die nächste Karte schaut am Rand hervor, damit man sieht, dass es weitergeht.
   const cardWidth = Math.min(CARD_MAX, Math.round(width * 0.68));
@@ -41,7 +39,7 @@ export function GapsSection() {
       <View style={styles.head}>
         <Txt variant="headline">{t('Was dir fehlt')}</Txt>
         <Txt variant="small" muted>
-          {t('Diese Basics würden mit deinem Schrank die meisten neuen Kombinationen ergeben:')}
+          {gaps.length ? t('Diese Basics würden mit deinem Schrank die meisten neuen Kombinationen ergeben:') : t('Gerade gibt es keinen weiteren Vorschlag für dich.')}
         </Txt>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} snapToInterval={cardWidth + spacing.md} decelerationRate="fast">
@@ -49,18 +47,23 @@ export function GapsSection() {
           <GapCard
             key={gap.id}
             gap={gap}
+            type={type}
+            saved={!!saved?.includes(gap.id)}
             width={cardWidth}
             partners={gap.partnerIds.slice(0, MINI).flatMap((id) => byId.get(id) ?? [])}
-            offers={offers[gap.id] ?? []}
           />
         ))}
       </ScrollView>
+      {hiddenCount ? (
+        <View style={styles.hidden}>
+          <TextLink testID="gaps-show-hidden" label={tp(hiddenCount, 'Ausgeblendeten Vorschlag zeigen', '{count} ausgeblendete Vorschläge zeigen')} color={colors.textMuted} onPress={() => setProfile({ gapsHidden: undefined })} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
-function GapCard({ gap, width, partners, offers }: { gap: WardrobeGap; width: number; partners: Garment[]; offers: PartnerOffer[] }) {
-  const cheapest = offers.length ? offers.reduce((a, b) => (b.priceCents < a.priceCents ? b : a)) : undefined;
+function GapCard({ gap, type, saved, width, partners }: { gap: WardrobeGap; type?: WardrobeType; saved: boolean; width: number; partners: Garment[] }) {
   return (
     <Pressable
       testID={`gap-${gap.id}`}
@@ -68,12 +71,13 @@ function GapCard({ gap, width, partners, offers }: { gap: WardrobeGap; width: nu
       accessibilityLabel={t('{name}, passt zu {count} deiner Teile. Ansehen', { name: gap.label, count: gap.partners })}
       onPress={() => router.push(`/gap/${gap.id}`)}
       style={({ pressed }) => [styles.card, { width }, pressed && { opacity: opacity.pressed }]}>
-      <GapImage id={gap.id} label={gap.label} aspect={1} />
+      <GapImage id={gap.id} type={type} label={gap.label} aspect={1} />
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <Txt variant="title" style={{ flex: 1 }} numberOfLines={2}>
             {gap.label}
           </Txt>
+          {saved ? <Ionicons name="bookmark" size={iconSize.sm} color={colors.highlight} accessibilityLabel={t('Gemerkt')} /> : null}
           <Ionicons name="chevron-forward" size={iconSize.sm} color={colors.textMuted} />
         </View>
         <Txt variant="small" style={{ color: colors.highlight }}>
@@ -84,11 +88,6 @@ function GapCard({ gap, width, partners, offers }: { gap: WardrobeGap; width: nu
             <GarmentImage key={g.id} garment={g} aspect={1} padding={spacing.xs} style={styles.mini} />
           ))}
         </View>
-        {cheapest ? (
-          <Txt variant="caption" testID={`gap-offer-${gap.id}`}>
-            {t('Anzeige · ab {price} bei {shop}', { price: formatMoney(cheapest.priceCents, cheapest.currency), shop: cheapest.partner })}
-          </Txt>
-        ) : null}
       </View>
     </Pressable>
   );
@@ -96,6 +95,7 @@ function GapCard({ gap, width, partners, offers }: { gap: WardrobeGap; width: nu
 
 const styles = StyleSheet.create({
   section: { paddingTop: spacing.xl, gap: spacing.md },
+  hidden: { paddingHorizontal: spacing.lg, alignItems: 'flex-start' },
   head: { paddingHorizontal: spacing.lg, gap: spacing.xs },
   row: { paddingHorizontal: spacing.lg, gap: spacing.md },
   card: {

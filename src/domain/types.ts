@@ -430,6 +430,10 @@ export interface Profile {
   tasters?: TasterLog;
   /** Jahresabo-Angebote (Stufe 1 bzw. 3), die schon gezeigt und weggeklickt wurden. */
   yearlyOfferSeen?: number[];
+  /** „Was dir fehlt“: ausgeblendete Basics („Habe ich schon“, „Kein Interesse“), siehe `wardrobeGaps.ts`. */
+  gapsHidden?: Record<string, 'owned' | 'no'>;
+  /** „Was dir fehlt“: gemerkte Basics, stehen in der Übersicht vorn. */
+  gapsSaved?: string[];
 }
 
 /** Ergebnis eines Outfit-Vorschlags der Engine. */

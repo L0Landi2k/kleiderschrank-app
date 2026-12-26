@@ -3416,8 +3416,6 @@
   "{days} Tage": "{days} jours",
   "{name} ({count}× getragen)": "{name} (portée {count}×)",
   "{name}, in der Wäsche": "{name}, au lavage",
-  "An mir ansehen": "Voir sur moi",
-  "Anzeige · ab {price} bei {shop}": "Publicité · dès {price} chez {shop}",
   "Anzeige": "Publicité",
   "Anzeige: {name} bei {shop}, {price}. Shop öffnen": "Publicité : {name} chez {shop}, {price}. Ouvrir la boutique",
   "Beispielbild": "Image d’exemple",
@@ -3425,12 +3423,24 @@
   "Der Shop lässt sich gerade nicht öffnen.": "Impossible d’ouvrir la boutique pour le moment.",
   "Dieses Basic hast du inzwischen im Schrank, oder es passt zu wenigen deiner Teile.": "Tu as maintenant ce basique dans ton dressing, ou il va avec trop peu de tes pièces.",
   "Hier fehlt dir nichts mehr": "Il ne te manque plus rien ici",
-  "Kaufst du über einen dieser Links, bekommt Tuckly eine Provision vom Shop. Für dich bleibt der Preis gleich. Was dir fehlt und die Reihenfolge der Angebote hängen nicht davon ab. Preise können sich im Shop geändert haben.": "Si tu achètes via l’un de ces liens, Tuckly reçoit une commission de la boutique. Pour toi, le prix reste le même. Ce qui te manque et l’ordre des offres n’en dépendent pas. Les prix peuvent avoir changé dans la boutique.",
   "Mach einen Screenshot aus dem Shop. Tuckly zieht es dir an und sagt, ob es zu deinem Schrank passt.": "Fais une capture d’écran dans la boutique. Tuckly te l’enfile et te dit si ça va avec ton dressing.",
   "Passende Angebote": "Offres correspondantes",
   "Passt in Farbe und Stil zu {count} deiner Teile.": "S’accorde en couleur et en style avec {count} de tes pièces.",
   "Passt zu diesen Teilen": "Va avec ces pièces",
   "Schon eins gefunden?": "Tu en as déjà trouvé un ?",
   "So würdest du es tragen": "Comment tu le porterais",
-  "{name}, passt zu {count} deiner Teile. Ansehen": "{name}, va avec {count} de tes pièces. Voir"
+  "{name}, passt zu {count} deiner Teile. Ansehen": "{name}, va avec {count} de tes pièces. Voir",
+  "Alles klar, das schlagen wir dir nicht mehr vor.": "C'est noté, nous ne te le proposerons plus.",
+  "Antippen öffnet den Shop. Kaufst du dort, bekommt Tuckly eine Provision, der Preis bleibt gleich.": "Toucher une offre ouvre la boutique. Si tu y achètes, Tuckly reçoit une commission et le prix reste le même.",
+  "Ausgeblendeten Vorschlag zeigen ‖ {count} ausgeblendete Vorschläge zeigen": {
+    "one": "Afficher la suggestion masquée",
+    "other": "Afficher {count} suggestions masquées"
+  },
+  "Gemerkt": "Enregistré",
+  "Gerade gibt es keinen weiteren Vorschlag für dich.": "Il n'y a pas d'autre suggestion pour toi en ce moment.",
+  "Habe ich schon": "Je l'ai déjà",
+  "Kein Interesse": "Ça ne m'intéresse pas",
+  "Schwarze Boots": "Boots noires",
+  "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Super. Avec une photo dans ta garde-robe, Tuckly l'intégrera à tes tenues.",
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Ce qui te manque et l'ordre des offres ne dépendent pas de la commission. Les prix peuvent avoir changé dans la boutique."
 }

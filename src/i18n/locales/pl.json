@@ -3688,8 +3688,6 @@
   "{days} Tage": "{days} dni",
   "{name} ({count}× getragen)": "{name} (noszone {count}×)",
   "{name}, in der Wäsche": "{name}, w praniu",
-  "An mir ansehen": "Zobacz na mnie",
-  "Anzeige · ab {price} bei {shop}": "Reklama · od {price} w {shop}",
   "Anzeige": "Reklama",
   "Anzeige: {name} bei {shop}, {price}. Shop öffnen": "Reklama: {name} w {shop}, {price}. Otwórz sklep",
   "Beispielbild": "Przykładowe zdjęcie",
@@ -3697,12 +3695,26 @@
   "Der Shop lässt sich gerade nicht öffnen.": "Nie można teraz otworzyć sklepu.",
   "Dieses Basic hast du inzwischen im Schrank, oder es passt zu wenigen deiner Teile.": "Masz już ten podstawowy element w szafie albo pasuje on do zbyt niewielu twoich rzeczy.",
   "Hier fehlt dir nichts mehr": "Tu już niczego ci nie brakuje",
-  "Kaufst du über einen dieser Links, bekommt Tuckly eine Provision vom Shop. Für dich bleibt der Preis gleich. Was dir fehlt und die Reihenfolge der Angebote hängen nicht davon ab. Preise können sich im Shop geändert haben.": "Jeśli kupisz przez jeden z tych linków, Tuckly otrzyma prowizję od sklepu. Dla ciebie cena się nie zmienia. To, czego ci brakuje, i kolejność ofert od tego nie zależą. Ceny w sklepie mogły się zmienić.",
   "Mach einen Screenshot aus dem Shop. Tuckly zieht es dir an und sagt, ob es zu deinem Schrank passt.": "Zrób zrzut ekranu w sklepie. Tuckly cię w to ubierze i powie, czy pasuje do twojej szafy.",
   "Passende Angebote": "Pasujące oferty",
   "Passt in Farbe und Stil zu {count} deiner Teile.": "Pasuje kolorem i stylem do {count} twoich rzeczy.",
   "Passt zu diesen Teilen": "Pasuje do tych rzeczy",
   "Schon eins gefunden?": "Masz już coś na oku?",
   "So würdest du es tragen": "Tak możesz to nosić",
-  "{name}, passt zu {count} deiner Teile. Ansehen": "{name}, pasuje do {count} twoich rzeczy. Zobacz"
+  "{name}, passt zu {count} deiner Teile. Ansehen": "{name}, pasuje do {count} twoich rzeczy. Zobacz",
+  "Alles klar, das schlagen wir dir nicht mehr vor.": "Jasne, nie będziemy już tego proponować.",
+  "Antippen öffnet den Shop. Kaufst du dort, bekommt Tuckly eine Provision, der Preis bleibt gleich.": "Dotknięcie otwiera sklep. Jeśli coś tam kupisz, Tuckly otrzyma prowizję, a cena się nie zmieni.",
+  "Ausgeblendeten Vorschlag zeigen ‖ {count} ausgeblendete Vorschläge zeigen": {
+    "one": "Pokaż ukrytą propozycję",
+    "few": "Pokaż {count} ukryte propozycje",
+    "many": "Pokaż {count} ukrytych propozycji",
+    "other": "Pokaż {count} ukrytej propozycji"
+  },
+  "Gemerkt": "Zapisane",
+  "Gerade gibt es keinen weiteren Vorschlag für dich.": "W tej chwili nie ma dla Ciebie więcej propozycji.",
+  "Habe ich schon": "Już to mam",
+  "Kein Interesse": "Nie interesuje mnie to",
+  "Schwarze Boots": "Czarne botki",
+  "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Świetnie. Dodaj zdjęcie do szafy, a Tuckly uwzględni to w Twoich stylizacjach.",
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "To, czego Ci brakuje, i kolejność ofert nie zależą od prowizji. Ceny w sklepie mogły się zmienić."
 }

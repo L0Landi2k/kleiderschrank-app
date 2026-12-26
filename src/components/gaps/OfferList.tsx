@@ -1,15 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Badge, SectionTitle, TextLink, Txt } from '@/components/ui';
+import { Badge, Button, SectionTitle, Txt } from '@/components/ui';
 import { formatMoney } from '@/domain/catalog';
 import type { PartnerOffer } from '@/domain/partners';
 import type { ShopProductInfo } from '@/domain/shopProduct';
 import { t } from '@/i18n';
 import { offerImageUrl, openOffer } from '@/services/partners';
-import { colors, opacity, radius, spacing } from '@/theme';
+import { colors, iconSize, opacity, radius, spacing } from '@/theme';
 
 /**
  * Angebote der Shop-Partner zu einem Basic. Werbung ist als solche gekennzeichnet (jede Karte trägt „Anzeige“) und
@@ -31,6 +32,9 @@ export function OfferList({ offers }: { offers: PartnerOffer[] }) {
   return (
     <View testID="gap-offers">
       <SectionTitle>{t('Passende Angebote')}</SectionTitle>
+      <Txt variant="small" muted style={styles.intro} testID="offers-intro">
+        {t('Antippen öffnet den Shop. Kaufst du dort, bekommt Tuckly eine Provision, der Preis bleibt gleich.')}
+      </Txt>
       <View style={styles.grid}>
         {offers.map((o) => (
           <View key={o.id} style={styles.item}>
@@ -57,9 +61,10 @@ export function OfferList({ offers }: { offers: PartnerOffer[] }) {
                     {formatMoney(o.oldPriceCents, o.currency)}
                   </Txt>
                 ) : null}
+                <Ionicons name="open-outline" size={iconSize.sm} color={colors.textMuted} style={styles.openIcon} />
               </View>
             </Pressable>
-            {o.tryOn ? <TextLink testID={`offer-try-${o.id}`} label={t('An mir ansehen')} onPress={() => tryOn(o)} /> : null}
+            {o.tryOn ? <Button testID={`offer-try-${o.id}`} small variant="outline" label={t('Echt anziehen')} onPress={() => tryOn(o)} style={styles.tryOn} /> : null}
           </View>
         ))}
       </View>
@@ -69,7 +74,7 @@ export function OfferList({ offers }: { offers: PartnerOffer[] }) {
         </Txt>
       ) : null}
       <Txt variant="caption" style={styles.note} testID="offers-disclosure">
-        {t('Kaufst du über einen dieser Links, bekommt Tuckly eine Provision vom Shop. Für dich bleibt der Preis gleich. Was dir fehlt und die Reihenfolge der Angebote hängen nicht davon ab. Preise können sich im Shop geändert haben.')}
+        {t('Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.')}
       </Txt>
     </View>
   );
@@ -78,11 +83,14 @@ export function OfferList({ offers }: { offers: PartnerOffer[] }) {
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg, justifyContent: 'space-between', rowGap: spacing.lg },
   item: { width: '48%' },
+  intro: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   product: { gap: spacing.xxs },
   tile: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.tile, marginBottom: spacing.xs },
   image: { flex: 1 },
   badge: { position: 'absolute', left: spacing.sm, top: spacing.sm, backgroundColor: colors.bg },
   prices: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  openIcon: { marginLeft: 'auto', alignSelf: 'center' },
+  tryOn: { marginTop: spacing.sm },
   oldPrice: { textDecorationLine: 'line-through' },
   note: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
 });

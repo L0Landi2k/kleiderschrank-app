@@ -3416,8 +3416,6 @@
   "{days} Tage": "{days} gün",
   "{name} ({count}× getragen)": "{name} ({count}× giyildi)",
   "{name}, in der Wäsche": "{name}, çamaşırda",
-  "An mir ansehen": "Üzerimde gör",
-  "Anzeige · ab {price} bei {shop}": "Reklam · {shop}: {price} fiyatından başlayan",
   "Anzeige": "Reklam",
   "Anzeige: {name} bei {shop}, {price}. Shop öffnen": "Reklam: {shop} mağazasında {name}, {price}. Mağazayı aç",
   "Beispielbild": "Örnek görsel",
@@ -3425,12 +3423,24 @@
   "Der Shop lässt sich gerade nicht öffnen.": "Mağaza şu anda açılamıyor.",
   "Dieses Basic hast du inzwischen im Schrank, oder es passt zu wenigen deiner Teile.": "Bu temel parça artık dolabında var ya da çok az parçanla uyuyor.",
   "Hier fehlt dir nichts mehr": "Burada artık eksiğin yok",
-  "Kaufst du über einen dieser Links, bekommt Tuckly eine Provision vom Shop. Für dich bleibt der Preis gleich. Was dir fehlt und die Reihenfolge der Angebote hängen nicht davon ab. Preise können sich im Shop geändert haben.": "Bu bağlantılardan biriyle alışveriş yaparsan Tuckly mağazadan komisyon alır. Senin ödediğin fiyat değişmez. Eksik parçaların ve tekliflerin sırası buna bağlı değildir. Mağazadaki fiyatlar değişmiş olabilir.",
   "Mach einen Screenshot aus dem Shop. Tuckly zieht es dir an und sagt, ob es zu deinem Schrank passt.": "Mağazadan bir ekran görüntüsü al. Tuckly onu sana giydirir ve dolabına uyup uymadığını söyler.",
   "Passende Angebote": "Uygun teklifler",
   "Passt in Farbe und Stil zu {count} deiner Teile.": "Renk ve stil olarak {count} parçanla uyumlu.",
   "Passt zu diesen Teilen": "Bu parçalarla uyumlu",
   "Schon eins gefunden?": "Bir tane buldun mu?",
   "So würdest du es tragen": "Böyle giyerdin",
-  "{name}, passt zu {count} deiner Teile. Ansehen": "{name}, {count} parçanla uyumlu. Görüntüle"
+  "{name}, passt zu {count} deiner Teile. Ansehen": "{name}, {count} parçanla uyumlu. Görüntüle",
+  "Alles klar, das schlagen wir dir nicht mehr vor.": "Tamam, bunu bir daha önermeyeceğiz.",
+  "Antippen öffnet den Shop. Kaufst du dort, bekommt Tuckly eine Provision, der Preis bleibt gleich.": "Dokununca mağaza açılır. Oradan alışveriş yaparsan Tuckly komisyon alır, fiyat değişmez.",
+  "Ausgeblendeten Vorschlag zeigen ‖ {count} ausgeblendete Vorschläge zeigen": {
+    "one": "Gizlenen öneriyi göster",
+    "other": "{count} gizli öneriyi göster"
+  },
+  "Gemerkt": "Kaydedildi",
+  "Gerade gibt es keinen weiteren Vorschlag für dich.": "Şu anda senin için başka öneri yok.",
+  "Habe ich schon": "Bende zaten var",
+  "Kein Interesse": "İlgimi çekmiyor",
+  "Schwarze Boots": "Siyah botlar",
+  "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Harika. Dolabına bir fotoğraf eklersen Tuckly bunu kombinlerine dahil eder.",
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Eksiklerin ve tekliflerin sırası komisyona bağlı değildir. Mağazadaki fiyatlar değişmiş olabilir."
 }

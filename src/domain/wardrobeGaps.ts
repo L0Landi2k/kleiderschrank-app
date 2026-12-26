@@ -53,7 +53,7 @@ interface Candidate {
   seasons?: Season[];
   /** Nur für diesen Schranktyp (fehlt = alle). */
   only?: Exclude<WardrobeType, 'individual'>;
-  label: () => string;
+  label: (type?: WardrobeType) => string;
 }
 
 const WHITE: ColorName[] = ['white', 'cream'];
@@ -74,7 +74,7 @@ const CANDIDATES: Candidate[] = [
   { id: 'trench', category: 'outerwear', color: 'beige', sameColors: BEIGE, kind: /trench|mantel|coat/i, formality: 3, seasons: ['spring', 'autumn'], label: () => t('Beiger Trenchcoat') },
   { id: 'blazer', category: 'outerwear', color: 'black', sameColors: [...BLACK, 'navy'], kind: /blazer|sakko/i, formality: 4, label: () => t('Dunkler Blazer') },
   { id: 'white-sneakers', category: 'shoes', color: 'white', sameColors: WHITE, kind: /sneaker|turnschuh/i, formality: 1, label: () => t('Weiße Sneaker') },
-  { id: 'black-boots', category: 'shoes', color: 'black', sameColors: [...BLACK, 'brown'], kind: /stiefel|boot/i, formality: 3, seasons: ['autumn', 'winter'], label: () => t('Schwarze Stiefeletten') },
+  { id: 'black-boots', category: 'shoes', color: 'black', sameColors: [...BLACK, 'brown'], kind: /stiefel|boot/i, formality: 3, seasons: ['autumn', 'winter'], label: (type) => (type === 'men' ? t('Schwarze Boots') : t('Schwarze Stiefeletten')) },
   { id: 'black-bag', category: 'bags', color: 'black', sameColors: BLACK, formality: 3, only: 'women', label: () => t('Schwarze Handtasche') },
 ];
 
@@ -125,11 +125,18 @@ function alreadyOwned(c: Candidate, pool: GapFields[]): boolean {
   });
 }
 
+/** Was die Nutzerin zu Vorschlägen gesagt hat (`Profile.gapsHidden`, `Profile.gapsSaved`). */
+export interface GapChoices {
+  hidden?: Readonly<Record<string, 'owned' | 'no'>>;
+  saved?: readonly string[];
+}
+
 /**
  * Bis zu `limit` Basics, die den Schrank am meisten erweitern – höchstens eines je Kategorie.
  * Leere Kategorien wiegen schwerer (ohne Schuhe hilft das erste Paar Schuhe am meisten).
+ * Ausgeblendetes fehlt, dafür rückt das nächste nach; Gemerktes steht vorn und fällt nie wegen des Limits heraus.
  */
-export function wardrobeGaps(garments: readonly GapFields[], type: WardrobeType | undefined, limit = 3): WardrobeGap[] {
+export function wardrobeGaps(garments: readonly GapFields[], type: WardrobeType | undefined, limit = 3, choices: GapChoices = {}): WardrobeGap[] {
   const pool = garments.filter((g) => !g.archivedAt && fitsWardrobe(g, type));
   if (pool.length < GAPS_MIN_GARMENTS) return [];
   const perCategory = new Map<Category, number>();
@@ -140,7 +147,7 @@ export function wardrobeGaps(garments: readonly GapFields[], type: WardrobeType 
     if (c.only && type && type !== 'individual' && c.only !== type) continue;
     // Damen-Basics im Herrenschrank (und umgekehrt) nur bei „Individuell“ oder ohne Typ – dort reicht Unisex.
     if (c.only && (!type || type === 'individual')) continue;
-    if (alreadyOwned(c, pool)) continue;
+    if (choices.hidden?.[c.id] || alreadyOwned(c, pool)) continue;
     const partnerCats = PARTNERS[c.category];
     const matches: { id: string; fit: number }[] = [];
     for (const g of pool) {
@@ -158,7 +165,7 @@ export function wardrobeGaps(garments: readonly GapFields[], type: WardrobeType 
     const owned = perCategory.get(c.category) ?? 0;
     scored.push({
       id: c.id,
-      label: c.label(),
+      label: c.label(type),
       category: c.category,
       hex: COLOR_INFO[c.color].hex,
       partners,
@@ -167,16 +174,19 @@ export function wardrobeGaps(garments: readonly GapFields[], type: WardrobeType 
     });
   }
   scored.sort((a, b) => b.score - a.score || b.partners - a.partners);
+  const isSaved = (g: { id: GapId }) => !!choices.saved?.includes(g.id);
+  const saved = scored.filter(isSaved).map(({ score: _score, ...gap }) => gap);
   const result: WardrobeGap[] = [];
-  const used = new Set<Category>();
+  const used = new Set<Category>(saved.map((g) => g.category));
   for (const { score: _score, ...gap } of scored) {
+    if (saved.length + result.length >= limit) break;
     if (used.has(gap.category)) continue;
     used.add(gap.category);
     result.push(gap);
-    if (result.length >= limit) break;
   }
   // Auswahl nach Gewicht, Anzeige nach „passt zu …“, damit die Zahlen absteigend wirken.
-  return result.sort((a, b) => b.partners - a.partners);
+  const byPartners = (a: WardrobeGap, b: WardrobeGap) => b.partners - a.partners;
+  return [...saved.sort(byPartners), ...result.sort(byPartners)];
 }
 
 type OutfitFields = Pick<Garment, 'id' | 'category' | 'seasons'>;

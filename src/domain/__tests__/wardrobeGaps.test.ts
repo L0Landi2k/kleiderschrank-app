@@ -44,6 +44,16 @@ describe('Was dir fehlt', () => {
     for (const g of gaps) expect(g.partners).toBeGreaterThanOrEqual(3);
   });
 
+  it('Ausgeblendetes fehlt und macht Platz, Gemerktes steht vorn', () => {
+    const all = wardrobeGaps(demoWardrobe(), 'women', 99);
+    const [first] = wardrobeGaps(demoWardrobe(), 'women');
+    expect(wardrobeGaps(demoWardrobe(), 'women', 99, { hidden: { [first.id]: 'no' } }).map((g) => g.id)).not.toContain(first.id);
+    const last = all[all.length - 1];
+    const withSaved = wardrobeGaps(demoWardrobe(), 'women', 3, { saved: [last.id] });
+    expect(withSaved[0].id).toBe(last.id);
+    expect(withSaved.length).toBeLessThanOrEqual(3);
+  });
+
   it('schlägt nichts vor, was es schon gibt', () => {
     const tops = Array.from({ length: 5 }, () => item({ category: 'tops' }));
     const bottoms = Array.from({ length: 4 }, () => item({ category: 'bottoms', subcategory: 'Rock', name: 'Rock', colors: [{ name: 'beige', hex: '#d8c3a5', share: 1 }] }));
