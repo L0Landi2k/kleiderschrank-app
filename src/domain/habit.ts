@@ -1,4 +1,5 @@
 import { COLOR_INFO } from './catalog';
+import { paidFor } from './quantity';
 import { addDays, daysBetween } from './rotation';
 import type { ColorName, Garment, WearEntry } from './types';
 import { t } from '../i18n';
@@ -115,7 +116,7 @@ export interface Insights {
   sizeGoal: number;
 }
 
-type InsightFields = Pick<Garment, 'archivedAt' | 'lastWornAt' | 'wearCount' | 'price' | 'colors'>;
+type InsightFields = Pick<Garment, 'archivedAt' | 'lastWornAt' | 'wearCount' | 'price' | 'quantity' | 'colors'>;
 
 export function wardrobeInsights(garments: readonly InsightFields[], wearLog: readonly Pick<WearEntry, 'date'>[], today: string): Insights {
   const active = garments.filter((g) => !g.archivedAt);
@@ -130,7 +131,7 @@ export function wardrobeInsights(garments: readonly InsightFields[], wearLog: re
   for (const g of garments) {
     wears += g.wearCount;
     if (g.wearCount > 0 && g.price != null && g.price > 0) {
-      paid += g.price;
+      paid += paidFor(g);
       paidWears += g.wearCount;
     }
     const main = g.colors[0]?.name as ColorName | undefined;

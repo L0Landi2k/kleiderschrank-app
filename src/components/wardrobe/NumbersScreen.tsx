@@ -5,6 +5,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { Ring, ToneCard, ToneHead } from '@/components/tone';
 import { TripTopBar } from '@/components/trip/TripTopBar';
 import { Button, Card, Screen, SectionTitle, Txt } from '@/components/ui';
+import { paidFor } from '@/domain/quantity';
 import { formatPrice, isoDate } from '@/domain/catalog';
 import { USAGE_DAYS, wardrobeInsights, wearStreak } from '@/domain/habit';
 import type { Garment } from '@/domain/types';
@@ -97,7 +98,7 @@ export function NumbersScreen() {
                   key={g.id}
                   testID={`cpw-${g.id}`}
                   accessibilityRole="button"
-                  accessibilityLabel={t('{name}: {price} pro Tragen', { name: g.name, price: formatPrice(g.price! / g.wearCount) })}
+                  accessibilityLabel={t('{name}: {price} pro Tragen', { name: g.name, price: formatPrice(paidFor(g) / g.wearCount) })}
                   onPress={() => openGarment(g)}
                   style={({ pressed }) => [styles.cpwRow, pressed && { opacity: opacity.pressed }]}>
                   <View style={styles.cpwThumb}>
@@ -107,9 +108,9 @@ export function NumbersScreen() {
                     <Txt variant="small" numberOfLines={1}>
                       {g.name}
                     </Txt>
-                    <Txt variant="caption">{t('{price} · {count}× getragen', { price: formatPrice(g.price), count: g.wearCount })}</Txt>
+                    <Txt variant="caption">{t('{price} · {count}× getragen', { price: formatPrice(paidFor(g)), count: g.wearCount })}</Txt>
                   </View>
-                  <Txt variant="button">{formatPrice(g.price! / g.wearCount)}</Txt>
+                  <Txt variant="button">{formatPrice(paidFor(g) / g.wearCount)}</Txt>
                 </Pressable>
               ))}
             </View>

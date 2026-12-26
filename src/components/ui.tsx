@@ -450,12 +450,15 @@ export function Notice({
   text,
   icon = 'information-circle-outline',
   action,
+  extra,
   tone = 'warning',
   style,
 }: {
   text: string;
   icon?: IconName;
   action?: ReactNode;
+  /** Zweite Zeile unter dem Text, z. B. ein leiser Link. */
+  extra?: ReactNode;
   tone?: keyof typeof NOTICE_TONES;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -463,9 +466,12 @@ export function Notice({
   return (
     <View style={[styles.notice, { backgroundColor: t.bg }, style]}>
       <Ionicons name={icon} size={18} color={t.fg} />
-      <Txt variant="small" style={{ flex: 1, color: t.fg }}>
-        {text}
-      </Txt>
+      <View style={styles.noticeText}>
+        <Txt variant="small" style={{ color: t.fg }}>
+          {text}
+        </Txt>
+        {extra}
+      </View>
       {action}
     </View>
   );
@@ -599,6 +605,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.sm,
   },
+  noticeText: { flex: 1, gap: spacing.sm, alignItems: 'flex-start' },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',

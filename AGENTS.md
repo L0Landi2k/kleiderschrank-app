@@ -45,6 +45,10 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Anlässe: eingebaute und eigene laufen als `OccasionRule` durch dieselbe Engine (`src/domain/occasions.ts`): Formalität,
   eingeschlossene Anlässe, Ausschlüsse/Wünsche als Begriffe, Taschengröße. Nie direkt `OCCASION_INFO[id]` mit gespeicherten
   Kennungen indizieren, sondern `resolveOccasion`/`useOccasions` nutzen.
+  Eigener Anlass in eigenen Worten (`src/domain/occasionRead.ts` App **und** Server, `src/services/ai/readOccasion.ts`): Haiku übersetzt den Text
+  einmal in Regeln (Art `occasion-read`, alle Stufen, Tageszähler), sonst `guessOccasion` mit der Wortliste des Kalenders; Editor zeigt Beispiele
+  aus dem eigenen Schrank mit „Lockerer/Schicker“, Regler unter „Feineinstellung“. `muted` = nur gedeckte Farben, dunkle Schuhe bevorzugt.
+  `once` = nur dieses Mal: Zur Auswahl und für den Kalender immer `useCurrentCustoms`/`currentOccasions`, zum Auflösen von Kennungen `customOccasions`.
 - Aufbau der fünf Reiter: **Schrank** (`WardrobeScreen`, Umschalter `ViewSwitch` Teile | Outfits | Check, Deep-Link `/?view=items|outfits|check`) · **Heute** ·
   **Studio** · **Planer** (`src/components/planner/PlannerScreen.tsx`: eine Zeitleiste getragen/heute/geplant aus `src/domain/timeline.ts`, Koffer, Serie) · **Profil**.
   Eigene Seiten: `/diary` (Tagebuch mit Kalender), `/numbers` („Schrank in Zahlen“), `/gaps` („Was dir fehlt“), `/shelf` („Schrank pflegen“, Teil für Teil),
@@ -97,7 +101,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   `src/services/shareIn`, `shareImage`, `calendar` (nie oben importieren); Teilen in die App (Android-Intent, iOS-Share-Extension mit App-Group `group.de.tuckly.app`) über
   `src/app/+native-intent.ts` → `/share`: Bild → Anprobe/Schrank, Shop-Link → Bild aus der Seite, sonst Screenshot wählen.
   Shop-Anproben ohne Merken räumt `src/domain/shopRetention.ts` nach 30 Tagen weg (gemerkte bleiben).
-  Kalender liest nur (READ_CALENDAR), Termine bleiben auf dem Gerät (`src/domain/calendarOccasion.ts`).
+  Kalender liest nur (READ_CALENDAR), Termine bleiben auf dem Gerät und gehen nie an die KI (`src/domain/calendarOccasion.ts`: Wortliste,
+  Erledigungen wie „kaufen“ zählen nicht, Freizeit an Werktagen bestimmt nicht den ganzen Tag). Immer auch den Schalter `calendarHints` prüfen.
   Neue native Module = Versionssprung in `app.json` (runtimeVersion = App-Version), sonst bekommen alte APKs ein inkompatibles OTA.
 - Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte
   Apps haben das native Modul nicht und bekommen den Code trotzdem per Update).
@@ -243,6 +248,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Hosen nach 3×, Jeans nach 5×; Sakko, Mantel, Schuhe, Taschen nie. Gerechnet aus Trage-Log (+ Plänen ab heute), am Trage-Tag selbst bleibt alles stehen.
   Korrektur: `cleanAt` („Ist wieder sauber“) und `laundryAt` („In die Wäsche“). An die Engine als `unavailableIds` (`laundryOn`): neuer Aufrufer von
   `suggestOutfits` = Wäsche mitgeben; kleiner Schrank füllt aus der Wäsche auf (Hinweis auf der Karte). Koffer: Stand am Abreisetag (`packablePool`).
+  Mehrfach vorhanden (`Garment.quantity`, `src/domain/quantity.ts`, Zähler „Anzahl“ in den Details eines Teils, keine Abfrage beim Hinzufügen): pausiert erst,
+  wenn alle Exemplare in der Wäsche sind; `price` gilt je Stück, Summen über `paidFor`.
   Liste und Waschrhythmus unter `/shelf?tab=laundry`, Tropfen auf der Kachel im Schrank.
 - Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
   eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.

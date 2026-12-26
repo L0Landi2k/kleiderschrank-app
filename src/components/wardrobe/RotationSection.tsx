@@ -6,6 +6,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { ExpandRow } from '@/components/ExpandRow';
 import { Button, Notice, TextLink, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
+import { paidFor } from '@/domain/quantity';
 import { formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
 import { VALUE_TOTAL_MIN_ITEMS } from '@/domain/tasters';
 import { NUDGE_KINDS, nudgeLabel } from '@/domain/nudges';
@@ -18,7 +19,7 @@ import { useFeature } from '@/store/account';
 import { useFamilyStore } from '@/store/family';
 import { useReminders } from '@/store/reminders';
 import { useSettings } from '@/store/settings';
-import { useWardrobe } from '@/store/wardrobe';
+import { useCurrentCustoms, useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
 import { StaleDaysRow } from './StaleDaysRow';
@@ -36,7 +37,7 @@ export function ValueSection() {
   const sold = soldTotal(archived);
   const unsold = archived.filter((g) => g.soldPrice == null);
   const withPrice = active.filter((g) => g.price != null && g.price > 0);
-  const paid = withPrice.reduce((sum, g) => sum + (g.price ?? 0), 0);
+  const paid = withPrice.reduce((sum, g) => sum + paidFor(g), 0);
   const valueIncluded = useFeature('value');
   if (!valueIncluded && active.length >= VALUE_TOTAL_MIN_ITEMS && value.mid > 0) {
     // Kostprobe ohne KI-Kosten: die Gesamtsumme aus der Erkennung. Werte je Teil und Verkaufen gibt es mit Plus.
@@ -264,7 +265,7 @@ function HourPicker({
 /** Profil: eigene Anlässe verwalten. */
 export function OccasionsSection() {
   const router = useRouter();
-  const occasions = useWardrobe((s) => s.customOccasions);
+  const occasions = useCurrentCustoms();
   return (
     <>
       <Txt variant="small" muted>

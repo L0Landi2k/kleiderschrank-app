@@ -1,3 +1,4 @@
+import { quantityOf } from './quantity';
 import { addDays, daysBetween } from './rotation';
 import { BLAZER, KNIT } from './styling';
 import type { Category, Garment, PlannedOutfit, WearEntry } from './types';
@@ -5,7 +6,8 @@ import type { Category, Garment, PlannedOutfit, WearEntry } from './types';
 /**
  * Wäsche: Was nach dem Tragen gewaschen wird, fehlt ein paar Tage in den Vorschlägen; Sakko, Mantel und
  * Schuhe bleiben verfügbar. Ohne Abfrage: gerechnet aus Trage-Log und Art des Teils, die Nutzerin kann
- * korrigieren („Ist wieder sauber“ = `cleanAt`, „In die Wäsche“ = `laundryAt`).
+ * korrigieren („Ist wieder sauber“ = `cleanAt`, „In die Wäsche“ = `laundryAt`). Wer ein Teil mehrfach besitzt
+ * (`Garment.quantity`), zieht das nächste Exemplar an: Es pausiert erst, wenn alle in der Wäsche sind.
  */
 
 /** So viele Tage nach dem Tragen fehlt ein Teil, das in die Wäsche muss (waschen, trocknen, bügeln). */
@@ -16,7 +18,7 @@ export const LAUNDRY_RHYTHMS = [3, 5, 7] as const;
 const FRESH_AFTER_DAYS = 14;
 
 type KindFields = Pick<Garment, 'category' | 'subcategory' | 'name'>;
-type LaundryFields = KindFields & Pick<Garment, 'id' | 'lastWornAt' | 'cleanAt' | 'laundryAt'>;
+type LaundryFields = KindFields & Pick<Garment, 'id' | 'lastWornAt' | 'cleanAt' | 'laundryAt' | 'quantity'>;
 
 // Art und Name stehen in der App-Sprache, daher die gängigen Wörter aller Sprachen.
 const JEANS = /jeans|denim|vaquero|spijkerbroek|dżins|kot pantolon/i;
@@ -49,37 +51,68 @@ export interface LaundryInfo {
   backOn: string;
   /** Von der Nutzerin selbst gemeldet (sonst aus dem Tragen gerechnet). */
   marked: boolean;
-  /** Wie oft seit der letzten Wäsche getragen (0 = selbst gemeldet). */
+  /** Wie oft das Exemplar seit der letzten Wäsche getragen wurde (0 = selbst gemeldet). */
   wears: number;
+}
+
+/** Trage-Tage vor `day`, die seit der letzten Wäsche zählen (nach „Ist wieder sauber“ und „In die Wäsche“). */
+function openWears(g: LaundryFields, wornOn: readonly string[], day: string): string[] {
+  const all = g.lastWornAt ? [...wornOn, g.lastWornAt] : wornOn;
+  const washed = g.laundryAt && g.laundryAt <= day ? g.laundryAt : undefined;
+  return [...new Set(all)].filter((d) => d < day && (!g.cleanAt || d > g.cleanAt) && (!washed || d > washed)).sort();
+}
+
+/** Tage, an denen die Exemplare in die Wäsche kamen, die am Tag `day` noch dort sind (ältestes zuerst). */
+function inWash(g: LaundryFields, dates: readonly string[], day: string, pause: number): string[] {
+  const limit = wearsPerWash(g);
+  if (!Number.isFinite(limit)) return [];
+  const copies = quantityOf(g);
+  let dirty: string[] = [];
+  let worn = 0;
+  let prev: string | undefined;
+  for (const d of dates) {
+    dirty = dirty.filter((since) => d <= addDays(since, pause));
+    // Alle in der Wäsche und trotzdem wieder an: Das älteste Exemplar war schon sauber.
+    if (dirty.length >= copies) dirty.shift();
+    // Lange Pause: Das angefangene Exemplar war zwischendurch in der Wäsche.
+    if (prev && daysBetween(prev, d) > FRESH_AFTER_DAYS) worn = 0;
+    if (++worn >= limit) {
+      dirty.push(d);
+      worn = 0;
+    }
+    prev = d;
+  }
+  return dirty.filter((since) => day <= addDays(since, pause));
+}
+
+/** Selbst gemeldet („In die Wäsche“ meint alle Exemplare). Danach getragen: war offenbar wieder sauber. */
+function markedOn(g: LaundryFields, dates: readonly string[], day: string, pause: number): string | undefined {
+  return g.laundryAt && g.laundryAt <= day && !dates.length && day <= addDays(g.laundryAt, pause) ? g.laundryAt : undefined;
+}
+
+/** Wie viele Exemplare am Tag `day` in der Wäsche sind (für „1 von 3 in der Wäsche“). */
+export function copiesInWash(g: LaundryFields, wornOn: readonly string[], day: string, pause: number = LAUNDRY_DAYS): number {
+  const dates = openWears(g, wornOn, day);
+  return markedOn(g, dates, day, pause) ? quantityOf(g) : inWash(g, dates, day, pause).length;
 }
 
 /**
  * Ist das Teil am Tag `day` in der Wäsche? Es zählt nur, was vor `day` getragen wurde: Am Trage-Tag selbst
- * bleiben die Vorschläge stehen, ab dem nächsten Tag fehlt das Teil.
+ * bleiben die Vorschläge stehen, ab dem nächsten Tag fehlt das Teil. Mehrere Exemplare: erst, wenn keines mehr
+ * sauber ist, und nur bis das erste zurück ist.
  */
 export function laundryState(g: LaundryFields, wornOn: readonly string[], day: string, pause: number = LAUNDRY_DAYS): LaundryInfo | null {
-  const dates = [...new Set(g.lastWornAt ? [...wornOn, g.lastWornAt] : wornOn)].filter((d) => d < day && (!g.cleanAt || d > g.cleanAt)).sort();
-  const last = dates[dates.length - 1];
-  const info = (since: string, marked: boolean, wears: number): LaundryInfo | null => {
-    const backOn = addDays(since, pause + 1);
-    return day < backOn ? { since, backOn, marked, wears } : null;
-  };
-  // Selbst gemeldet: gilt sofort. Wird es danach getragen, war es offenbar wieder sauber.
-  if (g.laundryAt && g.laundryAt <= day && !(last && last > g.laundryAt)) {
-    const marked = info(g.laundryAt, true, 0);
-    if (marked) return marked;
-  }
-  const limit = wearsPerWash(g);
-  if (!Number.isFinite(limit)) return null;
-  let worn = 0;
-  let prev: string | undefined;
-  for (const d of dates) {
-    // Voll getragen und trotzdem wieder an, oder lange Pause: dazwischen war es in der Wäsche.
-    if (worn >= limit || (prev && daysBetween(prev, d) > FRESH_AFTER_DAYS)) worn = 0;
-    worn++;
-    prev = d;
-  }
-  return last && worn >= limit ? info(last, false, worn) : null;
+  const dates = openWears(g, wornOn, day);
+  const marked = markedOn(g, dates, day, pause);
+  if (marked) return { since: marked, backOn: addDays(marked, pause + 1), marked: true, wears: 0 };
+  const dirty = inWash(g, dates, day, pause);
+  if (dirty.length < quantityOf(g)) return null;
+  return { since: dirty[0], backOn: addDays(dirty[0], pause + 1), marked: false, wears: wearsPerWash(g) };
+}
+
+/** So viele Exemplare braucht der Koffer für `days` Trage-Tage, höchstens so viele, wie da sind. */
+export function copiesToPack(g: KindFields & Pick<Garment, 'quantity'>, days: number): number {
+  return Math.max(1, Math.min(quantityOf(g), Math.ceil(days / wearsPerWash(g))));
 }
 
 type Worn = Pick<WearEntry, 'date' | 'garmentIds'>;

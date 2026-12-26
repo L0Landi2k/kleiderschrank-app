@@ -10,7 +10,7 @@ import { t } from '../i18n';
 
 export const PRICES_AS_OF = '2026-11-28';
 
-export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat', 'mail-import', 'photo-detect', 'garment-extract', 'fit-check', 'trip-read'] as const;
+export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat', 'mail-import', 'photo-detect', 'garment-extract', 'fit-check', 'trip-read', 'occasion-read'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
@@ -30,6 +30,7 @@ export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
   'garment-extract': t('Teil aus Gruppenfoto lösen'),
   'fit-check': t('Anpassung prüfen'),
   'trip-read': t('Reise aus Screenshot'),
+  'occasion-read': t('Eigenen Anlass verstehen'),
 };
 
 export type UsageProvider = 'anthropic' | 'google';
@@ -211,6 +212,8 @@ export const REFERENCE_UNIT_USD: Record<UsageKind, number> = {
   'fit-check': 0.012,
   // Haiku liest einen Buchungs-Screenshot (1 Bild, kurze JSON-Antwort).
   'trip-read': 0.003,
+  // Haiku liest ein bis zwei Sätze zum eigenen Anlass (kurzer Text, kurze JSON-Antwort).
+  'occasion-read': 0.003,
 };
 
 export interface UnitCost {

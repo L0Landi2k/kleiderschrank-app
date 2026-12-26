@@ -73,10 +73,6 @@
     "one": "Add 1 item to wardrobe",
     "other": "Add {count} items to wardrobe"
   },
-  "1 Teil passt ‖ {count} Teile passen": {
-    "one": "1 item fits",
-    "other": "{count} items fit"
-  },
   "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
     "one": "Discard 1 item?",
     "other": "Discard {count} items?"
@@ -2552,7 +2548,6 @@
   "z. B. Beige Trenchcoat": "e.g. Beige trench coat",
   "z. B. Blazer, Jeans, Sneaker": "e.g. blazer, jeans, trainers",
   "z. B. Brunch mit der Familie": "e.g. Family brunch",
-  "z. B. Locker, aber gepflegt": "e.g. Relaxed but polished",
   "z. B. M oder 38": "e.g. M or 38",
   "z. B. M, 38, W32/L32": "e.g. M, 12, W32/L32",
   "z. B. Zara": "e.g. Zara",
@@ -2663,7 +2658,6 @@
   },
   "{done} von {total}": "{done} of {total}",
   "{done} von {total} gepackt": "{done} of {total} packed",
-  "{excludedCount} ausgeschlossen": "{excludedCount} excluded",
   "{formality} von 5 · {label}": "{formality} of 5 · {label}",
   "{from} bis {to}": "{from} to {to}",
   "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3496,5 +3490,38 @@
   "Aussortiertes": "Decluttered items",
   "Suche schließen": "Close search",
   "Suchen": "Search",
-  "Plane Outfits für die Woche oder die Reise und sieh, was du wirklich trägst.": "Plan outfits for the week or a trip and see what you really wear."
+  "Plane Outfits für die Woche oder die Reise und sieh, was du wirklich trägst.": "Plan outfits for the week or a trip and see what you really wear.",
+  "gedeckte Farben": "muted colours",
+  "Was hast du vor?": "What are you planning?",
+  "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "e.g. garden party at my in-laws', nice but not stiff",
+  "Neu vorschlagen": "Suggest again",
+  "Outfits zeigen": "Show outfits",
+  "So würde ich dich anziehen": "How I would dress you",
+  "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "I don't know this occasion yet, so I'm starting with an everyday look. Adjust it with “Smarter” and “More relaxed”.",
+  "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "Your wardrobe doesn't have much for this yet. This comes closest.",
+  "Lockerer": "More relaxed",
+  "Schicker": "Smarter",
+  "Feineinstellung": "Fine-tuning",
+  "Gedeckte Farben": "Muted colours",
+  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Only black, grey, navy and white, nothing bright",
+  "Eigenen Anlass verstehen": "Understand your own occasion",
+  "Ruhig & schlicht": "Calm & simple",
+  "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Dark shoes are customary here, but there are no suitable ones in your wardrobe yet.",
+  "Wie oft brauchst du das?": "How often do you need this?",
+  "Nur dieses Mal": "Just this once",
+  "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Disappears after you've worn it, after {days} days at the latest.",
+  "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+    "one": "1 item is an option",
+    "other": "{count} items are an option"
+  },
+  "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "All {count} are in the laundry. The first is back from {date}.",
+  "Alle in die Wäsche": "Put all in the laundry",
+  "{count} von {total} in der Wäsche": "{count} of {total} in the laundry",
+  "Pausiert erst, wenn alle in der Wäsche sind": "Only paused once all are in the laundry",
+  "optional, je Stück": "optional, per item",
+  "{count} Stück einpacken": "pack {count}",
+  "Hast du mehrere?": "Own several?",
+  "Wie viele hast du davon?": "How many do you own?",
+  "Alle wieder sauber": "All clean again",
+  "Geschätzter Wert je Stück": "Estimated value per item"
 }

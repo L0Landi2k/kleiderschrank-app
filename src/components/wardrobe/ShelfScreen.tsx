@@ -5,6 +5,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { Button, EmptyState, IconButton, Screen, Txt } from '@/components/ui';
 import { formatPrice, isoDate } from '@/domain/catalog';
 import { LAUNDRY_DAYS, LAUNDRY_RHYTHMS, laundryOn } from '@/domain/laundry';
+import { quantityOf } from '@/domain/quantity';
 import { estimateResale, formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
 import { activeGarments, addDays, archivedGarments } from '@/domain/rotation';
 import type { Garment } from '@/domain/types';
@@ -100,7 +101,7 @@ function ShelfList({ tab }: { tab: Tab }) {
                   </Txt>
                   <Txt variant="caption">{t('Wieder da ab {date}', { date: formatDay(laundry.get(g.id)!.backOn) })}</Txt>
                   <View style={styles.actions}>
-                    <Button testID={`laundry-clean-${g.id}`} small variant="secondary" label={t('Ist wieder sauber')} onPress={() => store().markClean([g.id])} style={styles.action} />
+                    <Button testID={`laundry-clean-${g.id}`} small variant="secondary" label={quantityOf(g) > 1 ? t('Alle wieder sauber') : t('Ist wieder sauber')} onPress={() => store().markClean([g.id])} style={styles.action} />
                   </View>
                 </View>
               </View>

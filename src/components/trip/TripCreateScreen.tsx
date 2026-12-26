@@ -21,7 +21,7 @@ import { t } from '@/i18n';
 import { calendarAvailable, calendarPermission, eventsBetween } from '@/services/calendar';
 import { createTrip } from '@/services/trip';
 import { useSettings } from '@/store/settings';
-import { useActiveGarments, useOccasions, useWardrobe } from '@/store/wardrobe';
+import { useActiveGarments, useCurrentCustoms, useOccasions, useWardrobe } from '@/store/wardrobe';
 import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
 
 import { daysLabel, formatRange, weekdayShort } from './format';
@@ -54,6 +54,7 @@ export function TripCreateScreen() {
   const [addingStop, setAddingStop] = useState(false);
 
   const customOccasions = useWardrobe((s) => s.customOccasions);
+  const currentCustoms = useCurrentCustoms();
   const calendarOn = useSettings((s) => s.calendarHints);
   // Termine im Reisezeitraum (z. B. „Hochzeit“ am Samstag): Anlass vorwählen und am richtigen Tag einplanen.
   const [calendarDays, setCalendarDays] = useState<TripCalendarDay[]>([]);
@@ -70,7 +71,7 @@ export function TripCreateScreen() {
       const dates = tripDates(first, last);
       const events = await eventsBetween(new Date(`${first}T00:00:00`), new Date(`${addDays(dates[dates.length - 1], 1)}T00:00:00`)).catch(() => []);
       if (!alive) return;
-      const days = tripCalendarDays(events, dates, customOccasions);
+      const days = tripCalendarDays(events, dates, currentCustoms);
       setCalendarDays(days);
       if (days.length) setChosen((list) => [...new Set([...list, ...days.map((d) => d.occasion)])]);
     })();
