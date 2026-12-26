@@ -364,6 +364,43 @@ export function applySelection(selection: Selection, garment: Pick<Garment, 'id'
   return next;
 }
 
+/** Kategorien, deren Platz ein Teil am Körper einnimmt (Kleid statt Oberteil und Hose, und umgekehrt). */
+function placesOf(category: Category): Category[] {
+  if (category === 'dresses') return ['dresses', 'tops', 'bottoms'];
+  if (category === 'tops' || category === 'bottoms') return [category, 'dresses'];
+  return [category];
+}
+
+/**
+ * Was das Modell trägt, solange neue Teile noch angepasst werden: Das bisherige Teil bleibt an, bis das neue fertig
+ * ist, statt dass die Basiskleidung zu sehen ist (Andreas, 26.12.2026). `shown` = zuletzt gezeigte Teile,
+ * `wanted` = aktuelle Auswahl, `ready` = Ebene ist da. Abgelegte Teile verschwinden sofort.
+ */
+export function wornWhileFitting<T extends { id: string }>(
+  shown: Partial<Record<Category, T>>,
+  wanted: Partial<Record<Category, T>>,
+  ready: (g: T) => boolean,
+): Partial<Record<Category, T>> {
+  const out: Partial<Record<Category, T>> = {};
+  const entries = Object.entries(wanted) as [Category, T][];
+  for (const [category, g] of entries) if (ready(g)) out[category] = g;
+  for (const [category, g] of entries) {
+    if (ready(g)) continue;
+    for (const place of placesOf(category)) {
+      const old = shown[place];
+      if (old && ready(old) && !out[place] && (place === category || !wanted[place])) out[place] = old;
+    }
+  }
+  // Das alte Kleid bleibt an, bis Oberteil und Hose beide fertig sind (nie Kleid und Hose zugleich).
+  if (out.dresses) {
+    if (wanted.dresses?.id === out.dresses.id || !wanted.dresses) {
+      delete out.tops;
+      delete out.bottoms;
+    } else if (out.tops || out.bottoms) delete out.dresses;
+  }
+  return out;
+}
+
 /** Baut aus einer ID-Liste (z. B. Routen-Parameter) eine gültige Auswahl. */
 export function selectionFromIds(ids: string[], garments: Pick<Garment, 'id' | 'category'>[]): Selection {
   let selection: Selection = {};

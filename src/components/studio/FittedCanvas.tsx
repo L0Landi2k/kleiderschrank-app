@@ -17,6 +17,9 @@ import { useStudio } from './studioStore';
 /** Ab diesem Anteil der Canvas-Breite (oder bei schnellem Wisch) wird gewechselt. */
 const SWIPE_DISTANCE = 0.2;
 const SWIPE_VELOCITY = 650;
+/** Kommt eine Ebene später als so viele ms nach dem Wechsel an, blendet sie über das bisherige Teil. */
+const LATE_MS = 500;
+const CROSSFADE_MS = 260;
 
 interface Props {
   width: number;
@@ -71,7 +74,9 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
       const far = Math.abs(tx) > W * SWIPE_DISTANCE;
       const fast = Math.abs(e.velocityX) > SWIPE_VELOCITY && Math.sign(e.velocityX) === Math.sign(tx) && Math.abs(tx) > 12;
       const swapped = !e.canceled && (far || fast) && onSwipe(tx < 0 ? 1 : -1, tx);
-      if (swapped) dragX.set(0);
+      // Ist das neue Teil noch nicht angepasst, bleibt das alte an und federt zurück.
+      const next = tx < 0 ? neighbors?.next : (neighbors?.prev ?? neighbors?.next);
+      if (swapped && next && layerOf(next)) dragX.set(0);
       else dragX.set(withSpring(0, { damping: 18, stiffness: 220 }));
     },
   });
@@ -104,7 +109,7 @@ export function FittedCanvas({ width: W, height: H, base, garments, layerOf, onS
           const content = (
             <>
               {g && layer ? (
-                <LayerView key={`${g.id}|${layer.uri}`} garment={g} layer={layer} category={category} W={W} H={H} dragX={isActive ? dragX : undefined} />
+                <SlotLayers garment={g} layer={layer} category={category} W={W} H={H} dragX={isActive ? dragX : undefined} />
               ) : null}
               {peeks}
             </>
@@ -132,6 +137,43 @@ function boxStyle(box: FittedLayer['box'], W: number, H: number) {
   return { position: 'absolute' as const, left: x0 * W, top: y0 * H, width: (x1 - x0) * W, height: (y1 - y0) * H };
 }
 
+interface LayerProps {
+  garment: Garment;
+  layer: FittedLayer;
+  category: Category;
+  W: number;
+  H: number;
+  dragX?: SharedValue<number>;
+}
+
+/** Gerade per Wisch gewechselt: Die neue Ebene gleitet herein (sonst blendet sie über). */
+function slidesIn(category: Category): boolean {
+  const { swap } = useStudio.getState();
+  return swap.category === category && swap.dir !== 0 && Date.now() - swap.at < LATE_MS;
+}
+
+/** Ebene einer Kategorie. Beim Überblenden bleibt das bisherige Teil darunter liegen, bis das neue ganz da ist. */
+function SlotLayers(props: LayerProps) {
+  const { garment, layer } = props;
+  const [slot, setSlot] = useState<{ now: Pick<LayerProps, 'garment' | 'layer'>; old?: Pick<LayerProps, 'garment' | 'layer'> }>({ now: { garment, layer } });
+  if (slot.now.layer.uri !== layer.uri) {
+    setSlot({ now: { garment, layer }, old: slidesIn(props.category) ? undefined : slot.now });
+  }
+  const oldUri = slot.old?.layer.uri;
+  useEffect(() => {
+    if (!oldUri) return;
+    const timer = setTimeout(() => setSlot((s) => ({ now: s.now })), CROSSFADE_MS);
+    return () => clearTimeout(timer);
+  }, [oldUri]);
+  const { old } = slot;
+  return (
+    <>
+      {old ? <LayerView key={`${old.garment.id}|${old.layer.uri}`} {...props} garment={old.garment} layer={old.layer} leaving /> : null}
+      <LayerView key={`${garment.id}|${layer.uri}`} {...props} />
+    </>
+  );
+}
+
 /** Eine Ebene. Nach einem Wechsel gleitet sie von der Seite herein, aus der gewischt wurde. */
 function LayerView({
   garment,
@@ -140,17 +182,11 @@ function LayerView({
   W,
   H,
   dragX,
-}: {
-  garment: Garment;
-  layer: FittedLayer;
-  category: Category;
-  W: number;
-  H: number;
-  dragX?: SharedValue<number>;
-}) {
+  leaving = false,
+}: LayerProps & { /** Bisheriges Teil unter der neuen Ebene. */ leaving?: boolean }) {
   const [from] = useState(() => {
     const swap = useStudio.getState().swap;
-    return swap.category === category && swap.dir !== 0 ? swap.dir * W * PEEK_OFFSET + swap.fromX : 0;
+    return slidesIn(category) ? swap.dir * W * PEEK_OFFSET + swap.fromX : 0;
   });
   const enter = useSharedValue(from);
   const fade = useSharedValue(from === 0 ? 0 : 1);
@@ -166,7 +202,7 @@ function LayerView({
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
       {layer.halo ? <Image source={{ uri: layer.halo.uri }} style={boxStyle(layer.halo.box, W, H)} contentFit="fill" /> : null}
-      <View style={boxStyle(layer.box, W, H)} testID={`fitted-${category}`}>
+      <View style={boxStyle(layer.box, W, H)} testID={leaving ? undefined : `fitted-${category}`}>
         <Image source={{ uri: layer.uri }} style={styles.fill} contentFit="fill" accessibilityLabel={garment.name} />
       </View>
     </Animated.View>
