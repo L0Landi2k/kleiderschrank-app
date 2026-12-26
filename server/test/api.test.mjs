@@ -2468,3 +2468,14 @@ test('Reise teilen: Buchungsmail → Reise-Entwurf, Screenshot lesen mit festem 
   assert.ok(again.status === 401 || again.json.items?.length === 0, `nach dem Löschen: ${again.status}`);
   void userId;
 });
+
+test('Eigenen Anlass beschreiben: nur Haiku, kurze Anfrage, für alle Stufen mit Tagesgrenze', async () => {
+  const { token, userId } = await newAccount({ device: 'android-occasion-000001' });
+  await admin({ userId, plan: 'free' });
+  const ask = (body) => call('/v1/anthropic/v1/messages', { token, method: 'POST', headers: { 'x-ks-kind': 'occasion-read', 'x-ks-ref': 'oc_1' }, body });
+  const ok = { model: 'claude-haiku-5-5', max_tokens: 600, messages: [{ role: 'user', content: 'Gartenparty' }] };
+  assert.equal((await ask({ ...ok, model: 'claude-opus-5-5' })).status, 400);
+  assert.equal((await ask({ ...ok, max_tokens: 601 })).status, 400);
+  assert.notEqual((await ask({ ...ok, messages: [{ role: 'user', content: 'x'.repeat(30_000) }] })).status, 200);
+  assert.equal((await ask(ok)).status, 200);
+});

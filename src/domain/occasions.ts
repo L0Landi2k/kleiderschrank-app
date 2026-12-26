@@ -1,5 +1,5 @@
 import { OCCASION_INFO } from './catalog';
-import { OCCASIONS, type BagSize, type Category, type CustomOccasion, type Garment, type Occasion, type OccasionId } from './types';
+import { OCCASIONS, type BagSize, type Category, type ColorName, type CustomOccasion, type Garment, type Occasion, type OccasionId } from './types';
 
 /**
  * Anlässe als einheitliche Regeln. Eingebaute Anlässe (Business, Casual …) und selbst angelegte
@@ -24,6 +24,8 @@ export interface OccasionRule {
   preferTerms: string[];
   /** Passende Taschengrößen; leer = egal. */
   bagSizes: BagSize[];
+  /** Nur gedeckte Farben, keine auffälligen Muster. */
+  muted: boolean;
   /** Gemütlich/sportlich: Jacke nur im Winter, Tasche nur wenn sie zum Anlass getaggt ist. */
   relaxed: boolean;
   custom: boolean;
@@ -47,7 +49,7 @@ export function isCustomOccasionId(id: string): id is `custom_${string}` {
 
 function builtInRule(id: Occasion): OccasionRule {
   const info = OCCASION_INFO[id];
-  return { id, label: info.label, hint: info.hint, icon: info.icon, formality: info.formality, includes: [], preferTerms: [], custom: false, ...BUILT_IN_EXTRA[id] };
+  return { id, label: info.label, hint: info.hint, icon: info.icon, formality: info.formality, includes: [], preferTerms: [], muted: false, custom: false, ...BUILT_IN_EXTRA[id] };
 }
 
 function customRule(c: CustomOccasion): OccasionRule {
@@ -64,6 +66,7 @@ function customRule(c: CustomOccasion): OccasionRule {
     excludeTerms: c.excludeTerms,
     preferTerms: c.preferTerms,
     bagSizes: c.bagSizes ?? [],
+    muted: !!c.muted,
     relaxed: hi <= 2,
     custom: true,
   };
@@ -149,6 +152,15 @@ export function isExcluded(g: TermFields, rule: OccasionRule): boolean {
 /** Teil ist für den Anlass getaggt, direkt oder über einen eingeschlossenen eingebauten Anlass. */
 export function matchesOccasion(g: Pick<Garment, 'occasions'>, rule: OccasionRule): boolean {
   return g.occasions.includes(rule.id) || rule.includes.some((o) => g.occasions.includes(o));
+}
+
+const MUTED_COLORS: readonly ColorName[] = ['black', 'grey', 'navy', 'white', 'cream'];
+
+/** Gedecktes Teil: Hauptfarben zurückhaltend, kein auffälliges Muster. */
+export function isMuted(g: Pick<Garment, 'colors' | 'pattern'>): boolean {
+  // „other“ ist meist eine Melange, kein auffälliges Muster.
+  if (['checked', 'floral', 'dotted', 'print'].includes(g.pattern)) return false;
+  return g.colors.filter((c, i) => i === 0 || c.share >= 0.2).every((c) => MUTED_COLORS.includes(c.name));
 }
 
 /** Auswahl an Symbolen für eigene Anlässe (Ionicons). */

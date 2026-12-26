@@ -107,6 +107,8 @@ export interface CustomOccasion {
   preferTerms: string[];
   /** Passende Taschengrößen; leer = egal. */
   bagSizes?: BagSize[];
+  /** Nur gedeckte Farben (Schwarz, Grau, Navy, Weiß), z. B. für eine Beerdigung. */
+  muted?: boolean;
 }
 
 /** Für wen der Schrank gedacht ist; steuert Vorschläge, Reiter und Demo-Daten. */

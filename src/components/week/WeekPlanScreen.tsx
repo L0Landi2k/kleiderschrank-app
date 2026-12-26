@@ -64,7 +64,7 @@ export function WeekPlanScreen() {
       const start = parseIsoDate(dates[0]);
       const end = parseIsoDate(addDays(dates[dates.length - 1], 1));
       const events = await eventsBetween(start, end).catch(() => []);
-      if (alive) setCalendar(fixedTripOccasions(events, dates, customOccasions));
+      if (alive) setCalendar(fixedTripOccasions(events, dates, customOccasions, { wholeDayOnly: true }));
     })();
     return () => {
       alive = false;

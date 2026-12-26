@@ -2584,7 +2584,6 @@
  "z. B. Beige Trenchcoat": "ex. trench beige",
  "z. B. Blazer, Jeans, Sneaker": "ex. blazer, jean, baskets",
  "z. B. Brunch mit der Familie": "ex. Brunch en famille",
- "z. B. Locker, aber gepflegt": "ex. Décontracté mais soigné",
  "z. B. M oder 38": "ex. M ou 38",
  "z. B. M, 38, W32/L32": "ex. M, 38, W32/L32",
  "z. B. Zara": "ex. Zara",
@@ -3357,5 +3356,19 @@
  "Screenshot hinzufügen": "Ajouter une capture d'écran",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Nous envoyons aussi la version de l'app, le modèle de l'appareil et les derniers écrans ouverts. Une capture d'écran montre tout ce qui était affiché à ce moment-là.",
  "Absenden": "Envoyer",
- "Fehler melden oder Idee schicken": "Signaler un problème ou partager une idée"
+ "Fehler melden oder Idee schicken": "Signaler un problème ou partager une idée",
+ "gedeckte Farben": "couleurs sobres",
+ "Was hast du vor?": "Qu'est-ce que tu prévois ?",
+ "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "p. ex. garden-party chez mes beaux-parents, soigné mais pas guindé",
+ "Neu vorschlagen": "Proposer à nouveau",
+ "Outfits zeigen": "Voir les tenues",
+ "So würde ich dich anziehen": "Voici comment je t'habillerais",
+ "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "Je ne connais pas encore cette occasion, je commence donc par un look de tous les jours. Ajuste-le avec « Plus chic » et « Plus décontracté ».",
+ "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "Ta garde-robe n'a pas encore grand-chose pour cette occasion. Voici ce qui s'en rapproche le plus.",
+ "Lockerer": "Plus décontracté",
+ "Schicker": "Plus chic",
+ "Feineinstellung": "Réglages fins",
+ "Gedeckte Farben": "Couleurs sobres",
+ "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Uniquement noir, gris, bleu marine et blanc, rien de vif",
+ "Eigenen Anlass verstehen": "Comprendre ta propre occasion"
 }

@@ -1,6 +1,6 @@
 # Datenschutzerklärung für die App Tuckly
 
-Stand: 20. Dezember 2026
+Stand: 26. Dezember 2026
 
 Diese Erklärung gilt für die App „Tuckly: Smarter Kleiderschrank“ (Android, iOS, Web-Version), die Browser-Erweiterung
 „Tuckly – An Anprobe senden“, die öffentlichen Abstimmungsseiten von Tuckly und die Website tuckly.de.
@@ -75,6 +75,7 @@ Für folgende Funktionen übermittelt die App Daten über unseren Server an KI-D
 | Stil-Chat | deine Nachrichten, Kurzbeschreibung deines Schranks und Stilprofils | Anthropic |
 | Bestellmail-Import (3.8) | Text der weitergeleiteten Bestellmail | Anthropic |
 | Reise aus Buchungs-Screenshot (3.8, nur auf Wunsch) | Screenshot deiner Buchung | Anthropic |
+| Eigenen Anlass beschreiben (nur auf Wunsch) | der Text, den du dazu eingibst (keine Kalendertermine, keine Fotos) | Anthropic |
 
 **Fotos von dir:** Ein Ganzkörperfoto ist ein besonders persönliches Datum. Es kann Rückschlüsse etwa auf Aussehen, Körperform oder
 (z. B. durch Kleidung oder Hilfsmittel) auf Religion oder Gesundheit zulassen. Wir verwenden es **ausschließlich**, um dein persönliches

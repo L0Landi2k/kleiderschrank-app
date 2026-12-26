@@ -2736,7 +2736,6 @@
  "z. B. Beige Trenchcoat": "np. beżowy trencz",
  "z. B. Blazer, Jeans, Sneaker": "np. marynarka, dżinsy, sneakersy",
  "z. B. Brunch mit der Familie": "np. Rodzinny brunch",
- "z. B. Locker, aber gepflegt": "np. Swobodnie, ale schludnie",
  "z. B. M oder 38": "np. M lub 38",
  "z. B. M, 38, W32/L32": "np. M, 38, W32/L32",
  "z. B. Zara": "np. Zara",
@@ -3627,5 +3626,19 @@
  "Screenshot hinzufügen": "Dodaj zrzut ekranu",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Wysyłamy też wersję aplikacji, model urządzenia i ostatnio otwarte ekrany. Zrzut ekranu pokazuje wszystko, co było wtedy otwarte.",
  "Absenden": "Wyślij",
- "Fehler melden oder Idee schicken": "Zgłoś błąd lub podziel się pomysłem"
+ "Fehler melden oder Idee schicken": "Zgłoś błąd lub podziel się pomysłem",
+ "gedeckte Farben": "stonowane kolory",
+ "Was hast du vor?": "Co planujesz?",
+ "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "np. przyjęcie w ogrodzie u teściów, ładnie, ale bez sztywności",
+ "Neu vorschlagen": "Zaproponuj ponownie",
+ "Outfits zeigen": "Pokaż stylizacje",
+ "So würde ich dich anziehen": "Tak bym cię ubrała",
+ "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "Nie znam jeszcze tej okazji, więc zaczynam od stylu na co dzień. Dopasuj go przyciskami „Bardziej elegancko” i „Swobodniej”.",
+ "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "W twojej szafie jest na to jeszcze niewiele. To pasuje najlepiej.",
+ "Lockerer": "Swobodniej",
+ "Schicker": "Bardziej elegancko",
+ "Feineinstellung": "Dokładne ustawienia",
+ "Gedeckte Farben": "Stonowane kolory",
+ "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Tylko czerń, szarość, granat i biel, nic jaskrawego",
+ "Eigenen Anlass verstehen": "Rozumienie własnej okazji"
 }

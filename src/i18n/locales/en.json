@@ -2584,7 +2584,6 @@
  "z. B. Beige Trenchcoat": "e.g. Beige trench coat",
  "z. B. Blazer, Jeans, Sneaker": "e.g. blazer, jeans, trainers",
  "z. B. Brunch mit der Familie": "e.g. Family brunch",
- "z. B. Locker, aber gepflegt": "e.g. Relaxed but polished",
  "z. B. M oder 38": "e.g. M or 38",
  "z. B. M, 38, W32/L32": "e.g. M, 12, W32/L32",
  "z. B. Zara": "e.g. Zara",
@@ -3357,5 +3356,19 @@
  "Screenshot hinzufügen": "Add screenshot",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "We also send the app version, device model and the screens you opened last. A screenshot shows everything that was open at that moment.",
  "Absenden": "Send",
- "Fehler melden oder Idee schicken": "Report a problem or share an idea"
+ "Fehler melden oder Idee schicken": "Report a problem or share an idea",
+ "gedeckte Farben": "muted colours",
+ "Was hast du vor?": "What are you planning?",
+ "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "e.g. garden party at my in-laws', nice but not stiff",
+ "Neu vorschlagen": "Suggest again",
+ "Outfits zeigen": "Show outfits",
+ "So würde ich dich anziehen": "How I would dress you",
+ "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "I don't know this occasion yet, so I'm starting with an everyday look. Adjust it with “Smarter” and “More relaxed”.",
+ "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "Your wardrobe doesn't have much for this yet. This comes closest.",
+ "Lockerer": "More relaxed",
+ "Schicker": "Smarter",
+ "Feineinstellung": "Fine-tuning",
+ "Gedeckte Farben": "Muted colours",
+ "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Only black, grey, navy and white, nothing bright",
+ "Eigenen Anlass verstehen": "Understand your own occasion"
 }

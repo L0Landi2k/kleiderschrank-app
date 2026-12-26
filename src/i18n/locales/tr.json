@@ -2584,7 +2584,6 @@
  "z. B. Beige Trenchcoat": "ör. Bej trençkot",
  "z. B. Blazer, Jeans, Sneaker": "ör. blazer, jean, spor ayakkabı",
  "z. B. Brunch mit der Familie": "ör. Aileyle brunch",
- "z. B. Locker, aber gepflegt": "ör. Rahat ama özenli",
  "z. B. M oder 38": "örn. M veya 38",
  "z. B. M, 38, W32/L32": "ör. M, 38, W32/L32",
  "z. B. Zara": "ör. Zara",
@@ -3357,5 +3356,19 @@
  "Screenshot hinzufügen": "Ekran görüntüsü ekle",
  "Wir schicken App-Version, Gerätemodell und die zuletzt geöffneten Bereiche mit. Auf einem Screenshot ist alles zu sehen, was gerade offen war.": "Uygulama sürümünü, cihaz modelini ve son açılan ekranları da gönderiyoruz. Ekran görüntüsünde o anda açık olan her şey görünür.",
  "Absenden": "Gönder",
- "Fehler melden oder Idee schicken": "Sorun bildir veya fikir paylaş"
+ "Fehler melden oder Idee schicken": "Sorun bildir veya fikir paylaş",
+ "gedeckte Farben": "sakin renkler",
+ "Was hast du vor?": "Planın ne?",
+ "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "örn. kayınvalidemlerde bahçe partisi, şık ama resmi değil",
+ "Neu vorschlagen": "Yeniden öner",
+ "Outfits zeigen": "Kombinleri göster",
+ "So würde ich dich anziehen": "Seni böyle giydirirdim",
+ "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "Bu etkinliği henüz tanımıyorum, bu yüzden günlük bir görünümle başlıyorum. “Daha şık” ve “Daha rahat” ile ayarlayabilirsin.",
+ "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "Dolabında buna uygun pek bir şey yok. En yakını bu.",
+ "Lockerer": "Daha rahat",
+ "Schicker": "Daha şık",
+ "Feineinstellung": "İnce ayar",
+ "Gedeckte Farben": "Sakin renkler",
+ "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Yalnızca siyah, gri, lacivert ve beyaz, canlı renk yok",
+ "Eigenen Anlass verstehen": "Kendi etkinliğini anlama"
 }

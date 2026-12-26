@@ -1,6 +1,6 @@
 # Privacy Policy for the Tuckly app
 
-Last updated: 20 December 2026
+Last updated: 26 December 2026
 
 This policy applies to the app "Tuckly: Smart Wardrobe" (Android, iOS, web version), the browser extension "Tuckly – Send to try-on",
 the public poll pages of Tuckly and the website tuckly.de.
@@ -62,6 +62,7 @@ storage). We have no access to them unless you use cloud backup (3.6). **Backgro
 | Style chat | your messages, summary of your wardrobe and style profile | Anthropic |
 | Order email import (3.8) | text of the forwarded order email | Anthropic |
 | Trip from a booking screenshot (3.8, only on request) | screenshot of your booking | Anthropic |
+| Describing your own occasion (only on request) | the text you enter for it (no calendar events, no photos) | Anthropic |
 
 **Photos of you:** a full-body photo is very personal. It may allow inferences about appearance, body shape or – e.g. through clothing
 or aids – religion or health. We use it **only** to create your personal try-on model and dress it. There is **no biometric

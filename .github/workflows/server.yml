@@ -12,6 +12,7 @@ on:
       - 'src/domain/costs.ts'
       - 'src/domain/market.ts'
       - 'src/domain/metrics.ts'
+      - 'src/domain/occasionRead.ts'
       - '.github/workflows/server.yml'
   pull_request:
     paths:
@@ -20,6 +21,7 @@ on:
       - 'src/domain/costs.ts'
       - 'src/domain/market.ts'
       - 'src/domain/metrics.ts'
+      - 'src/domain/occasionRead.ts'
   workflow_dispatch:
     inputs:
       grant_user:

@@ -45,6 +45,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
 - Anlässe: eingebaute und eigene laufen als `OccasionRule` durch dieselbe Engine (`src/domain/occasions.ts`): Formalität,
   eingeschlossene Anlässe, Ausschlüsse/Wünsche als Begriffe, Taschengröße. Nie direkt `OCCASION_INFO[id]` mit gespeicherten
   Kennungen indizieren, sondern `resolveOccasion`/`useOccasions` nutzen.
+  Eigener Anlass in eigenen Worten (`src/domain/occasionRead.ts` App **und** Server, `src/services/ai/readOccasion.ts`): Haiku übersetzt den Text
+  einmal in Regeln (Art `occasion-read`, alle Stufen, Tageszähler), sonst `guessOccasion` mit der Wortliste des Kalenders; Editor zeigt Beispiele
+  aus dem eigenen Schrank mit „Lockerer/Schicker“, Regler unter „Feineinstellung“. `muted` = nur gedeckte Farben.
 - Rotation (`src/domain/rotation.ts`): Ladenhüter-Timer, Archiv (`archivedAt`, wiederherstellbar). Schrank, Vorschläge und Studio
   arbeiten mit `useActiveGarments()`; nur Tagebuch, Detail und `/shelf` sehen Aussortiertes.
 - Wertschätzung (`src/domain/resale.ts`): Preis wird gerechnet (Neupreis × Zustand × Markenstufe), die KI liefert beim Erkennen
@@ -86,7 +89,8 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   `src/services/shareIn`, `shareImage`, `calendar` (nie oben importieren); Teilen in die App (Android-Intent, iOS-Share-Extension mit App-Group `group.de.tuckly.app`) über
   `src/app/+native-intent.ts` → `/share`: Bild → Anprobe/Schrank, Shop-Link → Bild aus der Seite, sonst Screenshot wählen.
   Shop-Anproben ohne Merken räumt `src/domain/shopRetention.ts` nach 30 Tagen weg (gemerkte bleiben).
-  Kalender liest nur (READ_CALENDAR), Termine bleiben auf dem Gerät (`src/domain/calendarOccasion.ts`).
+  Kalender liest nur (READ_CALENDAR), Termine bleiben auf dem Gerät und gehen nie an die KI (`src/domain/calendarOccasion.ts`: Wortliste,
+  Erledigungen wie „kaufen“ zählen nicht, Freizeit an Werktagen bestimmt nicht den ganzen Tag). Immer auch den Schalter `calendarHints` prüfen.
   Neue native Module = Versionssprung in `app.json` (runtimeVersion = App-Version), sonst bekommen alte APKs ein inkompatibles OTA.
 - Benachrichtigungen (`src/services/reminders`): lokal über `expo-notifications`, nur über `lib()` laden (ältere installierte
   Apps haben das native Modul nicht und bekommen den Code trotzdem per Update).
