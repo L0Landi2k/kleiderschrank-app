@@ -2567,7 +2567,9 @@ const pushTo = (n) => `ExponentPushToken[${n.padEnd(12, 'x')}]`;
 /** Konto mit Name, zugestimmten Regeln und Push-Adresse. */
 async function person(name) {
   const acc = await newAccount();
-  const f = (path, method = 'GET', body) => call(`/v1/friends${path}`, { token: acc.token, method, body });
+  // Eigene Adresse je Person: Die Anfragebremse je Adresse zählt sonst alle Tests zusammen.
+  const headers = { 'cf-connecting-ip': `10.9.0.${++ipCounter}` };
+  const f = (path, method = 'GET', body) => call(`/v1/friends${path}`, { token: acc.token, method, body, headers });
   const res = await f('/profile', 'PUT', { name, rules: true });
   assert.equal(res.status, 200);
   assert.equal((await f('/push', 'POST', { token: pushTo(name), lang: 'de' })).status, 200);

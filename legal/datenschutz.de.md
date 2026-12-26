@@ -98,7 +98,7 @@ Foto hochladen möchtest, kannst du das mitgelieferte Standard-Modell nutzen.
     Training verwendet und 55 Tage zur Missbrauchserkennung gespeichert.
   - Mit beiden Anbietern gelten deren Bedingungen zur Auftragsverarbeitung (Art. 28 DSGVO).
 - Unser Server speichert die Bilder bei der Weiterleitung an die KI-Dienste **nicht**; er zählt nur Kosten und Kontingent.
-  (Gespeichert werden Bilder nur in den Funktionen, die das ausdrücklich beschreiben: Cloud-Sicherung, Shop-Eingang, Abstimmung, Marktplatz, Partner-Verknüpfung.)
+  (Gespeichert werden Bilder nur in den Funktionen, die das ausdrücklich beschreiben: Cloud-Sicherung, Shop-Eingang, Abstimmung, Marktplatz, Partner-Verknüpfung, Outfit-Fragen an Freunde.)
 - KI-erzeugte Bilder (Shop-Fotos, persönliches Modell, Anproben) sind in der App als „KI-generiert“ gekennzeichnet. Über diese
   Kennzeichnung kannst du ein unpassendes oder anstößiges Ergebnis per E-Mail an support@tuckly.de melden.
 
@@ -207,8 +207,8 @@ deinem Gerät** ausgewertet und nicht an uns oder Dritte übertragen. Den Zugrif
 
 Erinnerungen und Hinweise (z. B. abends „Was ziehst du morgen an?“, vor einer Reise oder einem Wetterumschwung, zu Lieblingsteilen,
 die lange nicht dran waren, oder zu Größen und Wintersachen deiner Kinder) sind **lokale Benachrichtigungen** auf deinem Gerät; sie
-werden aus den Daten auf dem Gerät geplant, Termine aus dem Kalender verlassen es nicht. Wir nutzen keinen Push-Dienst und speichern
-keine Push-Token.
+werden aus den Daten auf dem Gerät geplant, Termine aus dem Kalender verlassen es nicht. Einen Push-Dienst nutzen wir dafür nicht; er
+kommt nur bei Freunden und Gruppen (3.22) zum Einsatz, wenn du es dort erlaubst.
 
 #### Neuigkeiten per E-Mail (freiwillig)
 
@@ -369,11 +369,43 @@ Shop-Anprobe mit dem Produktbild.
 
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Finanzierung der App).
 
+### 3.22 Freunde, Gruppen und Outfit-Fragen (erst aktiv, wenn freigeschaltet)
+
+Du kannst Outfits an Freunde, an Gruppen oder per Link schicken und eine kurze Antwort bekommen („Freunde fragen“). Dabei verarbeiten wir:
+
+- den **Namen**, den du dafür angibst (Vorname oder Spitzname, frei wählbar), und wann du den Regeln fürs Teilen zugestimmt hast,
+- **mit wem du verbunden bist**, offene Anfragen, Gruppen (Name und Mitglieder) und wen du blockiert hast. Auf dein Adressbuch greifen wir
+  nicht zu; Verbindungen entstehen nur über einen Einladungscode (7 Tage gültig, einmal einlösbar, gespeichert nur als Hash) oder eine Anfrage
+  in einer gemeinsamen Gruppe,
+- jedes **Outfit, das du schickst**: die freigestellten Bilder der Teile, ihre Art (z. B. „Schuhe“) und deine Frage. Tagebuch, Preise, Marken und
+  der übrige Schrank werden nicht geteilt. Dein persönliches Studio-Modell (ein KI-Bild von dir) schicken wir nur mit, wenn du beim
+  Senden „Mein Modell“ wählst,
+- **Antworten** (Herz, „Lieber anders“ mit Tipp, Wahl zwischen Outfits, kurze Nachricht) und ob du ein Outfit schon gesehen hast.
+
+Wer sieht was: Direkt Gefragte sehen das Outfit und ihre eigene Antwort. In einer Gruppe sehen alle Mitglieder die Outfits und Antworten der
+Gruppe; du bist nur nach deiner Zustimmung dabei. Einen Link kann jeder öffnen, der ihn hat, auch ohne App. Auf dieser Seite setzen wir
+ein technisch notwendiges Cookie (zufällige Kennung, damit jede Person einmal antwortet und ihre Antwort ändern kann) und nutzen einen Hash der
+IP-Adresse gegen Massenklicks. Die Seite lädt keine Skripte und keine Inhalte Dritter.
+
+**Mitteilungen aufs Handy** (z. B. „Lena fragt dich“) schicken wir nur, wenn du sie erlaubst. Dafür speichern wir eine Push-Adresse deines
+Geräts und deine Sprache und übergeben Mitteilungen an Expo (650 Industries, USA), das sie über Apple bzw. Google zustellt. Die Mitteilung
+enthält den Namen der Person und die Frage, keine Bilder.
+
+**Meldungen:** Meldest du ein Outfit oder eine Antwort, speichern wir den Inhalt in Auszügen, den Grund und die beteiligten Konten, um die
+Meldung zu prüfen (bei Links einen Hash statt eines Kontos). Die gemeldete Person erfährt nicht, wer gemeldet hat.
+
+Outfits, Bilder und Antworten löschen wir nach 7 Tagen, beim Zurückziehen sofort; Meldungen nach 90 Tagen; Push-Adressen, wenn sie nicht mehr
+gültig sind, spätestens 180 Tage nach dem letzten Abgleich. Mit deinem Konto löschen wir Namen, Verbindungen, eigene Gruppen, Outfits und Antworten.
+
+- Rechtsgrundlagen: Art. 6 Abs. 1 lit. b DSGVO (Funktion, die du selbst nutzt), lit. a (Mitteilungen, jederzeit in den Geräteeinstellungen
+  widerrufbar), lit. f (Schutz vor Missbrauch, Prüfung von Meldungen), § 25 Abs. 2 TDDDG (Cookie der Antwortseite).
+
 ## 4. Empfänger und Übermittlung in Drittländer
 
 Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, GitHub (nur Fehlermeldungen),
 sowie Apple bzw. Google als Stores und – nur beim Marktplatz – Stripe und die jeweilige Vertragspartnerin. Wenn du deinen Schrank
 mit einer Person verknüpfst (3.18), sieht diese Person, was du für sie freigibst, und eure Kinderprofile (3.19).
+Outfits, die du an Freunde, Gruppen oder per Link schickst (3.22), sehen die Personen, die du dafür auswählst.
 
 Einige Anbieter haben ihren Sitz in den USA oder verarbeiten Daten dort. Die Übermittlung stützt sich auf den
 **Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework** (Art. 45 DSGVO), soweit der Anbieter zertifiziert ist,
@@ -386,6 +418,7 @@ und im Übrigen auf **Standardvertragsklauseln** (Art. 46 Abs. 2 lit. c DSGVO).
 - Cloud-Sicherung: bis du sie oder dein Konto löschst.
 - Abstimmungen: Bilder und Stimmen 7 Tage, Endergebnis weitere 30 Tage.
 - Partner-Verknüpfung: geteilter Schrank, bis du das Teilen ausschaltest oder die Verknüpfung endet; Vorschläge höchstens 30 Tage; Einladungscode 7 Tage.
+- Outfit-Fragen an Freunde, Gruppen oder per Link: Bilder und Antworten 7 Tage; Einladungen 7 Tage; Meldungen 90 Tage; Name, Verbindungen und Gruppen, bis du sie oder dein Konto löschst.
 - Fehlermeldungen aus der App: 180 Tage, spätestens mit dem Konto.
 - Kinderprofile: bis du das Profil entfernst oder dein Konto löschst.
 - Warteliste: bis zur Abmeldung, spätestens 6 Monate nach der Start-Nachricht.

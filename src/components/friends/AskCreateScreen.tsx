@@ -120,7 +120,7 @@ export function AskCreateScreen() {
     />
   );
   const seers = [...friends.map((f) => f.name), ...chosenGroups.map((g) => g.name)];
-  const who = chosenGroups.length ? t('Alle in {names} sehen das Outfit. Nach 7 Tagen ist es überall gelöscht.', { names: namesText(seers) }) : t('{names} sehen das Outfit, sonst niemand. Nach 7 Tagen ist es überall gelöscht.', { names: namesText(seers) });
+  const who = t('Zu sehen nur für {names}. Nach 7 Tagen ist es überall gelöscht.', { names: namesText(seers) });
 
   return (
     <Screen background={colors.canvas} edges={['top', 'left', 'right', 'bottom']}>

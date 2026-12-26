@@ -5,7 +5,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { Button, Txt } from '@/components/ui';
 import { swapCandidates } from '@/domain/askSwap';
-import { PART_LABEL, WISH_LABEL, type Wish } from '@/domain/friends';
+import { PART_LABEL, WISH_INLINE, type Wish } from '@/domain/friends';
 import { forWardrobe } from '@/domain/gender';
 import type { Garment } from '@/domain/types';
 import { t } from '@/i18n';
@@ -39,7 +39,7 @@ function Content({ target: { garments, old, wish, from }, onClose, onWear }: { t
   const options = swapCandidates(garments, old, wish, pool);
   const [pick, setPick] = useState(options[0]?.id);
   const chosen = options.find((g) => g.id === pick);
-  const title = wish ? t('{part}: {wish}', { part: PART_LABEL[old.category], wish: WISH_LABEL[wish] }) : PART_LABEL[old.category];
+  const title = wish ? t('{part}: {wish}', { part: PART_LABEL[old.category], wish: WISH_INLINE[wish] }) : PART_LABEL[old.category];
 
   if (!chosen) {
     return (

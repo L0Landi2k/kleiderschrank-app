@@ -187,6 +187,8 @@ function Outbox({ items }: { items: OutboxAsk[] }) {
 function People({ o, gate, onInvite }: { o: FriendsOverview; gate: (next: () => void) => void; onInvite: () => void }) {
   const router = useRouter();
   const { sheet, edit } = useNameGate();
+  const household = useHousehold();
+  const kids = useChildren();
   const [person, setPerson] = useState<Friend | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | undefined>();
@@ -201,19 +203,26 @@ function People({ o, gate, onInvite }: { o: FriendsOverview; gate: (next: () => 
   const joined = o.groups.filter((g) => !g.invited);
   const friends = o.friends.filter((f) => !f.partner);
   const news = (groupId: string) => openForMe(o.asks).find((a) => a.groupIds.includes(groupId));
-  const answer = (key: string, accept: () => Promise<unknown>, decline: () => Promise<unknown>) => (
-    <View style={styles.decide}>
-      <Button testID={`${key}-accept`} small label={t('Annehmen')} loading={busy === key} onPress={() => gate(() => run(key, accept))} />
-      <IconButton testID={`${key}-decline`} icon="close" size={20} label={t('Ablehnen')} onPress={() => run(key, decline)} />
+  // Text über die ganze Breite, Knöpfe darunter: Bei Gruppen steht hier, wer später was sieht.
+  const answer = (key: string, text: string, accept: () => Promise<unknown>, decline: () => Promise<unknown>) => (
+    <View style={styles.request}>
+      <Txt variant="small" muted>
+        {text}
+      </Txt>
+      <View style={styles.decide}>
+        <Button testID={`${key}-accept`} small label={t('Annehmen')} loading={busy === key} onPress={() => gate(() => run(key, accept))} />
+        <Button testID={`${key}-decline`} small variant="secondary" label={t('Ablehnen')} disabled={busy === key} onPress={() => run(key, decline)} />
+      </View>
     </View>
   );
+  const family = !!household?.partner || kids.length > 0;
   return (
     <>
       {error ? <Notice tone="error" icon="alert-circle-outline" text={error} style={styles.flush} /> : null}
       {o.requests.length || invited.length ? (
         <Group testID="friends-requests">
           {o.requests.map((r, i) => (
-            <Row key={r.userId} first={i === 0} lead={<Person id={r.userId} name={r.name} />} title={r.name} text={t('möchte sich verbinden')} right={answer(`request-${i}`, () => answerRequest(r.userId, true), () => answerRequest(r.userId, false))} />
+            <Row key={r.userId} first={i === 0} lead={<Person id={r.userId} name={r.name} />} title={r.name} text={answer(`request-${i}`, t('möchte sich verbinden'), () => answerRequest(r.userId, true), () => answerRequest(r.userId, false))} />
           ))}
           {invited.map((g, i) => (
             <Row
@@ -221,13 +230,12 @@ function People({ o, gate, onInvite }: { o: FriendsOverview; gate: (next: () => 
               first={i === 0 && !o.requests.length}
               lead={<GroupCircles members={g.members} />}
               title={g.name}
-              text={g.invitedBy ? t('{name} lädt dich in die Gruppe ein. Alle sehen dort alle Outfits.', { name: g.invitedBy }) : t('Einladung in eine Gruppe')}
-              right={answer(`group-invite-${i}`, () => joinGroup(g.id), () => leaveGroup(g.id))}
+              text={answer(`group-invite-${i}`, g.invitedBy ? t('{name} lädt dich in die Gruppe ein. Alle sehen dort alle Outfits.', { name: g.invitedBy }) : t('Einladung in eine Gruppe'), () => joinGroup(g.id), () => leaveGroup(g.id))}
             />
           ))}
         </Group>
       ) : null}
-      <Family />
+      {family ? <Family /> : null}
       <Group title={t('Freunde')}>
         {friends.length || o.openInvites ? (
           <View style={styles.bubbles}>
@@ -272,6 +280,7 @@ function People({ o, gate, onInvite }: { o: FriendsOverview; gate: (next: () => 
         })}
         <Row first={!joined.length} testID="friends-group-new" lead={<ToneIcon icon="add" />} title={t('Neue Gruppe')} text={t('Zum Beispiel für Familie oder Büro')} onPress={() => router.push('/friends/group/edit' as never)} />
       </Group>
+      {family ? null : <Family />}
       {o.blocked.length ? (
         <Group title={t('Blockiert')}>
           {o.blocked.map((b, i) => (
@@ -395,7 +404,8 @@ const styles = StyleSheet.create({
   pill: { minHeight: sizes.controlSmall, borderRadius: radius.pill, backgroundColor: colors.accent, justifyContent: 'center', paddingHorizontal: spacing.md },
   pillText: { color: colors.onAccent, fontWeight: '600' },
   right: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  decide: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  request: { gap: spacing.sm, paddingTop: 2 },
+  decide: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   bubbles: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md, paddingVertical: spacing.md },
   bubble: { width: '25%', alignItems: 'center', gap: spacing.xs },
   pendingCircle: { width: 60, height: 60, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },

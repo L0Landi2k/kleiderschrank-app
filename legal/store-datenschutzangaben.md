@@ -28,7 +28,7 @@ Google-Definition gilt Weitergabe an Dienstleister nicht als „Teilen“):
 |---|---|---|---|---|
 | Fotos und Videos → **Fotos** | Ja | Nein | Erforderlich (ohne KI-Einwilligung ist die App nicht nutzbar) | App-Funktionen |
 | Personenbezogene Daten → **Sonstige Infos** (KI-Modell aus eigenem Foto, optional Foto von hinten) | Ja | Nein | Optional | App-Funktionen |
-| App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Fehlermeldungen mit Screenshot, Inserate, geteilter Schrank und Vorschläge bei Partner-Verknüpfung) | Ja | Nein | Optional | App-Funktionen |
+| App-Aktivitäten → **Sonstige nutzergenerierte Inhalte** (Schrank-Sicherung, Stil-Chat-Nachrichten, Abstimmungsfragen, Fehlermeldungen mit Screenshot, Inserate, geteilter Schrank und Vorschläge bei Partner-Verknüpfung, Outfits, Fragen und Antworten an Freunde) | Ja | Nein | Optional | App-Funktionen |
 | App-Aktivitäten → **Andere Aktionen** (Zähler für Kontingente, Trage-Log in der Sicherung, letzter Kontakt der App, Zahl aussortierter Teile) | Ja | Nein | Erforderlich | App-Funktionen, Analysen, Betrugsprävention/Sicherheit |
 | Nachrichten → **E-Mails** (weitergeleitete Bestell- und Buchungsmails, nur wenn Funktion aktiv; aus Buchungen bleiben nur Ort und Daten bis zur Abholung, max. 30 Tage) | Ja, **flüchtig verarbeitet** | Nein | Optional | App-Funktionen |
 | Personenbezogene Daten → **E-Mail-Adresse** (freiwillig für Neuigkeiten per E-Mail, Double-Opt-in) | Ja | Nein | Optional | Entwickler-Kommunikation, Marketing |
@@ -48,6 +48,10 @@ Weitere Play-Formulare:
 - **Partner-Verknüpfung:** Teil-Bilder und Name gehen nur an die eine Person, mit der sich die Nutzerin selbst verbindet
   (nutzerinitiiert, zählt bei Play nicht als „Weitergabe an Dritte“). Name = „Personenbezogene Daten → Name“ (optional, App-Funktionen)
   in beiden Stores ergänzen. „Nutzer können interagieren“ = Ja (Vorschläge mit kurzer Nachricht zwischen zwei verbundenen Konten).
+- **Freunde und Gruppen (aus, siehe `docs/freunde.md`):** Vor dem Einschalten in beiden Stores ergänzen: „Name“ (optional, App-Funktionen),
+  „Geräte-/sonstige IDs“ bzw. „Geräte-ID“ auch für die Push-Adresse. Outfits gehen nur an Personen, die die Nutzerin auswählt
+  (nutzerinitiiert). Fragebogen Altersfreigabe: „Nutzer können interagieren“ und „Inhalte teilen“ = Ja. Nutzergenerierte Inhalte (Play-Richtlinie
+  „UGC“, Apple 1.2): Zustimmung zu den Regeln, Wortfilter, Melden, Blockieren und Prüfung innerhalb von 24 Stunden sind gebaut; im Review erwähnen.
 - **Kinderprofile (Familie/Premium):** Name, Geburtstag, Kleidergröße und Stückliste eines Kindes, von den Eltern eingetragen; kein Foto, kein Konto für das Kind, keine KI. Zählt zu „Sonstige nutzergenerierte Inhalte“ bzw. „Andere Benutzerinhalte“ (optional, App-Funktion), geht nur an den verknüpften Elternteil. Die App richtet sich an Erwachsene (nicht „für Kinder“ einstufen); in den Formularen zusätzlich „Name“ und „Geburtsdatum“ (Sonstige personenbezogene Daten) als optional erhoben angeben.
 - **Werbe-ID:** Nein. Inhalte enthalten keine Werbung.
 - **Shop-Partner in „Was dir fehlt“ (aus):** Vor dem Einschalten in der Play Console „Enthält Werbung“ auf Ja prüfen (gekennzeichnete Partner-Angebote).
@@ -66,7 +70,7 @@ Tracking: **Nein** (kein App Tracking Transparency nötig).
 | Datentyp | Mit der Identität verknüpft? | Zweck |
 |---|---|---|
 | Benutzerinhalte → **Fotos oder Videos** | Ja (anonyme Konto-ID) | App-Funktionalität |
-| Benutzerinhalte → **Andere Benutzerinhalte** (Sicherung, Chat, Abstimmung, Inserate, Partner-Verknüpfung) | Ja | App-Funktionalität |
+| Benutzerinhalte → **Andere Benutzerinhalte** (Sicherung, Chat, Abstimmung, Inserate, Partner-Verknüpfung, Outfit-Fragen an Freunde) | Ja | App-Funktionalität |
 | Benutzerinhalte → **E-Mails oder Textnachrichten** (Bestellmails, wenn aktiv) | Ja | App-Funktionalität |
 | Kennungen → **Benutzer-ID** | Ja | App-Funktionalität |
 | Kontaktinformationen → **E-Mail-Adresse** (freiwillig, Neuigkeiten per E-Mail) | Ja | Marketing durch Entwickler |

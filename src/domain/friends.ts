@@ -61,7 +61,7 @@ export const WISH_LABEL: Record<Wish, string> = {
   dressier: t('Schicker'),
 };
 /** Dasselbe mitten im Satz („Schuhe: heller“). */
-const WISH_INLINE: Record<Wish, string> = {
+export const WISH_INLINE: Record<Wish, string> = {
   lighter: t('heller'),
   color: t('andere Farbe'),
   casual: t('lässiger'),
@@ -338,8 +338,9 @@ export function agoText(at: number, now = Date.now()): string {
 
 /** „noch 6 Tage“ bzw. „nur noch heute“. */
 export function leftText(expiresAt: number, now = Date.now()): string {
-  const days = Math.floor((expiresAt - now) / DAY);
-  return days >= 1 ? tp(days, 'noch einen Tag', 'noch {count} Tage') : t('nur noch heute');
+  // Gerundet, damit direkt nach dem Schicken „noch 7 Tage“ dasteht und nicht 6.
+  const days = Math.round((expiresAt - now) / DAY);
+  return expiresAt - now >= DAY ? tp(days, 'noch einen Tag', 'noch {count} Tage') : t('nur noch heute');
 }
 
 /** „Lena, Jonas und Mia“; ab dem vierten Namen „Lena, Jonas und 3 weitere“. */

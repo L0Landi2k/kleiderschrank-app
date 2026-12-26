@@ -160,23 +160,28 @@ export function AskAnswerView({ ask }: { ask: Ask }) {
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.options}>
-            {ask.options.map((_, i) => {
-              const on = mine?.kind === 'pick' && mine.option === i;
-              return (
-                <Pressable
-                  key={i}
-                  testID={`ask-option-${i}`}
-                  disabled={busy || over}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={t('Outfit {letter}', { letter: OPTION_LETTERS[i] })}
-                  onPress={() => submit({ kind: 'pick', option: i })}
-                  style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && { opacity: opacity.pressed }]}>
-                  <AskLook ask={ask} option={i} background={colors.bg} style={styles.optionLook} />
-                  <Letter n={i} on={on} style={styles.optionLetter} />
-                </Pressable>
-              );
-            })}
+            {/* Zwei Outfits untereinander, drei und vier als Raster: immer so groß, wie der Platz hergibt. */}
+            {optionRows(ask.options.length).map((row) => (
+              <View key={row[0]} style={styles.optionRow}>
+                {row.map((i) => {
+                  const on = mine?.kind === 'pick' && mine.option === i;
+                  return (
+                    <Pressable
+                      key={i}
+                      testID={`ask-option-${i}`}
+                      disabled={busy || over}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={t('Outfit {letter}', { letter: OPTION_LETTERS[i] })}
+                      onPress={() => submit({ kind: 'pick', option: i })}
+                      style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && { opacity: opacity.pressed }]}>
+                      <AskLook ask={ask} option={i} background={colors.bg} style={styles.optionLook} />
+                      <Letter n={i} on={on} style={styles.optionLetter} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
           </ScrollView>
         )}
 
@@ -268,6 +273,8 @@ export function AskAnswerView({ ask }: { ask: Ask }) {
   );
 }
 
+const optionRows = (n: number): number[][] => (n === 2 ? [[0], [1]] : n === 3 ? [[0, 1], [2]] : [[0, 1], [2, 3]]);
+
 function Choice({ icon, label, love, disabled, onPress, testID }: { icon: 'heart' | 'bulb-outline'; label: string; love?: boolean; disabled?: boolean; onPress: () => void; testID: string }) {
   const color = love ? colors.love : colors.text;
   return (
@@ -287,10 +294,11 @@ const styles = StyleSheet.create({
   stage: { flex: 1, minHeight: 200 },
   pop: { alignItems: 'center', justifyContent: 'center' },
   hint: { position: 'absolute', bottom: spacing.lg, alignSelf: 'center', backgroundColor: tones.tryOn.ink, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, padding: spacing.lg, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
-  option: { flexBasis: '46%', flexGrow: 1, borderRadius: radius.xl, borderWidth: stroke.thick, borderColor: 'transparent', overflow: 'hidden' },
+  options: { flexGrow: 1, gap: spacing.md, padding: spacing.lg, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  optionRow: { flex: 1, minHeight: 190, flexDirection: 'row', gap: spacing.md },
+  option: { flex: 1, borderRadius: radius.xl, borderWidth: stroke.thick, borderColor: 'transparent', overflow: 'hidden' },
   optionOn: { borderColor: colors.accent },
-  optionLook: { height: 260, borderRadius: radius.lg },
+  optionLook: { ...StyleSheet.absoluteFill, borderRadius: radius.lg },
   optionLetter: { position: 'absolute', top: spacing.sm, left: spacing.sm, ...shadow.sm },
   panel: { backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, maxHeight: '64%', width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   panelBody: { padding: spacing.xl, gap: spacing.md },

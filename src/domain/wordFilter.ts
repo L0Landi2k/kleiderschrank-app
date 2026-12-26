@@ -34,6 +34,7 @@ function normalize(text: string): string {
     .replace(/3/g, 'e')
     .replace(/[$5]/g, 's')
     .replace(/(\p{L})[.*_\-·](?=\p{L}[.*_\-·]|\p{L}(?!\p{L}))/gu, '$1')
+    .replace(/(\p{L})\1{2,}/gu, '$1')
     .replace(/[^\p{L}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();

@@ -33,10 +33,11 @@ export function Person({ id, name, size = 44, faded, style }: { id: string; name
 /** Zwei überlappende Kreise für eine Gruppe. */
 export function GroupCircles({ members }: { members: FriendGroup['members'] }) {
   const [a, b] = members.filter((m) => !m.me);
+  if (!a || !b) return a ? <Person id={a.userId} name={a.name} /> : <ToneIcon icon="people-outline" />;
   return (
     <View style={styles.circles}>
-      {a ? <Person id={a.userId} name={a.name} size={32} /> : null}
-      {b ? <Person id={b.userId} name={b.name} size={32} style={styles.second} /> : null}
+      <Person id={a.userId} name={a.name} size={32} />
+      <Person id={b.userId} name={b.name} size={32} style={styles.second} />
     </View>
   );
 }

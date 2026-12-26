@@ -63,7 +63,7 @@ function AskCard({ ask, onOpen, onMore, testID }: { ask: Ask; onOpen: () => void
   return (
     <Card style={styles.card}>
       <View style={styles.head}>
-        <Person id={ask.from.userId} name={ask.from.name} />
+        <Person id={ask.mine ? 'me' : ask.from.userId} name={ask.from.name} />
         <View style={{ flex: 1 }}>
           <Txt variant="button">{ask.mine ? t('Du') : ask.from.name}</Txt>
           <Txt variant="small" muted>
@@ -131,7 +131,7 @@ function Members({ group, visible, onClose }: { group: FriendGroup; visible: boo
           <Row
             key={m.userId}
             first={i === 0}
-            lead={<Person id={m.userId} name={m.name} faded={m.pending} />}
+            lead={<Person id={m.me ? 'me' : m.userId} name={m.name} faded={m.pending} />}
             title={m.me ? t('{name} (du)', { name: m.name }) : m.name}
             text={m.pending ? t('Eingeladen') : m.me ? undefined : m.friend ? t('Mit dir verbunden') : undefined}
             right={m.me || m.friend || m.pending ? null : <TextLink testID={`group-connect-${i}`} label={asked.includes(m.userId) ? t('Angefragt') : t('Verbinden')} disabled={asked.includes(m.userId)} onPress={() => void connect(m.userId)} />}
