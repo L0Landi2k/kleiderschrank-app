@@ -1,4 +1,5 @@
 import { claudeCostUsd, imageCost, type UsageKind } from '../../src/domain/costs';
+import { TRY_ON_CHECK_MAX_TOKENS } from '../../src/domain/tryOnCheck';
 import { PLAN_IDS, PLANS, periodKey, planEconomics, type PlanId } from '../../src/domain/plans';
 
 import type { User } from './auth';
@@ -533,17 +534,19 @@ async function checkClaude(env: Env, body: Record<string, unknown>): Promise<num
 
 const GEMINI_KEYS = new Set(['contents', 'generationConfig', 'generation_config', 'systemInstruction', 'system_instruction', 'safetySettings', 'safety_settings']);
 const GEMINI_GEN_KEYS = new Set(['responseModalities', 'response_modalities', 'imageConfig', 'image_config', 'temperature', 'topP', 'top_p', 'topK', 'top_k', 'seed', 'candidateCount', 'candidate_count', 'maxOutputTokens', 'max_output_tokens']);
+/** Nur für die Anprobe-Prüfung (Text statt Bild): feste Antwortform. */
+const GEMINI_CHECK_GEN_KEYS = new Set(['responseMimeType', 'responseSchema']);
 /** Reserve für Text-/Denk-Ausgabe der Bildmodelle (Tokens). */
 const GEMINI_TEXT_RESERVE = 4000;
 /** Eingabe-Tokens je Bild (großzügig; hohe Auflösung). */
 const GEMINI_TOKENS_PER_INPUT_IMAGE = 1300;
 
 /** Gemini-Anfrage prüfen; liefert die Obergrenze der Kosten in US-Dollar. */
-export function validateGemini(env: Env, user: User, model: string, body: Record<string, unknown>): Promise<number> {
-  return logged(env, user, () => checkGemini(env, model, body));
+export function validateGemini(env: Env, user: User, model: string, body: Record<string, unknown>, textCheck = false): Promise<number> {
+  return logged(env, user, () => checkGemini(env, model, body, textCheck));
 }
 
-async function checkGemini(env: Env, model: string, body: Record<string, unknown>): Promise<number> {
+async function checkGemini(env: Env, model: string, body: Record<string, unknown>, textCheck: boolean): Promise<number> {
   const config = await guardConfig(env);
   const fail = (r: string): never => {
     throw new Rejected(`gemini:${r}`);
@@ -551,7 +554,7 @@ async function checkGemini(env: Env, model: string, body: Record<string, unknown
   for (const key of Object.keys(body)) if (!GEMINI_KEYS.has(key)) fail(`field:${key.slice(0, 30)}`);
   const gen = (body.generationConfig ?? body.generation_config ?? {}) as Record<string, unknown>;
   if (typeof gen !== 'object' || gen === null) fail('generationConfig');
-  for (const key of Object.keys(gen)) if (!GEMINI_GEN_KEYS.has(key)) fail(`gen:${key.slice(0, 30)}`);
+  for (const key of Object.keys(gen)) if (!GEMINI_GEN_KEYS.has(key) && !(textCheck && GEMINI_CHECK_GEN_KEYS.has(key))) fail(`gen:${key.slice(0, 30)}`);
   const candidates = gen.candidateCount ?? gen.candidate_count;
   if (candidates !== undefined && candidates !== 1) fail('candidateCount');
   const maxOut = gen.maxOutputTokens ?? gen.max_output_tokens;
@@ -578,6 +581,12 @@ async function checkGemini(env: Env, model: string, body: Record<string, unknown
   if (system) measureParts(system.parts);
   if (size.images > config.maxImages) fail('images');
   if (size.chars > config.maxTextChars) fail('text');
+  if (textCheck) {
+    if (typeof maxOut !== 'number' || maxOut > TRY_ON_CHECK_MAX_TOKENS) fail('maxOutputTokens');
+    if (size.images !== 1) fail('images');
+    const promptTokenCount = Math.ceil(size.chars / 2.5) + GEMINI_TOKENS_PER_INPUT_IMAGE + 300;
+    return imageCost(model, { promptTokenCount, candidatesTokenCount: TRY_ON_CHECK_MAX_TOKENS }, 0, 1).costUsd;
+  }
 
   const imageTokens = imageSize === '2K' ? 1680 : imageSize === '4K' ? 2520 : 1120;
   const promptTokenCount = Math.ceil(size.chars / 2.5) + size.images * GEMINI_TOKENS_PER_INPUT_IMAGE + 300;

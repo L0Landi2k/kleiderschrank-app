@@ -10,7 +10,7 @@ import { t } from '../i18n';
 
 export const PRICES_AS_OF = '2026-11-28';
 
-export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat', 'mail-import', 'photo-detect', 'garment-extract', 'fit-check', 'trip-read', 'occasion-read'] as const;
+export const USAGE_KINDS = ['garment-analysis', 'shop-photo', 'studio-check', 'try-on', 'avatar', 'body-anchors', 'garment-fit', 'avatar-back', 'shop-check', 'price-lookup', 'style-chat', 'mail-import', 'photo-detect', 'garment-extract', 'fit-check', 'trip-read', 'occasion-read', 'try-on-check', 'try-on-redo'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
@@ -31,6 +31,8 @@ export const USAGE_KIND_LABEL: Record<UsageKind, string> = {
   'fit-check': t('Anpassung prüfen'),
   'trip-read': t('Reise aus Screenshot'),
   'occasion-read': t('Eigenen Anlass verstehen'),
+  'try-on-check': t('Anprobe prüfen'),
+  'try-on-redo': t('Anprobe nachbessern'),
 };
 
 export type UsageProvider = 'anthropic' | 'google';
@@ -99,6 +101,8 @@ const IMAGE_PRICES: { match: RegExp; price: ImagePrice }[] = [
   { match: /pro/, price: { input: 2, outputText: 12, outputImage: 120, tokensPerImage: 1120 } },
   // Nano Banana 2.1: ca. 3,4 Cent je Bild
   { match: /nano-banana-2\.1|lite/, price: { input: 1.5, outputText: 7.5, outputImage: 30, tokensPerImage: 1120 } },
+  // Textmodell der Anprobe-Prüfung (`tryOnCheck.ts`), gibt keine Bilder aus
+  { match: /^gemini-3\.8-flash$/, price: { input: 0.75, outputText: 3.75, outputImage: 3.75, tokensPerImage: 0 } },
   // Nano Banana 2 (3.1 Flash Image): ca. 6,7 Cent je Bild
   { match: /flash/, price: { input: 0.5, outputText: 3, outputImage: 60, tokensPerImage: 1120 } },
 ];
@@ -122,7 +126,7 @@ export interface ImageCost {
  * Festpreis je Bild und einer groben Eingabe (560 Tokens je Eingabebild) gerechnet.
  */
 export function imageCost(model: string, usage: GeminiUsage | undefined, images: number, inputImages: number): ImageCost {
-  const price = (IMAGE_PRICES.find((p) => p.match.test(model)) ?? IMAGE_PRICES[2]).price;
+  const price = (IMAGE_PRICES.find((p) => p.match.test(model)) ?? IMAGE_PRICES[IMAGE_PRICES.length - 1]).price;
   const inputTokens = usage?.promptTokenCount ?? inputImages * 560 + 300;
   const outTotal = (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0);
   const imageDetail = usage?.candidatesTokensDetails?.filter((d) => d.modality === 'IMAGE').reduce((n, d) => n + (d.tokenCount ?? 0), 0);
@@ -214,6 +218,10 @@ export const REFERENCE_UNIT_USD: Record<UsageKind, number> = {
   'trip-read': 0.003,
   // Haiku liest ein bis zwei Sätze zum eigenen Anlass (kurzer Text, kurze JSON-Antwort).
   'occasion-read': 0.003,
+  // Gemini Flash schaut auf den Taillen-Ausschnitt (1 Bild, kurze JSON-Antwort plus Denken).
+  'try-on-check': 0.003,
+  // Kostenloser zweiter Versuch, wenn das Oberteil falsch gesteckt war.
+  'try-on-redo': 0.04,
 };
 
 export interface UnitCost {

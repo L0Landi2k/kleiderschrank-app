@@ -207,12 +207,21 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.
   Studio-Rückansicht nur, wenn ein getragenes Teil ein Rückseitenfoto (`Garment.back`) hat; persönliches Modell von hinten gern mit Foto von hinten.
   Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (rein und raus je eigenes Bild). „Drüber“ beschreibt die
-  Reihenfolge der Lagen statt einer Verneinung, Hemden sind zugeknöpft (`buttonUp`). Das vorige Foto nur umzubearbeiten verschlechtert Gesicht und Stoff nach wenigen Tauschen: immer neu erzeugen. Studio: Oberteil-Ebene endet an der Bundlinie
+  Reihenfolge der Lagen statt einer Verneinung, Hemden sind zugeknöpft (`buttonUp`). Das vorige Foto nur umzubearbeiten verschlechtert Gesicht und Stoff nach wenigen Tauschen: immer neu erzeugen.
+  Prüfung „drüber“ (`src/domain/tryOnCheck.ts`, App **und** Server): Gemini Flash schaut im Hintergrund auf den Taillen-Ausschnitt (Art `try-on-check`);
+  ist der Bund zu sehen, einmal kostenlos neu (Art `try-on-redo`, eigener Zähler, höchstens halb so viele wie Anproben). Nur Google, nie Claude (Einwilligung). Studio: Oberteil-Ebene endet an der Bundlinie
   (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Oberteil (bleibt beim Hosentausch).
 - Umziehen im Studio: Das Modell behält das bisherige Teil an, bis die neue Ebene da ist (`wornWhileFitting`, `studioStore.shown`), die Anprobe behält
   das letzte Foto (`TryOnPanel` `lastUri`) und startet nach einem Tausch erst nach 1,2 s. Netz- und Dienstfehler (`isTemporary`) werden wiederholt und
   halten die Warteschlange an, stehen aber nie als `fittedError` am Teil (sonst kostet jede Kombination ein Foto).
   Begriffe überall gleich: „Vorschau“ (Ebenen), „Echt anziehen“ (Anprobe-Foto), „Heute tragen“; Rückansicht über den Umschalter „Vorn | Hinten“.
+- Studio-Bühne: Modell und Outfit stehen freigestellt vor einer Kulisse (`src/domain/studioScene.ts`: Morgenlicht = Start, Ankleide, Abend, Spiegel,
+  Ruhige Wand, „Passend“ nach Look und Uhrzeit, nie der Spiegel; `profile.studioScene`; Bilder `assets/studio/stage/`, Modelle `assets/studio/cut-*.webp`,
+  Körperrahmen in `src/services/studio/stage.ts`). Neues Basisbild = auch neue `cut-*`-Datei. `StudioStage` (Kulisse, Schatten), `StageRail` (Kulisse,
+  Modell), `ScenePicker`, `ModelPicker`, `CategoryTray` (Plätze + Teile, beim Oberteil „Über der Hose | In der Hose“; unter 700 pt Höhe zugeklappt), `LookDone` (Abschluss-Bild nach dem Speichern). Alles auf dem Gerät, ohne KI.
+  Abdeckungen in Ebenen tragen Deckkraft 254 (`COVER_ALPHA` in `fitMask.ts`, Stoff immer 255) und werden in `studioCut.ts` zu Löchern: Ebenen nie skalieren
+  oder verlustbehaftet speichern. Ältere Ebenen ohne `marked` stellt `canMark`/`enqueueFit` kostenlos neu frei. Persönliches Modell und Anprobe-Foto löst
+  `personMatte.ts` vom Grund; klappt das nicht, bleibt der graue Studiogrund ohne Kulissenwahl. `FittedCanvas` zeigt das zusammengelegte Bild und blendet beim Wischen den fertigen Look mit dem Nachbarteil ein (nie die Basiskleidung).
 - Marken (`src/domain/brands.ts`): Erkennung sucht Etikett/Pflegeetikett/Logo/Knöpfe und bekommt die Schrankmarken als Hinweis; unsichere
   Marke landet als `brandGuess` (Vorschlag), nicht als `brand`. Etikett-Foto (`src/services/labelScan.ts`) nur auf Wunsch, Art
   `garment-analysis` am selben Teil. Der feste Erkennungs-Prompt ist per `cache_control` zwischengespeichert.

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { FittedPreview, usePreviewReady } from '@/components/studio/FittedPreview';
 import { IconButton, Txt } from '@/components/ui';
@@ -20,7 +20,7 @@ import { tryOnsLeft, useAccount, useFeature } from '@/store/account';
 import { TryOnPackHint } from '@/components/account/ExtrasSection';
 import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
-import { colors, sizes, spacing } from '@/theme';
+import { colors, radius, shadow, sizes, spacing, stage } from '@/theme';
 
 import { TryOnProgress } from './TryOnProgress';
 
@@ -71,6 +71,7 @@ export function TryOnPanel({
   autoStart = false,
   autoDelayMs,
   styling,
+  onPhoto,
 }: {
   garments: Garment[];
   /** Anlass und Wahl im Studio: bestimmen die Tragweise (Hemd rein/raus …), siehe `domain/styling.ts`. */
@@ -86,6 +87,8 @@ export function TryOnPanel({
   autoStart?: boolean;
   /** Studio: automatisch anziehen, wenn die Kombination so lange stehen bleibt (ms). */
   autoDelayMs?: number;
+  /** Studio: Das Foto zeigt die Bühne selbst (vor der Kulisse); hier nur Fortschritt und Knöpfe. */
+  onPhoto?: (uri: string | undefined) => void;
 }) {
   useSettings((s) => s.geminiKey);
   // Kostenlose Stufe: sagen, wie viele Anproben der Kostprobe noch da sind (statt aufs gesperrte Studio zu zeigen).
@@ -101,11 +104,17 @@ export function TryOnPanel({
   const result = useTryOn((s) => s.results[key]);
   const startedAt = useTryOn((s) => s.running[key]);
   const running = !!startedAt;
+  const fixing = useTryOn((s) => !!s.fixing[key]);
   // Studio: Das letzte Foto bleibt stehen, bis das neue fertig ist (Teil getauscht, rein/raus), statt dass das
   // Modell zwischendurch in Basiskleidung dasteht.
   const [lastUri, setLastUri] = useState<string>();
   if (overlay && result && result.uri !== lastUri) setLastUri(result.uri);
   const error = useTryOn((s) => s.errors[key]);
+  const shownUri = result?.uri ?? (error ? undefined : lastUri);
+  useEffect(() => {
+    onPhoto?.(overlay ? shownUri : undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overlay, shownUri]);
   const available = isStudioAvailable();
   const plan = tryOnStyling(garments, styling);
   // Sofort-Vorschau aus den Studio-Ebenen (kostenlos), bis die echte Anprobe da ist.
@@ -127,7 +136,7 @@ export function TryOnPanel({
         size={18}
         label={t('Anprobe-Bild teilen')}
         floating
-        style={styles.share}
+        style={[styles.share, overlay && styles.shareStudio]}
         onPress={() => void shareFile(result.uri, t('Anprobe teilen')).catch(() => undefined)}
       />
     ) : null;
@@ -182,38 +191,48 @@ export function TryOnPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey]);
 
+  // Ehrlich sagen, was passiert: Das Foto stimmt noch nicht und wird auf unsere Kosten ersetzt.
+  const fixingPill = (
+    <View style={styles.pill} pointerEvents="none" testID={`${testID}-fixing`} accessibilityLiveRegion="polite">
+      <ActivityIndicator size="small" color={colors.onAccent} />
+      <Txt variant="caption" style={{ color: colors.onAccent, flexShrink: 1 }} numberOfLines={2}>
+        {t('Oberteil sitzt noch falsch. Wird kostenlos verbessert …')}
+      </Txt>
+    </View>
+  );
+
   if (overlay) {
     // Schlägt das neue Foto fehl, zeigt das Studio wieder die Ebenen (die passen immer zur Auswahl).
-    const shownUri = result?.uri ?? (error ? undefined : lastUri);
     return (
       <View testID={testID} style={[styles.autoBox, style]} pointerEvents="box-none">
-        {shownUri ? (
+        {shownUri && !onPhoto ? (
           <View style={styles.autoImage} pointerEvents="none" testID={`${testID}-photo`}>
             <Image source={{ uri: shownUri }} style={styles.image} contentFit="contain" transition={200} accessibilityLabel={t('Outfit angezogen')} />
           </View>
         ) : null}
         {running || error || (!result && available) ? (
           <Pressable
-            style={[styles.pill, running && styles.pillWide, !!error && !running && styles.pillError]}
+            style={[styles.stagePill, !!error && !running && styles.pillError]}
             disabled={!error || running}
             accessibilityRole={error && !running ? 'button' : undefined}
             onPress={() => start()}
             testID={`${testID}-status`}>
             {startedAt ? (
-              <TryOnProgress startedAt={startedAt} light testID={`${testID}-progress`} />
+              <TryOnProgress startedAt={startedAt} testID={`${testID}-progress`} />
             ) : (
-              <Txt variant="caption" style={{ color: colors.onAccent }} numberOfLines={2}>
+              <Txt variant="caption" style={styles.stagePillText} numberOfLines={4}>
                 {error ? error : t('Wird angezogen…')}
               </Txt>
             )}
             {error && !running ? (
-              <Txt variant="caption" style={{ color: colors.onAccent, fontWeight: '700', textDecorationLine: 'underline' }}>
+              <Txt variant="caption" style={{ color: colors.text, fontWeight: '700', textDecorationLine: 'underline' }}>
                 {t('Erneut')}
               </Txt>
             ) : null}
           </Pressable>
         ) : null}
-        {result && !running ? (
+        {result && fixing && !running ? fixingPill : null}
+        {result && !running && !fixing ? (
           // Beschriftet, weil jedes neue Bild vom Kontingent abgeht.
           <Pressable
             testID={`${testID}-regenerate`}
@@ -222,9 +241,14 @@ export function TryOnPanel({
             onPress={() => start(true)}
             style={({ pressed }) => [styles.regenLabel, pressed && { opacity: 0.7 }]}>
             <Ionicons name="refresh" size={15} color={colors.text} />
-            <Txt variant="caption" style={{ color: colors.text }}>
-              {t('Neu erzeugen (1 Anprobe)')}
-            </Txt>
+            <View style={{ flexShrink: 1 }}>
+              <Txt variant="caption" numberOfLines={1} style={{ color: colors.text, fontWeight: '600' }}>
+                {t('Neu erzeugen')}
+              </Txt>
+              <Txt variant="caption" numberOfLines={1}>
+                {t('kostet 1 Anprobe')}
+              </Txt>
+            </View>
           </Pressable>
         ) : null}
         {shownUri ? <AiBadge kind="try-on" style={styles.aiBadgeStudio} testID={`${testID}-ai`} /> : null}
@@ -248,6 +272,8 @@ export function TryOnPanel({
             <View style={styles.overlay}>
               <TryOnProgress startedAt={startedAt} testID={`${testID}-progress`} />
             </View>
+          ) : fixing ? (
+            fixingPill
           ) : available ? (
             <IconButton
               testID={`${testID}-regenerate`}
@@ -370,18 +396,33 @@ const styles = StyleSheet.create({
   regen: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
   regenLabel: {
     position: 'absolute',
-    right: spacing.sm,
-    bottom: spacing.sm,
+    left: spacing.lg,
+    top: 0,
+    maxWidth: '40%',
     minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
-    borderRadius: 999,
-    backgroundColor: colors.overlayLight,
+    borderRadius: radius.lg,
+    backgroundColor: stage.glass,
   },
   share: { position: 'absolute', left: spacing.sm, bottom: spacing.sm, width: 44, height: 44 },
   aiBadge: { position: 'absolute', left: spacing.sm, top: spacing.sm },
-  // Studio: unter dem Knopf „Eigenes Foto“, sonst verdeckt er die Kennzeichnung.
-  aiBadgeStudio: { position: 'absolute', left: spacing.md, top: spacing.md + sizes.controlSmall + spacing.xs },
+  aiBadgeStudio: { position: 'absolute', left: spacing.md, bottom: spacing.sm },
+  shareStudio: { left: spacing.md, bottom: spacing.sm + sizes.iconCircle },
+  // Studio: links neben dem Kopf, damit Gesicht und Kleidung frei bleiben.
+  stagePill: {
+    position: 'absolute',
+    left: spacing.lg,
+    top: 0,
+    width: '40%',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.lg,
+    backgroundColor: stage.glass,
+    ...shadow.sm,
+  },
+  stagePillText: { color: colors.text },
 });
