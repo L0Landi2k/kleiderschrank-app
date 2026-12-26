@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Txt } from '@/components/ui';
+import { capitalize } from '@/components/text';
 import { t } from '@/i18n';
 import { colors, GUTTER, radius, shadow, spacing, tones } from '@/theme';
 
@@ -9,7 +10,7 @@ export type WardrobeView = 'items' | 'outfits' | 'check';
 /** Umschalter im Schrank: Teile | Outfits | Check. Die Zahl zeigt Teile, die auf eine Entscheidung warten. */
 export function ViewSwitch({ value, onChange, checkCount }: { value: WardrobeView; onChange: (view: WardrobeView) => void; checkCount: number }) {
   const options: { value: WardrobeView; label: string }[] = [
-    { value: 'items', label: t('Teile') },
+    { value: 'items', label: capitalize(t('Teile')) },
     { value: 'outfits', label: t('Outfits') },
     { value: 'check', label: t('Check') },
   ];

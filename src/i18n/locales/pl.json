@@ -3751,7 +3751,7 @@
     "few": "{count} rzeczy wstrzymane w propozycjach",
     "many": "{count} rzeczy wstrzymanych w propozycjach"
   },
-  "Alle {count} Ideen": "Wszystkie pomysły: {count}",
+  "Alle {count} Ideen": "Pomysły: {count}",
   "Idee ansehen": "Zobacz pomysł",
   "Füllt sich ab dem ersten getragenen Outfit.": "Wypełni się od pierwszej noszonej stylizacji.",
   "{used} von {total} Teilen in den letzten {days} Tagen getragen": "Noszone w ostatnich {days} dniach: {used} z {total}",

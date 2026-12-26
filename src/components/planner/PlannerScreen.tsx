@@ -6,6 +6,7 @@ import { GarmentImage } from '@/components/GarmentImage';
 import { useRecapOffer } from '@/components/recap/RecapTeaser';
 import { monthName } from '@/components/recap/recapText';
 import { Chevron, PieceRow, ToneCard, ToneHead } from '@/components/tone';
+import { capitalize } from '@/components/text';
 import { formatRange, weekdayShort } from '@/components/trip/format';
 import { Button, Header, Notice, Screen, TextLink, Txt } from '@/components/ui';
 import { formatLongDate, parseIsoDate } from '@/components/outfit/dates';
@@ -136,7 +137,8 @@ function Day({ day, pieces }: { day: TimelineDay; pieces: Garment[] }) {
       style={({ pressed }) => [styles.day, isToday && styles.dayToday, pressed && { opacity: opacity.pressed }]}>
       <View style={[styles.dayHead, isToday && styles.dayHeadToday]}>
         <Txt variant="caption" numberOfLines={1} adjustsFontSizeToFit style={isToday && styles.onAccent}>
-          {isToday ? t('Heute') : weekdayShort(day.date)}
+          {/* „Aujourd'hui“ passt nicht in die Spalte: dann steht der Wochentag da, die schwarze Marke zeigt den Tag. */}
+          {isToday && t('Heute').length <= 7 ? t('Heute') : weekdayShort(day.date)}
         </Txt>
         <Txt variant="button" style={isToday && styles.onAccent}>
           {Number(day.date.slice(8))}
@@ -241,9 +243,11 @@ function StreakCard({ today }: { today: string }) {
   // Rückblick: erst der frisch beendete Monat, sonst der laufende, sobald er etwas hergibt.
   const recap = offer ?? (recapTier(wearLog.filter((w) => w.date.startsWith(month)), month, today) === 'full' ? month : undefined);
   const title = streak.current > 0 ? tp(streak.current, '1 Tag in Folge', '{count} Tage in Folge') : t('Starte deine Serie');
-  const text = outfits
-    ? tp(outfits, 'Im {month} ein Outfit getragen', 'Im {month} {count} Outfits getragen', { month: monthName(month) })
-    : t('Im {month} noch nichts eingetragen', { month: monthName(month) });
+  const text = capitalize(
+    outfits
+      ? tp(outfits, 'Im {month} ein Outfit getragen', 'Im {month} {count} Outfits getragen', { month: monthName(month) })
+      : t('Im {month} noch nichts eingetragen', { month: monthName(month) }),
+  );
   return (
     <ToneCard
       tone="today"
