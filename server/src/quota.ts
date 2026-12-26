@@ -16,6 +16,7 @@ import {
   type QuotaKey,
   type QuotaStatus,
 } from '../../src/domain/plans';
+import { OCCASION_READS_PER_DAY } from '../../src/domain/occasionRead';
 import { TRIP_READS_PER_DAY } from '../../src/domain/tripShare';
 
 import type { User } from './auth';
@@ -288,6 +289,14 @@ export async function reserve(env: Env, user: User, kind: UsageKind, ref: string
         throw new HttpError(429, 'rate_limit_error', 'Heute wurden schon viele Buchungen gelesen. Morgen geht es weiter, Ort und Daten kannst du auch selbst wählen.');
       }
       return () => decrement(env, user.id, 'tripReads', day);
+    }
+    case 'occasion-read': {
+      // Eigenen Anlass beschreiben (Haiku): für alle Stufen, eigener Tageszähler. Danach übernimmt die Wortliste der App.
+      const day = new Date().toISOString().slice(0, 10);
+      if (!(await increment(env, user.id, 'occasionReads', day, OCCASION_READS_PER_DAY))) {
+        throw new HttpError(429, 'rate_limit_error', 'Heute hast du schon viele Anlässe beschrieben. Morgen geht es weiter.');
+      }
+      return () => decrement(env, user.id, 'occasionReads', day);
     }
     default:
       throw new HttpError(400, 'invalid_request_error', 'Unbekannte Art des KI-Aufrufs.');

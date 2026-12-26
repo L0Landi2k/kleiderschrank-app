@@ -1,6 +1,6 @@
 import { COLOR_INFO, isoDate, seasonOf } from './catalog';
 import { hexToHsl, pairKey } from './color';
-import { isExcluded, matchesAnyTerm, matchesOccasion, resolveOccasion, type OccasionRule } from './occasions';
+import { isDarkShoe, isExcluded, isMuted, matchesAnyTerm, matchesOccasion, resolveOccasion, type OccasionRule } from './occasions';
 import { byLikelyClean, wearsPerWash } from './laundry';
 import { styleLabel } from './styleWords';
 import { t } from '../i18n';
@@ -516,6 +516,7 @@ export function scoreOutfit(
   // zählt der Abzug für frei zusammengestellte Outfits.
   const excluded = rule.excludeTerms.length ? items.filter((g) => isExcluded(g, rule)).length : 0;
   pts -= excluded * 25;
+  if (rule.muted) pts -= items.filter((g) => !isMuted(g)).length * 12;
   if (rule.preferTerms.length) {
     const wanted = formalItems.filter((g) => matchesAnyTerm(g, rule.preferTerms)).length;
     if (wanted) {
@@ -566,7 +567,7 @@ export function scoreOutfit(
     reasons.push({ text: t('{color} als Farbakzent', { color: COLOR_INFO[[...accents][0]].label }), priority: 4 });
 
   const score = Math.round(clamp(pts, 0, 100));
-  const title = outfitTitle(items, accents, tonal, patterned.length, bestClassic);
+  const title = rule.muted ? t('Ruhig & schlicht') : outfitTitle(items, accents, tonal, patterned.length, bestClassic);
   const why = reasons
     .sort((a, b) => b.priority - a.priority)
     .map((r) => r.text)
@@ -744,6 +745,12 @@ function filterByOccasion(
 ): Garment[] {
   // Ausschlüsse des Anlasses gelten hart, auch wenn dadurch wenig übrig bleibt.
   if (rule.excludeTerms.length) list = list.filter((g) => !isExcluded(g, rule));
+  if (rule.muted) {
+    const dark = cat === 'shoes' ? list.filter(isDarkShoe) : [];
+    const muted = dark.length ? dark : list.filter(isMuted);
+    // Ohne gedecktes Oberteil, Hose oder Schuhe ginge gar kein Outfit; alles andere bleibt dann lieber weg.
+    if (muted.length || !['tops', 'bottoms', 'shoes'].includes(cat)) list = muted;
+  }
   const strict = list.filter((g) => matchesOccasion(g, rule));
   if (strict.length >= MIN_CANDIDATES[cat]) return strict;
   const relaxed = list.filter((g) => !matchesOccasion(g, rule) && distanceToRange(g.formality, range) <= 1);

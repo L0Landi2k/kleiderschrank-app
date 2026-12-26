@@ -18,7 +18,7 @@ import { useFeature } from '@/store/account';
 import { useFamilyStore } from '@/store/family';
 import { useReminders } from '@/store/reminders';
 import { useSettings } from '@/store/settings';
-import { useWardrobe } from '@/store/wardrobe';
+import { useCurrentCustoms, useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
 const DAILY_HOURS = [6, 7, 8, 9] as const;
@@ -279,7 +279,7 @@ function HourPicker({
 /** Profil: eigene Anlässe verwalten. */
 export function OccasionsSection() {
   const router = useRouter();
-  const occasions = useWardrobe((s) => s.customOccasions);
+  const occasions = useCurrentCustoms();
   return (
     <>
       <Txt variant="small" muted>

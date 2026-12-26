@@ -15,7 +15,7 @@ import {
   type Nudge,
   type NudgeHistory,
 } from '@/domain/nudges';
-import { resolveOccasion } from '@/domain/occasions';
+import { currentOccasions, resolveOccasion } from '@/domain/occasions';
 import { yearlySwitchSaving } from '@/domain/offers';
 import { laundryOn, wornOrPlanned } from '@/domain/laundry';
 import { suggestOutfits } from '@/domain/outfitEngine';
@@ -35,6 +35,7 @@ import { currentPlan, hasFeature, useAccount } from '@/store/account';
 import { useFamilyStore } from '@/store/family';
 import { useReminders } from '@/store/reminders';
 import { useTrips } from '@/store/trips';
+import { useSettings } from '@/store/settings';
 import { useWardrobe } from '@/store/wardrobe';
 import { useWeather } from '@/store/weather';
 
@@ -120,6 +121,9 @@ function homeWeather(now: Date): { today?: DayWeather; tomorrow?: DayWeather; ci
 type CalendarEvents = Awaited<ReturnType<typeof eventsBetween>>;
 
 async function calendarEvents(from: Date, days: number): Promise<CalendarEvents | null> {
+  // Der Schalter in Tuckly zählt, nicht nur die Erlaubnis des Handys: ausgeschaltet heißt, der Kalender wird nicht gelesen.
+  if (!useSettings.getState().loaded) await useSettings.getState().load();
+  if (!useSettings.getState().calendarHints) return null;
   if (!calendarAvailable() || (await calendarPermission()) !== 'granted') return null;
   try {
     return await eventsBetween(from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + days));
@@ -133,7 +137,7 @@ async function calendarCandidate(now: Date, weather: DayWeather | undefined): Pr
   const events = await calendarEvents(start, 1);
   if (!events) return null;
   const w = useWardrobe.getState();
-  const pick = pickDayOccasion(events, start, w.customOccasions);
+  const pick = pickDayOccasion(events, start, currentOccasions(w.customOccasions, w.wearLog, w.planned, now), { wholeDayOnly: true });
   if (!pick) return null;
   const again = rediscoverPick(activeGarments(w.garments), isoDate(now), pick.occasion);
   return calendarNudge(pick, isoDate(start), now, {
@@ -148,7 +152,8 @@ async function weekStartCandidate(now: Date, days: readonly DayWeather[]): Promi
   const sunday = weekStartSunday(now);
   const monday = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + 1);
   const events = await calendarEvents(monday, 7);
-  const custom = useWardrobe.getState().customOccasions;
+  const { customOccasions, wearLog, planned: plans } = useWardrobe.getState();
+  const custom = currentOccasions(customOccasions, wearLog, plans, now);
   const eventDays = new Set<string>();
   for (let i = 0; i < 7 && events; i++) {
     const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
