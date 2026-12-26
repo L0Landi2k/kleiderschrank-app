@@ -1,0 +1,76 @@
+name: 'Store: neue Fassung bei Bedarf'
+
+# Einmal am Abend: Haben sich native Teile, app.json oder das Icon geändert (Fingerabdruck, tools/store/fingerprint.mjs), reicht ein
+# stilles Update nicht. Dann wird eine neue Fassung gebaut und an die Testerinnen gegeben (Play: interner Test, iOS: TestFlight).
+# Erledigte Fingerabdrücke stehen als Tag `store-<plattform>-<abdruck>`. Höchstens ein Build je Plattform und Tag.
+on:
+  schedule:
+    - cron: '10 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: store-auto
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      platforms: ${{ steps.check.outputs.platforms }}
+      android: ${{ steps.check.outputs.android }}
+      ios: ${{ steps.check.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Fingerabdruck vergleichen
+        id: check
+        env:
+          HAS_ANDROID: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+          HAS_IOS: ${{ secrets.ASC_API_KEY_P8 != '' }}
+        run: |
+          set -euo pipefail
+          LIST=()
+          for P in android ios; do
+            HASH=$(node tools/store/fingerprint.mjs "$P")
+            echo "$P=$HASH" >> "$GITHUB_OUTPUT"
+            HAS="HAS_${P^^}"
+            if git ls-remote --exit-code origin "refs/tags/store-$P-$HASH" > /dev/null; then
+              echo "$P: Store-Fassung ist aktuell" | tee -a "$GITHUB_STEP_SUMMARY"
+            elif [ "${!HAS}" != 'true' ]; then
+              echo "::warning::$P: neue Fassung nötig, aber der Store-Zugang fehlt"
+            else
+              echo "$P: neue Fassung nötig" | tee -a "$GITHUB_STEP_SUMMARY"
+              LIST+=("$P")
+            fi
+          done
+          echo "platforms=$(jq -cn '$ARGS.positional' --args "${LIST[@]}")" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.platforms != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(needs.check.outputs.platforms) }}
+    uses: ./.github/workflows/store-build.yml
+    with:
+      platform: ${{ matrix.platform }}
+      submit: true
+      tag: store-${{ matrix.platform }}-${{ needs.check.outputs[matrix.platform] }}
+    secrets: inherit
+
+  sync:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    uses: ./.github/workflows/store-sync.yml
+    with:
+      wait: 25
+    secrets: inherit

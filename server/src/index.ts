@@ -48,6 +48,7 @@ import { redeemCode } from './review';
 import { extrasRoute, extrasStatus } from './extras';
 import { adminPartners, clickOffer, listOffers, offerImage } from './partners';
 import { adminRollout, runRolloutJobs } from './rollout';
+import { adminStoreReleases, storeReleases } from './storeReleases';
 import { rewardsSummary, settleOwedRewards } from './rewards';
 
 /**
@@ -84,6 +85,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'GET' && path === '/v1/admin/feedback') return adminFeedback(request, env);
   const feedbackImage = path.match(/^\/v1\/admin\/feedback\/(f_[\w-]{1,32})\/(\d)$/);
   if (method === 'GET' && feedbackImage) return adminFeedbackImage(request, env, feedbackImage[1], Number(feedbackImage[2]));
+  // Neueste Store-Fassung (storeReleases.ts)
+  if ((method === 'GET' || method === 'POST') && path === '/v1/admin/store-releases') return adminStoreReleases(request, env);
   // Kennzahlen: Trichter, Kohorten, Kosten, Warnungen (siehe metrics.ts)
   if (method === 'GET' && path === '/v1/admin/metrics') return adminMetrics(request, env);
   // Automatische Freischaltung (Marktplatz ab genug Nutzerinnen), siehe rollout.ts
@@ -139,7 +142,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       ctx.waitUntil(touchMarketing(env, me.id));
       // Aktiver Tag für die Kennzahlen (anonym, ohne Inhalte).
       await recordActive(env, current);
-      return json(200, { user: current, plan: PLANS[current.plan], rewards: await rewardsSummary(env, current.id), extras: extrasStatus(env, current.id), ...(await quotaStatus(env, current)) });
+      return json(200, { user: current, plan: PLANS[current.plan], rewards: await rewardsSummary(env, current.id), extras: extrasStatus(env, current.id), releases: await storeReleases(env), ...(await quotaStatus(env, current)) });
     }
     if (method === 'DELETE') return deleteAccount(env, user);
   }
