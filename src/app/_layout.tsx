@@ -167,6 +167,7 @@ function RootLayout() {
           <Stack.Screen name="add" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="garment/[id]" />
           <Stack.Screen name="shelf" />
+          <Stack.Screen name="gap/[id]" />
           <Stack.Screen name="plans" />
           <Stack.Screen name="shop/index" />
           <Stack.Screen name="shop/[id]" />

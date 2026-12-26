@@ -216,6 +216,13 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   30 Tage) und aussortierte, unverkaufte Teile (`for_sale`, App meldet die Zahl beim Schrank-Abgleich); Marktplatz ab 5.000 an 7 Tagen in Folge
   + 1.000 Teile → Laufzeit-Schalter `rollout_state` + Nachricht (ohne Stripe-Secrets nur Nachricht). `ROLLOUT_AUTO = "0"` = nur melden,
   Stand/von Hand: `/v1/admin/rollout`. `marketEnabledFor` ist dadurch async.
+- „Was dir fehlt“ (`src/domain/wardrobeGaps.ts`, `src/components/gaps/`, Route `/gap/<id>`): 13 Basics mit KI-Beispielbildern (`assets/gaps/`, immer mit
+  „Beispielbild“), Outfits mit eigenen Teilen (`gapLooks`). `GapsSection` braucht keine Angaben und kann auf jede Seite umziehen.
+- Shop-Partner (Affiliate, aus): Regeln, Feed-Zuordnung und Prüfung `src/domain/partners.ts` (App, Server **und** Import), Server `server/src/partners.ts`
+  (Migration 0023), täglicher Import `tools/partners/import.mjs` (Workflow „Partner-Feeds“, Secret `PARTNER_FEEDS`), App `src/services/partners`,
+  `OfferList`. Schalter `PARTNERS_ENABLED`/`PARTNERS_TESTERS`, sonst automatisch ab 1.000 aktiven Konten und einem Partner mit Produkten. Regeln: Angebote
+  beeinflussen nie, was fehlt; jede Karte trägt „Anzeige“; Reihenfolge ohne Provision; keine Schrankdaten oder Konto-IDs an Shops, Bilder nur über
+  den eigenen Server. Keine echten Shop-Namen, Logos oder Produkte zeigen, solange es keinen Vertrag gibt. Einrichtung: `docs/shop-partner.md`.
 - Kostproben (`src/domain/tasters.ts`, `useTaster`): kostenlose Stufe darf je einmal ohne KI-Kosten erster Koffer, drei Vorschläge an einem Tag,
   eine Woche planen; Schrankwert gerundet ab 15 Teilen. `FeatureGate taster=…` öffnet die Seite, solange die Kostprobe läuft.
 - Hinweise (`src/domain/nudges.ts`, `src/domain/personalNudges.ts`, `src/services/reminders/nudges.ts`): 14 lokale Arten (Probezeit-Ende, Reise,

@@ -353,6 +353,21 @@ gezählt. Aktive Tage werden nach 400 Tagen gelöscht, alles mit Kontobezug spä
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer nützlichen, wirtschaftlich tragfähigen App) und
   § 25 Abs. 2 Nr. 2 TDDDG für das Senden aus der App.
 
+### 3.21 Angebote von Shop-Partnern (erst aktiv, wenn freigeschaltet)
+
+Unter „Was dir fehlt“ kann die App passende Produkte von Shops zeigen, die uns bei einem Kauf eine Provision zahlen. Jedes Angebot ist als
+„Anzeige“ gekennzeichnet. Welche Teile dir fehlen, berechnet die App auf deinem Gerät. An unseren Server gehen dafür nur die Kennungen der
+fehlenden Basics (z. B. „Trenchcoat“), dein Land aus den Geräteeinstellungen und Damen/Herren; wir speichern diese Anfrage nicht. Produktbilder
+laden wir über unseren eigenen Server, sodass der Shop vor dem Antippen nichts über dich erfährt.
+
+Tippst du auf ein Angebot, zählen wir den Klick als Tagessumme ohne Bezug zu deinem Konto und öffnen den Shop über einen Partner-Link in
+deinem Browser. Der Link enthält nur, zu welchem Basic das Angebot gehörte, nichts über dich. Ab dann verarbeiten der Shop und sein
+Partnernetzwerk Daten in eigener Verantwortung (z. B. IP-Adresse, Cookies zur Zuordnung des Kaufs); es gelten deren Datenschutzhinweise. Wir
+erfahren vom Netzwerk nur, dass und in welcher Höhe eine Provision angefallen ist, nicht, wer gekauft hat. „An mir ansehen“ nutzt die
+Shop-Anprobe mit dem Produktbild.
+
+- Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Finanzierung der App).
+
 ## 4. Empfänger und Übermittlung in Drittländer
 
 Empfänger sind ausschließlich die oben genannten Dienstleister: Cloudflare, Anthropic, Google, RevenueCat, Sentry, Expo, Open-Meteo, Brevo, GitHub (nur Fehlermeldungen),

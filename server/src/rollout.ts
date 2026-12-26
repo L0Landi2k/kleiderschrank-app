@@ -1,5 +1,6 @@
 import { ROLLOUT_RULES, rolloutLabel, ruleReady, streakDays, type DailyMetrics, type RolloutFeature, type RolloutRule } from '../../src/domain/rollout';
 
+import { partnersReady } from './partners';
 import { alert } from './guard';
 import { HttpError, json, safeEqual, type Env } from './http';
 import { stripeConfigured } from './stripe';
@@ -67,10 +68,12 @@ function resetCache(): void {
 }
 
 /** Was nur der Betreiber einrichten kann; leer = alles da. */
-function missingFor(env: Env, feature: RolloutFeature): string[] {
+async function missingFor(env: Env, feature: RolloutFeature): Promise<string[]> {
   switch (feature) {
     case 'market':
       return [!stripeConfigured(env) && 'STRIPE_SECRET_KEY', !env.STRIPE_WEBHOOK_SECRET && 'STRIPE_WEBHOOK_SECRET'].filter((x): x is string => !!x);
+    case 'partners':
+      return (await partnersReady(env)) ? [] : ['mindestens ein Shop-Partner mit aktuellen Produkten (docs/shop-partner.md)'];
   }
 }
 
@@ -79,6 +82,8 @@ function alreadyOn(env: Env, feature: RolloutFeature): boolean {
   switch (feature) {
     case 'market':
       return env.MARKET_ENABLED === '1';
+    case 'partners':
+      return env.PARTNERS_ENABLED === '1';
   }
 }
 
@@ -125,8 +130,9 @@ async function checkRule(env: Env, rule: RolloutRule, history: DailyMetrics[], n
   if (state?.enabled_at || state?.detail === 'von Hand aus') return null;
   const latest = history[0];
   const label = rolloutLabel(rule.feature);
-  const facts = `${latest.mau} aktive Konten (30 Tage) und ${latest.forSale} Teile zum Verkaufen, seit ${streakDays(rule, history)} Tagen über der Schwelle (${rule.minMau} / ${rule.minForSale ?? 0}).`;
-  const missing = missingFor(env, rule.feature);
+  const sale = rule.minForSale ? { value: ` und ${latest.forSale} Teile zum Verkaufen`, min: ` / ${rule.minForSale}` } : { value: '', min: '' };
+  const facts = `${latest.mau} aktive Konten (30 Tage)${sale.value}, seit ${streakDays(rule, history)} Tagen über der Schwelle (${rule.minMau}${sale.min}).`;
+  const missing = await missingFor(env, rule.feature);
   if (missing.length || env.ROLLOUT_AUTO === '0') {
     // Nur melden, einmal je Woche, solange es nicht eingeschaltet ist.
     if (state?.notified_at && now - state.notified_at < 7 * DAY) return null;
@@ -174,7 +180,7 @@ export async function adminRollout(request: Request, env: Env): Promise<Response
     env.DB.prepare('SELECT feature, enabled_at AS enabledAt, notified_at AS notifiedAt, detail FROM rollout_state').all(),
   ]);
   return json(200, {
-    rules: ROLLOUT_RULES.map((r) => ({ ...r, streak: streakDays(r, metrics), alreadyOn: alreadyOn(env, r.feature), missing: missingFor(env, r.feature) })),
+    rules: await Promise.all(ROLLOUT_RULES.map(async (r) => ({ ...r, streak: streakDays(r, metrics), alreadyOn: alreadyOn(env, r.feature), missing: await missingFor(env, r.feature) }))),
     metrics,
     state,
     auto: env.ROLLOUT_AUTO !== '0',

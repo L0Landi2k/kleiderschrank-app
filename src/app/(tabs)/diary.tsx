@@ -3,9 +3,9 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { router } from 'expo-router';
 
+import { GapsSection } from '@/components/gaps/GapsSection';
 import { GarmentImage } from '@/components/GarmentImage';
 import { HabitCard } from '@/components/outfit/HabitCard';
-import { GapsSection } from '@/components/wardrobe/GapsSection';
 import { OutfitCollage } from '@/components/outfit/OutfitCollage';
 import { AskFriendsLink, PollsRow } from '@/components/poll/PollEntry';
 import { PlannedCard } from '@/components/outfit/PlannedCard';
@@ -451,8 +451,8 @@ export default function DiaryScreen() {
           </>
         )}
 
-        {/* Was dir fehlt: ruhig unter den Zahlen, erscheint erst ab genug Teilen */}
-        <GapsSection garments={garments} />
+        {/* Was dir fehlt: erscheint erst ab genug Teilen */}
+        <GapsSection />
 
         <Divider style={styles.divider} />
 

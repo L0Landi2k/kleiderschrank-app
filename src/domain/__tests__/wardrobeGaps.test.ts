@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { DEMO_ITEMS } from '@/services/demo/demoData';
 
 import type { Garment } from '../types';
-import { wardrobeGaps } from '../wardrobeGaps';
+import { gapLooks, wardrobeGaps } from '../wardrobeGaps';
 
 
 function demoWardrobe(): Garment[] {
@@ -58,5 +58,26 @@ describe('Was dir fehlt', () => {
     const ids = wardrobeGaps(men, 'men', 10).map((g) => g.id);
     expect(ids).not.toContain('black-dress');
     expect(ids).not.toContain('white-blouse');
+  });
+
+  it('nennt die passenden Teile und baut Outfits aus eigenen Teilen drumherum', () => {
+    const garments = demoWardrobe();
+    const byId = new Map(garments.map((g) => [g.id, g]));
+    const trench = wardrobeGaps(garments, 'women').find((g) => g.id === 'trench')!;
+    expect(trench.partnerIds).toHaveLength(trench.partners);
+    expect(trench.partnerIds.every((id) => byId.has(id))).toBe(true);
+    const looks = gapLooks(trench, garments);
+    expect(looks.length).toBeGreaterThan(1);
+    for (const look of looks) {
+      expect(look.map((g) => g.category)).toEqual(expect.arrayContaining(['tops', 'bottoms']));
+      expect(look.some((g) => g.category === 'outerwear')).toBe(false);
+    }
+    // Jedes Outfit zeigt andere Hauptteile.
+    const tops = looks.map((l) => l.find((g) => g.category === 'tops')!.id);
+    expect(new Set(tops).size).toBe(tops.length);
+  });
+
+  it('ohne passende Hauptteile kein halbes Outfit', () => {
+    expect(gapLooks({ category: 'outerwear', partnerIds: ['a'] }, [item({ id: 'a' })])).toEqual([]);
   });
 });

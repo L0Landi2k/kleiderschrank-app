@@ -163,6 +163,11 @@ export function isoDate(date: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+/** Betrag in einer anderen Währung als Euro (Shop-Angebote); Cent → „49,99 €“. */
+export function formatMoney(cents: number, currency: string): string {
+  return (cents / 100).toLocaleString(locale(), { style: 'currency', currency });
+}
+
 export function formatPrice(value: number | undefined): string {
   if (value == null || Number.isNaN(value)) return '';
   return value.toLocaleString(locale(), { style: 'currency', currency: 'EUR' });

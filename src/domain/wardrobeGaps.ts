@@ -7,7 +7,8 @@ import { t } from '../i18n';
 /**
  * „Was dir fehlt“: welche Basics die meisten neuen Kombinationen mit dem vorhandenen Schrank ergäben.
  *
- * Bewusst ohne KI und ohne Kaufempfehlung einzelner Shops: eine kleine Liste klassischer Basics,
+ * Bewusst ohne KI und unabhängig von Shop-Partnern (`partners.ts`): Welche Basics fehlen, entscheidet nur der eigene
+ * Schrank, nie ein Angebot. Grundlage ist eine kleine Liste klassischer Basics,
  * je Basic wird gezählt, mit wie vielen eigenen Teilen es farblich und vom Stil her zusammenpasst.
  * Was es (in ähnlicher Farbe und Art) schon gibt, fällt heraus.
  */
@@ -21,8 +22,26 @@ const MIN_COLOR = 0.4;
 /** Höchster Abstand der Formalität (1–5). */
 const MAX_FORMALITY_GAP = 1.5;
 
+export const GAP_IDS = [
+  'white-tee',
+  'white-blouse',
+  'white-shirt',
+  'grey-knit',
+  'jeans',
+  'black-trousers',
+  'beige-chino',
+  'black-dress',
+  'trench',
+  'blazer',
+  'white-sneakers',
+  'black-boots',
+  'black-bag',
+] as const;
+export type GapId = (typeof GAP_IDS)[number];
+export const isGapId = (v: unknown): v is GapId => (GAP_IDS as readonly unknown[]).includes(v);
+
 interface Candidate {
-  id: string;
+  id: GapId;
   category: Category;
   /** Hauptfarbe für den Farbabgleich. */
   color: ColorName;
@@ -59,6 +78,9 @@ const CANDIDATES: Candidate[] = [
   { id: 'black-bag', category: 'bags', color: 'black', sameColors: BLACK, formality: 3, only: 'women', label: () => t('Schwarze Handtasche') },
 ];
 
+/** Kennung, Farben und Schranktyp der Basics (für die Zuordnung von Shop-Produkten). */
+export const GAP_SPECS: readonly Pick<Candidate, 'id' | 'sameColors' | 'only'>[] = CANDIDATES;
+
 /** Zu welchen Kategorien ein Basic als Partner zählt. */
 const PARTNERS: Record<Category, Category[]> = {
   tops: ['bottoms', 'outerwear', 'shoes'],
@@ -72,15 +94,17 @@ const PARTNERS: Record<Category, Category[]> = {
 };
 
 export interface WardrobeGap {
-  id: string;
+  id: GapId;
   label: string;
   category: Category;
   hex: string;
   /** Mit so vielen eigenen Teilen passt das Basic zusammen. */
   partners: number;
+  /** Diese Teile, am besten passende zuerst (Farbe, dann Förmlichkeit). */
+  partnerIds: string[];
 }
 
-type GapFields = Pick<Garment, 'category' | 'subcategory' | 'name' | 'colors' | 'formality' | 'seasons' | 'gender' | 'archivedAt'>;
+type GapFields = Pick<Garment, 'id' | 'category' | 'subcategory' | 'name' | 'colors' | 'formality' | 'seasons' | 'gender' | 'archivedAt'>;
 
 function mainColor(g: GapFields): ColorName | undefined {
   const c = g.colors[0]?.name as ColorName | undefined;
@@ -118,15 +142,18 @@ export function wardrobeGaps(garments: readonly GapFields[], type: WardrobeType 
     if (c.only && (!type || type === 'individual')) continue;
     if (alreadyOwned(c, pool)) continue;
     const partnerCats = PARTNERS[c.category];
-    let partners = 0;
+    const matches: { id: string; fit: number }[] = [];
     for (const g of pool) {
       if (!partnerCats.includes(g.category)) continue;
       const color = mainColor(g);
-      if (!color || colorPairScore(c.color, color) < MIN_COLOR) continue;
-      if (Math.abs((g.formality ?? 3) - c.formality) > MAX_FORMALITY_GAP) continue;
+      if (!color) continue;
+      const pair = colorPairScore(c.color, color);
+      const distance = Math.abs((g.formality ?? 3) - c.formality);
+      if (pair < MIN_COLOR || distance > MAX_FORMALITY_GAP) continue;
       if (!seasonsOverlap(c.seasons, g.seasons)) continue;
-      partners++;
+      matches.push({ id: g.id, fit: pair - distance * 0.2 });
     }
+    const partners = matches.length;
     if (partners < MIN_PARTNERS) continue;
     const owned = perCategory.get(c.category) ?? 0;
     scored.push({
@@ -135,6 +162,7 @@ export function wardrobeGaps(garments: readonly GapFields[], type: WardrobeType 
       category: c.category,
       hex: COLOR_INFO[c.color].hex,
       partners,
+      partnerIds: matches.sort((a, b) => b.fit - a.fit).map((m) => m.id),
       score: partners / Math.sqrt(1 + owned),
     });
   }
@@ -150,3 +178,49 @@ export function wardrobeGaps(garments: readonly GapFields[], type: WardrobeType 
   // Auswahl nach Gewicht, Anzeige nach „passt zu …“, damit die Zahlen absteigend wirken.
   return result.sort((a, b) => b.partners - a.partners);
 }
+
+type OutfitFields = Pick<Garment, 'id' | 'category' | 'seasons'>;
+
+/** Welche Teile ein vollständiges Outfit um das Basic herum braucht (danach, wenn vorhanden, die freiwilligen). */
+const LOOK: Record<Category, { need: Category[]; extra: Category[] }> = {
+  tops: { need: ['bottoms'], extra: ['shoes', 'outerwear'] },
+  bottoms: { need: ['tops'], extra: ['shoes', 'outerwear'] },
+  dresses: { need: [], extra: ['shoes', 'bags'] },
+  outerwear: { need: ['tops', 'bottoms'], extra: ['shoes'] },
+  shoes: { need: ['tops', 'bottoms'], extra: ['outerwear'] },
+  bags: { need: ['tops', 'bottoms'], extra: ['shoes'] },
+  jewelry: { need: [], extra: [] },
+  accessories: { need: [], extra: [] },
+};
+
+/**
+ * „So würdest du es tragen“: bis zu `limit` Outfits aus eigenen Teilen rund um das Basic (dessen Platz bleibt frei).
+ * Jedes nutzt andere Hauptteile. Farbe und Förmlichkeit zum Basic stecken schon in der Reihenfolge von `partnerIds`.
+ */
+export function gapLooks<T extends OutfitFields & Pick<Garment, 'colors' | 'formality'>>(gap: Pick<WardrobeGap, 'category' | 'partnerIds'>, garments: readonly T[], limit = 3): T[][] {
+  const { need, extra } = LOOK[gap.category];
+  const rank = new Map(gap.partnerIds.map((id, i) => [id, i]));
+  const used = new Set<string>();
+  const looks: T[][] = [];
+  for (let n = 0; n < limit; n++) {
+    const look: T[] = [];
+    const pick = (cat: Category, required: boolean) => {
+      const fits = garments
+        .filter((g) => g.category === cat && (required ? !used.has(g.id) : true))
+        // Alles im Outfit muss auch untereinander passen, nicht nur zum Basic.
+        .filter((g) => look.every((o) => colorPairScore(mainColorOf(g), mainColorOf(o)) >= MIN_COLOR && Math.abs(g.formality - o.formality) <= 2 && seasonsOverlap(o.seasons, g.seasons)))
+        .sort((a, b) => Number(used.has(a.id)) - Number(used.has(b.id)) || (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999));
+      const best = fits.find((g) => rank.has(g.id)) ?? (PARTNERS[gap.category].includes(cat) ? undefined : fits[0]);
+      if (best) look.push(best);
+      return !!best;
+    };
+    if (!need.every((c) => pick(c, true))) break;
+    for (const c of extra) pick(c, false);
+    if (!look.length || look.every((g) => used.has(g.id))) break;
+    for (const g of look) used.add(g.id);
+    looks.push(look);
+  }
+  return looks;
+}
+
+const mainColorOf = (g: Pick<Garment, 'colors'>): ColorName => g.colors[0]?.name ?? 'grey';

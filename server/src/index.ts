@@ -46,6 +46,7 @@ import { geminiModels, proxyClaude, proxyGemini } from './proxy';
 import { deleteGarment, quotaStatus, syncGarments } from './quota';
 import { redeemCode } from './review';
 import { extrasRoute, extrasStatus } from './extras';
+import { adminPartners, clickOffer, listOffers, offerImage } from './partners';
 import { adminRollout, runRolloutJobs } from './rollout';
 import { rewardsSummary, settleOwedRewards } from './rewards';
 
@@ -60,6 +61,7 @@ import { rewardsSummary, settleOwedRewards } from './rewards';
  * - Marktplatz mit Käuferschutz (ausgeschaltet bis MARKET_ENABLED oder automatische Freischaltung, siehe market.ts, rollout.ts)
  * - Zusatzkäufe: Anproben-Paket, Modell-Wechsel, Abo verschenken (ausgeschaltet bis PACKS_ENABLED/GIFT_ENABLED, siehe extras.ts)
  * - Bestellmails weiterleiten → Teile (ausgeschaltet bis MAIL_DOMAIN, siehe mail.ts)
+ * - Shop-Partner für „Was dir fehlt“ (ausgeschaltet bis PARTNERS_ENABLED oder automatische Freischaltung, siehe partners.ts)
  * - Haushalt: Partner verknüpfen, Schrank teilen, Outfits vorschlagen (siehe household.ts)
  * - Kennzahlen: anonyme Messung des Wegs bis zum Abo, Auswertung /v1/admin/metrics (siehe metrics.ts)
  * - Freundinnen-Abstimmung /p/<id> und Einladungsbonus (ausgeschaltet bis POLLS_ENABLED, siehe polls.ts)
@@ -86,6 +88,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'GET' && path === '/v1/admin/metrics') return adminMetrics(request, env);
   // Automatische Freischaltung (Marktplatz ab genug Nutzerinnen), siehe rollout.ts
   if ((method === 'GET' || method === 'POST') && path === '/v1/admin/rollout') return adminRollout(request, env);
+  // Shop-Partner: Import und Auswertung, Produktbilder ohne Anmeldung (siehe partners.ts)
+  const adminPartner = path.match(/^\/v1\/admin\/partners(?:\/([a-z0-9-]{2,32}))?$/);
+  if (adminPartner) return adminPartners(request, env, adminPartner[1] ?? null);
+  const offerPicture = path.match(/^\/v1\/partners\/image\/(pp_[0-9a-f]{24})$/);
+  if (method === 'GET' && offerPicture) return offerImage(env, offerPicture[1]);
   // Kostenschutz: Stand, Grenzwerte zur Laufzeit, Not-Aus (siehe guard.ts)
   if (path === '/v1/admin/guard') {
     if (method === 'GET') return adminGuardStatus(request, env);
@@ -150,6 +157,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (method === 'GET' && path === '/v1/gemini/v1beta/models') return geminiModels(env);
   const gemini = path.match(/^\/v1\/gemini\/v1beta\/models\/([^/:]+):generateContent$/);
   if (method === 'POST' && gemini) return proxyGemini(request, env, user, decodeURIComponent(gemini[1]), ctx);
+
+  if (method === 'GET' && path === '/v1/partners/offers') return listOffers(request, env, user);
+  if (method === 'POST' && path === '/v1/partners/click') return clickOffer(request, env, user);
 
   if (method === 'POST' && path === '/v1/prices/lookup') return lookupPrice(request, env, user, ctx);
 
