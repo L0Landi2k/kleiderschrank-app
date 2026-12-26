@@ -185,6 +185,12 @@ export function formatRange(e: Pick<ResaleEstimate, 'low' | 'high'>): string {
   return t('ca. {low}–{high} €', { low: e.low, high: e.high });
 }
 
+/** Schrankwert als eine runde Zahl („rund 500 €“): Die Schätzung soll nicht genauer aussehen, als sie ist. */
+export function formatTotal(mid: number): string {
+  const rounded = Math.max(10, Math.round(mid / 10) * 10);
+  return t('rund {value}', { value: rounded.toLocaleString(locale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) });
+}
+
 export interface WardrobeValue {
   low: number;
   high: number;

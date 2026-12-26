@@ -76,7 +76,7 @@ export const ProductCard = memo(function ProductCard({
 
 const styles = StyleSheet.create({
   card: { flex: 1 },
-  image: { borderRadius: radius.xs },
+  image: { borderRadius: radius.lg },
   badge: { position: 'absolute', left: spacing.sm, top: spacing.sm },
   laundry: {
     position: 'absolute',

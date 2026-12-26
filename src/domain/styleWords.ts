@@ -19,11 +19,11 @@ export const STYLE_WORDS: StyleWord[] = [
   { id: 'sportlich', label: t('Sportlich'), tags: ['sportlich', 'athleisure', 'sporty'] },
   { id: 'romantisch', label: t('Romantisch'), tags: ['romantisch', 'feminin', 'verspielt'] },
   { id: 'boho', label: t('Boho'), tags: ['boho', 'bohemian', 'hippie'] },
-  { id: 'edgy', label: t('Edgy'), tags: ['edgy', 'rockig', 'rock', 'grunge'] },
+  { id: 'edgy', label: t('Rockig'), tags: ['edgy', 'rockig', 'rock', 'grunge'] },
   { id: 'business', label: t('Business'), tags: ['business', 'büro', 'office', 'seriös'] },
   { id: 'streetwear', label: t('Streetwear'), tags: ['streetwear', 'urban', 'street'] },
   { id: 'vintage', label: t('Vintage'), tags: ['vintage', 'retro'] },
-  { id: 'preppy', label: t('Preppy'), tags: ['preppy', 'college'] },
+  { id: 'preppy', label: t('College-Stil'), tags: ['preppy', 'college'] },
 ];
 
 const BY_TAG = new Map<string, StyleWord>();

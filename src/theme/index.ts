@@ -36,6 +36,10 @@ export const colors = {
   loveBg: '#F8E6E2',
   warningBg: '#FBF4E6',
   warningText: '#7A5520',
+  /** Hinterlegung des aktiven Reiters. */
+  tabActive: '#EFEDE8',
+  /** Inaktive Reiter (≥ 3:1 auf Weiß). */
+  tabInactive: '#85837D',
   overlay: 'rgba(20,20,20,0.45)',
   /** Heller Schleier über Bildern (z. B. während neu erzeugt wird). */
   overlayLight: 'rgba(255,255,255,0.6)',
@@ -95,6 +99,10 @@ export const sizes = {
   listRowTall: 64,
   /** Runde Fläche hinter einem Icon in Zeilen und Hinweis-Punkten. */
   iconCircle: 32,
+  /** Quadratische Symbolfläche in Themenfarbe. */
+  toneIcon: 36,
+  /** Ring-Anzeige (Anteil, Fortschritt). */
+  ring: 92,
   /** Buchstaben-/Auswahl-Kreis auf Kacheln (groß bzw. auf kleinen Vorschaubildern). */
   badge: 28,
   badgeSmall: 22,

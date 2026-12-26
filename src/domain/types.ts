@@ -427,6 +427,8 @@ export interface Profile {
   usualSize?: string;
   /** Kurze Tour durch die Reiter gesehen oder übersprungen (kommt dann nie mehr von selbst). */
   tourSeen?: boolean;
+  /** Hinweis „Tagebuch liegt jetzt im Planer“ bestätigt. */
+  navHintSeen?: boolean;
   /** Kulisse im Studio (fehlt = Start-Kulisse, siehe `studioScene.ts`). */
   studioScene?: SceneChoice;
   /** Wisch-Hinweis im Studio gesehen. */

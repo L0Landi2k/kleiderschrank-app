@@ -340,6 +340,8 @@ function distanceToRange(v: number, [lo, hi]: [number, number]): number {
 interface Reason {
   text: string;
   priority: number;
+  /** Sagt nichts über dieses Outfit im Besonderen und steht deshalb hinter den übrigen Gründen. */
+  general?: boolean;
 }
 
 /**
@@ -527,9 +529,9 @@ export function scoreOutfit(
   }
   if (mismatches === 0 && dist < 0.5) {
     pts += 3;
-    reasons.push({ text: t('Passt zu {occasion}', { occasion: occLabel }), priority: 7 });
+    reasons.push({ text: t('Passt zu {occasion}', { occasion: occLabel }), priority: 7, general: true });
   } else if (dist < 0.5) {
-    reasons.push({ text: t('Stimmig für {occasion}', { occasion: occLabel }), priority: 4 });
+    reasons.push({ text: t('Stimmig für {occasion}', { occasion: occLabel }), priority: 4, general: true });
   }
 
   // ── 8. Frische: kürzlich getragen / lange nicht getragen / Favoriten ──
@@ -558,7 +560,7 @@ export function scoreOutfit(
   const colPts = colorPoints(coreItems.length ? coreItems : items, prefs);
   const tmpPts = ctx.temp == null ? 0 : tempPoints(items, ctx.temp, prefs);
   pts += prefPts + occPts + colPts + tmpPts;
-  if (prefPts + colPts >= 2.5) reasons.push({ text: t('Passt zu deinem Stil'), priority: 8.5 });
+  if (prefPts + colPts >= 2.5) reasons.push({ text: t('Passt zu deinem Stil'), priority: 8.5, general: true });
   if (occPts >= 2) reasons.push({ text: t('Trägst du gern zu {occasion}', { occasion: occLabel }), priority: 8.2 });
   if (tmpPts >= 1.5) reasons.push({ text: t('So ziehst du dich bei diesem Wetter gern an'), priority: 7.8 });
 
@@ -570,7 +572,7 @@ export function scoreOutfit(
   const score = Math.round(clamp(pts, 0, 100));
   const title = rule.muted ? t('Ruhig & schlicht') : outfitTitle(items, accents, tonal, patterned.length, bestClassic);
   const why = reasons
-    .sort((a, b) => b.priority - a.priority)
+    .sort((a, b) => Number(!!a.general) - Number(!!b.general) || b.priority - a.priority)
     .map((r) => r.text)
     .filter((t, i, arr) => arr.indexOf(t) === i);
   return { score, reasons: why.slice(0, 3), title, why };
@@ -586,7 +588,7 @@ function outfitTitle(
   if (patternCount === 1) return t('Muster im Mittelpunkt');
   if (tonal && !tonal.mono) return t('Ton in Ton');
   if (tonal?.mono) return t('Monochrom');
-  if (accents.size === 0) return items.some((g) => g.category === 'dresses') ? t('Schlicht & elegant') : t('Neutral & clean');
+  if (accents.size === 0) return items.some((g) => g.category === 'dresses') ? t('Schlicht & elegant') : t('Ruhig und neutral');
   if (accents.size === 1) return t('Klassisch mit Akzent');
   if (classic && (!isNeutral(classic[0]) || !isNeutral(classic[1]))) return t('Farbenfroh kombiniert');
   return t('Mutiger Farbmix');

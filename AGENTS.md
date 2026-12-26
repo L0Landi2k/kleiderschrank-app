@@ -49,6 +49,15 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   einmal in Regeln (Art `occasion-read`, alle Stufen, Tageszähler), sonst `guessOccasion` mit der Wortliste des Kalenders; Editor zeigt Beispiele
   aus dem eigenen Schrank mit „Lockerer/Schicker“, Regler unter „Feineinstellung“. `muted` = nur gedeckte Farben, dunkle Schuhe bevorzugt.
   `once` = nur dieses Mal: Zur Auswahl und für den Kalender immer `useCurrentCustoms`/`currentOccasions`, zum Auflösen von Kennungen `customOccasions`.
+- Aufbau der fünf Reiter: **Schrank** (`WardrobeScreen`, Umschalter `ViewSwitch` Teile | Outfits | Check, Deep-Link `/?view=items|outfits|check`) · **Heute** ·
+  **Studio** · **Planer** (`src/components/planner/PlannerScreen.tsx`: eine Zeitleiste getragen/heute/geplant aus `src/domain/timeline.ts`, Koffer, Serie) · **Profil**.
+  Eigene Seiten: `/diary` (Tagebuch mit Kalender), `/numbers` („Schrank in Zahlen“), `/gaps` („Was dir fehlt“), `/shelf` („Schrank pflegen“, Teil für Teil),
+  `/shelf?tab=laundry|archived` (Listen). Der Check bündelt Pflege, Wäsche, „Was dir fehlt“, Zahlen und Aussortiertes.
+- Profil (`src/components/profile/`): `StyleCard` („Mein Stil“, Quiz), `OccasionTiles` (alle unter `/occasions`, dort auch der Kalender-Schalter), darunter
+  Listen aus `SettingRow`; jede Einstellung ist eine Seite `/settings/<bereich>` (`SettingsScreen`, Bereich in `PAGES` eintragen). Entwickler-Bereich
+  `DevArea` am Ende, frei nach 7× Tippen auf die Version.
+- Farbe je Thema: `tones` in `src/theme/index.ts` (closet Salbei, today Creme, tryOn warmes Grau, plan Blaugrau, style Terrakotta; bewusst gedeckt), Bausteine
+  `ToneCard`, `ToneIcon`, `ToneHead`, `Ring`, `PieceRow` in `src/components/tone.tsx`. Hauptknopf bleibt schwarz, Reiterleiste neutral. Keine Farbwahl für Nutzer.
 - Rotation (`src/domain/rotation.ts`): Ladenhüter-Timer, Archiv (`archivedAt`, wiederherstellbar). Schrank, Vorschläge und Studio
   arbeiten mit `useActiveGarments()`; nur Tagebuch, Detail und `/shelf` sehen Aussortiertes.
 - Wertschätzung (`src/domain/resale.ts`): Preis wird gerechnet (Neupreis × Zustand × Markenstufe), die KI liefert beim Erkennen
@@ -56,7 +65,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   (`src/domain/newPrice.ts`, `src/services/pricing`); Schlüssel = Marke + Art + Damen/Herren, auf dem Server für alle
   zwischengespeichert (`server/src/prices.ts`). Keine Abfrage beim Nutzer.
 - Gewohnheit (`src/domain/habit.ts`): Trage-Serie, Wochenübersicht, „Schrank in Zahlen“ und Nachtragen werden nur aus Trage-Log und
-  Bestand gerechnet (kein eigener Speicher). Anzeige über `HabitCard` auf „Heute“ und im Tagebuch.
+  Bestand gerechnet (kein eigener Speicher). Anzeige: Feld im Kopf von „Heute“ (`TodayHead`), Serie im Planer, Zahlen im Schrank → Check und `/numbers`.
 - Monatsrückblick (`src/domain/monthRecap.ts`, `src/components/recap/`, Route `/recap/JJJJ-MM`): nur aus Trage-Log und Bestand gerechnet;
   Stufen leer/dünn/voll, keine Geldbeträge im teilbaren Teil. Hinweis in der ersten Monatswoche (`recapSeen` im Schrank-Store).
 - Koffer packen (`src/domain/trip.ts`, `src/services/trip`, Store `src/store/trips.ts` = eigener Schlüssel `trips-v1`, Routen `/trip`):
@@ -75,9 +84,13 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   `trip_inbox` (Migration 0018, nur Ort + Daten, 30 Tage) → Karte auf `/trip` (`MailTripCards`).
 - Einstieg: Einwilligung → Willkommen mit Schranktyp (`EmptyWardrobe`) → kurze Tour über die fünf Reiter (`src/domain/tour.ts`, `src/components/tour/AppTour.tsx`
   im Reiter-Layout; einmal, `profile.tourSeen`, erneut über Profil → „Kurze Tour ansehen“). Hooks nie hinter einen frühen Rücksprung setzen.
-- „Heute“ zeigt neben dem Wetter höchstens eine Karte (Reise > Rückblick > Serie bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit sichtbar bleibt; solange der Hinweis auf den Wetter-Ort steht, wartet das Stil-Quiz.
+- „Heute“: Kopf-Karte `TodayHead` (Tag, Wetter bzw. „Ort festlegen“, Serie oder abends „Heute | Morgen“, Stylistin), Anlässe, dann höchstens eine Karte
+  (Reise > Rückblick > einmalige Angebote bzw. bei neuen Nutzerinnen Stil-Quiz), damit das erste Outfit ohne Scrollen sichtbar bleibt. Outfit-Karte: Collage in
+  voller Breite mit Knopf „Anprobieren“, solange es nichts Angezogenes gibt (`useTryOnIdle`), sonst geteilt; Prozent-Marke öffnet „Warum dieser Vorschlag?“. Unter dem Outfit
+  nur Heute tragen, Daumen, Merken und „Mehr Optionen“ (morgen, Studio, teilen, neue Vorschläge); unten rechts im Bild bleibt Platz für „Freunde fragen“.
 - Stil-Lernen (`StylePrefs`, `applyFeedback` in `outfitEngine.ts`): Signale = Daumen, Getragen (jeder Weg über `logWear`, mit Temperatur),
-  gespeicherte Outfits, „Weniger davon“ (`lessOf`), Stil-Quiz (`src/domain/styleProfile.ts`, ersetzt beim Wiederholen seine Startwerte).
+  gespeicherte Outfits, „Weniger davon“ (`lessOf`), Stil-Quiz (acht Bildpaare, `src/domain/styleQuiz.ts` → `readPicks`, Bilder `assets/quiz/` KI-erzeugt: Stilfragen mit gleichen Farben, Farbfragen mit gleichem Schnitt;
+  Startwerte `seedFromQuiz`, Wiederholen ersetzt sie).
   Gelernt: Teil, Farbpaar, Einzelfarbe, Stil-Tag, je Anlass Teil + Formalität, je Teil Wohlfühl-Temperatur; Halbwertszeit 120 Tage.
   Löschen eines Trage-Eintrags/Outfits nimmt das Gelernte zurück (`ref`). Stil-Wörter in `styleWords.ts` (= bevorzugte KI-Tags).
   Anzeige: „Warum dieser Vorschlag?“ in `SuggestionCard`, Seite „Mein Stil“ (`/style`), Quiz `/style-quiz`; Stil-Chat bekommt `styleProfileLines`.
@@ -256,7 +269,7 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Stand/von Hand: `/v1/admin/rollout`. `marketEnabledFor` ist dadurch async.
 - „Was dir fehlt“ (`src/domain/wardrobeGaps.ts`, `src/components/gaps/`, Route `/gap/<id>`): 13 Basics mit KI-Beispielbildern (`assets/gaps/`, immer mit
   „Beispielbild“), Outfits mit eigenen Teilen (`gapLooks`), Bild je Schranktyp (`gapImage`). „Habe ich schon“/„Kein Interesse“ = `profile.gapsHidden`, Merken = `profile.gapsSaved`.
-  `GapsSection` braucht keine Angaben und kann auf jede Seite umziehen.
+  Anzeige im Schrank → Check und auf `/gaps`.
 - Shop-Partner (Affiliate, aus): Regeln, Feed-Zuordnung und Prüfung `src/domain/partners.ts` (App, Server **und** Import), Server `server/src/partners.ts`
   (Migration 0023), täglicher Import `tools/partners/import.mjs` (Workflow „Partner-Feeds“, Secret `PARTNER_FEEDS`), App `src/services/partners`,
   `OfferList`. Schalter `PARTNERS_ENABLED`/`PARTNERS_TESTERS`, sonst automatisch ab 1.000 aktiven Konten und einem Partner mit Produkten. Regeln: Angebote

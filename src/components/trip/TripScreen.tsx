@@ -689,8 +689,8 @@ export function TripScreen({ id }: { id: string }) {
             />
             <Txt variant="caption" center testID="trip-adopt-hint">
               {trip.adoptedAt
-                ? t('Steht im Tagebuch und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.')
-                : t('Dann stehen sie im Tagebuch und morgens unter „Heute“.')}
+                ? t('Steht im Planer und morgens unter „Heute“. Änderungen hier übernimmt der Kalender automatisch.')
+                : t('Dann stehen sie im Planer und morgens unter „Heute“.')}
             </Txt>
           </View>
         )}

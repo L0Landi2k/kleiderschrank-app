@@ -79,10 +79,10 @@ function handleResponse(n: Lib, response: ResponseLike): void {
           openTab('/(tabs)/today', { day: 'tomorrow' });
           return;
         case 'diary':
-          router.navigate('/(tabs)/diary' as never);
+          openTab('/(tabs)/planner');
           return;
         case 'recap':
-          router.push((param ? `/recap/${param}` : '/(tabs)/diary') as never);
+          router.push((param ? `/recap/${param}` : '/(tabs)/planner') as never);
           return;
         case 'trip':
           router.push((param ? `/trip/${param}` : '/trip') as never);

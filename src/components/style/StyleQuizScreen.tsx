@@ -1,233 +1,251 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { OutfitCollage } from '@/components/outfit/OutfitCollage';
-import { Button, Chip, IconButton, RadioRow, Screen, Txt } from '@/components/ui';
+import { ToneIcon } from '@/components/tone';
+import { Button, Chip, IconButton, Screen, Txt } from '@/components/ui';
 import { COLOR_INFO } from '@/domain/catalog';
-import { forWardrobe } from '@/domain/gender';
-import { missingForOutfits, suggestOutfits } from '@/domain/outfitEngine';
+import { MAX_COLORS, MAX_WORDS, QUIZ_LOOKS, quizRounds, readPicks, type LookId, type QuizPick, type QuizSet } from '@/domain/styleQuiz';
 import { STYLE_WORDS } from '@/domain/styleWords';
-import { COLOR_NAMES, type ColorName, type Garment, type OutfitSuggestion, type StyleQuizAnswers } from '@/domain/types';
-import { t, tp } from '@/i18n';
-import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
-import { colors, MAX_CONTENT_WIDTH, radius, spacing } from '@/theme';
+import { COLOR_NAMES, type ColorName, type StyleQuizAnswers } from '@/domain/types';
+import { t } from '@/i18n';
+import { useWardrobe } from '@/store/wardrobe';
+import { colors, iconSize, MAX_CONTENT_WIDTH, opacity, radius, spacing, tones } from '@/theme';
 
-const MAX_WORDS = 3;
-const MAX_COLORS = 5;
-/** So viele eigene Outfits zum Bewerten (nur wenn der Schrank Outfits hergibt). */
-const RATE_COUNT = 6;
+import { QUIZ_IMAGE_ASPECT, quizImage } from './quizImages';
 
-type Step = 'likes' | 'dislikes' | 'colors' | 'avoid' | 'everyday' | 'rate' | 'done';
-const EVERYDAY: { id: NonNullable<StyleQuizAnswers['everyday']>; label: string; hint: string }[] = [
-  { id: 'casual', label: t('Lässig und bequem'), hint: t('Jeans, Sneaker, Strick') },
-  { id: 'mixed', label: t('Mal so, mal so'), hint: t('Je nach Tag und Laune') },
-  { id: 'smart', label: t('Gern etwas schicker'), hint: t('Blazer, Bluse, schöne Schuhe') },
-];
+/** So lange bleibt der Haken auf dem gewählten Bild stehen, bevor das nächste Paar kommt. */
+const NEXT_DELAY_MS = 260;
 
 const toggle = <T,>(list: T[], v: T, max: number): T[] =>
   list.includes(v) ? list.filter((x) => x !== v) : list.length >= max ? list : [...list, v];
 
+type Draft = Omit<StyleQuizAnswers, 'at'>;
+
 /**
- * Stil-Quiz (etwa eine Minute): Stil-Wörter, Farben, Alltag und, wenn der Schrank es hergibt, ein paar
- * eigene Outfits bewerten. Ergebnis sind Startwerte im Stilprofil, damit Vorschläge ab Tag 1 passen.
- * Alles auf dem Gerät, ohne KI.
+ * Stil-Quiz (etwa eine Minute): acht Bildpaare „Was würdest du eher anziehen?“, danach das Ergebnis zum Nachbessern.
+ * Ergebnis sind Startwerte im Stilprofil, damit Vorschläge ab Tag 1 passen. Alles auf dem Gerät, ohne KI.
  */
 export function StyleQuizScreen() {
   const router = useRouter();
   const previous = useWardrobe((s) => s.profile.styleQuiz);
   const wardrobeType = useWardrobe((s) => s.profile.wardrobeType);
   const applyStyleQuiz = useWardrobe((s) => s.applyStyleQuiz);
-  const recordFeedback = useWardrobe((s) => s.recordFeedback);
-  const garments = useActiveGarments();
 
-  const [step, setStep] = useState<Step>('likes');
-  const [likes, setLikes] = useState<string[]>(previous?.likes ?? []);
-  const [dislikes, setDislikes] = useState<string[]>(previous?.dislikes ?? []);
-  const [colorsLiked, setColorsLiked] = useState<ColorName[]>(previous?.colors ?? []);
-  const [avoid, setAvoid] = useState<ColorName[]>(previous?.avoidColors ?? []);
-  const [everyday, setEveryday] = useState<StyleQuizAnswers['everyday']>(previous?.everyday);
-  const [outfits, setOutfits] = useState<OutfitSuggestion[]>([]);
-  const [rated, setRated] = useState(0);
+  const rounds = quizRounds(wardrobeType);
+  const [index, setIndex] = useState(0);
+  const [picks, setPicks] = useState<(QuizPick | undefined)[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/today' as never));
-  const byId = new Map(garments.map((g) => [g.id, g]));
 
-  const finishAnswers = () => {
-    applyStyleQuiz({ likes, dislikes: dislikes.filter((d) => !likes.includes(d)), colors: colorsLiked, avoidColors: avoid.filter((c) => !colorsLiked.includes(c)), everyday });
-    // Eigene Outfits nur, wenn genug da ist (sonst wäre das Bewerten zäh oder leer).
-    const pool = forWardrobe(garments, wardrobeType).filter((g) => !g.storedAt);
-    const list = missingForOutfits(pool)
-      ? []
-      : suggestOutfits(pool, useWardrobe.getState().prefs, {
-          occasion: 'casual',
-          count: RATE_COUNT,
-          seed: Date.now() % 997,
-          bagMode: wardrobeType === 'men' ? 'optional' : 'preferred',
-        });
-    if (list.length >= 3) {
-      setOutfits(list);
-      setRated(0);
-      setStep('rate');
-    } else setStep('done');
+  const choose = (pick: QuizPick) => {
+    // Während der Haken steht, zählt kein zweites Tippen (sonst überspringt ein Doppeltipp ein Paar).
+    if (timer.current) return;
+    const next = rounds.map((_, i) => (i === index ? pick : picks[i]));
+    setPicks(next);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      if (index + 1 < rounds.length) {
+        setIndex(index + 1);
+        return;
+      }
+      const read = readPicks(rounds, next);
+      setDraft({ ...read, avoidColors: (previous?.avoidColors ?? []).filter((c) => !read.colors.includes(c)) });
+    }, NEXT_DELAY_MS);
   };
 
-  const rate = (s: OutfitSuggestion, good: boolean) => {
-    recordFeedback(good ? { garmentIds: s.garmentIds, verdict: 'like', occasion: s.occasion } : { garmentIds: s.garmentIds, verdict: 'dislike', reason: 'style', occasion: s.occasion });
-    if (rated + 1 >= outfits.length) setStep('done');
-    else setRated(rated + 1);
-  };
-
-  const order: Step[] = ['likes', 'dislikes', 'colors', 'avoid', 'everyday', 'rate'];
-  const progress = step === 'done' ? 1 : (order.indexOf(step) + (step === 'rate' ? rated / Math.max(1, outfits.length) : 0)) / order.length;
   const back = () => {
-    const i = order.indexOf(step);
-    if (i <= 0 || step === 'rate') close();
-    else setStep(order[i - 1]);
+    if (timer.current) return;
+    if (draft) setDraft(null);
+    else if (index > 0) setIndex(index - 1);
+    else close();
   };
 
-  let body;
-  let footer;
-  if (step === 'likes') {
-    body = (
-      <>
-        <Question title={t('Welche Wörter beschreiben deinen Stil?')} hint={t('Bis zu drei. Du kannst das jederzeit ändern.')} />
-        <WordChips words={STYLE_WORDS.map((w) => w.id)} selected={likes} onToggle={(id) => setLikes((l) => toggle(l, id, MAX_WORDS))} prefix="quiz-like" />
-      </>
-    );
-    footer = <Button testID="quiz-next" label={t('Weiter')} icon="arrow-forward" disabled={!likes.length} onPress={() => setStep('dislikes')} />;
-  } else if (step === 'dislikes') {
-    body = (
-      <>
-        <Question title={t('Und was bist du eher nicht?')} hint={t('Optional. Davon schlägt Tuckly dann weniger vor.')} />
-        <WordChips
-          words={STYLE_WORDS.map((w) => w.id).filter((id) => !likes.includes(id))}
-          selected={dislikes}
-          onToggle={(id) => setDislikes((l) => toggle(l, id, MAX_WORDS))}
-          prefix="quiz-dislike"
-        />
-      </>
-    );
-    footer = <Button testID="quiz-next" label={dislikes.length ? t('Weiter') : t('Überspringen')} icon="arrow-forward" variant={dislikes.length ? 'primary' : 'secondary'} onPress={() => setStep('colors')} />;
-  } else if (step === 'colors') {
-    body = (
-      <>
-        <Question title={t('Deine Lieblingsfarben')} hint={t('Bis zu fünf Farben, die du gern trägst.')} />
-        <ColorGrid selected={colorsLiked} onToggle={(c) => setColorsLiked((l) => toggle(l, c, MAX_COLORS))} prefix="quiz-color" />
-      </>
-    );
-    footer = <Button testID="quiz-next" label={t('Weiter')} icon="arrow-forward" disabled={!colorsLiked.length} onPress={() => setStep('avoid')} />;
-  } else if (step === 'avoid') {
-    body = (
-      <>
-        <Question title={t('Farben, die du nie trägst')} hint={t('Optional.')} />
-        <ColorGrid
-          selected={avoid}
-          exclude={colorsLiked}
-          onToggle={(c) => setAvoid((l) => toggle(l, c, MAX_COLORS))}
-          prefix="quiz-avoid"
-        />
-      </>
-    );
-    footer = <Button testID="quiz-next" label={avoid.length ? t('Weiter') : t('Überspringen')} icon="arrow-forward" variant={avoid.length ? 'primary' : 'secondary'} onPress={() => setStep('everyday')} />;
-  } else if (step === 'everyday') {
-    body = (
-      <>
-        <Question title={t('Im Alltag ziehst du dich an …')} />
-        <View>
-          {EVERYDAY.map((e) => (
-            <RadioRow key={e.id} testID={`quiz-everyday-${e.id}`} label={e.label} hint={e.hint} selected={everyday === e.id} onPress={() => setEveryday(e.id)} />
-          ))}
-        </View>
-      </>
-    );
-    footer = <Button testID="quiz-next" label={t('Weiter')} icon="arrow-forward" disabled={!everyday} onPress={finishAnswers} />;
-  } else if (step === 'rate') {
-    const s = outfits[rated];
-    const items = s.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g);
-    body = (
-      <>
-        <Question
-          title={t('Wie gefällt dir das?')}
-          hint={tp(outfits.length, 'Ein Outfit aus deinem Schrank.', '{count} Outfits aus deinem Schrank, {done} bewertet.', { done: rated })}
-        />
-        <OutfitCollage garments={items} aspect={1} style={styles.collage} testID="quiz-outfit" />
-      </>
-    );
-    footer = (
-      <View style={styles.rateRow}>
-        <Button testID="quiz-rate-no" label={t('Eher nicht')} icon="thumbs-down-outline" variant="secondary" onPress={() => rate(s, false)} style={{ flex: 1 }} />
-        <Button testID="quiz-rate-yes" label={t('Gefällt mir')} icon="thumbs-up-outline" onPress={() => rate(s, true)} style={{ flex: 1 }} />
-      </View>
-    );
-  } else {
-    body = (
-      <View style={styles.done} testID="quiz-done">
-        <View style={styles.doneIcon}>
-          <Ionicons name="sparkles" size={28} color={colors.highlight} />
-        </View>
-        <Txt variant="headline" center>
-          {t('Danke, das hilft!')}
-        </Txt>
-        <Txt variant="body" muted center>
-          {t('Deine Vorschläge richten sich ab sofort danach. Mit jedem getragenen Outfit lernt Tuckly weiter.')}
-        </Txt>
-      </View>
-    );
-    footer = (
-      <View style={{ gap: spacing.sm }}>
-        <Button testID="quiz-to-today" label={t('Zu meinen Vorschlägen')} icon="arrow-forward" onPress={() => router.replace('/(tabs)/today' as never)} />
-        <Button testID="quiz-to-style" label={t('Mein Stilprofil ansehen')} variant="secondary" onPress={() => router.replace('/style' as never)} />
-      </View>
-    );
-  }
+  const save = () => {
+    if (!draft) return;
+    applyStyleQuiz(draft);
+    router.replace('/(tabs)/today' as never);
+  };
+
+  const { set, pair } = rounds[index];
+  const progress = draft ? 1 : index / rounds.length;
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.topBar}>
-        {step === 'done' ? (
-          <View style={styles.iconBtn} />
-        ) : (
-          <IconButton testID="quiz-back" icon="chevron-back" size={26} label={t('Zurück')} onPress={back} style={styles.iconBtn} />
-        )}
+        <IconButton testID="quiz-back" icon="chevron-back" size={26} label={t('Zurück')} onPress={back} style={styles.iconBtn} />
         <Txt variant="label" style={styles.title} numberOfLines={1}>
-          {t('Stil-Quiz')}
+          {draft ? t('Stil-Quiz') : `${index + 1} / ${rounds.length}`}
         </Txt>
         <IconButton testID="quiz-close" icon="close" size={24} label={t('Schließen')} onPress={close} style={styles.iconBtn} />
       </View>
       <View style={styles.progressTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
         <View style={[styles.progressFill, { width: `${Math.max(4, Math.round(progress * 100))}%` }]} />
       </View>
-      <ScrollView contentContainerStyle={styles.content} testID="quiz-scroll">
-        {body}
+      <ScrollView key={draft ? 'result' : 'pairs'} contentContainerStyle={[styles.content, !draft && styles.center]} testID="quiz-scroll">
+        {draft ? (
+          <Result draft={draft} onChange={setDraft} />
+        ) : (
+          <>
+            <Question title={t('Was würdest du eher anziehen?')} hint={t('Tippe auf den Look, der sich nach dir anfühlt.')} />
+            <View style={styles.pair}>
+              {pair.map((id) => (
+                <LookCard key={`${index}-${id}`} set={set} id={id} selected={picks[index] === id} onPress={() => choose(id)} />
+              ))}
+            </View>
+          </>
+        )}
       </ScrollView>
-      <View style={styles.footer}>{footer}</View>
+      <View style={styles.footer}>
+        {draft ? (
+          <Button testID="quiz-save" label={t('Passt, zu meinen Vorschlägen')} disabled={!draft.likes.length && !draft.colors.length} onPress={save} />
+        ) : (
+          <>
+            <Button testID="quiz-none" label={t('Beides nicht')} variant="secondary" onPress={() => choose('none')} />
+            <Txt variant="caption" muted center style={styles.footerNote}>
+              {t('Beispielbilder, mit KI erstellt')}
+            </Txt>
+          </>
+        )}
+      </View>
     </Screen>
   );
 }
 
-function Question({ title, hint }: { title: string; hint?: string }) {
+function LookCard({ set, id, selected, onPress }: { set: QuizSet; id: LookId; selected: boolean; onPress: () => void }) {
+  const { label } = QUIZ_LOOKS[id];
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Txt variant="headline">{title}</Txt>
-      {hint ? (
-        <Txt variant="small" muted>
-          {hint}
-        </Txt>
-      ) : null}
+    <Pressable
+      testID={`quiz-look-${id}`}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.look, pressed && { opacity: opacity.pressed }]}>
+      <View style={[styles.lookFrame, selected && styles.lookOn]}>
+        <Image source={quizImage(set, id)} style={styles.lookImage} contentFit="cover" transition={120} />
+        {selected ? (
+          <View style={styles.lookCheck}>
+            <Ionicons name="checkmark" size={iconSize.sm} color={colors.onAccent} />
+          </View>
+        ) : null}
+      </View>
+      <Txt variant="label" center numberOfLines={2}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/** Ergebnis zum Nachbessern: Stil-Wörter offen, Farben erst nach Antippen. */
+function Result({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => void }) {
+  return (
+    <View style={styles.result} testID="quiz-result">
+      <View style={styles.resultHead}>
+        <ToneIcon tone="style" icon="sparkles" />
+        <Question title={t('Das ist dein Stil')} hint={t('Stimmt etwas nicht? Tippe es an und ändere es.')} />
+      </View>
+      <View style={styles.section}>
+        <Txt variant="label">{t('Bis zu drei Wörter')}</Txt>
+        <View style={styles.chips}>
+          {STYLE_WORDS.map((w) => {
+            const on = draft.likes.includes(w.id);
+            return (
+              <Chip
+                key={w.id}
+                testID={`quiz-like-${w.id}`}
+                label={w.label}
+                icon={on ? 'checkmark' : undefined}
+                selected={on}
+                onPress={() => {
+                  const likes = toggle(draft.likes, w.id, MAX_WORDS);
+                  onChange({ ...draft, likes, dislikes: draft.dislikes.filter((d) => !likes.includes(d)) });
+                }}
+              />
+            );
+          })}
+        </View>
+      </View>
+      <ColorSection
+        testID="quiz-colors"
+        title={t('Deine Lieblingsfarben')}
+        selected={draft.colors}
+        prefix="quiz-color"
+        onToggle={(c) => {
+          const list = toggle(draft.colors, c, MAX_COLORS);
+          onChange({ ...draft, colors: list, avoidColors: draft.avoidColors.filter((a) => !list.includes(a)) });
+        }}
+      />
+      <ColorSection
+        testID="quiz-avoid"
+        title={t('Farben, die du nie trägst')}
+        selected={draft.avoidColors}
+        exclude={draft.colors}
+        prefix="quiz-avoid"
+        onToggle={(c) => onChange({ ...draft, avoidColors: toggle(draft.avoidColors, c, MAX_COLORS) })}
+      />
     </View>
   );
 }
 
-function WordChips({ words, selected, onToggle, prefix }: { words: string[]; selected: string[]; onToggle: (id: string) => void; prefix: string }) {
+/** Eine Zeile mit den gewählten Farben, die sich zur Farbauswahl öffnet. */
+function ColorSection({
+  title,
+  selected,
+  exclude,
+  onToggle,
+  prefix,
+  testID,
+}: {
+  title: string;
+  selected: ColorName[];
+  exclude?: ColorName[];
+  onToggle: (c: ColorName) => void;
+  prefix: string;
+  testID: string;
+}) {
+  const [open, setOpen] = useState(false);
   return (
-    <View style={styles.chips}>
-      {words.map((id) => {
-        const w = STYLE_WORDS.find((x) => x.id === id)!;
-        const on = selected.includes(id);
-        return <Chip key={id} testID={`${prefix}-${id}`} label={w.label} icon={on ? 'checkmark' : undefined} selected={on} onPress={() => onToggle(id)} />;
-      })}
+    <View style={styles.colorSection}>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}: ${selected.map((c) => COLOR_INFO[c].label).join(', ') || t('keine')}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => [styles.colorRow, pressed && { opacity: opacity.pressed }]}>
+        <Txt variant="label" style={styles.colorTitle}>
+          {title}
+        </Txt>
+        <View style={styles.dots}>
+          {selected.map((c, i) => (
+            <View key={c} style={[styles.dot, i > 0 && styles.dotNext, { backgroundColor: COLOR_INFO[c].hex }]} />
+          ))}
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={iconSize.sm} color={colors.textMuted} />
+      </Pressable>
+      {open ? <ColorGrid selected={selected} exclude={exclude} onToggle={onToggle} prefix={prefix} /> : null}
+    </View>
+  );
+}
+
+function Question({ title, hint }: { title: string; hint: string }) {
+  return (
+    <View style={styles.question}>
+      <Txt variant="headline">{title}</Txt>
+      <Txt variant="small" muted>
+        {hint}
+      </Txt>
     </View>
   );
 }
@@ -286,12 +304,11 @@ const styles = StyleSheet.create({
   title: { flex: 1, textAlign: 'center' },
   iconBtn: { width: 44, height: 44 },
   progressTrack: { height: 3, marginHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: colors.highlight },
+  progressFill: { height: '100%', backgroundColor: tones.style.mid },
   content: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xl,
-    gap: spacing.xl,
+    paddingVertical: spacing.xl,
+    gap: spacing.lg,
     width: '100%',
     maxWidth: MAX_CONTENT_WIDTH,
     alignSelf: 'center',
@@ -309,9 +326,33 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   swatchOn: { borderWidth: 2, borderColor: colors.text },
-  collage: { width: '100%', borderRadius: radius.md, backgroundColor: colors.tile },
-  rateRow: { flexDirection: 'row', gap: spacing.sm },
   footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
-  done: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.xxl },
-  doneIcon: { width: 64, height: 64, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.highlightBg },
+  question: { flexShrink: 1, gap: spacing.xs },
+  center: { flexGrow: 1, justifyContent: 'center' },
+  pair: { flexDirection: 'row', gap: spacing.sm },
+  look: { flex: 1, gap: spacing.sm },
+  lookFrame: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.tile },
+  lookOn: { borderColor: colors.text },
+  footerNote: { marginTop: spacing.sm },
+  lookImage: { width: '100%', aspectRatio: QUIZ_IMAGE_ASPECT },
+  lookCheck: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.text,
+  },
+  result: { gap: spacing.xl },
+  resultHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  section: { gap: spacing.md },
+  colorSection: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  colorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  colorTitle: { flex: 1 },
+  dots: { flexDirection: 'row' },
+  dot: { width: 26, height: 26, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.surface },
+  dotNext: { marginLeft: -spacing.sm },
 });

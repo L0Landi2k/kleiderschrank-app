@@ -37,7 +37,7 @@ export function PollListScreen() {
 
   return (
     <Screen>
-      <TopBar title={t('Abstimmungen')} testID="polls" fallback="/diary" />
+      <TopBar title={t('Abstimmungen')} testID="polls" fallback="/?view=outfits" />
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />} testID="polls-scroll">
         {error ? <Notice tone="error" icon="alert-circle-outline" text={error} style={styles.flush} /> : null}
         {polls && polls.length === 0 ? (

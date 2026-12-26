@@ -37,6 +37,7 @@ module.exports = function seed(s) {
   const brands = {'Cremefarbene Tweed':'Zara','Schwarzer Rollkragen':'COS','Beige Baumwollhose':'Massimo Dutti','Cognacfarbene':'Coccinelle','Navy Strickblazer':'Zara','Blaue Skinny':"Levi's",'Camel Nubuk':'Gant','Olivgrüne Bomberjacke':'Arket','Weißes Basic':'COS','Schwarze Leder-Keil':'Tamaris','Magenta Etuikleid':'Hugo Boss'};
   for (const [n, b] of Object.entries(brands)) { const g = by(n); if (g) g.brand = b; }
   s.profile.styleQuizDismissed = true;
+  s.profile.navHintSeen = true;
   s.recapSeen = s.recapSeen || undefined;
   return s;
 };

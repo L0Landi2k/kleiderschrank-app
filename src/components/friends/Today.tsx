@@ -6,7 +6,7 @@ import { Txt } from '@/components/ui';
 import { todayHint, type TodayHint } from '@/domain/friends';
 import { t, tp } from '@/i18n';
 import { useFriends } from '@/services/friends';
-import { colors, opacity, radius, shadow, sizes, spacing, tones } from '@/theme';
+import { colors, iconSize, opacity, radius, shadow, sizes, spacing, tones } from '@/theme';
 
 import { Person, quoted } from './shared';
 
@@ -19,13 +19,32 @@ export function useFriendsHint(): TodayHint {
   return o.enabled ? todayHint(o) : null;
 }
 
-export function FriendsTeaser({ hint, style }: { hint: NonNullable<TodayHint>; style?: StyleProp<ViewStyle> }) {
-  const ask = hint.kind === 'request' ? null : hint.ask;
-  const title =
-    hint.kind === 'question' ? t('{name} fragt dich', { name: hint.ask.from.name }) : hint.kind === 'answers' ? tp(hint.count, 'Eine neue Antwort', '{count} neue Antworten') : t('{name} möchte sich verbinden', { name: hint.name });
-  const text = ask ? quoted(ask.question) : t('Annehmen oder ablehnen');
-  // Mehrere offene Fragen: zur Liste, sonst gleich ins Outfit.
-  const open = () => router.push((hint.kind === 'request' ? '/friends?tab=people' : hint.kind === 'question' && hint.more ? '/friends' : `/friends/ask/${ask!.id}`) as never);
+type Hint = NonNullable<TodayHint>;
+
+const hintTitle = (hint: Hint): string =>
+  hint.kind === 'question' ? t('{name} fragt dich', { name: hint.ask.from.name }) : hint.kind === 'answers' ? tp(hint.count, 'Eine neue Antwort', '{count} neue Antworten') : t('{name} möchte sich verbinden', { name: hint.name });
+const hintText = (hint: Hint): string => (hint.kind === 'request' ? t('Annehmen oder ablehnen') : quoted(hint.ask.question));
+/** Mehrere offene Fragen: zur Liste, sonst gleich ins Outfit. */
+const openHint = (hint: Hint) => router.push((hint.kind === 'request' ? '/friends?tab=people' : hint.kind === 'question' && hint.more ? '/friends' : `/friends/ask/${hint.ask.id}`) as never);
+
+/** Tagsüber: derselbe Hinweis als Feld im Kopf von „Heute“, anstelle der Serie. */
+export function FriendsField({ hint }: { hint: Hint }) {
+  const title = hintTitle(hint);
+  return (
+    <Pressable testID="friends-field" accessibilityRole="button" accessibilityLabel={`${title}. ${hintText(hint)}`} onPress={() => openHint(hint)} style={({ pressed }) => [styles.field, pressed && { opacity: opacity.pressed }]}>
+      <Ionicons name={hint.kind === 'request' ? 'person-add' : 'heart'} size={iconSize.sm} color={colors.love} />
+      <Txt variant="button" numberOfLines={1} style={styles.askText}>
+        {title}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/** Abends steht im Kopf „Heute | Morgen“: dann als Karte über dem Outfit. */
+export function FriendsTeaser({ hint, style }: { hint: Hint; style?: StyleProp<ViewStyle> }) {
+  const title = hintTitle(hint);
+  const text = hintText(hint);
+  const open = () => openHint(hint);
   return (
     <Pressable testID="friends-teaser" accessibilityRole="button" accessibilityLabel={`${title}. ${text}`} onPress={open} style={({ pressed }) => [styles.row, pressed && { opacity: opacity.pressed }, style]}>
       {hint.kind === 'answers' ? (
@@ -53,14 +72,18 @@ export function AskFriendsButton({ onPress, testID, style }: { onPress: () => vo
   return (
     <Pressable testID={testID} accessibilityRole="button" onPress={onPress} hitSlop={4} style={({ pressed }) => [styles.ask, pressed && { backgroundColor: colors.surface }, style]}>
       <Ionicons name="paper-plane-outline" size={18} color={colors.love} />
-      <Txt variant="button">{t('Freunde fragen')}</Txt>
+      <Txt variant="button" numberOfLines={1} style={styles.askText}>
+        {t('Freunde fragen')}
+      </Txt>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  field: { flex: 1, minHeight: sizes.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.bg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: sizes.listRowTall, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: tones.today.bg },
   person: { backgroundColor: colors.bg },
   heart: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.loveBg, alignItems: 'center', justifyContent: 'center' },
-  ask: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: colors.bg, ...shadow.md },
+  ask: { position: 'absolute', right: spacing.md, bottom: spacing.md, maxWidth: '48%', minHeight: sizes.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.bg, ...shadow.md },
+  askText: { flexShrink: 1 },
 });

@@ -73,7 +73,7 @@ export function SummaryCard({ showValue = true, hideWhenEmpty, title = t('Dein S
         </View>
       ) : (
         <Txt variant="small" muted>
-          {t('Trag im Tagebuch ein, was du anhast. So siehst du hier bald, was du wie oft trägst.')}
+          {t('Trag im Planer ein, was du anhast. So siehst du hier bald, was du wie oft trägst.')}
         </Txt>
       )}
     </Card>

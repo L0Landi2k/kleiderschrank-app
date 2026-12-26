@@ -7,7 +7,7 @@ import { t } from '@/i18n';
 import { spacing } from '@/theme';
 
 /** Kopfzeile der Reise-Screens: Zurück links, Titel in Versalien mittig, optional Aktion rechts. */
-export function TripTopBar({ title, right, fallback = '/(tabs)/diary', icon = 'chevron-back' }: { title: string; right?: ReactNode; fallback?: string; icon?: 'chevron-back' | 'close' }) {
+export function TripTopBar({ title, right, fallback = '/(tabs)/planner', icon = 'chevron-back' }: { title: string; right?: ReactNode; fallback?: string; icon?: 'chevron-back' | 'close' }) {
   const back = () => (router.canGoBack() ? router.back() : router.replace(fallback as never));
   return (
     <View style={styles.topBar}>
