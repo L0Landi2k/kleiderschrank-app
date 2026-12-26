@@ -98,7 +98,7 @@ export default function TodayScreen() {
   const tomorrow = addDays(today, 1);
 
   // Abends (ab 17 Uhr) oder aus der Abend-Erinnerung: Umschalter „Heute | Morgen“ zum Planen des nächsten Tages.
-  const params = useLocalSearchParams<{ anchor?: string; day?: string }>();
+  const params = useLocalSearchParams<{ anchor?: string; day?: string; occasion?: string }>();
   const [view, setView] = useState<DayView>(() => (params.day === 'tomorrow' ? 'tomorrow' : 'today'));
   useEffect(() => {
     if (params.day === 'tomorrow') setView('tomorrow');
@@ -142,6 +142,15 @@ export default function TodayScreen() {
 
   const [occasion, setOccasion] = useState<OccasionId>(() => defaultOccasion(now));
   const rule = resolveOccasion(occasion, customOccasions);
+  // Gerade angelegter eigener Anlass: gleich auswählen, die Vorschläge dazu stehen schon da.
+  const chipsRef = useRef<ScrollViewInstance>(null);
+  const newOccasion = params.occasion;
+  useEffect(() => {
+    if (!newOccasion || !customOccasions.some((c) => c.id === newOccasion)) return;
+    setOccasion(newOccasion as OccasionId);
+    chipsRef.current?.scrollTo({ x: 0, animated: false });
+    router.setParams({ occasion: undefined });
+  }, [newOccasion, customOccasions, router]);
 
   // „Outfit mit diesem Teil“: aus dem Teil-Detail, der Ladenhüter-Liste oder einer Benachrichtigung.
   const anchor = typeof params.anchor === 'string' ? garments.find((g) => g.id === params.anchor) : undefined;
@@ -281,6 +290,7 @@ export default function TodayScreen() {
 
   const occasionChips = (
     <ScrollView
+      ref={chipsRef}
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.chips}
@@ -299,7 +309,7 @@ export default function TodayScreen() {
         testID="occasion-add"
         label={t('Eigener Anlass')}
         icon="add"
-        onPress={() => router.push('/occasion/new' as never)}
+        onPress={() => router.push('/occasion/new?from=today' as never)}
       />
     </ScrollView>
   );

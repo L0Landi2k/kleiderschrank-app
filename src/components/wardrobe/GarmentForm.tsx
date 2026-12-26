@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Chip, Txt } from '@/components/ui';
 import { BAG_SIZE_HINT, BAG_SIZE_LABEL, CATEGORY_LABEL, FIT_LABEL, GENDER_LABEL, PATTERN_LABEL, SEASON_LABEL } from '@/domain/catalog';
 import { bagSizeOf } from '@/domain/outfitEngine';
+import { quantityOf } from '@/domain/quantity';
 import { CONDITION_LABEL, conditionOf } from '@/domain/resale';
 import { garmentGender } from '@/domain/gender';
 import { BAG_SIZES, CATEGORIES, CONDITIONS, FITS, GARMENT_GENDERS, PATTERNS, SEASONS } from '@/domain/types';
@@ -214,7 +215,7 @@ export function GarmentForm({ value, onChange, garmentId }: { value: GarmentFiel
         />
       </Field>
 
-      <Field label={t('Kaufpreis')} hint={t('optional, macht die Wertschätzung genauer')}>
+      <Field label={t('Kaufpreis')} hint={quantityOf(value) > 1 ? t('optional, je Stück') : t('optional, macht die Wertschätzung genauer')}>
         <TextField
           testID="field-price"
           accessibilityLabel={t('Kaufpreis in Euro')}

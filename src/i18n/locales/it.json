@@ -73,10 +73,6 @@
     "one": "Aggiungi 1 capo all'armadio",
     "other": "Aggiungi {count} capi all'armadio"
   },
-  "1 Teil passt ‖ {count} Teile passen": {
-    "one": "1 capo adatto",
-    "other": "{count} capi adatti"
-  },
   "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
     "one": "Eliminare 1 capo?",
     "other": "Eliminare {count} capi?"
@@ -2582,7 +2578,6 @@
   "z. B. Beige Trenchcoat": "es. Trench beige",
   "z. B. Blazer, Jeans, Sneaker": "es. blazer, jeans, sneaker",
   "z. B. Brunch mit der Familie": "ad es. Brunch in famiglia",
-  "z. B. Locker, aber gepflegt": "ad es. Rilassato ma curato",
   "z. B. M oder 38": "es. M o 38",
   "z. B. M, 38, W32/L32": "es. M, 44, W32/L32",
   "z. B. Zara": "es. Zara",
@@ -2694,7 +2689,6 @@
   },
   "{done} von {total}": "{done} di {total}",
   "{done} von {total} gepackt": "{done} di {total} in valigia",
-  "{excludedCount} ausgeschlossen": "{excludedCount} esclusi",
   "{formality} von 5 · {label}": "{formality} su 5 · {label}",
   "{from} bis {to}": "da {from} a {to}",
   "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3447,5 +3441,38 @@
   "Kein Interesse": "Non mi interessa",
   "Schwarze Boots": "Stivali neri",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Ottimo. Con una foto nell'armadio, Tuckly lo inserirà nei tuoi outfit.",
-  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Cosa ti manca e l'ordine delle offerte non dipendono dalla commissione. I prezzi nel negozio potrebbero essere cambiati."
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "Cosa ti manca e l'ordine delle offerte non dipendono dalla commissione. I prezzi nel negozio potrebbero essere cambiati.",
+  "gedeckte Farben": "colori sobri",
+  "Was hast du vor?": "Che programmi hai?",
+  "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "es. festa in giardino dai suoceri, curato ma non rigido",
+  "Neu vorschlagen": "Proponi di nuovo",
+  "Outfits zeigen": "Mostra outfit",
+  "So würde ich dich anziehen": "Ecco come ti vestirei",
+  "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "Non conosco ancora questa occasione, quindi parto da un look di tutti i giorni. Regolalo con «Più elegante» e «Più informale».",
+  "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "Nel tuo armadio c'è ancora poco di adatto. Questo è ciò che si avvicina di più.",
+  "Lockerer": "Più informale",
+  "Schicker": "Più elegante",
+  "Feineinstellung": "Regolazione fine",
+  "Gedeckte Farben": "Colori sobri",
+  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Solo nero, grigio, blu navy e bianco, niente di vivace",
+  "Eigenen Anlass verstehen": "Capire la tua occasione",
+  "Ruhig & schlicht": "Semplice e sobrio",
+  "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Qui si usano scarpe scure, ma nel tuo armadio non ce ne sono ancora di adatte.",
+  "Wie oft brauchst du das?": "Quanto spesso ti serve?",
+  "Nur dieses Mal": "Solo questa volta",
+  "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Scompare dopo averlo indossato, al massimo dopo {days} giorni.",
+  "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+    "one": "1 capo possibile",
+    "other": "{count} capi possibili"
+  },
+  "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "Tutti e {count} in lavatrice. Il primo torna da {date}.",
+  "Alle in die Wäsche": "Metti tutti in lavatrice",
+  "{count} von {total} in der Wäsche": "{count} di {total} in lavatrice",
+  "Pausiert erst, wenn alle in der Wäsche sind": "In pausa solo quando sono tutti in lavatrice",
+  "optional, je Stück": "facoltativo, al pezzo",
+  "{count} Stück einpacken": "mettine in valigia {count}",
+  "Hast du mehrere?": "Ne hai di più?",
+  "Wie viele hast du davon?": "Quanti ne hai?",
+  "Alle wieder sauber": "Tutti puliti",
+  "Geschätzter Wert je Stück": "Valore stimato al pezzo"
 }

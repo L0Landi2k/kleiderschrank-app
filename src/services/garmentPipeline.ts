@@ -74,6 +74,7 @@ export type GarmentFields = Pick<
   | 'brandTier'
   | 'estNewPrice'
   | 'price'
+  | 'quantity'
   | 'notes'
 >;
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { DEMO_ITEMS } from '@/services/demo/demoData';
 
-import { laundryOn, laundryState, packablePool, wearsPerWash, wornOrPlanned } from '../laundry';
+import { copiesInWash, copiesToPack, laundryOn, laundryState, packablePool, wearsPerWash, wornOrPlanned } from '../laundry';
 import { suggestOutfits } from '../outfitEngine';
 import { addDays } from '../rotation';
 import { EMPTY_PREFS, type Category, type Garment } from '../types';
@@ -81,6 +81,44 @@ describe('Wäsche', () => {
     expect(laundryState(coat, [], MON)).toEqual({ since: MON, backOn: '2026-12-20', marked: true, wears: 0 });
     expect(laundryState(coat, [], '2026-12-20')).toBeNull();
     expect(laundryState(coat, [TUE], '2026-12-16')).toBeNull();
+  });
+
+  it('nach „In die Wäsche“ zählt ein Strickteil von vorn', () => {
+    const knit = g('tops', 'Strickpullover', { laundryAt: '2026-12-06' });
+    expect(laundryState(knit, ['2026-12-04', '2026-12-05', MON], TUE)).toBeNull();
+  });
+
+  it('drei gleiche Hemden: Pause erst, wenn alle getragen sind, und nur bis das erste zurück ist', () => {
+    const shirts = g('tops', 'Weißes Hemd', { quantity: 3 });
+    const days = ['2026-12-12', '2026-12-13', MON];
+    expect(laundryState(shirts, days.slice(0, 2), MON)).toBeNull();
+    expect(copiesInWash(shirts, days.slice(0, 2), MON)).toBe(2);
+    expect(laundryState(shirts, days, TUE)).toEqual({ since: '2026-12-12', backOn: '2026-12-18', marked: false, wears: 1 });
+    expect(laundryState(shirts, days, '2026-12-18')).toBeNull();
+    expect(copiesInWash(shirts, days, '2026-12-18')).toBe(2);
+    // Trotzdem wieder an: Das älteste war schon sauber.
+    expect(laundryState(shirts, [...days, TUE], '2026-12-16')?.since).toBe('2026-12-13');
+    // Meldungen gelten für alle Exemplare.
+    expect(laundryState({ ...shirts, cleanAt: MON }, days, TUE)).toBeNull();
+    expect(copiesInWash({ ...shirts, laundryAt: MON }, [], TUE)).toBe(3);
+  });
+
+  it('drei gleiche Hemden: am nächsten Tag wieder im Vorschlag', () => {
+    const shirts = g('tops', 'Weißes Hemd', { quantity: 3, lastWornAt: MON });
+    const pool = [shirts, g('tops', 'Bluse'), g('bottoms', 'Stoffhose'), g('bottoms', 'Chino'), g('shoes', 'Loafer')];
+    const off = new Set(laundryOn(pool, [], TUE).keys());
+    expect(off.size).toBe(0);
+    const list = suggestOutfits(pool, EMPTY_PREFS, { occasion: 'business', today: TUE, unavailableIds: off });
+    expect(list.some((s) => s.garmentIds.includes(shirts.id))).toBe(true);
+  });
+
+  it('Koffer: so viele Exemplare, wie die Reise braucht', () => {
+    expect(copiesToPack(g('tops', 'Hemd', { quantity: 3 }), 2)).toBe(2);
+    expect(copiesToPack(g('tops', 'Hemd', { quantity: 2 }), 4)).toBe(2);
+    expect(copiesToPack(g('tops', 'Hemd'), 4)).toBe(1);
+    expect(copiesToPack(g('bottoms', 'Jeans', { quantity: 2 }), 5)).toBe(1);
+    expect(copiesToPack(g('outerwear', 'Sakko', { quantity: 2 }), 5)).toBe(1);
+    expect(copiesToPack(g('tops', 'Hemd', { quantity: 3 }), 0)).toBe(1);
   });
 
   it('Geplantes zählt für die Tage danach, außer es wurde etwas anderes getragen', () => {

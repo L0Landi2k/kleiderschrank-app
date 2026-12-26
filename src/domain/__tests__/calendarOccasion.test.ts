@@ -47,6 +47,48 @@ describe('occasionForEvent', () => {
     expect(at('')).toBeNull();
   });
 
+  test('alltägliche Termine', () => {
+    expect(at('Weihnachtsfeier Firma')).toBe('evening');
+    expect(at('Beerdigung Onkel Karl')).toBe('business');
+    expect(at('Standesamt Anna')).toBe('festive');
+    expect(at('Kommunion Leon')).toBe('festive');
+    expect(at('Geschäftsessen Kunde Weber')).toBe('business');
+    expect(at('Mitarbeitergespräch')).toBe('business_casual');
+    expect(at('Hochzeitstag')).toBe('date');
+    expect(at('Kindergeburtstag Mia')).toBe('casual');
+    expect(at('Kino mit Sarah')).toBe('casual');
+    expect(at('Tennis mit Paul')).toBe('sporty');
+    expect(at('Wandern Tegernsee')).toBe('sporty');
+    expect(at('Excel Training online')).toBe('business_casual');
+  });
+
+  test('Erledigungen rund um einen Anlass zählen nicht', () => {
+    for (const title of ['Laufzeit Handyvertrag endet', 'Galaxy S30 abholen', 'Hochzeitsgeschenk kaufen', 'Partyservice anrufen', 'Sportschuhe zurückschicken', 'Konzertkarten kaufen', 'Theaterkarten Vorverkauf', 'Büromaterial bestellen', 'Due date Steuererklärung', 'Home Office', 'Messer schleifen'])
+      expect([title, at(title)]).toEqual([title, null]);
+  });
+
+  test('Essen und Geburtstage: abends Ausgehen, tagsüber Casual, ganztägig nur ein Merker', () => {
+    const when = (title: string, from: string, allDay = false) => occasionForEvent(ev(title, from, '2026-12-13T23:30', { allDay }))?.occasion ?? null;
+    expect(when('Essen mit Mama', '2026-12-13T12:30')).toBe('casual');
+    expect(when('Essen mit Mama', '2026-12-13T19:00')).toBe('evening');
+    expect(when('Geburtstag Lisa', '2026-12-13T19:00')).toBe('evening');
+    expect(when('Geburtstag Lisa', '2026-12-13T00:00', true)).toBeNull();
+  });
+
+  test('zeigt unbekannte Wörter so, wie sie im Termin stehen', () => {
+    expect(occasionForEvent(ev('Firma: Weihnachtsfeier, 18 Uhr', '2026-12-13T18:00', '2026-12-13T23:00'))?.keyword).toBe('Weihnachtsfeier');
+  });
+
+  test('eigene Anlässe: das prägende Wort genügt, allgemeine Wörter nicht', () => {
+    const own = (label: string, title: string) => occasionForEvent(ev(title, '2026-12-13T10:00', '2026-12-13T12:00'), [{ ...brunch, id: 'custom_x', label }])?.occasion === 'custom_x';
+    expect(own('Brunch mit der Familie', 'Brunch mit Anna')).toBe(true);
+    expect(own('Brunch mit der Familie', 'Sonntagsbrunch')).toBe(true);
+    expect(own('Elternabend Schule', 'Elternabend 3b')).toBe(true);
+    expect(own('Brunch mit der Familie', 'Familie Müller anrufen')).toBe(false);
+    expect(own('Essen mit Kunden', 'Essen mit Mama')).toBe(false);
+    expect(own('Essen mit Kunden', 'Essen mit Kunden aus Köln')).toBe(true);
+  });
+
   test('liefert das Anzeigewort', () => {
     expect(occasionForEvent(ev('Hochzeitsfeier Anna', '2026-12-12T14:00', '2026-12-12T23:00'))).toEqual({ occasion: 'festive', keyword: 'Hochzeit' });
   });
@@ -100,9 +142,24 @@ describe('pickDayOccasion', () => {
   });
 
   test('gelöschter eigener Anlass: Termin fällt auf eingebaute Begriffe zurück', () => {
-    // Ohne „Brunch“ in der Liste (gelöscht) trifft „Brunch“ nichts.
-    expect(pickDayOccasion([ev('Brunch', '2026-12-10T13:00', '2026-12-10T15:00')], now, [])).toBeNull();
+    // Ohne „Brunch“ in der Liste (gelöscht) ist „Brunch“ einfach Casual.
+    expect(pickDayOccasion([ev('Brunch', '2026-12-10T13:00', '2026-12-10T15:00')], now, [])?.occasion).toBe('casual');
     expect(pickDayOccasion([ev('Brunch', '2026-12-10T13:00', '2026-12-10T15:00')], now, [brunch])?.occasion).toBe('custom_brunch');
+  });
+});
+
+describe('Freizeit an Werktagen', () => {
+  // 10.12.2026 ist ein Donnerstag, 12.12. ein Samstag.
+  const events = [ev('Yoga', '2026-12-10T18:00', '2026-12-10T19:00'), ev('Wandern', '2026-12-12T10:00', '2026-12-12T16:00'), ev('Dinner', '2026-12-11T19:00', '2026-12-11T22:00')];
+  const dates = ['2026-12-10', '2026-12-11', '2026-12-12'];
+
+  test('bestimmt im Wochenplan nicht den ganzen Arbeitstag', () => {
+    expect(fixedTripOccasions(events, dates, [], { wholeDayOnly: true })).toEqual({ '2026-12-11': 'evening', '2026-12-12': 'sporty' });
+    expect(pickDayOccasion(events, new Date('2026-12-10T00:00'), [], { wholeDayOnly: true })).toBeNull();
+  });
+  test('auf „Heute“ (nur ein Vorschlag) und auf Reisen schon', () => {
+    expect(pickDayOccasion(events, new Date('2026-12-10T00:00'))?.occasion).toBe('sporty');
+    expect(fixedTripOccasions(events, dates)['2026-12-10']).toBe('sporty');
   });
 });
 

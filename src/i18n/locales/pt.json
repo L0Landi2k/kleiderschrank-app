@@ -73,10 +73,6 @@
     "one": "Adicionar 1 peça ao guarda-roupa",
     "other": "Adicionar {count} peças ao guarda-roupa"
   },
-  "1 Teil passt ‖ {count} Teile passen": {
-    "one": "1 peça adequada",
-    "other": "{count} peças adequadas"
-  },
   "1 Teil verwerfen? ‖ {count} Teile verwerfen?": {
     "one": "Descartar 1 peça?",
     "other": "Descartar {count} peças?"
@@ -2582,7 +2578,6 @@
   "z. B. Beige Trenchcoat": "ex.: Trench coat bege",
   "z. B. Blazer, Jeans, Sneaker": "ex.: blazer, jeans, sneakers",
   "z. B. Brunch mit der Familie": "ex.: Brunch em família",
-  "z. B. Locker, aber gepflegt": "ex.: Casual, mas elegante",
   "z. B. M oder 38": "ex.: M ou 38",
   "z. B. M, 38, W32/L32": "ex.: M, 38, W32/L32",
   "z. B. Zara": "ex.: Zara",
@@ -2694,7 +2689,6 @@
   },
   "{done} von {total}": "{done} de {total}",
   "{done} von {total} gepackt": "{done} de {total} na mala",
-  "{excludedCount} ausgeschlossen": "{excludedCount} excluídas",
   "{formality} von 5 · {label}": "{formality} de 5 · {label}",
   "{from} bis {to}": "{from} a {to}",
   "{head} (und 1 weiterer Tag) ‖ {head} (und {count} weitere Tage)": {
@@ -3447,5 +3441,38 @@
   "Kein Interesse": "Não me interessa",
   "Schwarze Boots": "Botas pretas",
   "Schön. Mit einem Foto im Schrank plant Tuckly es in deine Outfits ein.": "Ótimo. Com uma foto no armário, o Tuckly inclui a peça nos teus looks.",
-  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "O que te falta e a ordem das ofertas não dependem da comissão. Os preços na loja podem ter mudado."
+  "Was dir fehlt und die Reihenfolge der Angebote hängen nicht von der Provision ab. Preise können sich im Shop geändert haben.": "O que te falta e a ordem das ofertas não dependem da comissão. Os preços na loja podem ter mudado.",
+  "gedeckte Farben": "cores discretas",
+  "Was hast du vor?": "O que você vai fazer?",
+  "z. B. Gartenparty bei den Schwiegereltern, nett, aber nicht steif": "ex.: festa no jardim dos sogros, arrumado, mas sem formalidade",
+  "Neu vorschlagen": "Sugerir novamente",
+  "Outfits zeigen": "Mostrar looks",
+  "So würde ich dich anziehen": "Assim eu vestiria você",
+  "Diesen Anlass kenne ich noch nicht, deshalb starte ich alltagstauglich. Mit „Schicker“ und „Lockerer“ stellst du ihn ein.": "Ainda não conheço esta ocasião, por isso começo com um look do dia a dia. Ajuste com “Mais elegante” e “Mais descontraído”.",
+  "Dafür hängt noch wenig Passendes in deinem Schrank. Das kommt am nächsten dran.": "Seu guarda-roupa ainda tem pouco para isto. Isto é o que mais se aproxima.",
+  "Lockerer": "Mais descontraído",
+  "Schicker": "Mais elegante",
+  "Feineinstellung": "Ajuste fino",
+  "Gedeckte Farben": "Cores discretas",
+  "Nur Schwarz, Grau, Navy und Weiß, nichts Buntes": "Só preto, cinza, azul-marinho e branco, nada chamativo",
+  "Eigenen Anlass verstehen": "Entender sua própria ocasião",
+  "Ruhig & schlicht": "Simples e discreto",
+  "Dunkle Schuhe wären hier üblich, in deinem Schrank sind noch keine passenden.": "Aqui o habitual são sapatos escuros, mas ainda não há nenhum adequado no seu guarda-roupa.",
+  "Wie oft brauchst du das?": "Com que frequência você precisa disto?",
+  "Nur dieses Mal": "Só desta vez",
+  "Verschwindet nach dem Tragen, spätestens nach {days} Tagen.": "Desaparece depois de usar, no máximo após {days} dias.",
+  "1 Teil kommt infrage ‖ {count} Teile kommen infrage": {
+    "one": "1 peça possível",
+    "other": "{count} peças possíveis"
+  },
+  "Alle {count} in der Wäsche. Das erste ist ab {date} wieder da.": "Todas as {count} unidades estão a lavar. A primeira volta a partir de {date}.",
+  "Alle in die Wäsche": "Pôr todas a lavar",
+  "{count} von {total} in der Wäsche": "{count} de {total} a lavar",
+  "Pausiert erst, wenn alle in der Wäsche sind": "Só faz pausa quando todas estiverem a lavar",
+  "optional, je Stück": "opcional, por unidade",
+  "{count} Stück einpacken": "levar {count} unid.",
+  "Hast du mehrere?": "Tens várias?",
+  "Wie viele hast du davon?": "Quantas tens?",
+  "Alle wieder sauber": "Todas limpas",
+  "Geschätzter Wert je Stück": "Valor estimado por unidade"
 }
