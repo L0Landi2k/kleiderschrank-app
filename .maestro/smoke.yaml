@@ -96,7 +96,7 @@ appId: de.tuckly.app
     element:
       id: 'diag-cutout'
     direction: DOWN
-    # Das Profil ist lang (Schrankwert, Anlässe, Rotation, Abo …): zügig scrollen, genug Zeit lassen.
+    # Der Bereich „Entwicklung“ ist lang (Kosten …): zügig scrollen, genug Zeit lassen.
     speed: 80
     timeout: 120000
 - tapOn:

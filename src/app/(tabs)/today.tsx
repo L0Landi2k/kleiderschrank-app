@@ -35,7 +35,7 @@ import { occasionLabel, resolveOccasion } from '@/domain/occasions';
 import { planFor, validPlanFor } from '@/domain/planning';
 import { addDays, staleGarments } from '@/domain/rotation';
 import { feltTemperature, weatherAdvice } from '@/domain/weather';
-import type { DislikeReason, Garment, OccasionId, OutfitSuggestion } from '@/domain/types';
+import { OCCASIONS, type DislikeReason, type Garment, type OccasionId, type OutfitSuggestion } from '@/domain/types';
 import { t, tp } from '@/i18n';
 import { isBackendMode } from '@/services/backend/api';
 import { useFeature } from '@/store/account';
@@ -142,11 +142,11 @@ export default function TodayScreen() {
 
   const [occasion, setOccasion] = useState<OccasionId>(() => defaultOccasion(now));
   const rule = resolveOccasion(occasion, customOccasions);
-  // Gerade angelegter eigener Anlass: gleich auswählen, die Vorschläge dazu stehen schon da.
+  // Anlass aus dem Profil oder gerade angelegt: gleich auswählen, die Vorschläge dazu stehen schon da.
   const chipsRef = useRef<ScrollViewInstance>(null);
   const newOccasion = params.occasion;
   useEffect(() => {
-    if (!newOccasion || !customOccasions.some((c) => c.id === newOccasion)) return;
+    if (!newOccasion || !(OCCASIONS as readonly string[]).concat(customOccasions.map((c) => c.id)).includes(newOccasion)) return;
     setOccasion(newOccasion as OccasionId);
     chipsRef.current?.scrollTo({ x: 0, animated: false });
     router.setParams({ occasion: undefined });

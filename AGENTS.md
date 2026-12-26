@@ -53,6 +53,9 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   **Studio** · **Planer** (`src/components/planner/PlannerScreen.tsx`: eine Zeitleiste getragen/heute/geplant aus `src/domain/timeline.ts`, Koffer, Serie) · **Profil**.
   Eigene Seiten: `/diary` (Tagebuch mit Kalender), `/numbers` („Schrank in Zahlen“), `/gaps` („Was dir fehlt“), `/shelf` („Schrank pflegen“, Teil für Teil),
   `/shelf?tab=laundry|archived` (Listen). Der Check bündelt Pflege, Wäsche, „Was dir fehlt“, Zahlen und Aussortiertes.
+- Profil (`src/components/profile/`): `StyleCard` („Mein Stil“, Quiz), `OccasionTiles` (alle unter `/occasions`, dort auch der Kalender-Schalter), darunter
+  Listen aus `SettingRow`; jede Einstellung ist eine Seite `/settings/<bereich>` (`SettingsScreen`, Bereich in `PAGES` eintragen). Entwickler-Bereich
+  `DevArea` am Ende, frei nach 7× Tippen auf die Version.
 - Farbe je Thema: `tones` in `src/theme/index.ts` (closet Salbei, today Creme, tryOn warmes Grau, plan Blaugrau, style Terrakotta; bewusst gedeckt), Bausteine
   `ToneCard`, `ToneIcon`, `ToneHead`, `Ring`, `PieceRow` in `src/components/tone.tsx`. Hauptknopf bleibt schwarz, Reiterleiste neutral. Keine Farbwahl für Nutzer.
 - Rotation (`src/domain/rotation.ts`): Ladenhüter-Timer, Archiv (`archivedAt`, wiederherstellbar). Schrank, Vorschläge und Studio
