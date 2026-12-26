@@ -1,25 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ExpandRow } from '@/components/ExpandRow';
-import { Button, Notice, RadioRow, TextLink, ToggleRow, Txt, type IconName } from '@/components/ui';
+import { Button, ToggleRow, Txt, type IconName } from '@/components/ui';
 import { formatPrice } from '@/domain/catalog';
 import { paidFor } from '@/domain/quantity';
-import { formatRange, soldTotal, wardrobeValue } from '@/domain/resale';
+import { formatRange, formatTotal, soldTotal, wardrobeValue } from '@/domain/resale';
 import { VALUE_TOTAL_MIN_ITEMS } from '@/domain/tasters';
 import { NUDGE_KINDS, nudgeLabel } from '@/domain/nudges';
-import { activeGarments, archivedGarments, STALE_DAY_OPTIONS, staleGarments } from '@/domain/rotation';
-import { locale, t, tp } from '@/i18n';
-import { calendarAvailable, calendarPermission, requestCalendar } from '@/services/calendar';
+import { activeGarments, archivedGarments } from '@/domain/rotation';
+import { t, tp } from '@/i18n';
 import { remindersAvailable, requestReminderPermission, syncReminders } from '@/services/reminders';
 import { PlusRow } from '@/components/account/PlusRow';
 import { useFeature } from '@/store/account';
 import { useFamilyStore } from '@/store/family';
 import { useReminders } from '@/store/reminders';
-import { useSettings } from '@/store/settings';
-import { useCurrentCustoms, useWardrobe } from '@/store/wardrobe';
+import { useWardrobe } from '@/store/wardrobe';
 import { colors, radius, spacing } from '@/theme';
 
 const DAILY_HOURS = [6, 7, 8, 9] as const;
@@ -39,12 +36,11 @@ export function ValueSection() {
   const valueIncluded = useFeature('value');
   if (!valueIncluded && active.length >= VALUE_TOTAL_MIN_ITEMS && value.mid > 0) {
     // Kostprobe ohne KI-Kosten: die Gesamtsumme aus der Erkennung. Werte je Teil und Verkaufen gibt es mit Plus.
-    const rounded = Math.max(10, Math.round(value.mid / 10) * 10);
     return (
       <>
         <View>
           <Txt variant="display" testID="wardrobe-value-total">
-            {t('rund {value}', { value: rounded.toLocaleString(locale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) })}
+            {formatTotal(value.mid)}
           </Txt>
           <Txt variant="caption">
             {tp(active.length, 'So viel ist dein Teil aus zweiter Hand ungefähr wert.', 'So viel sind deine {count} Teile aus zweiter Hand ungefähr wert.')}
@@ -74,7 +70,7 @@ export function ValueSection() {
     <>
       <View>
         <Txt variant="display" testID="wardrobe-value">
-          {formatRange(value)}
+          {formatTotal(value.mid)}
         </Txt>
         <Txt variant="caption">
           {tp(
@@ -104,48 +100,6 @@ function Stat({ label, value }: { label: string; value: string }) {
         {value}
       </Txt>
     </View>
-  );
-}
-
-/** Profil: Ladenhüter, Aussortiertes und ab wann ein Teil als Ladenhüter gilt. Erinnerungen: `RemindersSection`. */
-export function RotationSection() {
-  const router = useRouter();
-  const garments = useWardrobe((s) => s.garments);
-  const lastSuggested = useWardrobe((s) => s.lastSuggested);
-  const { staleDays, set } = useReminders();
-  const stale = staleGarments(garments, { staleDays, lastSuggested }).length;
-  const archived = archivedGarments(garments).length;
-  const months = staleDays === 60 ? '2' : staleDays === 90 ? '3' : '6';
-
-  return (
-    <>
-      <LinkRow testID="profile-open-shelf" icon="time-outline" label={t('Ladenhüter')} value={stale ? String(stale) : t('keine')} onPress={() => router.push('/shelf')} />
-      <LinkRow
-        testID="profile-open-archived"
-        icon="archive-outline"
-        label={t('Aussortiert')}
-        value={archived ? String(archived) : t('nichts')}
-        divider
-        onPress={() => router.push({ pathname: '/shelf', params: { tab: 'archived' } })}
-      />
-      <ExpandRow testID="profile-stale-days" icon="hourglass-outline" label={t('Ladenhüter ab')} value={t('ab {months} Monaten', { months })} divider>
-        <Txt variant="small" muted>
-          {t('Lange Ungetragenes kommt auf die Ladenhüter-Liste und öfter in die Vorschläge.')}
-        </Txt>
-        {STALE_DAY_OPTIONS.map((d) => (
-          <RadioRow
-            key={d}
-            testID={`stale-days-${d}`}
-            label={d === 60 ? t('2 Monaten ohne Tragen') : d === 90 ? t('3 Monaten ohne Tragen') : t('6 Monaten ohne Tragen')}
-            selected={staleDays === d}
-            onPress={() => {
-              set({ staleDays: d });
-              void syncReminders();
-            }}
-          />
-        ))}
-      </ExpandRow>
-    </>
   );
 }
 
@@ -277,92 +231,6 @@ function HourPicker({
   );
 }
 
-/** Profil: eigene Anlässe verwalten. */
-export function OccasionsSection() {
-  const router = useRouter();
-  const occasions = useCurrentCustoms();
-  return (
-    <>
-      <Txt variant="small" muted>
-        {t('Eigene Anlässe wie „Brunch mit der Familie“ oder „Sport“, mit eigenen Regeln.')}
-      </Txt>
-      {occasions.map((o) => (
-        <LinkRow
-          key={o.id}
-          testID={`profile-occasion-${o.id}`}
-          icon={o.icon as IconName}
-          label={o.label}
-          value={o.excludeTerms.length ? t('ohne {terms}', { terms: `${o.excludeTerms.slice(0, 2).join(', ')}${o.excludeTerms.length > 2 ? ' …' : ''}` }) : ''}
-          onPress={() => router.push(`/occasion/${o.id}`)}
-        />
-      ))}
-      <Button testID="profile-occasion-add" small variant="secondary" label={t('Anlass anlegen')} icon="add" onPress={() => router.push('/occasion/new')} />
-      <CalendarToggle />
-    </>
-  );
-}
-
-/** Kalender-Vorschläge (nur in der App ab 0.2.0): Termine lesen, um auf „Heute“ den Anlass vorzuschlagen. */
-function CalendarToggle() {
-  const on = useSettings((s) => s.calendarHints);
-  const setCalendarHints = useSettings((s) => s.setCalendarHints);
-  const [denied, setDenied] = useState(false);
-  const available = calendarAvailable();
-
-  // Eingeschaltet, aber in den Systemeinstellungen entzogen: Hinweis statt stiller Funktionslosigkeit.
-  useEffect(() => {
-    if (!available || !on) return;
-    let alive = true;
-    void calendarPermission().then((p) => {
-      if (alive) setDenied(p === 'denied');
-    });
-    return () => {
-      alive = false;
-    };
-  }, [available, on]);
-
-  if (!available) return null;
-
-  const toggle = async (value: boolean) => {
-    if (!value) {
-      setDenied(false);
-      await setCalendarHints(false);
-      return;
-    }
-    const granted = await requestCalendar();
-    if (!granted) setDenied((await calendarPermission()) === 'denied');
-    await setCalendarHints(granted);
-  };
-
-  return (
-    <>
-      <ToggleRow
-        testID="profile-calendar"
-        label={t('Anlass aus dem Kalender')}
-        hint={t('Liest nur Titel und Uhrzeit deiner Termine. Alles bleibt auf deinem Handy, gewechselt wird nur auf Tippen.')}
-        value={on && !denied}
-        onChange={(v) => void toggle(v)}
-      />
-      {denied ? (
-        <Notice
-          tone="info"
-          icon="calendar-outline"
-          text={t('Der Kalenderzugriff ist in den Einstellungen deines Handys ausgeschaltet.')}
-          style={styles.flush}
-          action={
-            <TextLink
-              testID="profile-calendar-settings"
-              label={t('Erlauben')}
-              accessibilityLabel={t('In den Einstellungen erlauben')}
-              onPress={() => void Linking.openSettings()}
-            />
-          }
-        />
-      ) : null}
-    </>
-  );
-}
-
 export function LinkRow({
   icon,
   label,
@@ -404,7 +272,6 @@ const styles = StyleSheet.create({
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   linkValue: { flex: 1, textAlign: 'right' },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  flush: { marginHorizontal: 0 },
   hours: { flexDirection: 'row', gap: spacing.sm },
   hour: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.surface },
   hourActive: { backgroundColor: colors.accent },

@@ -37,7 +37,7 @@ export function GapScreen({ id }: { id: string }) {
   };
   const offers = usePartnerOffers(isGapId(id) ? [id] : [], type);
   useTrackSeen('gap_open', id, !!gap);
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/diary'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/?view=check' as never));
 
   return (
     <Screen>

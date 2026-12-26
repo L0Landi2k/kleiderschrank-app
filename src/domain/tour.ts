@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import type { Garment } from './types';
 
 /**
  * Kurze Tour beim ersten Start: ein Schritt je Reiter, in der Reihenfolge der Reiter-Leiste.
@@ -6,7 +7,7 @@ import { t } from '../i18n';
  */
 export interface TourStep {
   /** Name der Reiter-Route (Reihenfolge = Reiter-Leiste). */
-  tab: 'index' | 'today' | 'studio' | 'diary' | 'profile';
+  tab: 'index' | 'today' | 'studio' | 'planner' | 'profile';
   title: string;
   text: string;
   /** Gehört zum Abo: in der kostenlosen Stufe ehrlich kennzeichnen. */
@@ -27,7 +28,7 @@ export function tourSteps(): TourStep[] {
       text: t('Wische Teile am Modell durch und sieh dein Outfit, bevor du vor dem Schrank stehst.'),
       plus: true,
     },
-    { tab: 'diary', title: t('Was du wirklich trägst'), text: t('Trag ein, was du anhast. So siehst du, was oft dran ist und was nur hängt.') },
+    { tab: 'planner', title: t('Woche, Koffer, Tagebuch'), text: t('Plane Outfits für die Woche oder die Reise und sieh, was du wirklich trägst.') },
     { tab: 'profile', title: t('Alles Weitere'), text: t('Dein Stil, dein Abo, Sicherung und Datenschutz findest du im Profil.') },
   ];
 }
@@ -44,4 +45,12 @@ export function shouldAutoStartTour(input: {
   garmentCount: number;
 }): boolean {
   return input.hydrated && !input.consentOpen && !!input.wardrobeType && !input.tourSeen && input.garmentCount === 0;
+}
+
+/** Seit diesem Tag heißt der Reiter „Planer“ statt „Tagebuch“. */
+const PLANNER_SINCE = Date.parse('2026-12-27T00:00:00Z');
+
+/** Einmaliger Hinweis für alle, die das Tagebuch noch als eigenen Reiter kennen. */
+export function needsNavHint(garments: readonly Pick<Garment, 'createdAt'>[], seen: boolean | undefined): boolean {
+  return !seen && garments.some((g) => g.createdAt < PLANNER_SINCE);
 }

@@ -1,7 +1,7 @@
 import { PersonSwitcher } from '@/components/family/PersonSwitcher';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ProductCard } from '@/components/ProductCard';
@@ -11,35 +11,42 @@ import { t, tp } from '@/i18n';
 import { isAiConfigured, useSettings } from '@/store/settings';
 import { isoDate } from '@/domain/catalog';
 import { laundryOn } from '@/domain/laundry';
-import { addDays, staleGarments } from '@/domain/rotation';
-import { useReminders } from '@/store/reminders';
+import { addDays } from '@/domain/rotation';
 import { useShopTryOns } from '@/services/shop/tryOn';
 import { useActiveGarments, useWardrobe } from '@/store/wardrobe';
-import { colors, GUTTER, MAX_CONTENT_WIDTH, radius, shadow, spacing } from '@/theme';
+import { colors, GUTTER, MAX_CONTENT_WIDTH, spacing } from '@/theme';
 
 import { LimitNotice } from '@/components/account/LimitNotice';
 import { BackupOffer } from '@/components/backup/BackupOffer';
 import { SeasonSwapNotice } from './SeasonSwapNotice';
 
 import { CategoryTabs } from './CategoryTabs';
+import { CheckView, useCheckCount } from './CheckView';
 import { EmptyWardrobe } from './EmptyWardrobe';
 import { SearchField } from './fields';
 import { FilterButton, FilterPanel } from './FilterPanel';
+import { OutfitsView } from './OutfitsView';
+import { ViewSwitch, type WardrobeView } from './ViewSwitch';
 import { MailPendingBanner } from '@/components/mail/MailPendingBanner';
 import { QuickImportStatus } from './QuickImportStatus';
 import { SetupCard } from './SetupCard';
 import { applyFilter, presentColors, useWardrobeFilter } from './useWardrobeFilter';
 
 const COLUMN_GAP = spacing.md;
-const FAB_SIZE = 52;
 
 export function WardrobeScreen() {
   const router = useRouter();
   const garments = useActiveGarments();
   const archivedCount = useWardrobe((s) => s.garments.length) - garments.length;
+  const checkCount = useCheckCount();
+  // Deep Link „/?view=check“ (z. B. „Zurück“ aus einer Idee) öffnet den passenden Bereich.
+  const params = useLocalSearchParams<{ view?: string }>();
+  const [view, setView] = useState<WardrobeView>(() => toView(params.view) ?? 'items');
+  useEffect(() => {
+    const next = toView(params.view);
+    if (next) setView(next);
+  }, [params.view]);
   const customOccasions = useWardrobe((s) => s.customOccasions);
-  const lastSuggested = useWardrobe((s) => s.lastSuggested);
-  const staleDays = useReminders((s) => s.staleDays);
   const hydrated = useWardrobe((s) => s.hydrated);
   const toggleFavorite = useWardrobe((s) => s.toggleFavorite);
   const apiKey = useSettings((s) => s.apiKey);
@@ -50,6 +57,7 @@ export function WardrobeScreen() {
   const { width } = useWindowDimensions();
   const { filter, update, activeCount, reset } = useWardrobeFilter();
   const [filterOpen, setFilterOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [showStored, setShowStored] = useState(false);
   const listRef = useRef<FlatList<Garment>>(null);
   const prevCount = useRef(garments.length);
@@ -74,7 +82,6 @@ export function WardrobeScreen() {
   const shopCount = useShopTryOns((s) => s.items.length);
   const savedCount = useShopTryOns((s) => s.items.filter((i) => i.saved && !i.adoptedId).length);
   const openShop = shopCount ? () => router.push('/shop' as never) : undefined;
-  const staleCount = staleGarments(garments, { staleDays, lastSuggested }).length;
   const colorsPresent = presentColors(garments);
   const add = () => router.push('/add');
   // Aufbau-Karte nur in der ungefilterten Ansicht, damit sie Suchergebnisse nicht nach unten schiebt.
@@ -113,7 +120,7 @@ export function WardrobeScreen() {
   if (garments.length === 0) {
     return (
       <Screen>
-        <TopBar count={0} onAdd={add} onShelf={archivedCount ? () => router.push('/shelf') : undefined} onShop={openShop} shopBadge={savedCount} />
+        <TopBar count={0} onAdd={add} onShelf={archivedCount ? () => router.push('/shelf?tab=archived' as never) : undefined} onShop={openShop} shopBadge={savedCount} />
         {aiNotice ? <View style={styles.chrome}>{aiNotice}</View> : null}
         <QuickImportStatus />
         <MailPendingBanner />
@@ -122,123 +129,141 @@ export function WardrobeScreen() {
     );
   }
 
+  const isItems = view === 'items';
+  const showSearch = searchOpen || !!filter.query;
+  const choose = (next: WardrobeView) => {
+    setView(next);
+    // Sonst öffnet derselbe Link den Bereich beim zweiten Mal nicht mehr.
+    if (params.view) router.setParams({ view: undefined });
+  };
+  const toggleSearch = () => {
+    if (showSearch) update({ query: '' });
+    setSearchOpen(!showSearch);
+  };
+
   return (
     <Screen>
       <TopBar
         count={garments.length}
-        shown={items.length}
-        onShelf={() => router.push('/shelf')}
-        shelfBadge={staleCount}
+        shown={isItems ? items.length : undefined}
+        onAdd={add}
+        onSearch={isItems ? toggleSearch : undefined}
+        searchOpen={showSearch}
+        filter={isItems ? <FilterButton activeCount={activeCount} open={filterOpen} onToggle={() => setFilterOpen((o) => !o)} /> : undefined}
         onShop={openShop}
         shopBadge={savedCount}
       />
-      <View style={styles.chrome}>
-        <PersonSwitcher />
-        {aiNotice}
-        {!wardrobeType ? (
-          <View>
-            <Notice
-              style={styles.notice}
-              icon="people-outline"
-              text={t('Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.')}
-              action={
-                <TextLink
-                  testID="notice-wardrobe-type"
-                  accessibilityLabel={t('Zum Profil, Schranktyp wählen')}
-                  label={t('Wählen')}
-                  color={colors.warningText}
-                  onPress={() => router.navigate('/profile')}
+      <ViewSwitch value={view} onChange={choose} checkCount={checkCount} />
+      {view === 'outfits' ? (
+        <OutfitsView />
+      ) : view === 'check' ? (
+        <CheckView onAdd={add} />
+      ) : (
+        <>
+          <View style={styles.chrome}>
+            <PersonSwitcher />
+            {aiNotice}
+            {!wardrobeType ? (
+              <View>
+                <Notice
+                  style={styles.notice}
+                  icon="people-outline"
+                  text={t('Schranktyp noch nicht gewählt: Damen, Herren oder Individuell.')}
+                  action={
+                    <TextLink
+                      testID="notice-wardrobe-type"
+                      accessibilityLabel={t('Zum Profil, Schranktyp wählen')}
+                      label={t('Wählen')}
+                      color={colors.warningText}
+                      onPress={() => router.navigate('/profile')}
+                    />
+                  }
                 />
-              }
-            />
+              </View>
+            ) : null}
+            <LimitNotice />
+            <SeasonSwapNotice />
+            <BackupOffer />
+            {showSearch ? (
+              <View style={styles.searchRow}>
+                <SearchField testID="search-input" autoFocus={searchOpen} value={filter.query} onChangeText={(query) => update({ query })} placeholder={t('Suchen: Name, Marke, Art, Tag')} />
+              </View>
+            ) : null}
           </View>
-        ) : null}
-        <LimitNotice />
-        <SeasonSwapNotice />
-        <BackupOffer />
-        <View style={styles.searchRow}>
-          <View style={{ flex: 1 }}>
-            <SearchField testID="search-input" value={filter.query} onChangeText={(query) => update({ query })} placeholder={t('Suchen: Name, Marke, Art, Tag')} />
-          </View>
-          <FilterButton activeCount={activeCount} open={filterOpen} onToggle={() => setFilterOpen((o) => !o)} />
-        </View>
-      </View>
-      <CategoryTabs value={filter.category} counts={counts} onChange={(category) => update({ category })} />
-      {filterOpen ? (
-        <FilterPanel filter={filter} update={update} colorsPresent={colorsPresent} activeCount={activeCount} reset={reset} />
-      ) : null}
-      <QuickImportStatus />
-      <MailPendingBanner />
+          <CategoryTabs value={filter.category} counts={counts} onChange={(category) => update({ category })} />
+          {filterOpen ? (
+            <FilterPanel filter={filter} update={update} colorsPresent={colorsPresent} activeCount={activeCount} reset={reset} />
+          ) : null}
+          <QuickImportStatus />
+          <MailPendingBanner />
 
-      <FlatList
-        key={`cols-${columns}`}
-        ref={listRef}
-        testID="wardrobe-grid"
-        data={items}
-        numColumns={columns}
-        keyExtractor={(g) => g.id}
-        columnWrapperStyle={{ gap: COLUMN_GAP }}
-        contentContainerStyle={styles.grid}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        initialNumToRender={8}
-        windowSize={7}
-        ListHeaderComponent={unfiltered ? <SetupCard garments={garments} onAdd={add} /> : undefined}
-        ListFooterComponent={
-          storedCount ? (
-            <View style={styles.storedRow} testID="stored-row">
-              <Ionicons name="archive-outline" size={16} color={colors.textMuted} />
-              <Txt variant="caption">{tp(storedCount, 'Ein Teil eingelagert', '{count} Teile eingelagert')}</Txt>
-              <TextLink
-                testID="stored-toggle"
-                accessibilityLabel={showStored ? t('Eingelagerte Teile ausblenden') : t('Eingelagerte Teile zeigen')}
-                label={showStored ? t('Ausblenden') : t('Zeigen')}
-                onPress={() => setShowStored((v) => !v)}
-              />
-            </View>
-          ) : undefined
-        }
-        renderItem={({ item }: { item: Garment }) => (
-          <View style={{ width: itemWidth }}>
-            <ProductCard
-              garment={item}
-              inLaundry={laundry.has(item.id)}
-              onPress={() => router.push(`/garment/${item.id}`)}
-              onToggleFavorite={() => toggleFavorite(item.id)}
-            />
-          </View>
-        )}
-        ListEmptyComponent={
-          <EmptyState
-            icon="search-outline"
-            title={t('Keine Teile gefunden')}
-            text={t('Passe die Suche oder die Filter an.')}
-            action={
-              <Button
-                testID="filter-reset-empty"
-                variant="secondary"
-                small
-                label={t('Alles anzeigen')}
-                onPress={() => {
-                  reset();
-                  update({ query: '', category: 'all' });
-                }}
+          <FlatList
+            key={`cols-${columns}`}
+            ref={listRef}
+            testID="wardrobe-grid"
+            data={items}
+            numColumns={columns}
+            keyExtractor={(g) => g.id}
+            columnWrapperStyle={{ gap: COLUMN_GAP }}
+            contentContainerStyle={styles.grid}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            initialNumToRender={8}
+            windowSize={7}
+            ListHeaderComponent={unfiltered ? <SetupCard garments={garments} /> : undefined}
+            ListFooterComponent={
+              storedCount ? (
+                <View style={styles.storedRow} testID="stored-row">
+                  <Ionicons name="archive-outline" size={16} color={colors.textMuted} />
+                  <Txt variant="caption">{tp(storedCount, 'Ein Teil eingelagert', '{count} Teile eingelagert')}</Txt>
+                  <TextLink
+                    testID="stored-toggle"
+                    accessibilityLabel={showStored ? t('Eingelagerte Teile ausblenden') : t('Eingelagerte Teile zeigen')}
+                    label={showStored ? t('Ausblenden') : t('Zeigen')}
+                    onPress={() => setShowStored((v) => !v)}
+                  />
+                </View>
+              ) : undefined
+            }
+            renderItem={({ item }: { item: Garment }) => (
+              <View style={{ width: itemWidth }}>
+                <ProductCard
+                  garment={item}
+                  inLaundry={laundry.has(item.id)}
+                  onPress={() => router.push(`/garment/${item.id}`)}
+                  onToggleFavorite={() => toggleFavorite(item.id)}
+                />
+              </View>
+            )}
+            ListEmptyComponent={
+              <EmptyState
+                icon="search-outline"
+                title={t('Keine Teile gefunden')}
+                text={t('Passe die Suche oder die Filter an.')}
+                action={
+                  <Button
+                    testID="filter-reset-empty"
+                    variant="secondary"
+                    small
+                    label={t('Alles anzeigen')}
+                    onPress={() => {
+                      reset();
+                      update({ query: '', category: 'all' });
+                    }}
+                  />
+                }
               />
             }
           />
-        }
-      />
-
-      <Pressable
-        testID="add-fab"
-        accessibilityRole="button"
-        accessibilityLabel={t('Teil hinzufügen')}
-        onPress={add}
-        style={({ pressed }) => [styles.fab, pressed && { transform: [{ scale: 0.96 }] }]}>
-        <Ionicons name="add" size={28} color={colors.onAccent} />
-      </Pressable>
+        </>
+      )}
     </Screen>
   );
+}
+
+/** Bereich aus dem Link, nur bekannte Werte. */
+function toView(value: string | undefined): WardrobeView | undefined {
+  return value === 'items' || value === 'outfits' || value === 'check' ? value : undefined;
 }
 
 function TopBar({
@@ -246,17 +271,21 @@ function TopBar({
   shown = count,
   onAdd,
   onShelf,
-  shelfBadge = 0,
+  onSearch,
+  searchOpen,
+  filter,
   onShop,
   shopBadge = 0,
 }: {
   count: number;
   /** Anzahl nach Suche/Filter; weicht sie ab, steht „12 von 31“ unter dem Titel. */
   shown?: number;
-  /** Nur im leeren Schrank: sonst übernimmt der schwebende Knopf unten rechts. */
-  onAdd?: () => void;
+  onAdd: () => void;
+  /** Nur im leeren Schrank: Weg zu Aussortiertem (sonst unter „Check“). */
   onShelf?: () => void;
-  shelfBadge?: number;
+  onSearch?: () => void;
+  searchOpen?: boolean;
+  filter?: ReactNode;
   /** Merkliste und zuletzt anprobierte Shop-Teile. */
   onShop?: () => void;
   shopBadge?: number;
@@ -265,7 +294,7 @@ function TopBar({
     <View style={styles.topBar}>
       <View style={{ flex: 1 }}>
         <Txt variant="display" numberOfLines={1}>
-          {t('Kleiderschrank')}
+          {t('Schrank')}
         </Txt>
         <View style={styles.subRow}>
           <Txt variant="caption" testID="result-count">
@@ -287,26 +316,12 @@ function TopBar({
           ) : null}
         </View>
       </View>
-      {onShelf ? (
-        <View>
-          <IconButton
-            testID="open-shelf"
-            icon="time-outline"
-            size={22}
-            label={shelfBadge ? t('Ladenhüter und Aussortiertes, {shelfBadge} Teile lange nicht getragen', { shelfBadge }) : t('Ladenhüter und Aussortiertes')}
-            filled
-            onPress={onShelf}
-          />
-          {shelfBadge ? (
-            <View style={styles.badge} pointerEvents="none">
-              <Txt variant="caption" style={styles.badgeText}>
-                {shelfBadge > 99 ? '99+' : shelfBadge}
-              </Txt>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-      {onAdd ? <IconButton testID="add-header" icon="add" size={24} label={t('Teil hinzufügen')} filled onPress={onAdd} /> : null}
+      <View style={styles.topActions}>
+        {onShelf ? <IconButton testID="open-shelf" icon="archive-outline" label={t('Aussortiertes')} filled onPress={onShelf} /> : null}
+        {onSearch ? <IconButton testID="search-toggle" icon={searchOpen ? 'close' : 'search-outline'} size={20} label={searchOpen ? t('Suche schließen') : t('Suchen')} filled onPress={onSearch} /> : null}
+        {filter}
+        <IconButton testID="add-header" icon="add" size={24} label={t('Teil hinzufügen')} solid onPress={onAdd} />
+      </View>
     </View>
   );
 }
@@ -328,38 +343,13 @@ const styles = StyleSheet.create({
   chrome: { gap: spacing.sm, paddingBottom: spacing.xs },
   storedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   notice: { paddingVertical: spacing.sm },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    paddingHorizontal: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.highlight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { color: colors.onAccent, fontSize: 11, lineHeight: 14, fontWeight: '700' },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: GUTTER },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  searchRow: { paddingHorizontal: GUTTER },
   grid: {
     paddingHorizontal: GUTTER,
     paddingTop: spacing.md,
-    // Platz für den schwebenden Knopf über der Tab-Leiste.
-    paddingBottom: FAB_SIZE + spacing.xxl,
+    paddingBottom: spacing.xxl,
     rowGap: spacing.xl,
     flexGrow: 1,
-  },
-  fab: {
-    position: 'absolute',
-    right: GUTTER,
-    bottom: GUTTER,
-    width: FAB_SIZE,
-    height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadow.md,
   },
 });
