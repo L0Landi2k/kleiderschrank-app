@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { EMPTY_AUTO_LOG, type AutoTryOnLog } from '@/domain/autoTryOn';
 import type { Category, Garment } from '@/domain/types';
 import { fitPhrase, stylingKey, stylingPlan, stylingPrompt, type StylingOptions, type StylingPlan } from '@/domain/styling';
+import { shouldCheckWaist, WAIST_CROP } from '@/domain/tryOnCheck';
 import { t } from '@/i18n';
 import { checkConnection } from '@/services/network/quality';
 import { deleteImage, saveImage } from '@/services/storage/images';
@@ -13,7 +14,8 @@ import { useWardrobe } from '@/store/wardrobe';
 
 import { studioBase } from './fit';
 import { describeStudioError, getStudioProvider } from './index';
-import { shrinkForUpload } from './shrink';
+import { cropForUpload, shrinkForUpload } from './shrink';
+import type { TryOnInput } from './types';
 
 /**
  * Virtuelle Anprobe: aus den Teilen eines Outfits (und dem eigenen Foto aus
@@ -78,10 +80,12 @@ interface TryOnState {
   /** Laufende Erzeugungen mit Startzeit (nicht persistiert). */
   running: Record<string, number>;
   errors: Record<string, string>;
+  /** Falsch gesteckte Fotos, die gerade kostenlos neu erzeugt werden (nicht persistiert). */
+  fixing: Record<string, boolean>;
 }
 
 export const useTryOn = create<TryOnState>()(
-  persist(() => ({ results: {}, running: {}, errors: {}, auto: EMPTY_AUTO_LOG }) as TryOnState, {
+  persist(() => ({ results: {}, running: {}, errors: {}, fixing: {}, auto: EMPTY_AUTO_LOG }) as TryOnState, {
     name: 'tryon-v1',
     version: 1,
     storage: createJSONStorage(() => kvStorage),
@@ -125,23 +129,51 @@ export async function createTryOn(garments: Garment[], options: { force?: boolea
     const person = personUri ? await shrinkForUpload(personUri, PERSON_SIDE) : await studioBase().load().catch(() => undefined);
     // Anprobe: Lite ist etwa doppelt so schnell bei gleicher Qualität im Test; „Immer Pro“ nimmt 2.1.
     const quality = useSettings.getState().studioQuality === 'best' ? 'fast' : 'lite';
-    const { dataUri } = await getStudioProvider().tryOn({
+    const input: TryOnInput = {
       person,
       items,
       wardrobeType: useWardrobe.getState().profile.wardrobeType,
       quality,
       notes: stylingPrompt(plan) ?? undefined,
-    });
-    const uri = await saveImage(`tryon_${Date.now().toString(36)}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);
-    const old = useTryOn.getState().results[key];
-    if (old) void deleteImage(old.uri);
-    useTryOn.setState((s) => ({ results: { ...s.results, [key]: { uri, createdAt: Date.now() } } }));
+    };
+    const { dataUri } = await getStudioProvider().tryOn(input);
+    const uri = await storeResult(key, dataUri);
+    // Das Foto steht sofort da; geprüft und nötigenfalls nachgebessert wird im Hintergrund.
+    if (shouldCheckWaist(plan)) void fixWaist(key, uri, input);
     return uri;
   } catch (e) {
     useTryOn.setState((s) => ({ errors: { ...s.errors, [key]: describeStudioError(e) } }));
     throw e;
   } finally {
     useTryOn.setState((s) => ({ running: omit(s.running, key) }));
+  }
+}
+
+/** Neues Foto ablegen und das bisherige dieses Outfits ersetzen. */
+async function storeResult(key: string, dataUri: string): Promise<string> {
+  const uri = await saveImage(`tryon_${Date.now().toString(36)}${dataUri.startsWith('data:image/png') ? '.png' : '.jpg'}`, dataUri);
+  const old = useTryOn.getState().results[key];
+  if (old) void deleteImage(old.uri);
+  useTryOn.setState((s) => ({ results: { ...s.results, [key]: { uri, createdAt: Date.now() } } }));
+  return uri;
+}
+
+/**
+ * „Drüber getragen“ gewählt, aber das Foto zeigt den Hosenbund: genau einmal kostenlos neu erzeugen.
+ * Fehler bleiben still, das erste Foto steht dann einfach weiter da.
+ */
+async function fixWaist(key: string, uri: string, input: TryOnInput): Promise<void> {
+  const current = () => useTryOn.getState().results[key]?.uri === uri && !useTryOn.getState().running[key];
+  try {
+    const provider = getStudioProvider();
+    if ((await provider.waistVisible(await cropForUpload(uri, WAIST_CROP, 768))) !== true || !current()) return;
+    useTryOn.setState((s) => ({ fixing: { ...s.fixing, [key]: true } }));
+    const { dataUri } = await provider.tryOn({ ...input, redo: true });
+    if (current()) await storeResult(key, dataUri);
+  } catch {
+    // Prüfung oder zweiter Versuch nicht möglich (Netz, Grenze erreicht): erstes Foto behalten.
+  } finally {
+    useTryOn.setState((s) => ({ fixing: omit(s.fixing, key) }));
   }
 }
 

@@ -152,6 +152,7 @@ export function buildTryOnPrompt(itemLabels: string[], hasPerson: boolean, wardr
       ? 'Create a photorealistic full-body fashion photo of exactly this person wearing exactly these items together. Keep the face, hairstyle, skin tone, body shape and proportions of the person identical.'
       : `Create a photorealistic full-body fashion photo of ${model} (average build, friendly neutral expression) wearing exactly these items together.`,
     'Keep every item exactly as shown: same color, pattern, fabric, cut, length, logos and details (including cut-outs, collars and buttons). The fit must look natural on this body, as if tailored.',
+    'Fabric: opacity and surface of every item stay as in its product photo. Opaque fabric stays fully opaque, nothing worn underneath shines through; smooth fabric stays smooth, without an added weave, waffle or rib texture.',
     basewearRule(categories ?? categoriesFromLabels(itemLabels), hasPerson),
     ...(notes ? [notes] : []),
     `Composition: head to toe fully visible, standing upright in a relaxed natural pose, facing the camera, centered, the ${hasPerson ? 'person' : 'model'} fills about 90% of the image height. Plain seamless very light grey studio background (#F3F3F3), soft even studio lighting, like an online-shop lookbook photo. No text, no other people, no props.`,
