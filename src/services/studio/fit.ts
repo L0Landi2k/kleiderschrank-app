@@ -170,6 +170,15 @@ export function hasFit(g: Garment, baseKey: string, side: FitSide = 'front'): bo
   return !!layer && layer.base === baseKey && layer.version >= FIT_VERSION;
 }
 
+/**
+ * Ältere Ebene ohne Markierung der Abdeckungen: Vor einer Kulisse blieben helle Ränder. Mit den gespeicherten KI-Bildern
+ * lässt sie sich kostenlos neu freistellen; bis dahin bleibt die alte in Gebrauch.
+ */
+export function canMark(g: Garment, baseKey: string, side: FitSide = 'front'): boolean {
+  const layer = layerFor(g, side);
+  return hasFit(g, baseKey, side) && !layer!.marked && !!layer!.source && !!layer!.matte;
+}
+
 /** Fehler- und Wartevermerk am Teil je Ansicht. */
 export function fitError(g: Garment, side: FitSide = 'front'): string | undefined {
   return side === 'back' ? g.fittedBackError : g.fittedError;
@@ -258,7 +267,8 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
     }
     result = await extractFit(baseUri, dressed, g.category, matte);
     if (result.reliable && result.coverage >= MIN_COVERAGE[g.category]) break;
-    if (attempt >= 1) throw new StudioError(t('Das Teil ließ sich nicht sauber ans Modell anpassen. Im Studio wird dafür die Anprobe gezeigt.'));
+    // Nur neu freistellen (`canMark`): nie dafür ein neues Maskenbild bezahlen.
+    if (attempt >= 1 || (previous && hasFit(g, base.key, side))) throw new StudioError(t('Das Teil ließ sich nicht sauber ans Modell anpassen. Im Studio wird dafür die Anprobe gezeigt.'));
     matte = undefined;
   }
 
@@ -277,7 +287,7 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
     if (halo) void deleteImage(halo.uri);
     return;
   }
-  useWardrobe.getState().updateGarment(g.id, marks(side, { layer: { base: base.key, uri, box: result.box, waist: result.waist, waistSpan: result.waistSpan, halo, version: FIT_VERSION, source, matte: matteUri } }));
+  useWardrobe.getState().updateGarment(g.id, marks(side, { layer: { base: base.key, uri, box: result.box, waist: result.waist, waistSpan: result.waistSpan, halo, version: FIT_VERSION, marked: true, source, matte: matteUri } }));
   const old = layerFor(current, side);
   if (old && old.uri !== uri) void deleteImage(old.uri);
   if (old?.halo && old.halo.uri !== halo?.uri) void deleteImage(old.halo.uri);
@@ -436,7 +446,7 @@ async function work(): Promise<void> {
     try {
       const garment = useWardrobe.getState().garments.find((g) => g.id === id);
       const base = baseFor(side);
-      if (!garment || (base && hasFit(garment, base.key, side)) || (side === 'back' && !showsFromBehind(garment))) {
+      if (!garment || (base && hasFit(garment, base.key, side) && !canMark(garment, base.key, side)) || (side === 'back' && !showsFromBehind(garment))) {
         if (garment && fitPending(garment, side)) useWardrobe.getState().updateGarment(id, marks(side, { pending: undefined, error: fitError(garment, side) }));
         continue;
       }
@@ -444,6 +454,12 @@ async function work(): Promise<void> {
         await createFit(garment, side);
       } catch (e) {
         const message = describeStudioError(e);
+        // Nur neu freigestellt: Die bisherige Ebene bleibt gültig, nicht noch einmal versuchen.
+        const now = useWardrobe.getState().garments.find((g) => g.id === id);
+        if (now && base && hasFit(now, base.key, side)) {
+          useWardrobe.getState().updateGarment(id, marks(side, { layer: { ...layerFor(now, side)!, marked: true }, pending: undefined, error: undefined }));
+          continue;
+        }
         // Schlüssel, Guthaben, Kontingent oder Kostenschutz des Servers (429): nicht weiter Anfragen verschwenden;
         // vermerkte Aufträge laufen beim nächsten Start weiter.
         if (/Schlüssel|Guthaben|Kontingent|Abo/.test(message) || (e instanceof StudioError && (e.status === 402 || e.status === 401 || e.status === 403 || e.status === 429))) {
