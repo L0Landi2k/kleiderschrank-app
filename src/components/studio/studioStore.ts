@@ -13,6 +13,8 @@ export interface SwapInfo {
   /** Horizontaler Versatz (px), bei dem der Finger losgelassen hat. */
   fromX: number;
   seq: number;
+  /** Zeitpunkt des Wechsels: Kommt die Ebene erst später an, blendet sie über, statt hereinzugleiten. */
+  at: number;
 }
 
 interface StudioState {
@@ -26,8 +28,10 @@ interface StudioState {
   swap: SwapInfo;
   /** Modell von vorn oder von hinten (Rückansicht, z. B. für Backprints). */
   view: 'front' | 'back';
-  /** Wahl „Reingesteckt/Drüber“ für genau diese Kombination aus Oberteil und Hose (sonst gilt die Regel). */
-  tuck?: { value: Tuck; top: string; bottom: string };
+  /** Wahl „Reingesteckt/Drüber“ für dieses Oberteil; bleibt beim Tauschen der Hose bestehen (sonst gilt die Regel). */
+  tuck?: { value: Tuck; top: string };
+  /** Zuletzt am Modell gezeigte Teile: bleiben an, bis ein neues Teil angepasst ist (`wornWhileFitting`). */
+  shown: Selection;
 
   put: (garment: Pick<Garment, 'id' | 'category'>, dir?: 1 | -1 | 0, fromX?: number) => void;
   remove: (category: Category) => void;
@@ -40,6 +44,7 @@ interface StudioState {
   clear: () => void;
   setView: (view: 'front' | 'back') => void;
   setTuck: (tuck: StudioState['tuck']) => void;
+  setShown: (shown: Selection) => void;
 }
 
 /** Zustand des Outfit-Studios. Bewusst nicht persistiert, überlebt aber Tab-Wechsel. */
@@ -49,14 +54,15 @@ export const useStudio = create<StudioState>((set) => ({
   placements: {},
   adjust: false,
   outfitId: undefined,
-  swap: { category: 'tops', dir: 0, fromX: 0, seq: 0 },
+  swap: { category: 'tops', dir: 0, fromX: 0, seq: 0, at: 0 },
   view: 'front',
+  shown: {},
 
   put: (garment, dir = 0, fromX = 0) =>
     set((s) => ({
       selection: applySelection(s.selection, garment),
       active: garment.category,
-      swap: { category: garment.category, dir, fromX, seq: s.swap.seq + 1 },
+      swap: { category: garment.category, dir, fromX, seq: s.swap.seq + 1, at: Date.now() },
     })),
   remove: (category) =>
     set((s) => {
@@ -81,9 +87,11 @@ export const useStudio = create<StudioState>((set) => ({
       placements: { ...placements },
       outfitId,
       adjust: false,
+      shown: {},
       swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 },
     })),
-  clear: () => set({ selection: {}, placements: {}, outfitId: undefined, adjust: false }),
+  clear: () => set({ selection: {}, shown: {}, placements: {}, outfitId: undefined, adjust: false }),
   setView: (view) => set((s) => ({ view, swap: { ...s.swap, dir: 0, fromX: 0, seq: s.swap.seq + 1 } })),
   setTuck: (tuck) => set({ tuck }),
+  setShown: (shown) => set({ shown }),
 }));

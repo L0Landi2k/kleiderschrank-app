@@ -188,7 +188,10 @@ cd server && npm test   # Backend-Integrationstests (Worker lokal mit D1/R2)
   Anprobe: wo kein Teil sitzt, bleibt die Basiskleidung (`basewearRule` in `src/services/studio/prompt.ts`), ohne Schuhe barfuß.
   Studio-Rückansicht nur, wenn ein getragenes Teil ein Rückseitenfoto (`Garment.back`) hat; persönliches Modell von hinten gern mit Foto von hinten.
   Anprobe: `stylingPrompt` als Notiz, Schlüssel `stylingKey` (gesteckt = eigenes Bild). Studio: Oberteil-Ebene endet an der Bundlinie
-  (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Kombination.
+  (`tuckLine`), Hose liegt darüber (`tuckedOrder`); Umschalter „Reingesteckt/Drüber“ gilt je Oberteil (bleibt beim Hosentausch).
+- Umziehen im Studio: Das Modell behält das bisherige Teil an, bis die neue Ebene da ist (`wornWhileFitting`, `studioStore.shown`), die Anprobe behält
+  das letzte Foto (`TryOnPanel` `lastUri`) und startet nach einem Tausch erst nach 1,2 s. Netz- und Dienstfehler (`isTemporary`) werden wiederholt und
+  halten die Warteschlange an, stehen aber nie als `fittedError` am Teil (sonst kostet jede Kombination ein Foto).
 - Marken (`src/domain/brands.ts`): Erkennung sucht Etikett/Pflegeetikett/Logo/Knöpfe und bekommt die Schrankmarken als Hinweis; unsichere
   Marke landet als `brandGuess` (Vorschlag), nicht als `brand`. Etikett-Foto (`src/services/labelScan.ts`) nur auf Wunsch, Art
   `garment-analysis` am selben Teil. Der feste Erkennungs-Prompt ist per `cache_control` zwischengespeichert.

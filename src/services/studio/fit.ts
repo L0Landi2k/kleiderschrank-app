@@ -18,7 +18,7 @@ import { useWardrobe } from '@/store/wardrobe';
 import { getStudioProvider, isStudioAvailable } from './index';
 import { shrinkForUpload } from './shrink';
 import { garmentLabel } from './tryOn';
-import { describeStudioError, StudioError } from './types';
+import { describeStudioError, isTemporary, StudioError, withRetry } from './types';
 
 /**
  * Teile ans Studio-Modell anpassen („normierte Ebenen“).
@@ -237,7 +237,7 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
   } else {
     const item = await shrinkForUpload(itemBack ? g.back!.uri : g.imageUri, ITEM_SIDE);
     const input = { base: baseImage, item, aspect: base.aspect, category: g.category, label, hint, view: side, itemBack, ref: g.id };
-    ({ dataUri: dressed } = await provider.fit(input));
+    ({ dataUri: dressed } = await withRetry(() => provider.fit(input)));
     // Einmal gegen das Produktfoto prüfen; bei echtem Fehler (Länge, Schnitt, Details) genau einmal mit Korrektur neu.
     // Die Korrektur wird nur übernommen, wenn eine zweite Prüfung sie besser findet (nie verschlimmbessern).
     const check = (uri: string) => checkFit({ item, dressed: splitDataUri(uri), category: g.category, label, ref: g.id }).catch(() => null);
@@ -252,7 +252,8 @@ export async function createFit(g: Garment, side: FitSide = 'front'): Promise<vo
   let result;
   for (let attempt = 0; ; attempt++) {
     if (!matte) {
-      ({ dataUri: matte } = await provider.matte({ dressed: splitDataUri(dressed), aspect: base.aspect, category: g.category, label, hint, view: side, ref: g.id }));
+      const worn = splitDataUri(dressed);
+      ({ dataUri: matte } = await withRetry(() => provider.matte({ dressed: worn, aspect: base.aspect, category: g.category, label, hint, view: side, ref: g.id })));
       matteUri = undefined;
     }
     result = await extractFit(baseUri, dressed, g.category, matte);
@@ -446,6 +447,12 @@ async function work(): Promise<void> {
         // Schlüssel, Guthaben, Kontingent oder Kostenschutz des Servers (429): nicht weiter Anfragen verschwenden;
         // vermerkte Aufträge laufen beim nächsten Start weiter.
         if (/Schlüssel|Guthaben|Kontingent|Abo/.test(message) || (e instanceof StudioError && (e.status === 402 || e.status === 401 || e.status === 403 || e.status === 429))) {
+          useFitQueue.setState({ pending: [], stopped: message });
+          return;
+        }
+        // Keine Verbindung oder Dienst gestört: Warteschlange anhalten, aber nichts am Teil vermerken. Früher blieb der
+        // Fehler dauerhaft stehen, und das Studio machte für jede Kombination mit dem Teil ein bezahltes Foto.
+        if (isTemporary(e)) {
           useFitQueue.setState({ pending: [], stopped: message });
           return;
         }
